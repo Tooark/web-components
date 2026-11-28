@@ -27,6 +27,7 @@ const TAGS = [
   "ark-checkbox",
   "ark-clock",
   "ark-color-swatches",
+  "ark-combobox",
   "ark-command-item",
   "ark-command-palette",
   "ark-copy-button",

@@ -43,6 +43,7 @@ export const es: ArkLocale = {
   copy: "Copiar",
   copied: "Copiado",
   noResults: "Sin resultados",
+  resultCount: "Resultados: {count}",
   search: "Buscar",
   searching: "Buscando…",
   chooseFile: "Elegir archivo",

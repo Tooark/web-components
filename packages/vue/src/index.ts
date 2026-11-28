@@ -10,6 +10,7 @@ export { ArkCarousel } from "./ark-carousel.js";
 export { ArkCheckbox } from "./ark-checkbox.js";
 export { ArkClock } from "./ark-clock.js";
 export { ArkColorSwatches } from "./ark-color-swatches.js";
+export { ArkCombobox } from "./ark-combobox.js";
 export { ArkCommandItem, ArkCommandPalette } from "./ark-command-palette.js";
 export { ArkCopyButton } from "./ark-copy-button.js";
 export type { ArkDataViewVueCardRender, ArkDataViewVueColumn } from "./ark-data-view.js";

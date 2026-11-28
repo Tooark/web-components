@@ -1274,6 +1274,53 @@ export type ArkSelectStyleOptions = {
   rounded?: ArkRounded;
 };
 
+// Exports types específicos do componente combobox
+
+/** Opção do ark-combobox (atributo `options` em JSON ou propriedade JS). */
+export type ArkComboboxOption = {
+  /** Valor enviado no formulário e devolvido em `change`. */
+  value: string;
+  /** Texto exibido no campo e na lista, e comparado com o que a pessoa digita. */
+  label: string;
+  /** Segunda linha da opção (um e-mail, um código), também usada na busca. */
+  description?: string;
+  /** Opção presente mas não escolhível. */
+  disabled?: boolean;
+  /** Idioma do rótulo quando difere do da página (WCAG 3.1.2). */
+  lang?: string;
+};
+
+/** Filtro da lista: `local` filtra as opções pelo texto digitado; `server` mostra as opções como vêm (o app busca). */
+export type ArkComboboxMode = "local" | "server";
+
+/** `detail` do `change` do ark-combobox: o valor escolhido ("" sem escolha) e a opção. */
+export type ArkComboboxChangeDetail = {
+  /** Valor da opção escolhida ("" quando a escolha foi limpa). */
+  value: string;
+  /** A opção escolhida, ou `null`. */
+  option: ArkComboboxOption | null;
+};
+
+/** `detail` do `ark-search` do ark-combobox: o texto digitado. */
+export type ArkComboboxSearchDetail = {
+  /** O texto do campo depois da tecla. */
+  query: string;
+};
+
+/** Props de estilo do ark-combobox. */
+export type ArkComboboxStyleOptions = {
+  /** Propagado como data-testid ao campo e sufixado nas partes internas. */
+  testid?: string;
+  /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
+  theme?: ArkTheme;
+  /** Intenção semântica de cor do foco e da opção ativa. Padrão: "primary". */
+  intent?: ArkIntent;
+  /** Altura do campo via token --ark-size-*. Padrão: "md". */
+  size?: ArkSize;
+  /** Arredondamento da borda do campo. Padrão: "lg". */
+  rounded?: ArkRounded;
+};
+
 // Exports types específicos do componente tabs
 
 /** Estilo da faixa de abas: sublinhado, chips de filtro ou abas de editor (fecháveis). */

@@ -67,6 +67,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   `ark-accordion-item-wrapper` (Angular), each passing on only its own `ark-toggle`. Stories in `Core/ArkAccordion`
   and `AccordionEventsAreItsOwn` in the three wrapper stories.
 
+- `ark-combobox`, new element: a field with search and a list for a value that must be one of the options (the
+  `list` of `ark-input` only suggests). WAI-ARIA combobox: an `<input role="combobox">` with
+  `aria-activedescendant` and a `role="listbox"` in the component's own anchored popover. Typing filters by label and
+  description, case and accent insensitive, and emits `ark-search` (`mode="server"` leaves the filtering to the app,
+  with `loading`); arrows, Enter (which does not submit the form while the list is open), Esc (consumed, so it does
+  not close a dialog around) and the pointer pick; text that is not an option's label goes back to the chosen one when
+  the focus leaves. `change` with `{ value, option }`, `clearable`, a hidden input for the form. Options carry a
+  `description` (a second line, an e-mail) and `lang`. New string `resultCount` in en/pt/es. Wrappers
+  `ArkCombobox` (React `onChange`/`onSearch`, Vue `@change`/`@ark-search`) and `ark-combobox-wrapper` (Angular
+  `(changed)`/`(arkSearch)`). Stories in `Core/ArkCombobox` and `Combobox` in the three wrapper stories.
+
 ### Changed
 
 - `@tooark/web-components`, `@tooark/chart`, `@tooark/code` and `@tooark/wysiwyg` ship one file per module instead

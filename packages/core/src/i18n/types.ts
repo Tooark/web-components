@@ -56,6 +56,8 @@ export interface ArkLocale {
   copied: string;
   /** Texto exibido quando uma busca não encontra nada. */
   noResults: string;
+  /** Quantas opções a busca deixou (anunciado pelo ark-combobox); `{count}` dá lugar ao número. */
+  resultCount: string;
   /** Placeholder e rótulo do campo de busca. */
   search: string;
   /** Texto exibido enquanto uma busca assíncrona está em andamento. */

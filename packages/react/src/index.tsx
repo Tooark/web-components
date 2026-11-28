@@ -21,6 +21,8 @@ export type { ArkClockProps } from "./ark-clock.js";
 export { ArkClock } from "./ark-clock.js";
 export type { ArkColorSwatchesProps } from "./ark-color-swatches.js";
 export { ArkColorSwatches } from "./ark-color-swatches.js";
+export type { ArkComboboxProps } from "./ark-combobox.js";
+export { ArkCombobox } from "./ark-combobox.js";
 export type { ArkCommandItemProps, ArkCommandPaletteProps } from "./ark-command-palette.js";
 export { ArkCommandItem, ArkCommandPalette } from "./ark-command-palette.js";
 export type { ArkCopyButtonProps } from "./ark-copy-button.js";
