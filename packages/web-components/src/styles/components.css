@@ -636,6 +636,69 @@
     margin-block-start: 0;
   }
 
+  /* ---------- ark-accordion-item: cabeçalho, ações e painel onde estão ---------- */
+
+  /*
+   * O host é a seção: o cabeçalho próprio na primeira linha, o slot actions do
+   * usuário ao lado dele (fora do botão) e os outros filhos, o painel, nas
+   * linhas seguintes de ponta a ponta. O recuo do painel acompanha o do botão
+   * pelo size. Nenhuma utility de display no host, para o painel fechado sumir
+   * com uma regra daqui.
+   */
+  ark-accordion-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    --ark-accordion-px: 1rem;
+    --ark-accordion-pb: 0.75rem;
+  }
+
+  ark-accordion-item:is([size="xs"], [size="sm"]) {
+    --ark-accordion-px: 0.75rem;
+    --ark-accordion-pb: 0.5rem;
+  }
+
+  ark-accordion-item[size="xs"] {
+    --ark-accordion-px: 0.625rem;
+  }
+
+  ark-accordion-item[size="xl"] {
+    --ark-accordion-px: 1.25rem;
+    --ark-accordion-pb: 1rem;
+  }
+
+  ark-accordion-item > [data-ark-chrome="header"] {
+    grid-row: 1;
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  ark-accordion-item > [slot="actions"] {
+    grid-row: 1;
+    grid-column: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-inline-end: var(--ark-accordion-px);
+  }
+
+  ark-accordion-item > :not([data-ark-chrome], [slot="actions"]) {
+    grid-column: 1 / -1;
+    padding-inline: var(--ark-accordion-px);
+  }
+
+  ark-accordion-item[open] {
+    padding-bottom: var(--ark-accordion-pb);
+  }
+
+  /* Fechado, o painel sai do layout, da leitura e do Tab. Com !important porque um filho do painel pode ser um host
+     ark-* cuja utility de display venceria esta camada. Texto solto direto no host não é alcançado: o painel vai em
+     elementos (o README diz). */
+  ark-accordion-item:not([open]) > :not([data-ark-chrome], [slot="actions"]) {
+    /* biome-ignore lint/complexity/noImportantStyles: vence o display de um host ark-* no painel */
+    display: none !important;
+  }
+
   /* ---------- ark-card: grid cabeçalho (título | ações) / corpo / rodapé ---------- */
 
   /* Espaçamento interno numa custom property (padding do host e gap entre as linhas, iguais), escalada pelo

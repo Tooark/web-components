@@ -1,4 +1,5 @@
 export { dismissToast, getArkLocale, observeArkLocale, setArkLocale, showToast, toast } from "@tooark/core";
+export { ArkAccordionComponent, ArkAccordionItemComponent } from "./ark-accordion.component";
 export { ArkAlertComponent } from "./ark-alert.component";
 export { ArkAvatarComponent } from "./ark-avatar.component";
 export { ArkBadgeComponent } from "./ark-badge.component";

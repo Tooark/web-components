@@ -9,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Nível do título próprio de `ark-card` (`heading`, padrão h2), `ark-dialog` e `ark-drawer` (`label`, padrão h2) e `ark-empty` (`heading`, padrão h3): `heading-level` de 1 a 6 troca o elemento para a hierarquia da página. Fora de 1 a 6, ou sem o atributo, fica o padrão. A troca preserva id, classes e hooks de teste, então o `aria-labelledby` do diálogo e da gaveta continua apontando para o título."
+          "Nível do título próprio de `ark-card` (`heading`, padrão h2), `ark-dialog` e `ark-drawer` (`label`, padrão h2) `ark-empty` (`heading`, padrão h3) e `ark-accordion-item` (`heading`, padrão h3): `heading-level` de 1 a 6 troca o elemento para a hierarquia da página. Fora de 1 a 6, ou sem o atributo, fica o padrão. A troca preserva id, classes e hooks de teste, então o `aria-labelledby` do diálogo e da gaveta continua apontando para o título."
       }
     }
   }
@@ -23,7 +23,8 @@ const SPECS: Spec[] = [
   { tag: "ark-card", text: "Ambiente", attr: "heading", part: "card-heading", fallback: "H2" },
   { tag: "ark-empty", text: "Nada por aqui", attr: "heading", part: "empty-heading", fallback: "H3" },
   { tag: "ark-dialog", text: "Confirmar", attr: "label", part: "dialog-title", fallback: "H2" },
-  { tag: "ark-drawer", text: "Filtros", attr: "label", part: "drawer-title", fallback: "H2" }
+  { tag: "ark-drawer", text: "Filtros", attr: "label", part: "drawer-title", fallback: "H2" },
+  { tag: "ark-accordion-item", text: "Seção", attr: "heading", part: "accordion-item-header", fallback: "H3" }
 ];
 
 export const HeadingLevel = {

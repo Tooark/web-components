@@ -29,6 +29,10 @@ export {
 export type { ArkAnnouncePoliteness } from "./services";
 export { announce, dismissToast, showToast, toast } from "./services";
 export type {
+  ArkAccordionItemStyleOptions,
+  ArkAccordionStyleOptions,
+  ArkAccordionToggleDetail,
+  ArkAccordionVariant,
   ArkAlertLive,
   ArkAlertStyleOptions,
   ArkAlertVariant,

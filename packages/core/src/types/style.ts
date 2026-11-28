@@ -1046,6 +1046,61 @@ export type ArkNavGroupStyleOptions = {
   testid?: string;
 };
 
+// Exports types específicos do componente accordion
+
+/** Moldura do ark-accordion: borda e cantos, ou só as divisórias entre as seções. */
+export type ArkAccordionVariant = "outline" | "ghost";
+
+/** `detail` do `ark-toggle` de uma ark-accordion-item: o estado novo e o `value` da seção. */
+export type ArkAccordionToggleDetail = {
+  /** O painel ficou aberto. */
+  open: boolean;
+  /** O `value` da seção ("" sem ele). */
+  value: string;
+};
+
+/** Props de estilo do ark-accordion; size, intent, theme e headingLevel valem para todas as seções. */
+export type ArkAccordionStyleOptions = {
+  /** Propagado como data-testid ao host. */
+  testid?: string;
+  /** Várias seções abertas ao mesmo tempo. Padrão: uma por vez. */
+  multiple?: boolean;
+  /** Moldura. Padrão: "outline". */
+  variant?: ArkAccordionVariant;
+  /** Cantos da moldura em `outline`. Padrão: "lg". */
+  rounded?: ArkRounded;
+  /** Altura dos cabeçalhos via token --ark-size-* e recuo do painel. Padrão: "md". */
+  size?: ArkSize;
+  /** Intenção de cor do anel de foco dos cabeçalhos. Padrão: "primary". */
+  intent?: ArkIntent;
+  /** Nível do título de cada seção (1 a 6). Padrão: 3. */
+  headingLevel?: ArkHeadingLevel;
+  /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
+  theme?: ArkTheme;
+};
+
+/** Props de estilo do ark-accordion-item; dentro de um ark-accordion, size, intent, theme e headingLevel vêm dele. */
+export type ArkAccordionItemStyleOptions = {
+  /** Propagado como data-testid ao host e sufixado nas partes internas (header, trigger, actions). */
+  testid?: string;
+  /** Texto do cabeçalho, o botão que abre e fecha o painel. */
+  heading?: string;
+  /** Painel aberto. Padrão: fechado. */
+  open?: boolean;
+  /** Desabilita o botão do cabeçalho. */
+  disabled?: boolean;
+  /** Identificador da seção, devolvido no `detail` do `ark-toggle`. */
+  value?: string;
+  /** Altura do cabeçalho via token --ark-size-*. Padrão: "md". */
+  size?: ArkSize;
+  /** Intenção de cor do anel de foco do cabeçalho. Padrão: "primary". */
+  intent?: ArkIntent;
+  /** Nível do título (1 a 6). Padrão: 3. */
+  headingLevel?: ArkHeadingLevel;
+  /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
+  theme?: ArkTheme;
+};
+
 // Exports types específicos do componente tooltip
 
 /** Lado do gatilho onde a dica abre; vira para o oposto quando não cabe. */

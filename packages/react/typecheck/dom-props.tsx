@@ -3,6 +3,8 @@
 // define continua valendo sobre o homônimo do React. Um `@ts-expect-error` que deixa de ser erro falha o build.
 import type { ReactNode } from "react";
 import {
+  ArkAccordion,
+  ArkAccordionItem,
   ArkAvatar,
   ArkBadge,
   ArkCheckbox,
@@ -63,7 +65,12 @@ export const accepted: ReactNode[] = [
   </ArkTabs>,
   <ArkCommandItem key="item" value="abrir" onMouseDown={() => {}}>
     Abrir
-  </ArkCommandItem>
+  </ArkCommandItem>,
+  <ArkAccordion key="accordion" id="faq" onClick={() => {}} onToggle={(event) => event.detail.open}>
+    <ArkAccordionItem heading="Pergunta" value="q1" onMouseEnter={() => {}} onToggle={(event) => event.detail.value}>
+      <p>Resposta</p>
+    </ArkAccordionItem>
+  </ArkAccordion>
 ];
 
 /** O que continua sendo erro. */

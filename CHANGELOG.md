@@ -57,6 +57,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   attributes a drop outside `accept` is still accepted, as documented since 1.0.0. Props and the reject handler
   (`onReject`, `@ark-reject`, `(arkReject)`) in the wrappers. `RejectsAndTransient` story.
 
+- `ark-accordion` and `ark-accordion-item`, new elements: sections that open and close. Each section builds its own
+  header (an `<h3>`, or the level of `heading-level`, holding a `<button aria-expanded>` with `heading` as the text),
+  a child with `slot="actions"` sits on the header row outside the button, and the other children are the panel, where
+  they are; closed, the panel leaves the layout, the reading order and the Tab order. One section open at a time by
+  default (the one that closes emits its own `ark-toggle`), `multiple` for several, arrows/Home/End between the
+  headers, `variant` `outline`/`ghost`, and `size`, `intent`, `theme` and `heading-level` written on every
+  section. Wrappers `ArkAccordion`/`ArkAccordionItem` (React, Vue) and `ark-accordion-wrapper`/
+  `ark-accordion-item-wrapper` (Angular), each passing on only its own `ark-toggle`. Stories in `Core/ArkAccordion`
+  and `AccordionEventsAreItsOwn` in the three wrapper stories.
+
 ### Changed
 
 - `@tooark/web-components`, `@tooark/chart`, `@tooark/code` and `@tooark/wysiwyg` ship one file per module instead
