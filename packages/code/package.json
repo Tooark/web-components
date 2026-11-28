@@ -66,7 +66,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
-    "build": "rollup -c",
+    "build": "rollup -c && node ../../scripts/check-treeshake.mjs dist/index.js --export createCodeEditor --without ArkCodeEditor",
     "dev": "rollup -c -w",
     "clean": "rimraf dist"
   },

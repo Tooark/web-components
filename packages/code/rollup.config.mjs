@@ -11,8 +11,26 @@ export default [
   {
     input,
     output: [
-      { file: "dist/index.js", format: "esm", sourcemap: true },
-      { file: "dist/index.cjs", format: "cjs", sourcemap: true, exports: "named" }
+      // Um arquivo por módulo do src, para o bundler do app descartar os módulos que ele não importa (o package.json
+      // declara o JS sem efeito colateral). Num arquivo só, cada `static readonly tagName = ...`, que o alvo ES2020
+      // escreve como atribuição depois da classe, prendia todas as classes (scripts/check-treeshake.mjs).
+      {
+        dir: "dist",
+        format: "esm",
+        sourcemap: true,
+        preserveModules: true,
+        preserveModulesRoot: "src",
+        entryFileNames: "[name].js"
+      },
+      {
+        dir: "dist",
+        format: "cjs",
+        sourcemap: true,
+        exports: "named",
+        preserveModules: true,
+        preserveModulesRoot: "src",
+        entryFileNames: "[name].cjs"
+      }
     ],
     plugins: [
       resolve({ extensions: [".js", ".ts"] }),
