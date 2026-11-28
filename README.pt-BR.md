@@ -349,7 +349,17 @@ Todos os pacotes `@tooark/*` são publicados juntos, numa única versão e com t
 
 Duas coisas que todo setup precisa, seja qual for o framework: **importar a folha de estilo uma vez** (`@tooark/web-components/styles.css`, o único CSS necessário — tokens, presets de motion e estilos dos componentes) e **registrar os elementos** (`registerTooarkComponents()`; os wrappers de React, Vue e Angular fazem isso por você no primeiro render). Os pacotes laterais registram os próprios elementos (`registerTooarkChart()`, `registerTooarkWysiwyg()`, `registerTooarkCode()`).
 
-**Tamanho do bundle.** O registro é uma chamada só para todos os elementos e os wrappers fazem essa chamada, então o bundle leva todos, sejam quais forem os que a página usa. Medido na 1.7.0, minificado e antes da compressão: um wrapper importado de `@tooark/react` soma cerca de 415 kB (sem contar o React), e uma classe só importada de `@tooark/web-components` e definida à mão ainda soma cerca de 383 kB, tanto no esbuild quanto no Rolldown. Entradas por elemento, com wrappers que registram só o próprio elemento, são uma melhoria planejada: serão opt-in, e os imports mostrados aqui continuam valendo. Até lá, carregue a biblioteca num chunk lazy se a primeira tela não precisa dela, mantendo o import do `styles.css` na entrada (veja abaixo).
+**Tamanho do bundle.** O registro é uma chamada só para todos os elementos e os wrappers fazem essa chamada, então um bundle com um wrapper ou com `registerTooarkComponents()` leva todos, sejam quais forem os que a página usa: cerca de 395 kB minificado e antes da compressão (89 kB em gzip), sem contar o React e o `@tooark/core`. Desde a 1.10.0 o pacote sai com um arquivo por módulo, então uma página que importa só algumas classes e as define à mão leva só essas: cerca de 5 kB para o `ArkBadge`, 9 kB para o `ArkInput` ou o `ArkDialog` e 15 kB para o `ArkButton`, tanto no esbuild quanto no Rolldown (na 1.9.4 uma classe só ainda levava cerca de 389 kB). Um componente que cria outros por dentro precisa deles definidos também: `ark-datepicker` (`ark-input`, `ark-calendar`, `ark-clock`), `ark-pagination` (`ark-select`), `ark-command-palette` (`ark-input`), `ark-scheduler` (`ark-toggle`, `ark-toggle-group`), `ark-shape-picker` (`ark-mark`), `ark-kv-editor` (`ark-button`, `ark-checkbox`, `ark-input`, `ark-select`, `ark-textarea`) e `ark-data-view` (`ark-button`, `ark-checkbox`, `ark-empty`, `ark-input`, `ark-menu`, `ark-menu-item`, `ark-pagination`, `ark-select`, `ark-skeleton`, `ark-toggle`, `ark-toggle-group`); os itens de um grupo (`ark-tab`, `ark-menu-item`, `ark-radio`...) são elementos próprios. Wrappers que registram só o próprio elemento são uma melhoria planejada: serão opt-in, e os imports mostrados aqui continuam valendo. Até lá, carregue a biblioteca num chunk lazy se a primeira tela não precisa dela, mantendo o import do `styles.css` na entrada (veja abaixo).
+
+```ts
+import { ArkButton, ArkDialog } from "@tooark/web-components";
+import "@tooark/web-components/styles.css";
+
+// Só estas duas classes entram no bundle.
+for (const element of [ArkButton, ArkDialog]) {
+  if (!customElements.get(element.tagName)) customElements.define(element.tagName, element);
+}
+```
 
 ### Vanilla / qualquer framework
 

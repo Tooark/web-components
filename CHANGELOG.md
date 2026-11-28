@@ -57,6 +57,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   attributes a drop outside `accept` is still accepted, as documented since 1.0.0. Props and the reject handler
   (`onReject`, `@ark-reject`, `(arkReject)`) in the wrappers. `RejectsAndTransient` story.
 
+### Changed
+
+- `@tooark/web-components`, `@tooark/chart`, `@tooark/code` and `@tooark/wysiwyg` ship one file per module instead
+  of a single `index.js`/`index.cjs`. In a single file every `static readonly tagName`, which the build writes as an
+  assignment after the class, kept every element in an app bundle that imported one class: defining `ArkBadge` by
+  hand carried about 389 kB minified, now about 5 kB (esbuild and Rolldown alike). Imports, exports, types and
+  `registerTooarkComponents()` are unchanged, and the wrappers still register every element; the README lists the
+  elements each composed component needs when they are defined by hand. A check in each package's build
+  (`scripts/check-treeshake.mjs`) keeps a single export from pulling in the rest.
+
 ### Fixed
 
 - `ark-file-input`: a `reset` of the form (`form.reset()` or a `type="reset"` button) emptied the hidden input, which
