@@ -28,7 +28,7 @@ The native Custom Elements (`ark-*`) of the Tooark design system, styled with Ta
 
 The `@tooark/web-components` package provides:
 
-- 54 elements: buttons and toggles, form fields (input, textarea, select, checkbox, radio, switch, file input, datepicker, key/value editor), overlays on the Popover API (dialog, drawer, menu, tooltip, command palette, toaster), layout (card, tabs, accordion, split pane, carousel), data (data view as table or cards, pagination, tree), feedback (alert, badge, progress, spinner, skeleton, empty, status dot) the calendar/clock/scheduler family and relative time (`ark-time`);
+- 55 elements: buttons and toggles, form fields (input, textarea, select, combobox, checkbox, radio, switch, file input, datepicker, key/value editor), overlays on the Popover API (dialog, drawer, menu, tooltip, command palette, toaster), layout (card, tabs, accordion, split pane, carousel), data (data view as table or cards, pagination, tree), feedback (alert, badge, progress, spinner, skeleton, empty, status dot) the calendar/clock/scheduler family and relative time (`ark-time`);
 - light DOM: components never move or wrap your children; the host is the control or container;
 - `styles.css` is the only stylesheet you need: tokens, motion presets and component styles, all prefixed (`ark:*`, `--ark-*`), with no global reset;
 - themes by `color-scheme` (`theme="light|dark"` per element), sizes `xs…xl`, intents `primary…neutral`, `rounded`;
@@ -84,6 +84,7 @@ Declare the page's `color-scheme` to pick the theme (`light`, `dark` or `light d
 - `ark-clock` — Time selection with scrollable digital columns (hours/minutes/seconds), 24h/12h, minute step, localized.
 - `ark-color-swatches` — Color palette as a `radiogroup`: swatches from `colors` (`{ name, value }[]`, JSON attribute or JS property), `value`, arrows navigate, `disabled`, `size`. Emits `change` with the value.
 - `ark-command-item` — Command palette item (the host is the `role="option"`): free children, `slot="trailing"` for a shortcut, `value`, `group`, `label` (filter text), `disabled`. Emits `ark-select`.
+- `ark-combobox` — Field with search and list (WAI-ARIA combobox): typing filters the options (case and accent insensitive) and the value can only be one of them; arrows, Enter, Esc, `clearable`, `mode="server"` with `ark-search`, a hidden input for the form, `change` with `{ value, option }`.
 - `ark-command-palette` — Command palette on the Popover API: search field (an `ark-input` of its own), `ark-command-item` children grouped and filtered (`filter`) or searched by the app (`ark-query`), arrows + Enter, `hotkey` (`/`, `mod+k`), `hint` and `busy` for the empty message. Emits `ark-select`, `ark-query`, `ark-open`, `ark-close`.
 - `ark-copy-button` — Copy button: extends `ark-button` (same variants, sizes, `icon-only`, forms, hooks); copies `value` or the `for` element, swaps the icon for a check and the text/`title` for "copied" for `feedback-ms`, announces it. Emits `ark-copy`.
 - `ark-data-view` — Records as a table or as cards from `rows` + `columns` (JS properties): `view` auto by the component's own width, search, sortable headers, pagination, `client`/`server` mode, custom cell `render`, opt-in `selectable`/`reorderable`/`clickable`. Emits `ark-query-change`, `ark-row-click`, `ark-selection-change`, `ark-reorder`.

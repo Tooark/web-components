@@ -8,6 +8,7 @@ import {
   ArkAvatar,
   ArkBadge,
   ArkCheckbox,
+  ArkCombobox,
   ArkCommandItem,
   ArkFileInput,
   ArkInput,
@@ -70,7 +71,15 @@ export const accepted: ReactNode[] = [
     <ArkAccordionItem heading="Pergunta" value="q1" onMouseEnter={() => {}} onToggle={(event) => event.detail.value}>
       <p>Resposta</p>
     </ArkAccordionItem>
-  </ArkAccordion>
+  </ArkAccordion>,
+  <ArkCombobox
+    key="combobox"
+    label="Pessoa"
+    options={[{ value: "ana", label: "Ana", description: "ana@exemplo.com" }]}
+    onBlur={() => {}}
+    onChange={(event) => event.detail.option?.label}
+    onSearch={(event) => event.detail.query}
+  />
 ];
 
 /** O que continua sendo erro. */

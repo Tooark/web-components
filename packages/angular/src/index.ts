@@ -10,6 +10,7 @@ export { ArkCarouselComponent } from "./ark-carousel.component";
 export { ArkCheckboxComponent } from "./ark-checkbox.component";
 export { ArkClockComponent } from "./ark-clock.component";
 export { ArkColorSwatchesComponent } from "./ark-color-swatches.component";
+export { ArkComboboxComponent } from "./ark-combobox.component";
 export { ArkCommandItemComponent, ArkCommandPaletteComponent } from "./ark-command-palette.component";
 export { ArkCopyButtonComponent } from "./ark-copy-button.component";
 export type { ArkDataViewCardTemplateContext, ArkDataViewCellTemplateContext } from "./ark-data-view.component";

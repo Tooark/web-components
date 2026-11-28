@@ -224,6 +224,49 @@
     opacity: 0.5;
   }
 
+  /* ---------- ark-combobox: a grid do ark-select, botões sobre o campo e a lista em popover ---------- */
+
+  ark-combobox {
+    display: inline-grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "label"
+      "field"
+      "message";
+    align-items: center;
+  }
+
+  ark-combobox:has(
+    > :is([data-ark="combobox-label"], [data-ark="combobox-helper"], [data-ark="combobox-error"]):not([hidden])
+  ) {
+    align-content: start;
+  }
+
+  ark-combobox > [data-ark="combobox-label"] {
+    grid-area: label;
+  }
+
+  ark-combobox > [data-ark="combobox"] {
+    grid-area: field;
+  }
+
+  ark-combobox > [data-ark="combobox-buttons"] {
+    grid-area: field;
+    justify-self: end;
+    align-self: center;
+    margin-right: 0.5rem;
+  }
+
+  ark-combobox > [data-ark="combobox-helper"],
+  ark-combobox > [data-ark="combobox-error"] {
+    grid-area: message;
+  }
+
+  /* Fechada, a lista fica oculta (um [popover] com display do autor apareceria no fluxo); left/top vêm inline. */
+  ark-combobox > [data-ark="combobox-popup"]:not(:popover-open) {
+    display: none;
+  }
+
   /* ---------- ark-kv-editor: célula de valor vinda do app (valueField) ---------- */
 
   /*

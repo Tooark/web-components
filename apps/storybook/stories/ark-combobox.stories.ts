@@ -1,0 +1,365 @@
+import type { ArkComboboxOption, ArkIntent, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+
+const meta = {
+  title: "Core/ArkCombobox",
+  parameters: {
+    layout: "padded",
+    docs: {
+      description: {
+        component:
+          'Campo com busca e lista: a pessoa digita, a lista filtra (sem caixa e sem acento, no rótulo e na descrição) e o valor só pode ser uma das opções. Padrão combobox da WAI-ARIA: `<input role="combobox">` com `aria-activedescendant` e uma lista `role="listbox"` num popover ancorado. Setas abrem e movem, Enter escolhe, Esc fecha e volta ao rótulo; ao sair, um texto que não é o rótulo de uma opção volta ao da escolhida. Emite `change` com `detail: { value, option }` e `ark-search` com `detail: { query }`; `mode="server"` não filtra.'
+      }
+    }
+  },
+  argTypes: {
+    label: { control: "text" },
+    placeholder: { control: "text" },
+    helper: { control: "text" },
+    errorMessage: { control: "text" },
+    clearable: { control: "boolean" },
+    disabled: { control: "boolean" },
+    required: { control: "boolean" },
+    size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
+    intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] },
+    rounded: { control: "select", options: ["none", "xs", "sm", "md", "lg", "xl", "full"] },
+    lang: { control: "inline-radio", options: ["en", "pt", "es"] },
+    theme: { control: "select", options: ["auto", "light", "dark"] }
+  },
+  args: {
+    label: "Responsável",
+    placeholder: "Busque por nome ou e-mail",
+    helper: "",
+    errorMessage: "",
+    clearable: true,
+    disabled: false,
+    required: false,
+    size: "md",
+    intent: "primary",
+    rounded: "lg",
+    lang: "pt",
+    theme: "auto"
+  }
+};
+
+export default meta;
+
+type StoryArgs = {
+  label: string;
+  placeholder: string;
+  helper: string;
+  errorMessage: string;
+  clearable: boolean;
+  disabled: boolean;
+  required: boolean;
+  size: ArkSize;
+  intent: ArkIntent;
+  rounded: ArkRounded;
+  lang: "en" | "pt" | "es";
+  theme: ArkTheme;
+};
+
+type ComboboxEl = HTMLElement & {
+  value: string;
+  options: ArkComboboxOption[];
+  inputElement: HTMLInputElement;
+  selectedOption: ArkComboboxOption | null;
+};
+
+const PEOPLE: ArkComboboxOption[] = [
+  { value: "ana", label: "Ana Souza", description: "ana@exemplo.com" },
+  { value: "joao", label: "João Lima", description: "joao@exemplo.com" },
+  { value: "joana", label: "Joana Reis", description: "joana@exemplo.com" },
+  { value: "bruno", label: "Bruno Alves", description: "bruno@exemplo.com", disabled: true },
+  { value: "carla", label: "Carla Dias", description: "carla@exemplo.com" }
+];
+
+function createCombobox(args: Partial<StoryArgs> & { value?: string; name?: string }): ComboboxEl {
+  const el = document.createElement("ark-combobox") as ComboboxEl;
+  if (args.label) el.setAttribute("label", args.label);
+  if (args.placeholder) el.setAttribute("placeholder", args.placeholder);
+  if (args.helper) el.setAttribute("helper", args.helper);
+  if (args.errorMessage) el.setAttribute("error-message", args.errorMessage);
+  if (args.clearable) el.setAttribute("clearable", "");
+  if (args.disabled) el.setAttribute("disabled", "");
+  if (args.required) el.setAttribute("required", "");
+  if (args.size) el.setAttribute("size", args.size);
+  if (args.intent) el.setAttribute("intent", args.intent);
+  if (args.rounded) el.setAttribute("rounded", args.rounded);
+  if (args.lang) el.setAttribute("lang", args.lang);
+  if (args.theme) el.setAttribute("theme", args.theme);
+  if (args.value) el.setAttribute("value", args.value);
+  if (args.name) el.setAttribute("name", args.name);
+  el.setAttribute("options", JSON.stringify(PEOPLE));
+  el.style.width = "20rem";
+  return el;
+}
+
+const optionNames = (el: HTMLElement): string[] =>
+  Array.from(el.querySelectorAll('[role="option"]')).map((item) => item.querySelector("span span")?.textContent ?? "");
+
+export const Playground = {
+  render: (args: StoryArgs) => createCombobox(args)
+};
+
+export const Sizes = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.style.display = "grid";
+    wrap.style.gap = "12px";
+    for (const size of ["xs", "sm", "md", "lg", "xl"] as ArkSize[]) {
+      wrap.append(createCombobox({ size, placeholder: `size="${size}"`, value: "ana", clearable: true }));
+    }
+    return wrap;
+  }
+};
+
+// Digitar filtra sem caixa e sem acento, a primeira habilitada fica ativa, as setas pulam a desabilitada e Enter
+// escolhe sem enviar o formulário.
+export const FiltersAndChooses = {
+  render: () => {
+    const form = document.createElement("form");
+    form.append(createCombobox({ label: "Responsável", name: "dono", lang: "pt" }));
+    const submit = document.createElement("ark-button");
+    submit.setAttribute("type", "submit");
+    submit.textContent = "Salvar";
+    form.append(submit);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const el = canvasElement.querySelector("ark-combobox") as ComboboxEl;
+    const input = within(canvasElement).getByRole("combobox", { name: "Responsável" });
+    let submits = 0;
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      submits += 1;
+    });
+    const changes: string[] = [];
+    el.addEventListener("change", (event) => {
+      const { value, option } = (event as CustomEvent<{ value: string; option: ArkComboboxOption | null }>).detail;
+      changes.push(`${value}:${option?.label ?? "-"}`);
+    });
+    const searches: string[] = [];
+    el.addEventListener("ark-search", (event) => searches.push((event as CustomEvent<{ query: string }>).detail.query));
+
+    await expect(input).toHaveAttribute("aria-expanded", "false");
+    await userEvent.type(input, "joa");
+    await expect(input).toHaveAttribute("aria-expanded", "true");
+    await expect(optionNames(el)).toEqual(["João Lima", "Joana Reis"]);
+    await expect(searches).toEqual(["j", "jo", "joa"]);
+    const listbox = within(canvasElement).getByRole("listbox", { hidden: true });
+    await expect(input).toHaveAttribute("aria-controls", listbox.id);
+    const first = el.querySelector('[role="option"]') as HTMLElement;
+    await expect(input).toHaveAttribute("aria-activedescendant", first.id);
+    await expect(first).toHaveAttribute("aria-selected", "true");
+
+    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.keyboard("{Enter}");
+    await expect(changes).toEqual(["joana:Joana Reis"]);
+    await expect(input).toHaveValue("Joana Reis");
+    await expect(input).toHaveAttribute("aria-expanded", "false");
+    await expect(new FormData(form).get("dono")).toBe("joana");
+    await expect(submits).toBe(0);
+
+    // A desabilitada fica na lista mas as setas a pulam.
+    await userEvent.clear(input);
+    await userEvent.type(input, "a");
+    await expect(optionNames(el)).toContain("Bruno Alves");
+    const active = () => el.querySelector('[role="option"][aria-selected="true"]')?.textContent ?? "";
+    for (let i = 0; i < 5; i += 1) {
+      await expect(active()).not.toContain("Bruno");
+      await userEvent.keyboard("{ArrowDown}");
+    }
+
+    // Com a lista fechada e nada digitado, o Enter segue para o formulário.
+    await userEvent.keyboard("{Escape}");
+    await expect(input).toHaveValue("Joana Reis");
+    await userEvent.keyboard("{Enter}");
+    await expect(submits).toBe(1);
+  }
+};
+
+// O valor só pode ser uma opção: um texto qualquer volta ao rótulo ao sair, o rótulo exato (sem caixa e sem acento)
+// escolhe, e o campo vazio limpa a escolha.
+export const RestrictsToOptions = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.append(createCombobox({ label: "Responsável", value: "ana", lang: "pt" }));
+    const after = document.createElement("button");
+    after.textContent = "Depois";
+    wrap.append(after);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-combobox") as ComboboxEl;
+    const input = el.inputElement;
+    const changes: string[] = [];
+    el.addEventListener("change", (event) => changes.push((event as CustomEvent<{ value: string }>).detail.value));
+    await expect(input).toHaveValue("Ana Souza");
+
+    await userEvent.clear(input);
+    await userEvent.type(input, "ninguém");
+    await expect(el.querySelector('[data-ark="combobox-empty"]')).toHaveTextContent("Nenhum resultado");
+    await userEvent.tab();
+    await expect(input).toHaveValue("Ana Souza");
+    await expect(el.value).toBe("ana");
+    await expect(changes).toEqual([]);
+
+    await userEvent.click(input);
+    await userEvent.clear(input);
+    await userEvent.type(input, "JOAO LIMA");
+    await userEvent.tab();
+    await expect(el.value).toBe("joao");
+    await expect(input).toHaveValue("João Lima");
+
+    // A desabilitada não vale nem digitada por inteiro.
+    await userEvent.click(input);
+    await userEvent.clear(input);
+    await userEvent.type(input, "Bruno Alves");
+    await userEvent.tab();
+    await expect(el.value).toBe("joao");
+
+    await userEvent.click(input);
+    await userEvent.clear(input);
+    await userEvent.tab();
+    await expect(el.value).toBe("");
+    await expect(el.hasAttribute("value")).toBe(false);
+    await expect(changes).toEqual(["joao", ""]);
+
+    // O app troca o value: o campo mostra o rótulo, sem change.
+    el.value = "carla";
+    await expect(input).toHaveValue("Carla Dias");
+    await expect(changes).toEqual(["joao", ""]);
+  }
+};
+
+// Esc fecha a lista e volta ao rótulo sem chegar ao diálogo em volta; ponteiro: o chevron abre, a opção escolhe, o X
+// limpa e um clique fora fecha.
+export const EscapeAndPointer = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.append(createCombobox({ label: "Responsável", value: "ana", clearable: true, lang: "pt" }));
+    const outside = document.createElement("p");
+    outside.textContent = "Fora";
+    wrap.append(outside);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-combobox") as ComboboxEl;
+    const input = el.inputElement;
+    const escapes: boolean[] = [];
+    canvasElement.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") escapes.push(true);
+    });
+
+    await userEvent.click(input);
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(input).toHaveAttribute("aria-expanded", "true");
+    // Aberta pela seta, a ativa é a escolhida.
+    await expect(el.querySelector('[role="option"][aria-selected="true"]')).toHaveTextContent("Ana Souza");
+    await userEvent.type(input, "x");
+    await userEvent.keyboard("{Escape}");
+    await expect(input).toHaveAttribute("aria-expanded", "false");
+    await expect(input).toHaveValue("Ana Souza");
+    await expect(escapes).toEqual([]);
+    // Sem lista e sem texto digitado, o Esc segue (para fechar um diálogo, por exemplo).
+    await userEvent.keyboard("{Escape}");
+    await expect(escapes).toEqual([true]);
+
+    await userEvent.click(el.querySelector('[data-ark="combobox-toggle"]') as HTMLElement);
+    await expect(input).toHaveAttribute("aria-expanded", "true");
+    await expect(optionNames(el)).toHaveLength(PEOPLE.length);
+    await userEvent.click(within(el).getByRole("option", { name: /Carla Dias/, hidden: true }));
+    await expect(el.value).toBe("carla");
+    await expect(document.activeElement).toBe(input);
+
+    // Opção desabilitada: o clique não escolhe.
+    await userEvent.click(el.querySelector('[data-ark="combobox-toggle"]') as HTMLElement);
+    within(el)
+      .getByRole("option", { name: /Bruno Alves/, hidden: true })
+      .click();
+    await expect(el.value).toBe("carla");
+    await userEvent.click(within(canvasElement).getByText("Fora"));
+    await waitFor(() => expect(input).toHaveAttribute("aria-expanded", "false"));
+
+    const clear = within(el).getByRole("button", { name: "Limpar", hidden: true });
+    await expect(clear).toBeVisible();
+    await userEvent.click(clear);
+    await expect(el.value).toBe("");
+    await expect(input).toHaveValue("");
+    await expect(clear).not.toBeVisible();
+  }
+};
+
+// mode="server": nada é filtrado, o app troca as opções a partir do ark-search; `loading` mostra "Buscando...".
+export const ServerMode = {
+  render: () => {
+    const el = createCombobox({ label: "Pessoa", lang: "pt" });
+    el.setAttribute("mode", "server");
+    el.options = [];
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-combobox") as ComboboxEl;
+    el.addEventListener("ark-search", () => {
+      el.setAttribute("loading", "");
+      setTimeout(() => {
+        el.options = PEOPLE.slice(0, 2);
+        el.removeAttribute("loading");
+      }, 30);
+    });
+    await userEvent.type(el.inputElement, "zz");
+    await expect(el.querySelector('[data-ark="combobox-empty"]')).toHaveTextContent("Buscando");
+    await waitFor(() => expect(optionNames(el)).toEqual(["Ana Souza", "João Lima"]));
+    await userEvent.keyboard("{Enter}");
+    await expect(el.value).toBe("ana");
+  }
+};
+
+// Formulário: `required` valida pelo campo visível, `disabled` (e um <fieldset disabled>) tira os dois inputs do envio,
+// e um reset do formulário devolve ao campo o rótulo da escolha.
+export const FormParticipation = {
+  render: () => {
+    const form = document.createElement("form");
+    const fieldset = document.createElement("fieldset");
+    fieldset.append(createCombobox({ label: "Responsável", name: "dono", required: true, lang: "pt" }));
+    const reset = document.createElement("button");
+    reset.type = "reset";
+    reset.textContent = "Limpar formulário";
+    form.append(fieldset, reset);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const fieldset = form.querySelector("fieldset") as HTMLFieldSetElement;
+    const el = form.querySelector("ark-combobox") as ComboboxEl;
+    await expect(form.checkValidity()).toBe(false);
+    el.value = "ana";
+    await expect(form.checkValidity()).toBe(true);
+    await expect(new FormData(form).get("dono")).toBe("ana");
+
+    await userEvent.click(within(form).getByRole("button", { name: "Limpar formulário" }));
+    await waitFor(() => expect(el.inputElement).toHaveValue("Ana Souza"));
+
+    fieldset.disabled = true;
+    await expect(new FormData(form).get("dono")).toBeNull();
+    await expect(el.inputElement.matches(":disabled")).toBe(true);
+  }
+};
+
+export const TestHooks = {
+  render: () => {
+    const el = createCombobox({ label: "Hooks", helper: "Ajuda", value: "ana", clearable: true, lang: "pt" });
+    el.setAttribute("testid", "dono");
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-combobox") as ComboboxEl;
+    await expect(el.querySelector('[data-ark="combobox"]')?.tagName).toBe("INPUT");
+    await userEvent.click(el.querySelector('[data-ark="combobox-toggle"]') as HTMLElement);
+    for (const part of ["", "-label", "-buttons", "-toggle", "-clear", "-popup", "-listbox", "-option", "-helper"]) {
+      await expect(el.querySelector(`[data-ark="combobox${part}"]`)).toHaveAttribute("data-testid", `dono${part}`);
+    }
+  }
+};

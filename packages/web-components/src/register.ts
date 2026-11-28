@@ -12,6 +12,7 @@ import {
   ArkCheckbox,
   ArkClock,
   ArkColorSwatches,
+  ArkCombobox,
   ArkCommandItem,
   ArkCommandPalette,
   ArkCopyButton,
@@ -136,6 +137,10 @@ export function registerTooarkComponents(): void {
 
   if (!customElements.get(ArkColorSwatches.tagName)) {
     customElements.define(ArkColorSwatches.tagName, ArkColorSwatches);
+  }
+
+  if (!customElements.get(ArkCombobox.tagName)) {
+    customElements.define(ArkCombobox.tagName, ArkCombobox);
   }
 
   // A marca antes do seletor de forma: cada opção dele é um ark-mark.

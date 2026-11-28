@@ -23,6 +23,7 @@ import {
   ArkCarousel as ReactArkCarousel,
   ArkCheckbox as ReactArkCheckbox,
   ArkClock as ReactArkClock,
+  ArkCombobox as ReactArkCombobox,
   ArkCommandItem as ReactArkCommandItem,
   ArkCommandPalette as ReactArkCommandPalette,
   ArkDataView as ReactArkDataView,
@@ -69,6 +70,7 @@ import {
   ArkCarousel as VueArkCarousel,
   ArkCheckbox as VueArkCheckbox,
   ArkClock as VueArkClock,
+  ArkCombobox as VueArkCombobox,
   ArkCommandItem as VueArkCommandItem,
   ArkCommandPalette as VueArkCommandPalette,
   ArkDataView as VueArkDataView,
@@ -117,6 +119,7 @@ import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { createApp, h, nextTick, ref } from "vue";
+import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
@@ -2668,6 +2671,57 @@ export const VueAccordionEventsAreItsOwn = {
     await nextTick();
     await expect(problems).toEqual([]);
     await expectOwnAccordionEvents(host, log);
+    app.unmount();
+  }
+};
+
+// ark-combobox pelos wrappers: opções, value, nome acessível, ark-search e change (conferência em combobox-wrapper.ts).
+export const ReactCombobox = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const log: string[] = [];
+    const root = reactRoot(
+      canvasElement,
+      errors
+    )([
+      createElement(ReactArkCombobox, {
+        key: "combobox",
+        label: "Pessoa",
+        options: COMBOBOX_OPTIONS,
+        value: "ana",
+        onChange: (event) => log.push(`change:${event.detail.value}`),
+        onSearch: (event) => log.push(`search:${event.detail.query}`)
+      })
+    ]);
+    await expect(errors).toEqual([]);
+    await expectComboboxWrapper(canvasElement.lastElementChild as HTMLElement, log);
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueCombobox = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const log: string[] = [];
+    const app = createApp({
+      render: () =>
+        h(VueArkCombobox, {
+          label: "Pessoa",
+          options: COMBOBOX_OPTIONS,
+          value: "ana",
+          onChange: (event: CustomEvent<{ value: string }>) => log.push(`change:${event.detail.value}`),
+          onArkSearch: (event: CustomEvent<{ query: string }>) => log.push(`search:${event.detail.query}`)
+        })
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expect(problems).toEqual([]);
+    await expectComboboxWrapper(host, log);
     app.unmount();
   }
 };

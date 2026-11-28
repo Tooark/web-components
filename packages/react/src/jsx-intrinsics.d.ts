@@ -11,6 +11,7 @@ import type {
   ArkButtonVariant,
   ArkCardPadding,
   ArkCarouselSnap,
+  ArkComboboxMode,
   ArkDataViewMode,
   ArkDataViewView,
   ArkDatepickerLang,
@@ -525,6 +526,28 @@ interface ArkIntrinsicElements {
     intent?: ArkIntent;
     "heading-level"?: ArkHeadingLevel;
     theme?: ArkTheme;
+  };
+  "ark-combobox": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+    testid?: string;
+    label?: string;
+    placeholder?: string;
+    options?: string;
+    value?: string;
+    name?: string;
+    mode?: ArkComboboxMode;
+    loading?: boolean;
+    clearable?: boolean;
+    size?: ArkSize;
+    intent?: ArkIntent;
+    theme?: ArkTheme;
+    rounded?: ArkRounded;
+    helper?: string;
+    error?: boolean;
+    "error-message"?: string;
+    disabled?: boolean;
+    required?: boolean;
+    lang?: ArkLang;
+    "locale-json"?: string;
   };
   "ark-card": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;

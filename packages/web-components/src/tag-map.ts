@@ -13,6 +13,7 @@ import type {
   ArkCheckbox,
   ArkClock,
   ArkColorSwatches,
+  ArkCombobox,
   ArkCommandItem,
   ArkCommandPalette,
   ArkCopyButton,
@@ -71,6 +72,7 @@ declare global {
     "ark-checkbox": ArkCheckbox;
     "ark-clock": ArkClock;
     "ark-color-swatches": ArkColorSwatches;
+    "ark-combobox": ArkCombobox;
     "ark-command-item": ArkCommandItem;
     "ark-command-palette": ArkCommandPalette;
     "ark-copy-button": ArkCopyButton;

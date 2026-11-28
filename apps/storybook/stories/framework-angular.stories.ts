@@ -17,6 +17,7 @@ import {
   ArkCalendarComponent,
   ArkCardComponent,
   ArkCarouselComponent,
+  ArkComboboxComponent,
   ArkCommandItemComponent,
   ArkCommandPaletteComponent,
   ArkDataViewCardDirective,
@@ -58,6 +59,7 @@ import type {
 import { resolveLocale, setArkLocale } from "@tooark/core";
 import type { ArkDataView as ArkDataViewElement } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
@@ -753,6 +755,39 @@ export const AccordionEventsAreItsOwn = {
     const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectOwnAccordionEvents(canvasElement.lastElementChild as HTMLElement, host.log);
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class ComboboxHost {
+  log: string[] = [];
+  options = COMBOBOX_OPTIONS;
+  onChange(event: Event): void {
+    this.log.push(`change:${(event as CustomEvent<{ value: string }>).detail.value}`);
+  }
+  onSearch(event: Event): void {
+    this.log.push(`search:${(event as CustomEvent<{ query: string }>).detail.query}`);
+  }
+}
+
+// ark-combobox pelo wrapper: opções, value, nome acessível, ark-search e change (conferência em combobox-wrapper.ts).
+export const Combobox = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkComboboxComponent],
+      template: `
+        <ark-combobox-wrapper label="Pessoa" [options]="options" value="ana"
+          (changed)="onChange($event)" (arkSearch)="onSearch($event)"></ark-combobox-wrapper>`
+    })(ComboboxHost);
+
+    const { app, ref, host } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectComboboxWrapper(canvasElement.lastElementChild as HTMLElement, host.log);
     await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();
