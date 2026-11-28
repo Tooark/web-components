@@ -16,6 +16,8 @@ import {
 import {
   ArkAccordion as ReactArkAccordion,
   ArkAccordionItem as ReactArkAccordionItem,
+  ArkBreadcrumb as ReactArkBreadcrumb,
+  ArkBreadcrumbItem as ReactArkBreadcrumbItem,
   ArkButton as ReactArkButton,
   ArkButtonGroup as ReactArkButtonGroup,
   ArkCalendar as ReactArkCalendar,
@@ -63,6 +65,8 @@ import {
   type ArkDataViewVueColumn,
   ArkAccordion as VueArkAccordion,
   ArkAccordionItem as VueArkAccordionItem,
+  ArkBreadcrumb as VueArkBreadcrumb,
+  ArkBreadcrumbItem as VueArkBreadcrumbItem,
   ArkButton as VueArkButton,
   ArkButtonGroup as VueArkButtonGroup,
   ArkCalendar as VueArkCalendar,
@@ -119,6 +123,7 @@ import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { createApp, h, nextTick, ref } from "vue";
+import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
@@ -2723,6 +2728,117 @@ export const VueCombobox = {
     await expect(problems).toEqual([]);
     await expectComboboxWrapper(host, log);
     app.unmount();
+  }
+};
+
+// ark-breadcrumb pelos wrappers: o onNavigate recebe só o ark-navigate dos próprios itens (breadcrumb-wrapper.ts).
+export const ReactBreadcrumb = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const log: string[] = [];
+    const root = reactRoot(
+      canvasElement,
+      errors
+    )([
+      createElement(
+        ReactArkBreadcrumb,
+        {
+          key: "trail",
+          label: "Trilha",
+          onNavigate: (event) => {
+            log.push(`navigate:${event.detail.href}`);
+            event.preventDefault();
+          }
+        },
+        createElement(ReactArkBreadcrumbItem, { key: "a", href: "#inicio" }, "Início"),
+        createElement(ReactArkBreadcrumbItem, { key: "b", href: "#docs" }, "Docs"),
+        createElement(
+          ReactArkBreadcrumbItem,
+          { key: "c" },
+          "Atual ",
+          createElement(ReactArkButton, { href: "#botao", size: "xs" }, "Botão")
+        )
+      )
+    ]);
+    await expect(errors).toEqual([]);
+    await expectBreadcrumbWrapper(canvasElement.lastElementChild as HTMLElement, log);
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueBreadcrumb = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const log: string[] = [];
+    const app = createApp({
+      render: () =>
+        h(
+          VueArkBreadcrumb,
+          {
+            label: "Trilha",
+            onArkNavigate: (event: CustomEvent<{ href: string }>) => {
+              log.push(`navigate:${event.detail.href}`);
+              event.preventDefault();
+            }
+          },
+          () => [
+            h(VueArkBreadcrumbItem, { href: "#inicio" }, () => "Início"),
+            h(VueArkBreadcrumbItem, { href: "#docs" }, () => "Docs"),
+            h(VueArkBreadcrumbItem, null, () => [
+              "Atual ",
+              h(VueArkButton, { href: "#botao", size: "xs" }, () => "Botão")
+            ])
+          ]
+        )
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expect(problems).toEqual([]);
+    await expectBreadcrumbWrapper(host, log);
+    app.unmount();
+  }
+};
+
+// O React atualiza um único filho de texto por `textContent`, que apaga os outros nós do host: o link e o separador
+// de um ark-breadcrumb-item e o cabeçalho de um ark-accordion-item com texto solto no painel. Depois de um novo render
+// com outro texto, os nós próprios voltam ao lugar.
+export const ReactStringChildSurvivesRerender = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const scene = (text: string): ReactNode => [
+      createElement(
+        ReactArkBreadcrumb,
+        { key: "trail", label: "Trilha" },
+        createElement(ReactArkBreadcrumbItem, { key: "a", href: "#a" }, "Início"),
+        createElement(ReactArkBreadcrumbItem, { key: "b", href: "#b" }, text),
+        createElement(ReactArkBreadcrumbItem, { key: "c" }, "Atual")
+      ),
+      createElement(ReactArkAccordionItem, { key: "section", heading: "Seção", open: true }, text)
+    ];
+    render(scene("Projetos"));
+    const scope = canvasElement.lastElementChild as HTMLElement;
+    const second = scope.querySelectorAll("ark-breadcrumb-item")[1] as HTMLElement;
+    const section = scope.querySelector("ark-accordion-item") as HTMLElement;
+    const parts = () => ({
+      link: second.querySelector('[data-ark-chrome="link"]') !== null,
+      separator: second.querySelector('[data-ark-chrome="separator"]') !== null,
+      header: section.querySelector('[data-ark-chrome="header"]') !== null
+    });
+    await expect(parts()).toEqual({ link: true, separator: true, header: true });
+
+    render(scene("Arquivos"));
+    await waitFor(() => expect(parts()).toEqual({ link: true, separator: true, header: true }));
+    await expect(second.textContent).toContain("Arquivos");
+    await expect(within(scope).getByRole("link", { name: "Arquivos" })).toBeInTheDocument();
+    await expect(within(scope).getByRole("button", { name: "Seção" })).toHaveAttribute("aria-expanded", "true");
+    await expect(errors).toEqual([]);
   }
 };
 

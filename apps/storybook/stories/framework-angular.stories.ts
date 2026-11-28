@@ -12,6 +12,8 @@ import { createApplication } from "@angular/platform-browser";
 import {
   ArkAccordionComponent,
   ArkAccordionItemComponent,
+  ArkBreadcrumbComponent,
+  ArkBreadcrumbItemComponent,
   ArkButtonComponent,
   ArkButtonGroupComponent,
   ArkCalendarComponent,
@@ -59,6 +61,7 @@ import type {
 import { resolveLocale, setArkLocale } from "@tooark/core";
 import type { ArkDataView as ArkDataViewElement } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
@@ -788,6 +791,39 @@ export const Combobox = {
     const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectComboboxWrapper(canvasElement.lastElementChild as HTMLElement, host.log);
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class BreadcrumbHost {
+  log: string[] = [];
+  onNavigate(event: Event): void {
+    this.log.push(`navigate:${(event as CustomEvent<{ href: string }>).detail.href}`);
+    event.preventDefault();
+  }
+}
+
+// ark-breadcrumb pelo wrapper: o (arkNavigate) recebe só o ark-navigate dos próprios itens (breadcrumb-wrapper.ts).
+export const Breadcrumb = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkBreadcrumbComponent, ArkBreadcrumbItemComponent, ArkButtonComponent],
+      template: `
+        <ark-breadcrumb-wrapper label="Trilha" (arkNavigate)="onNavigate($event)">
+          <ark-breadcrumb-item-wrapper href="#inicio">Início</ark-breadcrumb-item-wrapper>
+          <ark-breadcrumb-item-wrapper href="#docs">Docs</ark-breadcrumb-item-wrapper>
+          <ark-breadcrumb-item-wrapper>Atual <ark-button-wrapper href="#botao" size="xs">Botão</ark-button-wrapper></ark-breadcrumb-item-wrapper>
+        </ark-breadcrumb-wrapper>`
+    })(BreadcrumbHost);
+
+    const { app, ref, host } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectBreadcrumbWrapper(canvasElement.lastElementChild as HTMLElement, host.log);
     await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();

@@ -7,6 +7,8 @@ import {
   ArkAccordionItem,
   ArkAvatar,
   ArkBadge,
+  ArkBreadcrumb,
+  ArkBreadcrumbItem,
   ArkCheckbox,
   ArkCombobox,
   ArkCommandItem,
@@ -79,7 +81,12 @@ export const accepted: ReactNode[] = [
     onBlur={() => {}}
     onChange={(event) => event.detail.option?.label}
     onSearch={(event) => event.detail.query}
-  />
+  />,
+  <ArkBreadcrumb key="breadcrumb" id="trilha" onNavigate={(event) => event.detail.href}>
+    <ArkBreadcrumbItem href="/" onMouseEnter={() => {}}>
+      Início
+    </ArkBreadcrumbItem>
+  </ArkBreadcrumb>
 ];
 
 /** O que continua sendo erro. */

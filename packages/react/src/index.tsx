@@ -7,6 +7,8 @@ export type { ArkAvatarProps } from "./ark-avatar.js";
 export { ArkAvatar } from "./ark-avatar.js";
 export type { ArkBadgeProps } from "./ark-badge.js";
 export { ArkBadge } from "./ark-badge.js";
+export type { ArkBreadcrumbItemProps, ArkBreadcrumbProps } from "./ark-breadcrumb.js";
+export { ArkBreadcrumb, ArkBreadcrumbItem } from "./ark-breadcrumb.js";
 export type { ArkButtonGroupProps, ArkButtonProps } from "./ark-button.js";
 export { ArkButton, ArkButtonGroup } from "./ark-button.js";
 export type { ArkCalendarProps } from "./ark-calendar.js";

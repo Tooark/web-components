@@ -5,6 +5,8 @@ import type {
   ArkAlert,
   ArkAvatar,
   ArkBadge,
+  ArkBreadcrumb,
+  ArkBreadcrumbItem,
   ArkButton,
   ArkButtonGroup,
   ArkCalendar,
@@ -64,6 +66,8 @@ declare global {
     "ark-alert": ArkAlert;
     "ark-avatar": ArkAvatar;
     "ark-badge": ArkBadge;
+    "ark-breadcrumb": ArkBreadcrumb;
+    "ark-breadcrumb-item": ArkBreadcrumbItem;
     "ark-button": ArkButton;
     "ark-button-group": ArkButtonGroup;
     "ark-calendar": ArkCalendar;

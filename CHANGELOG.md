@@ -78,6 +78,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   `ArkCombobox` (React `onChange`/`onSearch`, Vue `@change`/`@ark-search`) and `ark-combobox-wrapper` (Angular
   `(changed)`/`(arkSearch)`). Stories in `Core/ArkCombobox` and `Combobox` in the three wrapper stories.
 
+- `ark-breadcrumb` and `ark-breadcrumb-item`, new elements: a breadcrumb trail. The host is the `navigation` landmark,
+  named by `label` or by the new `breadcrumb` string (en/pt/es); each item's children are its label and stay in place.
+  With `href`, a stretched link named by them (as in `ark-nav-item`), and a plain click emits a cancelable
+  `ark-navigate` with `{ href }` (modifier keys and `target="_blank"` stay with the browser). The current page
+  (`current`, or the last item) has no link and carries `aria-current="page"`; the separators are the component's own,
+  out of the reading order and out of the click. Wrappers `ArkBreadcrumb`/`ArkBreadcrumbItem` (React `onNavigate`,
+  Vue `@ark-navigate`) and `ark-breadcrumb-wrapper`/`ark-breadcrumb-item-wrapper` (Angular `(arkNavigate)`), each
+  passing on only the `ark-navigate` of its own items. Stories in `Core/ArkBreadcrumb` and `Breadcrumb` in the three
+  wrapper stories.
+
 ### Changed
 
 - `@tooark/web-components`, `@tooark/chart`, `@tooark/code` and `@tooark/wysiwyg` ship one file per module instead

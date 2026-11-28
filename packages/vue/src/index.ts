@@ -3,6 +3,7 @@ export { ArkAccordion, ArkAccordionItem } from "./ark-accordion.js";
 export { ArkAlert } from "./ark-alert.js";
 export { ArkAvatar } from "./ark-avatar.js";
 export { ArkBadge } from "./ark-badge.js";
+export { ArkBreadcrumb, ArkBreadcrumbItem } from "./ark-breadcrumb.js";
 export { ArkButton, ArkButtonGroup } from "./ark-button.js";
 export { ArkCalendar } from "./ark-calendar.js";
 export { ArkCard } from "./ark-card.js";

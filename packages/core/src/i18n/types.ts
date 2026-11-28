@@ -58,6 +58,8 @@ export interface ArkLocale {
   noResults: string;
   /** Quantas opções a busca deixou (anunciado pelo ark-combobox); `{count}` dá lugar ao número. */
   resultCount: string;
+  /** Nome do landmark do ark-breadcrumb quando ele não tem `label`. */
+  breadcrumb: string;
   /** Placeholder e rótulo do campo de busca. */
   search: string;
   /** Texto exibido enquanto uma busca assíncrona está em andamento. */
