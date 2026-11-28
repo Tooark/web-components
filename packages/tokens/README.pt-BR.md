@@ -73,7 +73,7 @@ Nos dois casos, declare o `color-scheme` da página (as cores são `light-dark()
 
 Nomes como as folhas de estilo do Tooark os expõem; na sua própria entrada do Tailwind, os do `@theme` ficam sem o prefixo `ark-` (`--color-surface`, `--size-md`, `--text-2xs`).
 
-- Cores: `--ark-color-<intent>`, `-fg`, `-hover`, `-soft`, `-soft-fg`, `-border`, `-ring`; neutros `--ark-color-surface`, `-surface-muted`, `-surface-strong`, `-surface-raised`, `-fg`, `-fg-soft`, `-fg-muted`, `-fg-faint`, `-fg-placeholder`, `-border`, `-border-strong`, `-muted`, `-ring`.
+- Cores: `--ark-color-<intent>`, `-fg`, `-hover`, `-soft`, `-soft-fg`, `-border`, `-ring`; neutros `--ark-color-surface`, `-surface-muted`, `-surface-strong`, `-surface-raised`, `-fg`, `-fg-soft`, `-fg-muted`, `-fg-faint`, `-fg-placeholder`, `-border`, `-border-strong`, `-muted`, `-ring`. Todo anel de foco (`-ring` de um intent e o `-ring` neutro) tem contraste de pelo menos 3:1 com `surface` e `surface-muted` nos dois lados (WCAG 1.4.11).
 - Tamanhos: `--ark-size-xs…xl` (1,5 / 1,75 / 2,25 / 2,75 / 3,25 rem, a altura mínima dos controles); `--ark-text-2xs` (0,6875 rem) para micro-rótulos.
 - Motion (custom properties puras, fora do `@theme`: o mesmo nome em qualquer lugar, inclusive com o `tokens.css` como CSS puro): `--ark-duration-none|instant|quick|default|moderate|gentle|slow|long`, `--ark-ease-*`, `--ark-motion-distance`.
 - Sintaxe (custom properties puras, fora do `@theme`, pares `light-dark()`): `--ark-syntax-keyword|string|number|property|comment|atom|punctuation|invalid`, as cores de sintaxe do editor de código (`@tooark/code`), também para colorir um `<pre>` seu.

@@ -73,7 +73,7 @@ Either way, declare the page's `color-scheme` (the colors are `light-dark()` val
 
 Names as the Tooark stylesheets expose them; in your own Tailwind entry the `@theme` ones have no `ark-` prefix (`--color-surface`, `--size-md`, `--text-2xs`).
 
-- Colors: `--ark-color-<intent>`, `-fg`, `-hover`, `-soft`, `-soft-fg`, `-border`, `-ring`; neutrals `--ark-color-surface`, `-surface-muted`, `-surface-strong`, `-surface-raised`, `-fg`, `-fg-soft`, `-fg-muted`, `-fg-faint`, `-fg-placeholder`, `-border`, `-border-strong`, `-muted`, `-ring`.
+- Colors: `--ark-color-<intent>`, `-fg`, `-hover`, `-soft`, `-soft-fg`, `-border`, `-ring`; neutrals `--ark-color-surface`, `-surface-muted`, `-surface-strong`, `-surface-raised`, `-fg`, `-fg-soft`, `-fg-muted`, `-fg-faint`, `-fg-placeholder`, `-border`, `-border-strong`, `-muted`, `-ring`. Every focus ring (`-ring` of an intent and the neutral `-ring`) contrasts at least 3:1 with `surface` and `surface-muted` on both sides (WCAG 1.4.11).
 - Sizes: `--ark-size-xs…xl` (1.5 / 1.75 / 2.25 / 2.75 / 3.25 rem, the min-height of form controls); `--ark-text-2xs` (0.6875 rem) for micro-labels.
 - Motion (plain custom properties outside `@theme`: the same name everywhere, even with `tokens.css` as plain CSS): `--ark-duration-none|instant|quick|default|moderate|gentle|slow|long`, `--ark-ease-*`, `--ark-motion-distance`.
 - Syntax (plain custom properties outside `@theme`, `light-dark()` pairs): `--ark-syntax-keyword|string|number|property|comment|atom|punctuation|invalid`, the code editor's syntax colors (`@tooark/code`), also usable to color a `<pre>` of your own.

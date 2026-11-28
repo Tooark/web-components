@@ -97,6 +97,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   `registerTooarkComponents()` are unchanged, and the wrappers still register every element; the README lists the
   elements each composed component needs when they are defined by hand. A check in each package's build
   (`scripts/check-treeshake.mjs`) keeps a single export from pulling in the rest.
+- Focus rings on the light side: `--ark-color-<intent>-ring` of `secondary`, `success`, `warning`, `danger`, `info`
+  and `neutral`, and the generic `--ark-color-ring` (the focus of `ark-calendar`, `ark-clock`, `ark-scheduler` and
+  other controls), contrasted from 1.57:1 to 2.89:1 with `surface`, below the 3:1 of WCAG 1.4.11. They take darker
+  tones of the same Tailwind scales (3.67:1 to 4.92:1); `primary` and the dark side already passed and do not change.
+  A brand that overrides the rings keeps its own colors. `Core/FocusContrast` check, which measures the eight rings
+  on both sides.
 
 ### Fixed
 
