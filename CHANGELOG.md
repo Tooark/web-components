@@ -103,6 +103,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   tones of the same Tailwind scales (3.67:1 to 4.92:1); `primary` and the dark side already passed and do not change.
   A brand that overrides the rings keeps its own colors. `Core/FocusContrast` check, which measures the eight rings
   on both sides.
+- CSS: the library's utilities moved from the `utilities` layer to a sublayer of `components`
+  (`components.ark-utilities`, after `components.ark-structure`, the structural rules of `components.css`). A Tailwind
+  v4 utility of the app on an `ark-*` host (`hidden`, `w-full`, `p-0`, `items-start`) now beats the component's class
+  for the same property in any import order; before, the stylesheet that loaded later won, and a lazy chunk with the
+  library loaded it after the app. **Classes that did nothing on a host start to apply**, and so do the app's rules in
+  `@layer components`: check hosts that carry layout or spacing utilities of yours. The library's own utilities still
+  beat `components.css`, and unlayered CSS still wins in any order. `Core/AppUtilities` check.
 
 ### Fixed
 

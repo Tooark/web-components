@@ -4,7 +4,7 @@
  * aplicadas por JS, porque precisam alcançar nós do usuário (o `slot="suffix"`
  * do ark-input, os slides do ark-carousel) sem tocar neles.
  */
-@layer components {
+@layer components.ark-structure {
   /* ---------- ark-input: grid label / campo / mensagem ---------- */
 
   ark-input {

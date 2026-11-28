@@ -10,10 +10,16 @@
  *   `ark:inline-flex`, variáveis `--ark-color-*`. Não colidem com o Tailwind
  *   do projeto consumidor, em qualquer versão.
  * - source(none): só os componentes deste pacote são escaneados (@source).
+ * - As utilities da lib ficam numa subcamada de components (components.ark-utilities), depois das regras
+ *   estruturais (components.ark-structure, o components.css): uma utility do app (Tailwind v4, layer utilities)
+ *   num host ark-* vence a da lib em qualquer ordem de import, e as utilities da lib continuam vencendo o
+ *   components.css. Layers de mesmo nome se juntam entre folhas; na mesma layer utilities, venceria a folha
+ *   carregada por último.
  */
 @layer theme, base, components, utilities;
+@layer components.ark-structure, components.ark-utilities;
 @import "tailwindcss/theme.css" layer(theme) prefix(ark);
-@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "tailwindcss/utilities.css" layer(components.ark-utilities) source(none);
 
 @import "@tooark/tokens/tokens.css";
 @import "../../../core/src/styles/motion.css";
