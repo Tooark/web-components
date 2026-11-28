@@ -49,7 +49,7 @@
   --color-secondary-soft: light-dark(oklch(98.4% 0.003 247.858), oklch(27.9% 0.041 260.031));
   --color-secondary-soft-fg: light-dark(oklch(20.8% 0.042 265.755), oklch(96.8% 0.007 247.896));
   --color-secondary-border: light-dark(oklch(86.9% 0.022 252.894), oklch(44.6% 0.043 257.281));
-  --color-secondary-ring: light-dark(oklch(70.4% 0.04 256.788), oklch(55.4% 0.046 257.417));
+  --color-secondary-ring: light-dark(oklch(55.4% 0.046 257.417), oklch(55.4% 0.046 257.417));
 
   /* ---------- success (emerald) ---------- */
   --color-success: light-dark(oklch(50.8% 0.118 165.612), oklch(69.6% 0.17 162.48));
@@ -61,7 +61,7 @@
   );
   --color-success-soft-fg: light-dark(oklch(50.8% 0.118 165.612), oklch(84.5% 0.143 164.978));
   --color-success-border: light-dark(oklch(84.5% 0.143 164.978), oklch(59.6% 0.145 163.225));
-  --color-success-ring: light-dark(oklch(76.5% 0.177 163.223), oklch(69.6% 0.17 162.48));
+  --color-success-ring: light-dark(oklch(59.6% 0.145 163.225), oklch(69.6% 0.17 162.48));
 
   /* ---------- warning (yellow) ---------- */
   --color-warning: light-dark(oklch(79.5% 0.184 86.047), oklch(85.2% 0.199 91.936));
@@ -73,7 +73,7 @@
   );
   --color-warning-soft-fg: light-dark(oklch(55.4% 0.135 66.442), oklch(90.5% 0.182 98.111));
   --color-warning-border: light-dark(oklch(90.5% 0.182 98.111), oklch(68.1% 0.162 75.834));
-  --color-warning-ring: light-dark(oklch(85.2% 0.199 91.936), oklch(79.5% 0.184 86.047));
+  --color-warning-ring: light-dark(oklch(55.4% 0.135 66.442), oklch(79.5% 0.184 86.047));
 
   /* ---------- danger (red) ---------- */
   --color-danger: light-dark(oklch(57.7% 0.245 27.325), oklch(63.7% 0.237 25.331));
@@ -85,7 +85,7 @@
   );
   --color-danger-soft-fg: light-dark(oklch(50.5% 0.213 27.518), oklch(80.8% 0.114 19.571));
   --color-danger-border: light-dark(oklch(80.8% 0.114 19.571), oklch(57.7% 0.245 27.325));
-  --color-danger-ring: light-dark(oklch(70.4% 0.191 22.216), oklch(63.7% 0.237 25.331));
+  --color-danger-ring: light-dark(oklch(63.7% 0.237 25.331), oklch(63.7% 0.237 25.331));
 
   /* ---------- info (sky) ---------- */
   --color-info: light-dark(oklch(50% 0.134 242.749), oklch(68.5% 0.169 237.323));
@@ -97,7 +97,7 @@
   );
   --color-info-soft-fg: light-dark(oklch(50% 0.134 242.749), oklch(82.8% 0.111 230.318));
   --color-info-border: light-dark(oklch(82.8% 0.111 230.318), oklch(58.8% 0.158 241.966));
-  --color-info-ring: light-dark(oklch(74.6% 0.16 232.661), oklch(68.5% 0.169 237.323));
+  --color-info-ring: light-dark(oklch(58.8% 0.158 241.966), oklch(68.5% 0.169 237.323));
 
   /* ---------- neutral (zinc) ---------- */
   --color-neutral: light-dark(oklch(37% 0.013 285.805), oklch(92% 0.004 286.32));
@@ -106,7 +106,7 @@
   --color-neutral-soft: light-dark(oklch(98.5% 0 none), oklch(27.4% 0.006 286.033));
   --color-neutral-soft-fg: light-dark(oklch(37% 0.013 285.805), oklch(92% 0.004 286.32));
   --color-neutral-border: light-dark(oklch(87.1% 0.006 286.286), oklch(44.2% 0.017 285.786));
-  --color-neutral-ring: light-dark(oklch(70.5% 0.015 286.067), oklch(55.2% 0.016 285.938));
+  --color-neutral-ring: light-dark(oklch(55.2% 0.016 285.938), oklch(55.2% 0.016 285.938));
 
   /* ---------- superfícies ---------- */
   --color-surface: light-dark(#fff, oklch(20.8% 0.042 265.755));
@@ -125,7 +125,7 @@
   --color-border: light-dark(oklch(92.9% 0.013 255.508), oklch(37.2% 0.044 257.287));
   --color-border-strong: light-dark(oklch(86.9% 0.022 252.894), oklch(44.6% 0.043 257.281));
   --color-muted: light-dark(oklch(86.9% 0.022 252.894), oklch(44.6% 0.043 257.281));
-  --color-ring: light-dark(oklch(70.4% 0.04 256.788), oklch(55.4% 0.046 257.417));
+  --color-ring: light-dark(oklch(55.4% 0.046 257.417), oklch(55.4% 0.046 257.417));
 
   /* Escala de tamanho: altura mínima dos controles (button, input e toggle aplicam como min-height) */
   --size-xs: 1.5rem;
