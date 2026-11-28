@@ -10,6 +10,8 @@ import {
 } from "@angular/core";
 import { createApplication } from "@angular/platform-browser";
 import {
+  ArkAccordionComponent,
+  ArkAccordionItemComponent,
   ArkButtonComponent,
   ArkButtonGroupComponent,
   ArkCalendarComponent,
@@ -57,7 +59,7 @@ import { resolveLocale, setArkLocale } from "@tooark/core";
 import type { ArkDataView as ArkDataViewElement } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
-import { expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
+import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
 
 // Os wrappers Angular de verdade, compilados em JIT a partir do src (o Vite transforma os decorators legados, ver
@@ -715,6 +717,42 @@ export const ContainerEventsAreItsOwn = {
     const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectOwnContainerEvents(canvasElement.lastElementChild as HTMLElement, host.log);
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class AccordionEventsHost {
+  log: string[] = [];
+  on(label: string, event: Event): void {
+    const { open, value } = (event as CustomEvent<{ open: boolean; value: string }>).detail;
+    this.log.push(label === "item-a" ? `item-a:${open}` : `${label}:${value}:${open}`);
+  }
+}
+
+// O ark-toggle das seções de um accordion (ver overlay-events.ts), com o wrapper da seção em display: contents.
+export const AccordionEventsAreItsOwn = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkAccordionComponent, ArkAccordionItemComponent],
+      template: `
+        <ark-accordion-wrapper (arkToggle)="on('outer', $event)">
+          <ark-accordion-item-wrapper heading="Seção A" value="a" [open]="true" (arkToggle)="on('item-a', $event)">
+            <span data-child>Filho</span>
+            <ark-accordion-wrapper (arkToggle)="on('inner', $event)">
+              <ark-accordion-item-wrapper heading="Seção B" value="b"><p>B</p></ark-accordion-item-wrapper>
+            </ark-accordion-wrapper>
+          </ark-accordion-item-wrapper>
+        </ark-accordion-wrapper>`
+    })(AccordionEventsHost);
+
+    const { app, ref, host } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectOwnAccordionEvents(canvasElement.lastElementChild as HTMLElement, host.log);
     await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();

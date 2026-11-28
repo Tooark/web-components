@@ -1,4 +1,5 @@
 import type {
+  ArkAccordionVariant,
   ArkAlertLive,
   ArkAlertVariant,
   ArkAvatarShape,
@@ -503,6 +504,27 @@ interface ArkIntrinsicElements {
     selected?: boolean;
     checked?: boolean | "mixed" | "false";
     disabled?: boolean;
+  };
+  "ark-accordion": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+    testid?: string;
+    multiple?: boolean;
+    variant?: ArkAccordionVariant;
+    rounded?: ArkRounded;
+    size?: ArkSize;
+    intent?: ArkIntent;
+    "heading-level"?: ArkHeadingLevel;
+    theme?: ArkTheme;
+  };
+  "ark-accordion-item": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+    testid?: string;
+    heading?: string;
+    open?: boolean;
+    disabled?: boolean;
+    value?: string;
+    size?: ArkSize;
+    intent?: ArkIntent;
+    "heading-level"?: ArkHeadingLevel;
+    theme?: ArkTheme;
   };
   "ark-card": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;

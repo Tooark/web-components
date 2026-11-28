@@ -1,4 +1,5 @@
 import {
+  type ArkAccordionToggleDetail,
   type ArkDataViewColumn,
   type ArkDataViewQueryChangeDetail,
   type ArkDataViewRowClickDetail,
@@ -13,6 +14,8 @@ import {
   toast
 } from "@tooark/core";
 import {
+  ArkAccordion as ReactArkAccordion,
+  ArkAccordionItem as ReactArkAccordionItem,
   ArkButton as ReactArkButton,
   ArkButtonGroup as ReactArkButtonGroup,
   ArkCalendar as ReactArkCalendar,
@@ -57,6 +60,8 @@ import { ArkCodeEditor as ReactArkCodeEditor } from "@tooark/react/code";
 import { ArkWysiwygEditor as ReactArkWysiwygEditor } from "@tooark/react/wysiwyg";
 import {
   type ArkDataViewVueColumn,
+  ArkAccordion as VueArkAccordion,
+  ArkAccordionItem as VueArkAccordionItem,
   ArkButton as VueArkButton,
   ArkButtonGroup as VueArkButtonGroup,
   ArkCalendar as VueArkCalendar,
@@ -113,7 +118,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { createApp, h, nextTick, ref } from "vue";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
-import { expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
+import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
 
 // Os wrappers com react-dom e vue de verdade. O preview já registrou os elementos, então cada ark-* nasce "upgraded"
@@ -2588,6 +2593,81 @@ export const VueContainerEventsAreItsOwn = {
     await nextTick();
     await expect(problems).toEqual([]);
     await expectOwnContainerEvents(host, log);
+    app.unmount();
+  }
+};
+
+// O ark-toggle das seções de um accordion (ver overlay-events.ts): o do accordion aninhado num painel não chega ao
+// onToggle do externo nem ao da seção que o contém.
+export const ReactAccordionEventsAreItsOwn = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const log: string[] = [];
+    const on =
+      (label: string) =>
+      (event: CustomEvent<ArkAccordionToggleDetail>): void => {
+        log.push(
+          label === "item-a" ? `item-a:${event.detail.open}` : `${label}:${event.detail.value}:${event.detail.open}`
+        );
+      };
+    const root = reactRoot(
+      canvasElement,
+      errors
+    )([
+      createElement(
+        ReactArkAccordion,
+        { key: "outer", onToggle: on("outer") },
+        createElement(
+          ReactArkAccordionItem,
+          { heading: "Seção A", value: "a", open: true, onToggle: on("item-a") },
+          createElement("span", { "data-child": "" }, "Filho"),
+          createElement(
+            ReactArkAccordion,
+            { onToggle: on("inner") },
+            createElement(ReactArkAccordionItem, { heading: "Seção B", value: "b" }, createElement("p", null, "B"))
+          )
+        )
+      )
+    ]);
+    await expect(errors).toEqual([]);
+    await expectOwnAccordionEvents(canvasElement.lastElementChild as HTMLElement, log);
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueAccordionEventsAreItsOwn = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const log: string[] = [];
+    const on =
+      (label: string) =>
+      (event: CustomEvent<ArkAccordionToggleDetail>): void => {
+        log.push(
+          label === "item-a" ? `item-a:${event.detail.open}` : `${label}:${event.detail.value}:${event.detail.open}`
+        );
+      };
+    const app = createApp({
+      render: () =>
+        h("div", [
+          h(VueArkAccordion, { onArkToggle: on("outer") }, () => [
+            h(VueArkAccordionItem, { heading: "Seção A", value: "a", open: true, onArkToggle: on("item-a") }, () => [
+              h("span", { "data-child": "" }, "Filho"),
+              h(VueArkAccordion, { onArkToggle: on("inner") }, () => [
+                h(VueArkAccordionItem, { heading: "Seção B", value: "b" }, () => [h("p", "B")])
+              ])
+            ])
+          ])
+        ])
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expect(problems).toEqual([]);
+    await expectOwnAccordionEvents(host, log);
     app.unmount();
   }
 };

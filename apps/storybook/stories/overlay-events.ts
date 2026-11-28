@@ -97,3 +97,22 @@ export async function expectOwnContainerEvents(scope: HTMLElement, log: string[]
   await userEvent.click(scope.querySelector('ark-nav-group [data-ark="tree-item-toggle"]') as HTMLElement);
   await waitFor(() => expect(log).toEqual(["ark-tree:ark-toggle"]));
 }
+
+// O `ark-toggle` das seções de um accordion: o wrapper do accordion repassa só o das próprias seções (não o de um
+// accordion aninhado num painel, nem o de um [data-child]) e o da seção, só o dela. A cena, igual nos três frameworks:
+// um accordion externo (handler `outer:<value>:<open>`) com a seção "Seção A" (value "a", aberta, handler
+// `item-a:<open>`), cujo painel tem um [data-child] e um accordion interno (handler `inner:<value>:<open>`) com a seção
+// "Seção B" (value "b").
+export async function expectOwnAccordionEvents(scope: HTMLElement, log: string[]): Promise<void> {
+  const outer = scope.querySelector("ark-accordion") as HTMLElement;
+  log.length = 0;
+  fire(outer.querySelector("[data-child]") as HTMLElement, "ark-toggle");
+  await expect(log, "ark-accordion: evento de um descendente").toEqual([]);
+
+  await userEvent.click(within(outer).getByRole("button", { name: "Seção B" }));
+  await expect(log).toEqual(["inner:b:true"]);
+
+  log.length = 0;
+  await userEvent.click(within(outer).getByRole("button", { name: "Seção A" }));
+  await expect(log).toEqual(["item-a:false", "outer:a:false"]);
+}

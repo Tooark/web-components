@@ -1,3 +1,5 @@
+export * from "./ark-accordion";
+export * from "./ark-accordion-item";
 export * from "./ark-alert";
 export * from "./ark-avatar";
 export * from "./ark-badge";

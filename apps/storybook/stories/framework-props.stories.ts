@@ -14,6 +14,8 @@ const meta = {
 export default meta;
 
 const TAGS = [
+  "ark-accordion",
+  "ark-accordion-item",
   "ark-alert",
   "ark-avatar",
   "ark-badge",

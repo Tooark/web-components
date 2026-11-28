@@ -1,5 +1,7 @@
 // Tipa document.createElement, querySelector e closest com a classe de cada ark-* (sem cast no consumidor).
 import type {
+  ArkAccordion,
+  ArkAccordionItem,
   ArkAlert,
   ArkAvatar,
   ArkBadge,
@@ -56,6 +58,8 @@ import type {
 
 declare global {
   interface HTMLElementTagNameMap {
+    "ark-accordion": ArkAccordion;
+    "ark-accordion-item": ArkAccordionItem;
     "ark-alert": ArkAlert;
     "ark-avatar": ArkAvatar;
     "ark-badge": ArkBadge;

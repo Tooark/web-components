@@ -1,4 +1,6 @@
 import {
+  ArkAccordion,
+  ArkAccordionItem,
   ArkAlert,
   ArkAvatar,
   ArkBadge,
@@ -61,6 +63,15 @@ import {
 export function registerTooarkComponents(): void {
   // Fora do navegador (SSR) não há registro de elementos: no-op, e o cliente registra na hidratação.
   if (typeof customElements === "undefined") return;
+  // A seção antes do accordion: ele lê as seções já com upgrade quando conecta.
+  if (!customElements.get(ArkAccordionItem.tagName)) {
+    customElements.define(ArkAccordionItem.tagName, ArkAccordionItem);
+  }
+
+  if (!customElements.get(ArkAccordion.tagName)) {
+    customElements.define(ArkAccordion.tagName, ArkAccordion);
+  }
+
   if (!customElements.get(ArkAlert.tagName)) {
     customElements.define(ArkAlert.tagName, ArkAlert);
   }
