@@ -3,6 +3,8 @@ export * from "./ark-accordion-item";
 export * from "./ark-alert";
 export * from "./ark-avatar";
 export * from "./ark-badge";
+export * from "./ark-breadcrumb";
+export * from "./ark-breadcrumb-item";
 export * from "./ark-button";
 export * from "./ark-button-group";
 export * from "./ark-calendar";

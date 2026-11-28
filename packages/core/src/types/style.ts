@@ -1274,6 +1274,40 @@ export type ArkSelectStyleOptions = {
   rounded?: ArkRounded;
 };
 
+// Exports types específicos do componente breadcrumb
+
+/** `detail` do `ark-navigate` de um ark-breadcrumb-item: o destino do link. */
+export type ArkBreadcrumbNavigateDetail = {
+  /** O `href` do item. */
+  href: string;
+};
+
+/** Props de estilo do ark-breadcrumb; size e intent valem para todos os itens. */
+export type ArkBreadcrumbStyleOptions = {
+  /** Propagado como data-testid ao host. */
+  testid?: string;
+  /** Tamanho do texto dos itens. Padrão: "md". */
+  size?: ArkSize;
+  /** Intenção de cor do anel de foco dos links. Padrão: "primary". */
+  intent?: ArkIntent;
+  /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
+  theme?: ArkTheme;
+  /** Idioma do nome padrão do landmark. Padrão: o de `setArkLocale()`, senão "en". */
+  lang?: ArkLang;
+  /** Strings customizadas (JSON) quando lang é "custom". */
+  localeJson?: string;
+};
+
+/** Props de estilo do ark-breadcrumb-item; dentro de um ark-breadcrumb, size e intent vêm dele. */
+export type ArkBreadcrumbItemStyleOptions = {
+  /** Propagado como data-testid ao host e sufixado nas partes internas (link, separator). */
+  testid?: string;
+  /** Tamanho do texto. Padrão: "md". */
+  size?: ArkSize;
+  /** Intenção de cor do anel de foco do link. Padrão: "primary". */
+  intent?: ArkIntent;
+};
+
 // Exports types específicos do componente combobox
 
 /** Opção do ark-combobox (atributo `options` em JSON ou propriedade JS). */

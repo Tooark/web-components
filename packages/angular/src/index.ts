@@ -3,6 +3,7 @@ export { ArkAccordionComponent, ArkAccordionItemComponent } from "./ark-accordio
 export { ArkAlertComponent } from "./ark-alert.component";
 export { ArkAvatarComponent } from "./ark-avatar.component";
 export { ArkBadgeComponent } from "./ark-badge.component";
+export { ArkBreadcrumbComponent, ArkBreadcrumbItemComponent } from "./ark-breadcrumb.component";
 export { ArkButtonComponent, ArkButtonGroupComponent } from "./ark-button.component";
 export { ArkCalendarComponent } from "./ark-calendar.component";
 export { ArkCardComponent } from "./ark-card.component";

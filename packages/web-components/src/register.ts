@@ -4,6 +4,8 @@ import {
   ArkAlert,
   ArkAvatar,
   ArkBadge,
+  ArkBreadcrumb,
+  ArkBreadcrumbItem,
   ArkButton,
   ArkButtonGroup,
   ArkCalendar,
@@ -83,6 +85,15 @@ export function registerTooarkComponents(): void {
 
   if (!customElements.get(ArkBadge.tagName)) {
     customElements.define(ArkBadge.tagName, ArkBadge);
+  }
+
+  // O item antes do breadcrumb: ele lê os itens já com upgrade quando conecta.
+  if (!customElements.get(ArkBreadcrumbItem.tagName)) {
+    customElements.define(ArkBreadcrumbItem.tagName, ArkBreadcrumbItem);
+  }
+
+  if (!customElements.get(ArkBreadcrumb.tagName)) {
+    customElements.define(ArkBreadcrumb.tagName, ArkBreadcrumb);
   }
 
   if (!customElements.get(ArkButton.tagName)) {

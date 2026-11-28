@@ -549,6 +549,23 @@ interface ArkIntrinsicElements {
     lang?: ArkLang;
     "locale-json"?: string;
   };
+  "ark-breadcrumb": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+    testid?: string;
+    label?: string;
+    size?: ArkSize;
+    intent?: ArkIntent;
+    theme?: ArkTheme;
+    lang?: ArkLang;
+    "locale-json"?: string;
+  };
+  "ark-breadcrumb-item": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+    testid?: string;
+    href?: string;
+    target?: string;
+    current?: boolean;
+    size?: ArkSize;
+    intent?: ArkIntent;
+  };
   "ark-card": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
     heading?: string;
