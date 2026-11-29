@@ -131,3 +131,20 @@ export const CustomLocale = {
     await expect(inner.querySelector('[data-ark="clock-hours"]')).toHaveAttribute("aria-label", "Horas*");
   }
 };
+
+// O host é `display: inline-block`: um `width` nele vale (um custom element nasce inline, onde a largura é ignorada).
+export const HostWidth = {
+  render: () => {
+    const box = document.createElement("div");
+    box.style.width = "480px";
+    const el = document.createElement("ark-clock");
+    el.style.width = "200px";
+    box.append(el);
+    return box;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-clock") as HTMLElement;
+    await expect(getComputedStyle(el).display).toBe("inline-block");
+    await expect(Math.round(el.getBoundingClientRect().width)).toBe(200);
+  }
+};

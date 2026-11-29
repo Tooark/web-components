@@ -1402,6 +1402,22 @@
     bottom: calc(-0.375rem - 2.5px);
   }
 
+  /* ---------- hosts que desenham um painel: blocos, para `width` no host valer ---------- */
+
+  /* Um custom element nasce `display: inline`, e num inline `width`/`max-width` não fazem nada: um `style="width"`
+     ou um `w-80` do app no calendário era ignorado e o painel seguia a largura do contêiner. Como bloco (e o relógio,
+     um inline-block com o tamanho do conteúdo), a largura do host passa a valer; uma utility `hidden` do app ainda
+     vence esta regra. */
+  ark-calendar,
+  ark-datepicker,
+  ark-scheduler {
+    display: block;
+  }
+
+  ark-clock {
+    display: inline-block;
+  }
+
   /* ---------- ark-toggle: dentro de um <fieldset disabled> ---------- */
 
   /* O host é o controle e não tem nativo por baixo: o fieldset o esmaece daqui (o JS ignora clique e teclas), e a
