@@ -573,6 +573,8 @@ interface ArkIntrinsicElements {
   };
   "ark-card": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
+    href?: string;
+    target?: string;
     heading?: string;
     "heading-level"?: ArkHeadingLevel;
     padding?: ArkCardPadding;

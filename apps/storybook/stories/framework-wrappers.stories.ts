@@ -3027,6 +3027,7 @@ export const ReactMoreOptInAttributes = {
   render: () => document.createElement("div"),
   play: async ({ canvasElement }: Ctx) => {
     const errors: unknown[] = [];
+    const log: string[] = [];
     const render = reactRoot(canvasElement, errors);
     render(
       createElement(
@@ -3045,11 +3046,25 @@ export const ReactMoreOptInAttributes = {
           createElement(ReactArkRadio, { value: "basico", helper: "Um projeto." }, "Básico"),
           createElement(ReactArkRadio, { value: "time", helper: "Até 10 pessoas." }, "Time")
         ),
-        createElement(ReactArkCheckbox, { variant: "card", helper: "Toda segunda-feira." }, "Resumo")
+        createElement(ReactArkCheckbox, { variant: "card", helper: "Toda segunda-feira." }, "Resumo"),
+        createElement(
+          ReactArkCard,
+          {
+            heading: "Detalhe",
+            href: "#detalhe",
+            onNavigate: (event: CustomEvent<{ href: string }>) => {
+              event.preventDefault();
+              log.push(`card:${event.detail.href}`);
+            }
+          },
+          createElement("div", { slot: "media", style: { height: "2rem" } }),
+          "Corpo",
+          createElement(ReactArkButton, { slot: "actions", href: "#interno" }, "Abrir")
+        )
       )
     );
     await expect(errors).toEqual([]);
-    await expectMoreOptInAttributes(canvasElement);
+    await expectMoreOptInAttributes(canvasElement, log);
   }
 };
 
@@ -3057,6 +3072,7 @@ export const VueMoreOptInAttributes = {
   render: () => document.createElement("div"),
   play: async ({ canvasElement }: Ctx) => {
     const problems: string[] = [];
+    const log: string[] = [];
     const app = createApp({
       setup: () => () =>
         h("div", [
@@ -3069,14 +3085,30 @@ export const VueMoreOptInAttributes = {
             h(VueArkRadio, { value: "basico", helper: "Um projeto." }, () => "Básico"),
             h(VueArkRadio, { value: "time", helper: "Até 10 pessoas." }, () => "Time")
           ]),
-          h(VueArkCheckbox, { variant: "card", helper: "Toda segunda-feira." }, () => "Resumo")
+          h(VueArkCheckbox, { variant: "card", helper: "Toda segunda-feira." }, () => "Resumo"),
+          h(
+            VueArkCard,
+            {
+              heading: "Detalhe",
+              href: "#detalhe",
+              onArkNavigate: (event: CustomEvent<{ href: string }>) => {
+                event.preventDefault();
+                log.push(`card:${event.detail.href}`);
+              }
+            },
+            () => [
+              h("div", { slot: "media", style: "height: 2rem" }),
+              "Corpo",
+              h(VueArkButton, { slot: "actions", href: "#interno" }, () => "Abrir")
+            ]
+          )
         ])
     });
     app.config.warnHandler = (message) => problems.push(message);
     app.mount(mountPoint(canvasElement));
     await nextTick();
     await expect(problems).toEqual([]);
-    await expectMoreOptInAttributes(canvasElement);
+    await expectMoreOptInAttributes(canvasElement, log);
     app.unmount();
   }
 };

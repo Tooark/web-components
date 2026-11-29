@@ -26,6 +26,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   anywhere on the card toggles. `ark-radio-group` writes its `variant` on every radio, like `size` and `intent`. Without
   it nothing changes. Type `ArkChoiceVariant`, `variant` prop in the React, Vue and Angular wrappers. `Card` and `Cards`
   stories.
+- `ark-card`: `slot="media"` puts an image or a video at the top, edge to edge, with the heading one row below; `href`
+  (with `target`) adds a link stretched over the whole card, named by the heading, that emits `ark-navigate` under the
+  rules of `ark-button`, while the header, actions and footer slots stay clickable above it. Without them the card
+  renders as before. `href`, `target` and `onNavigate`/`@ark-navigate`/`(arkNavigate)` in the wrappers, which deliver
+  only the card's own event (an `ark-button` inside also emits it). `Media` and `Linked` stories.
 - `ark-select`: `lang` on an option (`ArkSelectOption`) is written on its `<option>`, so a label in another language
   than the page (the list of a language picker) is read with its own pronunciation (WCAG 3.1.2). Options without it
   render as before. `OptionLang` story.

@@ -1174,6 +1174,10 @@ export type ArkCardStyleOptions = {
   headingLevel?: ArkHeadingLevel;
   /** Ações que não cabem quebram em mais linhas em vez de esmagar o título, que não fica mais estreito que a maior palavra. */
   wrapActions?: boolean;
+  /** Endereço de um link próprio esticado sobre o card inteiro, nomeado pelo título; emite `ark-navigate`. */
+  href?: string;
+  /** `target` do link (`_blank` ganha `rel="noopener noreferrer"`). */
+  target?: string;
 };
 
 // Exports types específicos do componente empty

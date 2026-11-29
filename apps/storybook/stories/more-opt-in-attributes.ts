@@ -1,12 +1,14 @@
-import { expect, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 /**
  * Confere os recursos opt-in que a 1.10.0 acrescentou a elementos existentes, renderizados por um wrapper (React, Vue
  * ou Angular), na mesma cena nos três: cada prop nova chega ao elemento e produz o efeito dela. A cena tem um
  * ark-toggle-group com `orientation="vertical"` e três toggles (a, b, c); um ark-radio-group `variant="card"` com dois
- * rádios com helper; um ark-checkbox `variant="card"` com helper.
+ * rádios com helper; um ark-checkbox `variant="card"` com helper; um ark-card "Detalhe" com `href="#detalhe"`, um
+ * `slot="media"` e um ark-button com `href="#interno"` em `slot="actions"`, cujo handler de navegação cancela e escreve
+ * `card:<href>` no log.
  */
-export async function expectMoreOptInAttributes(canvasElement: HTMLElement): Promise<void> {
+export async function expectMoreOptInAttributes(canvasElement: HTMLElement, log: string[]): Promise<void> {
   const group = canvasElement.querySelector("ark-toggle-group") as HTMLElement;
   await waitFor(() => expect(group).toHaveAttribute("orientation", "vertical"));
   await waitFor(() => expect(getComputedStyle(group).flexDirection).toBe("column"));
@@ -18,4 +20,14 @@ export async function expectMoreOptInAttributes(canvasElement: HTMLElement): Pro
   const box = canvasElement.querySelector("ark-checkbox") as HTMLElement;
   await waitFor(() => expect(box).toHaveAttribute("variant", "card"));
   await expect(getComputedStyle(box).borderTopWidth).toBe("1px");
+
+  // href no card: um link nomeado pelo título, e o handler do wrapper recebe só o ark-navigate do próprio card.
+  const card = canvasElement.querySelector("ark-card") as HTMLElement;
+  await expect(card.querySelector('[slot="media"]')).toHaveAttribute("data-ark", "card-media");
+  // O ark-navigate do botão de dentro, que o handler do card não recebe, é cancelado aqui para o teste não navegar.
+  canvasElement.addEventListener("ark-navigate", (event) => event.preventDefault());
+  await userEvent.click(await within(card).findByRole("link", { name: "Detalhe" }));
+  await expect(log).toEqual(["card:#detalhe"]);
+  await userEvent.click(card.querySelector('ark-button [data-ark="button-link"]') as HTMLElement);
+  await expect(log).toEqual(["card:#detalhe"]);
 }
