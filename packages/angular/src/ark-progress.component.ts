@@ -1,5 +1,5 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, Input, inject } from "@angular/core";
-import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
+import type { ArkIntent, ArkProgressVariant, ArkSize, ArkTheme } from "@tooark/core";
 import type { ArkProgress as ArkProgressElement } from "@tooark/web-components";
 import { ensureTooarkComponentsRegistered } from "./register";
 
@@ -17,6 +17,8 @@ import { ensureTooarkComponentsRegistered } from "./register";
     [attr.show-value]="showValue ? '' : null"
     [attr.intent]="intent"
     [attr.size]="size"
+    [attr.variant]="variant"
+    [attr.segments]="segments"
     [attr.theme]="theme">
   </ark-progress>`
 })
@@ -45,5 +47,9 @@ export class ArkProgressComponent {
   @Input() showValue = false;
   @Input() intent: ArkIntent = "primary";
   @Input() size: ArkSize = "md";
+  /** `ring` desenha um anel com o valor no centro. Padrão: "bar". */
+  @Input() variant: ArkProgressVariant | undefined;
+  /** Divide a barra em blocos (2 ou mais). */
+  @Input() segments: number | undefined;
   @Input() theme: ArkTheme = "auto";
 }

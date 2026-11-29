@@ -946,6 +946,11 @@
     border-top: 1px solid var(--ark-color-border);
   }
 
+  /* ---------- ark-progress com variant="ring": um slot="center" do app fica no centro do anel, como o valor ---------- */
+  ark-progress > [slot="center"] {
+    grid-area: 1 / 1;
+  }
+
   /* ---------- ark-progress: segmento indeterminado em loop ---------- */
 
   /* Loader contínuo, como o spinner: duração fixa e isento de movimento reduzido (é o único sinal de progresso). */

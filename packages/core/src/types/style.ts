@@ -1248,15 +1248,22 @@ export type ArkSkeletonStyleOptions = {
 // Exports types específicos do componente progress
 
 /** Props de estilo do ark-progress. */
+/** Forma do ark-progress: a barra ou um anel. */
+export type ArkProgressVariant = "bar" | "ring";
+
 export type ArkProgressStyleOptions = {
   /** Propagado como data-testid ao host e sufixado nas partes internas. */
   testid?: string;
   /** Intenção semântica de cor da barra. Padrão: "primary". */
   intent?: ArkIntent;
-  /** Altura do trilho (0.25 a 1 rem) e tamanho do texto do valor. Padrão: "md". */
+  /** Altura do trilho (0.25 a 1 rem), ou o diâmetro do anel, e o tamanho do texto do valor. Padrão: "md". */
   size?: ArkSize;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
   theme?: ArkTheme;
+  /** `ring` desenha um anel com o valor no centro. Padrão: "bar". */
+  variant?: ArkProgressVariant;
+  /** Divide a barra em blocos (2 ou mais), para N de M etapas. Padrão: sem divisão. */
+  segments?: number;
 };
 
 // Exports types específicos do componente select

@@ -29,6 +29,7 @@ import type {
   ArkNavSide,
   ArkNavVariant,
   ArkOrientation,
+  ArkProgressVariant,
   ArkRounded,
   ArkSize,
   ArkTabsFill,
@@ -114,6 +115,8 @@ interface ArkIntrinsicElements {
   };
   "ark-progress": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
+    variant?: ArkProgressVariant;
+    segments?: number | string;
     value?: number | string;
     max?: number | string;
     indeterminate?: boolean;

@@ -37,6 +37,7 @@ import {
   ArkNavComponent,
   ArkNavGroupComponent,
   ArkPaginationComponent,
+  ArkProgressComponent,
   ArkRadioComponent,
   ArkRadioGroupComponent,
   ArkSplitPaneComponent,
@@ -928,7 +929,8 @@ export const MoreOptInAttributes = {
         ArkRadioComponent,
         ArkCheckboxComponent,
         ArkCardComponent,
-        ArkButtonComponent
+        ArkButtonComponent,
+        ArkProgressComponent
       ],
       template: `
         <ark-toggle-group-wrapper orientation="vertical">
@@ -945,7 +947,9 @@ export const MoreOptInAttributes = {
           <div slot="media" style="height: 2rem"></div>
           Corpo
           <ark-button-wrapper slot="actions" href="#interno">Abrir</ark-button-wrapper>
-        </ark-card-wrapper>`
+        </ark-card-wrapper>
+        <ark-progress-wrapper variant="ring" [value]="40" [showValue]="true" label="Anel"></ark-progress-wrapper>
+        <ark-progress-wrapper [segments]="4" [value]="2" [max]="4" label="Etapas"></ark-progress-wrapper>`
     })(MoreOptInAttributesHost);
 
     const { app, ref, host } = await mount(canvasElement, Host, errors);

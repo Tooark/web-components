@@ -6,7 +6,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
  * ark-toggle-group com `orientation="vertical"` e três toggles (a, b, c); um ark-radio-group `variant="card"` com dois
  * rádios com helper; um ark-checkbox `variant="card"` com helper; um ark-card "Detalhe" com `href="#detalhe"`, um
  * `slot="media"` e um ark-button com `href="#interno"` em `slot="actions"`, cujo handler de navegação cancela e escreve
- * `card:<href>` no log.
+ * `card:<href>` no log; um ark-progress `variant="ring"` com valor 40 e `show-value`, e um com `segments="4"`.
  */
 export async function expectMoreOptInAttributes(canvasElement: HTMLElement, log: string[]): Promise<void> {
   const group = canvasElement.querySelector("ark-toggle-group") as HTMLElement;
@@ -30,4 +30,13 @@ export async function expectMoreOptInAttributes(canvasElement: HTMLElement, log:
   await expect(log).toEqual(["card:#detalhe"]);
   await userEvent.click(card.querySelector('ark-button [data-ark="button-link"]') as HTMLElement);
   await expect(log).toEqual(["card:#detalhe"]);
+
+  // Anel e blocos no ark-progress.
+  const [ring, steps] = Array.from(canvasElement.querySelectorAll<HTMLElement>("ark-progress"));
+  await waitFor(() => expect(ring.querySelectorAll("circle")[1]).toHaveAttribute("stroke-dasharray", "40 100"));
+  await expect(ring.querySelector('[data-ark="progress-value"]')).toHaveTextContent("40%");
+  await expect(steps).toHaveAttribute("segments", "4");
+  await expect((steps.querySelector('[data-ark="progress-track"]') as HTMLElement).style.maskImage).toContain(
+    "repeating"
+  );
 }

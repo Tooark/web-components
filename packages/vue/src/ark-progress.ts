@@ -1,4 +1,4 @@
-import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
+import type { ArkIntent, ArkProgressVariant, ArkSize, ArkTheme } from "@tooark/core";
 import { defineComponent, h, type PropType } from "vue";
 import { ensureTooarkComponentsRegistered } from "./register.js";
 import { valueProp } from "./value-prop.js";
@@ -16,6 +16,10 @@ export const ArkProgress = defineComponent({
     showValue: { type: Boolean, default: false },
     intent: { type: String as PropType<ArkIntent>, default: "primary" },
     size: { type: String as PropType<ArkSize>, default: "md" },
+    /** `ring` desenha um anel com o valor no centro. Padrão: "bar". */
+    variant: { type: String as PropType<ArkProgressVariant>, default: undefined },
+    /** Divide a barra em blocos (2 ou mais). */
+    segments: { type: Number, default: undefined },
     theme: { type: String as PropType<ArkTheme>, default: "auto" }
   },
   setup(props, { attrs }) {
@@ -31,6 +35,8 @@ export const ArkProgress = defineComponent({
         "show-value": props.showValue ? "" : undefined,
         intent: props.intent,
         size: props.size,
+        variant: props.variant,
+        segments: props.segments,
         theme: props.theme
       });
   }

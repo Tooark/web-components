@@ -43,6 +43,7 @@ import {
   ArkNavGroup as ReactArkNavGroup,
   ArkNavItem as ReactArkNavItem,
   ArkPagination as ReactArkPagination,
+  ArkProgress as ReactArkProgress,
   ArkRadio as ReactArkRadio,
   ArkRadioGroup as ReactArkRadioGroup,
   ArkScheduler as ReactArkScheduler,
@@ -95,6 +96,7 @@ import {
   ArkNavGroup as VueArkNavGroup,
   ArkNavItem as VueArkNavItem,
   ArkPagination as VueArkPagination,
+  ArkProgress as VueArkProgress,
   ArkRadio as VueArkRadio,
   ArkRadioGroup as VueArkRadioGroup,
   ArkScheduler as VueArkScheduler,
@@ -3060,7 +3062,9 @@ export const ReactMoreOptInAttributes = {
           createElement("div", { slot: "media", style: { height: "2rem" } }),
           "Corpo",
           createElement(ReactArkButton, { slot: "actions", href: "#interno" }, "Abrir")
-        )
+        ),
+        createElement(ReactArkProgress, { variant: "ring", value: 40, showValue: true, label: "Anel" }),
+        createElement(ReactArkProgress, { segments: 4, value: 2, max: 4, label: "Etapas" })
       )
     );
     await expect(errors).toEqual([]);
@@ -3101,7 +3105,9 @@ export const VueMoreOptInAttributes = {
               "Corpo",
               h(VueArkButton, { slot: "actions", href: "#interno" }, () => "Abrir")
             ]
-          )
+          ),
+          h(VueArkProgress, { variant: "ring", value: 40, showValue: true, label: "Anel" }),
+          h(VueArkProgress, { segments: 4, value: 2, max: 4, label: "Etapas" })
         ])
     });
     app.config.warnHandler = (message) => problems.push(message);

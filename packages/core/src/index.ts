@@ -129,6 +129,7 @@ export type {
   ArkPageChangeDetail,
   ArkPaginationStyleOptions,
   ArkProgressStyleOptions,
+  ArkProgressVariant,
   ArkRadioGroupStyleOptions,
   ArkRadioStyleOptions,
   ArkRounded,
