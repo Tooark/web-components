@@ -770,12 +770,12 @@ class ComboboxHost {
   onChange(event: Event): void {
     this.log.push(`change:${(event as CustomEvent<{ value: string }>).detail.value}`);
   }
-  onSearch(event: Event): void {
-    this.log.push(`search:${(event as CustomEvent<{ query: string }>).detail.query}`);
+  onQuery(event: Event): void {
+    this.log.push(`query:${(event as CustomEvent<{ query: string }>).detail.query}`);
   }
 }
 
-// ark-combobox pelo wrapper: opções, value, nome acessível, ark-search e change (conferência em combobox-wrapper.ts).
+// ark-combobox pelo wrapper: opções, value, nome acessível, ark-query e change (conferência em combobox-wrapper.ts).
 export const Combobox = {
   render: () => document.createElement("div"),
   play: async ({ canvasElement }: Ctx) => {
@@ -785,7 +785,7 @@ export const Combobox = {
       imports: [ArkComboboxComponent],
       template: `
         <ark-combobox-wrapper label="Pessoa" [options]="options" value="ana"
-          (changed)="onChange($event)" (arkSearch)="onSearch($event)"></ark-combobox-wrapper>`
+          (changed)="onChange($event)" (arkQuery)="onQuery($event)"></ark-combobox-wrapper>`
     })(ComboboxHost);
 
     const { app, ref, host } = await mount(canvasElement, Host, errors);

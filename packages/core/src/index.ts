@@ -65,7 +65,7 @@ export type {
   ArkComboboxChangeDetail,
   ArkComboboxMode,
   ArkComboboxOption,
-  ArkComboboxSearchDetail,
+  ArkComboboxQueryDetail,
   ArkComboboxStyleOptions,
   ArkCommandItemStyleOptions,
   ArkCommandPaletteStyleOptions,

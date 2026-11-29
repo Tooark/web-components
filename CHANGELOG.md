@@ -70,13 +70,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `ark-combobox`, new element: a field with search and a list for a value that must be one of the options (the
   `list` of `ark-input` only suggests). WAI-ARIA combobox: an `<input role="combobox">` with
   `aria-activedescendant` and a `role="listbox"` in the component's own anchored popover. Typing filters by label and
-  description, case and accent insensitive, and emits `ark-search` (`mode="server"` leaves the filtering to the app,
-  with `loading`); arrows, Enter (which does not submit the form while the list is open), Esc (consumed, so it does
+  description, case and accent insensitive (`mode="client"`, the default), and emits `ark-query` with `{ query }` on
+  every key, the same event as `ark-command-palette` but without its debounce (`mode="server"` leaves the filtering
+  to the app, with `loading`, the name `ark-data-view` uses); arrows, Enter (which does not submit the form while the list is open), Esc (consumed, so it does
   not close a dialog around) and the pointer pick; text that is not an option's label goes back to the chosen one when
   the focus leaves. `change` with `{ value, option }`, `clearable`, a hidden input for the form. Options carry a
   `description` (a second line, an e-mail) and `lang`. New string `resultCount` in en/pt/es. Wrappers
-  `ArkCombobox` (React `onChange`/`onSearch`, Vue `@change`/`@ark-search`) and `ark-combobox-wrapper` (Angular
-  `(changed)`/`(arkSearch)`). Stories in `Core/ArkCombobox` and `Combobox` in the three wrapper stories.
+  `ArkCombobox` (React `onChange`/`onQuery`, Vue `@change`/`@ark-query`) and `ark-combobox-wrapper` (Angular
+  `(changed)`/`(arkQuery)`). Stories in `Core/ArkCombobox` and `Combobox` in the three wrapper stories.
 
 - `ark-breadcrumb` and `ark-breadcrumb-item`, new elements: a breadcrumb trail. The host is the `navigation` landmark,
   named by `label` or by the new `breadcrumb` string (en/pt/es); each item's children are its label and stay in place.

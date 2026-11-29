@@ -29,7 +29,13 @@ export const ArkCommandPalette = defineComponent({
     // Eventos customizados do DOM: ouvidos no elemento, não pelo h(), que não mapeia nomes com hífen.
     const handlers: Array<[string, (event: Event) => void]> = [
       ["ark-select", (event) => emit("ark-select", event as CustomEvent<{ value: string }>)],
-      ["ark-query", (event) => emit("ark-query", event as CustomEvent<{ query: string }>)],
+      // ark-query borbulha e sai do ark-combobox e do ark-command-palette: só o deste elemento chega ao app.
+      [
+        "ark-query",
+        (event) => {
+          if (event.target === event.currentTarget) emit("ark-query", event as CustomEvent<{ query: string }>);
+        }
+      ],
       // ark-open e ark-close borbulham: só os deste elemento chegam ao app. Os de um overlay de dentro chegavam também
       // (um ark-menu que fechava dentro de um diálogo chamava o onClose do diálogo).
       [

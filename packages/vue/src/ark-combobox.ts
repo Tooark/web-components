@@ -14,7 +14,7 @@ import { valueProp } from "./value-prop.js";
 export const ArkCombobox = defineComponent({
   name: "ArkCombobox",
   inheritAttrs: false,
-  emits: ["change", "ark-search"],
+  emits: ["change", "ark-query"],
   props: {
     /** Propagado como data-testid ao campo e sufixado nas partes internas. */
     testid: { type: String, default: undefined },
@@ -24,7 +24,7 @@ export const ArkCombobox = defineComponent({
     /** Valor da opção escolhida. */
     value: { type: String, default: undefined },
     name: { type: String, default: undefined },
-    /** `server`: a lista mostra as opções como vêm, sem filtrar (o app busca no `@ark-search`). Padrão: "local". */
+    /** `server`: a lista mostra as opções como vêm, sem filtrar (o app busca no `@ark-query`). Padrão: "client". */
     mode: { type: String as PropType<ArkComboboxMode>, default: undefined },
     /** A lista mostra o texto de busca em andamento no lugar das opções. */
     loading: { type: Boolean, default: false },
@@ -47,10 +47,13 @@ export const ArkCombobox = defineComponent({
     ensureTooarkComponentsRegistered();
     const elRef = ref<HTMLElement | null>(null);
 
-    // Evento com hífen: ouvido no elemento, porque o h() não mapeia o nome.
-    const searchHandler = (event: Event) => emit("ark-search", event as CustomEvent);
-    onMounted(() => elRef.value?.addEventListener("ark-search", searchHandler));
-    onBeforeUnmount(() => elRef.value?.removeEventListener("ark-search", searchHandler));
+    // Evento com hífen: ouvido no elemento, porque o h() não mapeia o nome. ark-query borbulha e sai também do
+    // ark-command-palette: só o deste elemento chega ao app.
+    const queryHandler = (event: Event) => {
+      if (event.target === event.currentTarget) emit("ark-query", event as CustomEvent);
+    };
+    onMounted(() => elRef.value?.addEventListener("ark-query", queryHandler));
+    onBeforeUnmount(() => elRef.value?.removeEventListener("ark-query", queryHandler));
 
     return () =>
       h(

@@ -3,7 +3,7 @@ import type {
   ArkComboboxChangeDetail,
   ArkComboboxMode,
   ArkComboboxOption,
-  ArkComboboxSearchDetail,
+  ArkComboboxQueryDetail,
   ArkIntent,
   ArkLang,
   ArkRounded,
@@ -41,7 +41,7 @@ import { ensureTooarkComponentsRegistered } from "./register";
     [attr.lang]="lang"
     [attr.locale-json]="localeJson"
     (change)="changeHandler($event)"
-    (ark-search)="searchHandler($event)">
+    (ark-query)="queryHandler($event)">
     <ng-content></ng-content>
   </ark-combobox>`
 })
@@ -66,7 +66,7 @@ export class ArkComboboxComponent {
   /** Valor da opção escolhida. */
   @Input() value: string | undefined;
   @Input() name: string | undefined;
-  /** `server`: a lista mostra as opções como vêm, sem filtrar (o app busca no `(arkSearch)`). Padrão: "local". */
+  /** `server`: a lista mostra as opções como vêm, sem filtrar (o app busca no `(arkQuery)`). Padrão: "client". */
   @Input() mode: ArkComboboxMode | undefined;
   /** A lista mostra o texto de busca em andamento no lugar das opções. */
   @Input() loading = false;
@@ -85,7 +85,7 @@ export class ArkComboboxComponent {
   /** Strings customizadas (JSON) quando lang é "custom". */
   @Input() localeJson: string | undefined;
   @Output() changed = new EventEmitter<CustomEvent<ArkComboboxChangeDetail>>();
-  @Output() arkSearch = new EventEmitter<CustomEvent<ArkComboboxSearchDetail>>();
+  @Output() arkQuery = new EventEmitter<CustomEvent<ArkComboboxQueryDetail>>();
 
   get optionsStr(): string | null {
     return this.options ? JSON.stringify(this.options) : null;
@@ -95,7 +95,9 @@ export class ArkComboboxComponent {
     this.changed.emit(event as CustomEvent<ArkComboboxChangeDetail>);
   };
 
-  protected searchHandler = (event: Event) => {
-    this.arkSearch.emit(event as CustomEvent<ArkComboboxSearchDetail>);
+  // ark-query borbulha e sai do ark-combobox e do ark-command-palette: só o deste elemento chega ao app.
+  protected queryHandler = (event: Event) => {
+    if (event.target !== event.currentTarget) return;
+    this.arkQuery.emit(event as CustomEvent<ArkComboboxQueryDetail>);
   };
 }

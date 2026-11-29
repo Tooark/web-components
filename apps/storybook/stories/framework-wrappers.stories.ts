@@ -2680,7 +2680,7 @@ export const VueAccordionEventsAreItsOwn = {
   }
 };
 
-// ark-combobox pelos wrappers: opções, value, nome acessível, ark-search e change (conferência em combobox-wrapper.ts).
+// ark-combobox pelos wrappers: opções, value, nome acessível, ark-query e change (conferência em combobox-wrapper.ts).
 export const ReactCombobox = {
   render: () => document.createElement("div"),
   play: async ({ canvasElement }: Ctx) => {
@@ -2696,7 +2696,7 @@ export const ReactCombobox = {
         options: COMBOBOX_OPTIONS,
         value: "ana",
         onChange: (event) => log.push(`change:${event.detail.value}`),
-        onSearch: (event) => log.push(`search:${event.detail.query}`)
+        onQuery: (event) => log.push(`query:${event.detail.query}`)
       })
     ]);
     await expect(errors).toEqual([]);
@@ -2718,7 +2718,7 @@ export const VueCombobox = {
           options: COMBOBOX_OPTIONS,
           value: "ana",
           onChange: (event: CustomEvent<{ value: string }>) => log.push(`change:${event.detail.value}`),
-          onArkSearch: (event: CustomEvent<{ query: string }>) => log.push(`search:${event.detail.query}`)
+          onArkQuery: (event: CustomEvent<{ query: string }>) => log.push(`query:${event.detail.query}`)
         })
     });
     app.config.warnHandler = (message) => problems.push(message);

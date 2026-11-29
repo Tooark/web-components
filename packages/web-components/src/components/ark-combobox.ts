@@ -112,8 +112,8 @@ function fold(text: string): string {
  * manual próprio, ancorado no campo. Layout em grid no PRÓPRIO host, como o
  * ark-select. Um `<input type="hidden">` leva `name` e o valor ao formulário.
  * Emite `change` com `detail: { value, option }` quando a escolha muda e
- * `ark-search` com `detail: { query }` a cada digitação; `mode="server"` não
- * filtra (o app troca as opções a partir do `ark-search`).
+ * `ark-query` com `detail: { query }` a cada digitação; `mode="server"` não
+ * filtra (o app troca as opções a partir do `ark-query`).
  */
 export class ArkCombobox extends HTMLElementBase {
   static readonly tagName = "ark-combobox";
@@ -379,11 +379,11 @@ export class ArkCombobox extends HTMLElementBase {
   // --- Interação ---
 
   private readonly handleInput = (event: Event): void => {
-    // O input nativo não sobe: quem escuta a digitação usa o ark-search.
+    // O input nativo não sobe: quem escuta a digitação usa o ark-query.
     event.stopPropagation();
     if (!this.inputEl) return;
     this.query = this.inputEl.value;
-    this.dispatchEvent(new CustomEvent("ark-search", { detail: { query: this.query }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("ark-query", { detail: { query: this.query }, bubbles: true, composed: true }));
     this.openPopup();
     this.renderList(true);
   };

@@ -2,7 +2,7 @@ import type {
   ArkComboboxChangeDetail,
   ArkComboboxMode,
   ArkComboboxOption,
-  ArkComboboxSearchDetail,
+  ArkComboboxQueryDetail,
   ArkComboboxStyleOptions
 } from "@tooark/core";
 import type { ArkCombobox as ArkComboboxElement } from "@tooark/web-components";
@@ -21,7 +21,7 @@ export type ArkComboboxProps = PropsWithChildren<
       /** Valor da opção escolhida. */
       value?: string;
       name?: string;
-      /** `server`: a lista mostra as opções como vêm, sem filtrar (o app busca no `onSearch`). Padrão: "local". */
+      /** `server`: a lista mostra as opções como vêm, sem filtrar (o app busca no `onQuery`). Padrão: "client". */
       mode?: ArkComboboxMode;
       /** A lista mostra o texto de busca em andamento no lugar das opções. */
       loading?: boolean;
@@ -36,7 +36,7 @@ export type ArkComboboxProps = PropsWithChildren<
       localeJson?: string;
       className?: string;
       onChange?: (event: CustomEvent<ArkComboboxChangeDetail>) => void;
-      onSearch?: (event: CustomEvent<ArkComboboxSearchDetail>) => void;
+      onQuery?: (event: CustomEvent<ArkComboboxQueryDetail>) => void;
     }
   >
 >;
@@ -55,7 +55,7 @@ export const ArkCombobox = forwardRef<ArkComboboxElement, ArkComboboxProps>(
       clearable,
       localeJson,
       onChange,
-      onSearch,
+      onQuery,
       ...rest
     } = props;
     const [ref, setRef] = useForwardedRef<ArkComboboxElement>(forwardedRef);
@@ -68,14 +68,17 @@ export const ArkCombobox = forwardRef<ArkComboboxElement, ArkComboboxProps>(
       const el = ref.current;
       if (!el) return;
       const handleChange = (event: Event): void => onChange?.(event as CustomEvent<ArkComboboxChangeDetail>);
-      const handleSearch = (event: Event): void => onSearch?.(event as CustomEvent<ArkComboboxSearchDetail>);
+      // ark-query borbulha e sai do ark-combobox e do ark-command-palette: só o deste elemento chega ao app.
+      const handleQuery = (event: Event): void => {
+        if (event.target === event.currentTarget) onQuery?.(event as CustomEvent<ArkComboboxQueryDetail>);
+      };
       el.addEventListener("change", handleChange);
-      el.addEventListener("ark-search", handleSearch);
+      el.addEventListener("ark-query", handleQuery);
       return () => {
         el.removeEventListener("change", handleChange);
-        el.removeEventListener("ark-search", handleSearch);
+        el.removeEventListener("ark-query", handleQuery);
       };
-    }, [ref, onChange, onSearch]);
+    }, [ref, onChange, onQuery]);
 
     const attrs: Record<string, unknown> = {
       ...domAttrs(rest),
