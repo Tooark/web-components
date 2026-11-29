@@ -53,6 +53,8 @@ export type { ArkMenuGroupProps, ArkMenuItemProps, ArkMenuProps } from "./ark-me
 export { ArkMenu, ArkMenuGroup, ArkMenuItem } from "./ark-menu.js";
 export type { ArkNavGroupProps, ArkNavItemProps, ArkNavNavigateDetail, ArkNavProps } from "./ark-nav.js";
 export { ArkNav, ArkNavGroup, ArkNavItem } from "./ark-nav.js";
+export type { ArkOtpInputProps } from "./ark-otp-input.js";
+export { ArkOtpInput } from "./ark-otp-input.js";
 export type { ArkPaginationProps } from "./ark-pagination.js";
 export { ArkPagination } from "./ark-pagination.js";
 export type { ArkPopoverProps } from "./ark-popover.js";

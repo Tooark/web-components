@@ -37,6 +37,7 @@ import {
   ArkMenuItemComponent,
   ArkNavComponent,
   ArkNavGroupComponent,
+  ArkOtpInputComponent,
   ArkPaginationComponent,
   ArkPopoverComponent,
   ArkProgressComponent,
@@ -78,6 +79,7 @@ import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
+import { expectOtpWrapper } from "./otp-wrapper";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
 import { expectSliderWrapper, formatPercent } from "./slider-wrapper";
@@ -922,6 +924,32 @@ export const Timer = {
     const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectTimerWrapper(canvasElement.lastElementChild as HTMLElement, host.log);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class OtpHost {
+  log: string[] = [];
+  onComplete(event: Event): void {
+    this.log.push(`complete:${(event as CustomEvent<{ value: string }>).detail.value}`);
+  }
+}
+
+// ark-otp-input pelo wrapper: campo único com one-time-code e o (arkComplete) (otp-wrapper.ts).
+export const OtpInput = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkOtpInputComponent],
+      template: `<ark-otp-input-wrapper label="Código" [length]="4" (arkComplete)="onComplete($event)"></ark-otp-input-wrapper>`
+    })(OtpHost);
+
+    const { app, ref, host } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectOtpWrapper(canvasElement.lastElementChild as HTMLElement, host.log);
     ref.destroy();
     app.destroy();
   }

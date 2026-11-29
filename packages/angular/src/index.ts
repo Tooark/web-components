@@ -32,6 +32,7 @@ export { ArkMarkComponent } from "./ark-mark.component";
 export { ArkMenuComponent, ArkMenuGroupComponent, ArkMenuItemComponent } from "./ark-menu.component";
 export type { ArkNavNavigateDetail } from "./ark-nav.component";
 export { ArkNavComponent, ArkNavGroupComponent, ArkNavItemComponent } from "./ark-nav.component";
+export { ArkOtpInputComponent } from "./ark-otp-input.component";
 export { ArkPaginationComponent } from "./ark-pagination.component";
 export { ArkPopoverComponent } from "./ark-popover.component";
 export { ArkProgressComponent } from "./ark-progress.component";
