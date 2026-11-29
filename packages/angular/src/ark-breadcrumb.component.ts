@@ -1,5 +1,12 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, inject, Output } from "@angular/core";
-import type { ArkBreadcrumbNavigateDetail, ArkIntent, ArkLang, ArkSize, ArkTheme } from "@tooark/core";
+import type {
+  ArkBreadcrumbNavigateDetail,
+  ArkBreadcrumbSeparator,
+  ArkIntent,
+  ArkLang,
+  ArkSize,
+  ArkTheme
+} from "@tooark/core";
 import type {
   ArkBreadcrumb as ArkBreadcrumbElement,
   ArkBreadcrumbItem as ArkBreadcrumbItemElement
@@ -16,6 +23,7 @@ import { ensureTooarkComponentsRegistered } from "./register";
     [attr.label]="label"
     [attr.aria-label]="ariaLabel"
     [attr.size]="size"
+    [attr.separator]="separator"
     [attr.intent]="intent"
     [attr.theme]="theme"
     [attr.lang]="lang"
@@ -42,6 +50,8 @@ export class ArkBreadcrumbComponent {
   /** Nome acessível, repassado ao elemento (o aria-label no wrapper ficaria no host errado). */
   @Input() ariaLabel: string | undefined;
   @Input() size: ArkSize | undefined;
+  /** Glifo entre os itens: `chevron`, `slash` ou `dot`. Padrão: "chevron". */
+  @Input() separator: ArkBreadcrumbSeparator | undefined;
   @Input() intent: ArkIntent | undefined;
   @Input() theme: ArkTheme | undefined;
   @Input() lang: ArkLang | undefined;

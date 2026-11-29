@@ -6,6 +6,7 @@ import type {
   ArkAvatarVariant,
   ArkBadgeSize,
   ArkBadgeVariant,
+  ArkBreadcrumbSeparator,
   ArkButtonStatus,
   ArkButtonType,
   ArkButtonVariant,
@@ -562,6 +563,7 @@ interface ArkIntrinsicElements {
   };
   "ark-breadcrumb": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
+    separator?: ArkBreadcrumbSeparator;
     label?: string;
     size?: ArkSize;
     intent?: ArkIntent;

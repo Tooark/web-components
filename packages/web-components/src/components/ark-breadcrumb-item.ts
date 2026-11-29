@@ -1,4 +1,4 @@
-import { type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
+import { type ArkBreadcrumbSeparator, type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { reflectAttr } from "./reflect-attr";
@@ -54,7 +54,18 @@ export class ArkBreadcrumbItem extends HTMLElementBase {
   private observer: MutationObserver | null = null;
 
   static get observedAttributes(): string[] {
-    return ["href", "target", "current", "size", "intent", "data-ark-first", "data-ark-current", "class", "testid"];
+    return [
+      "href",
+      "target",
+      "current",
+      "size",
+      "intent",
+      "separator",
+      "data-ark-first",
+      "data-ark-current",
+      "class",
+      "testid"
+    ];
   }
 
   connectedCallback(): void {
@@ -168,11 +179,22 @@ export class ArkBreadcrumbItem extends HTMLElementBase {
       separator.setAttribute("data-ark-chrome", "separator");
       separator.setAttribute("aria-hidden", "true");
       separator.className = "ark:relative ark:z-10 ark:inline-flex ark:text-fg-muted";
-      separator.innerHTML = SEPARATOR_SVG;
       this.separatorEl = separator;
       this.prepend(separator);
     }
+    // O glifo segue o `separator` (gravado pelo breadcrumb): chevron (padrão), barra ou ponto. Só reescreve quando muda.
+    const kind = this.getSeparator();
+    if (this.separatorEl.getAttribute("data-ark-separator") !== kind) {
+      this.separatorEl.setAttribute("data-ark-separator", kind);
+      if (kind === "chevron") this.separatorEl.innerHTML = SEPARATOR_SVG;
+      else this.separatorEl.textContent = kind === "slash" ? "/" : "·";
+    }
     applyTestHooks(this, "breadcrumb-item", this.separatorEl, "separator");
+  }
+
+  private getSeparator(): ArkBreadcrumbSeparator {
+    const kind = (this.getAttribute("separator") || "").toLowerCase();
+    return kind === "slash" || kind === "dot" ? kind : "chevron";
   }
 
   private applyOwnClasses(next: string[]): void {

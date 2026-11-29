@@ -162,3 +162,34 @@ export const TestHooks = {
     );
   }
 };
+
+// separator, opt-in: o glifo entre os itens (`slash` ou `dot`); sem ele, o chevron de sempre.
+export const Separators = {
+  render: () => {
+    const trail = document.createElement("ark-breadcrumb");
+    trail.setAttribute("separator", "slash");
+    for (const [href, text] of [
+      ["#trilhas", "Trilhas"],
+      ["#aws", "AWS na prática"],
+      ["", "Nível 1"]
+    ]) {
+      const item = document.createElement("ark-breadcrumb-item");
+      if (href) item.setAttribute("href", href);
+      item.textContent = text;
+      trail.appendChild(item);
+    }
+    return trail;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const trail = canvasElement.querySelector<HTMLElement>("ark-breadcrumb")!;
+    const glyphs = () =>
+      Array.from(trail.querySelectorAll<HTMLElement>('[data-ark="breadcrumb-item-separator"]')).map((el) =>
+        el.querySelector("svg") ? "chevron" : el.textContent
+      );
+    await waitFor(() => expect(glyphs()).toEqual(["/", "/"]));
+    trail.setAttribute("separator", "dot");
+    await waitFor(() => expect(glyphs()).toEqual(["·", "·"]));
+    trail.removeAttribute("separator");
+    await waitFor(() => expect(glyphs()).toEqual(["chevron", "chevron"]));
+  }
+};
