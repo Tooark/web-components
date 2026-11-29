@@ -31,6 +31,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   rules of `ark-button`, while the header, actions and footer slots stay clickable above it. Without them the card
   renders as before. `href`, `target` and `onNavigate`/`@ark-navigate`/`(arkNavigate)` in the wrappers, which deliver
   only the card's own event (an `ark-button` inside also emits it). `Media` and `Linked` stories.
+- `ark-progress`: `segments` splits the track into blocks, for N of M steps, and `variant="ring"` draws a ring with the
+  value (or a `slot="center"` child) in the center; same role and ARIA, and an indeterminate ring turns like the
+  spinner. Without them the bar renders as before. Type `ArkProgressVariant`, `variant` and `segments` props in the
+  wrappers, hook `progress-ring`. `Ring` and `Segments` stories.
 - `ark-select`: `lang` on an option (`ArkSelectOption`) is written on its `<option>`, so a label in another language
   than the page (the list of a language picker) is read with its own pronunciation (WCAG 3.1.2). Options without it
   render as before. `OptionLang` story.
