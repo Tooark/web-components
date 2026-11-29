@@ -34,6 +34,7 @@ import {
   ArkNav,
   ArkNavGroup,
   ArkNavItem,
+  ArkOtpInput,
   ArkPagination,
   ArkPopover,
   ArkProgress,
@@ -186,6 +187,10 @@ export function registerTooarkComponents(): void {
 
   if (!customElements.get(ArkTextarea.tagName)) {
     customElements.define(ArkTextarea.tagName, ArkTextarea);
+  }
+
+  if (!customElements.get(ArkOtpInput.tagName)) {
+    customElements.define(ArkOtpInput.tagName, ArkOtpInput);
   }
 
   if (!customElements.get(ArkPopover.tagName)) {

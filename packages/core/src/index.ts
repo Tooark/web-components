@@ -127,6 +127,8 @@ export type {
   ArkNavStyleOptions,
   ArkNavVariant,
   ArkOrientation,
+  ArkOtpInputStyleOptions,
+  ArkOtpType,
   ArkPageChangeDetail,
   ArkPaginationStyleOptions,
   ArkPopoverSide,

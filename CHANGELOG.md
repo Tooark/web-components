@@ -11,6 +11,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `ark-otp-input`, new element: a one-time code field built on a single `<input autocomplete="one-time-code">` laid over
+  `length` boxes (default 6), so pasting the whole code, the SMS suggestion of the phone keyboard and a screen reader
+  all deal with one field. `type` (`numeric` or `alphanumeric`) filters what is typed (a pasted "123-456" becomes
+  "123456"), `name` goes with the form and a form reset empties the boxes. Emits `ark-complete` with `{ value }`.
+  Wrappers `ArkOtpInput` (React, Vue) and `ark-otp-input-wrapper` (Angular). Stories in `Core/ArkOtpInput`, `OtpInput` in
+  the three wrapper stories.
 - `ark-timer`, new element: a `role="timer"` that counts down from `duration` (or to an absolute `deadline`, for an app
   that keeps it in step with its server) and stops at zero with `ark-expire`, or counts up as a stopwatch. `running`
   (reflected), `start()`, `pause()`, `reset()`; `warn-at` turns the time to the warning color, and `announce-at` announces

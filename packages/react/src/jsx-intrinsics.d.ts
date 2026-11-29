@@ -30,6 +30,7 @@ import type {
   ArkNavSide,
   ArkNavVariant,
   ArkOrientation,
+  ArkOtpType,
   ArkPopoverSide,
   ArkPopoverTrigger,
   ArkProgressVariant,
@@ -744,6 +745,18 @@ interface ArkIntrinsicElements {
     controls?: string;
     closable?: boolean;
     dirty?: boolean;
+  };
+  "ark-otp-input": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+    testid?: string;
+    value?: string;
+    length?: number | string;
+    type?: ArkOtpType;
+    label?: string;
+    name?: string;
+    disabled?: boolean;
+    size?: ArkSize;
+    intent?: ArkIntent;
+    theme?: ArkTheme;
   };
   "ark-popover": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;

@@ -17,6 +17,7 @@ import {
   ArkMenu,
   ArkMenuGroup,
   ArkMenuItem,
+  ArkOtpInput,
   ArkPopover,
   ArkProgress,
   ArkRadio,
@@ -74,6 +75,14 @@ export const accepted: ReactNode[] = [
       A
     </ArkTab>
   </ArkTabs>,
+  <ArkOtpInput
+    key="otp"
+    label="Código"
+    length={6}
+    name="codigo"
+    onKeyDown={() => {}}
+    onComplete={(event) => event.detail.value}
+  />,
   <ArkPopover key="popover" htmlFor="termo" side="top" onKeyDown={() => {}} onOpen={(event) => event.type}>
     Verbete
   </ArkPopover>,

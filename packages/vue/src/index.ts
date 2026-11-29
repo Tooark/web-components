@@ -28,6 +28,7 @@ export { ArkMark } from "./ark-mark.js";
 export { ArkMenu, ArkMenuGroup, ArkMenuItem } from "./ark-menu.js";
 export type { ArkNavNavigateDetail } from "./ark-nav.js";
 export { ArkNav, ArkNavGroup, ArkNavItem } from "./ark-nav.js";
+export { ArkOtpInput } from "./ark-otp-input.js";
 export { ArkPagination } from "./ark-pagination.js";
 export { ArkPopover } from "./ark-popover.js";
 export { ArkProgress } from "./ark-progress.js";

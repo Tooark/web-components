@@ -49,6 +49,7 @@ const TAGS = [
   "ark-nav",
   "ark-nav-group",
   "ark-nav-item",
+  "ark-otp-input",
   "ark-pagination",
   "ark-popover",
   "ark-progress",

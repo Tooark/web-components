@@ -33,6 +33,7 @@ export * from "./ark-menu-item";
 export * from "./ark-nav";
 export * from "./ark-nav-group";
 export * from "./ark-nav-item";
+export * from "./ark-otp-input";
 export * from "./ark-pagination";
 export * from "./ark-popover";
 export * from "./ark-progress";

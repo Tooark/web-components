@@ -35,6 +35,7 @@ import type {
   ArkNav,
   ArkNavGroup,
   ArkNavItem,
+  ArkOtpInput,
   ArkPagination,
   ArkPopover,
   ArkProgress,
@@ -104,6 +105,7 @@ declare global {
     "ark-nav": ArkNav;
     "ark-nav-group": ArkNavGroup;
     "ark-nav-item": ArkNavItem;
+    "ark-otp-input": ArkOtpInput;
     "ark-pagination": ArkPagination;
     "ark-popover": ArkPopover;
     "ark-progress": ArkProgress;

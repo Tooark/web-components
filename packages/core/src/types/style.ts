@@ -1540,6 +1540,25 @@ export type ArkTimelineItemStyleOptions = {
   timeFormat?: ArkTimeFormat;
 };
 
+/** O que o ark-otp-input aceita: só dígitos, ou letras e dígitos. */
+export type ArkOtpType = "numeric" | "alphanumeric";
+
+/** Props de estilo e comportamento do ark-otp-input. */
+export type ArkOtpInputStyleOptions = {
+  /** Propagado como data-testid ao host e sufixado nas partes (label, input, boxes). */
+  testid?: string;
+  /** Quantidade de caracteres (1 a 12). Padrão: 6. */
+  length?: number;
+  /** `alphanumeric` aceita letras também. Padrão: "numeric". */
+  type?: ArkOtpType;
+  /** Tamanho das caixas, pelo token de controle. Padrão: "md". */
+  size?: ArkSize;
+  /** Cor da caixa ativa. Padrão: "primary". */
+  intent?: ArkIntent;
+  /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
+  theme?: ArkTheme;
+};
+
 /** Lado preferido do ark-popover em relação ao gatilho. */
 export type ArkPopoverSide = "top" | "bottom" | "left" | "right";
 

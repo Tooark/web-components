@@ -43,6 +43,7 @@ import {
   ArkNav as ReactArkNav,
   ArkNavGroup as ReactArkNavGroup,
   ArkNavItem as ReactArkNavItem,
+  ArkOtpInput as ReactArkOtpInput,
   ArkPagination as ReactArkPagination,
   ArkPopover as ReactArkPopover,
   ArkProgress as ReactArkProgress,
@@ -104,6 +105,7 @@ import {
   ArkNav as VueArkNav,
   ArkNavGroup as VueArkNavGroup,
   ArkNavItem as VueArkNavItem,
+  ArkOtpInput as VueArkOtpInput,
   ArkPagination as VueArkPagination,
   ArkPopover as VueArkPopover,
   ArkProgress as VueArkProgress,
@@ -151,6 +153,7 @@ import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
+import { expectOtpWrapper } from "./otp-wrapper";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
 import { expectSliderWrapper, formatPercent } from "./slider-wrapper";
@@ -2984,6 +2987,53 @@ export const VueTimer = {
     await nextTick();
     await expect(problems).toEqual([]);
     await expectTimerWrapper(host, log);
+    app.unmount();
+  }
+};
+
+// ark-otp-input pelos wrappers: campo único com one-time-code e o onComplete (otp-wrapper.ts).
+export const ReactOtpInput = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const log: string[] = [];
+    const root = reactRoot(
+      canvasElement,
+      errors
+    )([
+      createElement(ReactArkOtpInput, {
+        key: "otp",
+        label: "Código",
+        length: 4,
+        onComplete: (event: CustomEvent<{ value: string }>) => log.push(`complete:${event.detail.value}`)
+      })
+    ]);
+    await expect(errors).toEqual([]);
+    await expectOtpWrapper(canvasElement.lastElementChild as HTMLElement, log);
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueOtpInput = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const log: string[] = [];
+    const app = createApp({
+      render: () =>
+        h(VueArkOtpInput, {
+          label: "Código",
+          length: 4,
+          onArkComplete: (event: CustomEvent<{ value: string }>) => log.push(`complete:${event.detail.value}`)
+        })
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expect(problems).toEqual([]);
+    await expectOtpWrapper(host, log);
     app.unmount();
   }
 };
