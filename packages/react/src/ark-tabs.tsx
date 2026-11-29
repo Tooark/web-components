@@ -3,6 +3,7 @@ import type { ArkTab as ArkTabElement, ArkTabs as ArkTabsElement } from "@tooark
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkTabsProps = PropsWithChildren<
@@ -54,7 +55,7 @@ export const ArkTabs = forwardRef<ArkTabsElement, ArkTabsProps>(
       "locale-json": localeJson
     };
 
-    return createElement("ark-tabs", attrs, children);
+    return createElement("ark-tabs", attrs, textChild(children));
   }
 );
 
@@ -90,5 +91,5 @@ export const ArkTab = forwardRef<ArkTabElement, ArkTabProps>(function ArkTab(pro
     dirty: dirty ? "" : undefined
   };
 
-  return createElement("ark-tab", attrs, children);
+  return createElement("ark-tab", attrs, textChild(children));
 });

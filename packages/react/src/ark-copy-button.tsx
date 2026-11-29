@@ -4,6 +4,7 @@ import type React from "react";
 import { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkCopyButtonProps = PropsWithChildren<
@@ -71,6 +72,6 @@ export const ArkCopyButton = forwardRef<ArkCopyButtonElement, ArkCopyButtonProps
       "full-width": fullWidth ? "" : undefined
     };
 
-    return createElement("ark-copy-button", attrs, children);
+    return createElement("ark-copy-button", attrs, textChild(children));
   }
 );

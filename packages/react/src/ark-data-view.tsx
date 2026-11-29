@@ -19,6 +19,7 @@ import { createElement, Fragment, forwardRef, type PropsWithChildren, useEffect,
 import { createPortal, flushSync } from "react-dom";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
@@ -331,7 +332,7 @@ const ArkDataViewBase = forwardRef<ArkDataViewElement, ArkDataViewProps>(
       portals.push(createPortal(content, node, String(entry.id)));
     }
 
-    return createElement(Fragment, null, createElement("ark-data-view", attrs, children), portals);
+    return createElement(Fragment, null, createElement("ark-data-view", attrs, textChild(children)), portals);
   }
 );
 

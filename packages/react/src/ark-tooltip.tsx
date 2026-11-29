@@ -3,6 +3,7 @@ import type { ArkTooltip as ArkTooltipElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 
 export type ArkTooltipProps = PropsWithChildren<
   ArkDomProps<
@@ -32,6 +33,6 @@ export const ArkTooltip = forwardRef<ArkTooltipElement, ArkTooltipProps>(
       delay: delay === undefined ? undefined : String(delay)
     };
 
-    return createElement("ark-tooltip", attrs, children);
+    return createElement("ark-tooltip", attrs, textChild(children));
   }
 );

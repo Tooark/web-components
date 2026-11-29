@@ -9,6 +9,7 @@ import type { ArkCombobox as ArkComboboxElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkComboboxProps = PropsWithChildren<
@@ -90,6 +91,6 @@ export const ArkCombobox = forwardRef<ArkComboboxElement, ArkComboboxProps>(
       clearable: clearable ? "" : undefined
     };
 
-    return createElement("ark-combobox", attrs, children);
+    return createElement("ark-combobox", attrs, textChild(children));
   }
 );

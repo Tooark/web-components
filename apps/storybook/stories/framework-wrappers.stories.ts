@@ -2842,6 +2842,49 @@ export const ReactStringChildSurvivesRerender = {
   }
 };
 
+// Os wrappers React passam um texto solto como lista de um item: o React atualiza o nó de texto no lugar e nunca
+// tira os nós do componente do host (sem a lista, ele usava `textContent` e os elementos tinham de devolvê-los). A
+// tag crua, sem wrapper, continua pelo caminho do elemento, que devolve os nós.
+export const ReactLoneTextUpdatesInPlace = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const scene = (text: string): ReactNode => [
+      createElement(ReactArkCheckbox, { key: "checkbox" }, text),
+      createElement(ReactArkSwitch, { key: "switch" }, text),
+      createElement(ReactArkButton, { key: "button", href: "#destino" }, text),
+      createElement(ReactArkEmpty, { key: "empty", heading: "Título", description: "Descrição" }, text),
+      createElement("ark-checkbox", { key: "raw" }, text)
+    ];
+    render(scene("Primeiro"));
+    const scope = canvasElement.lastElementChild as HTMLElement;
+    const hosts = [...scope.children] as HTMLElement[];
+    await waitFor(() => expect(hosts.every((host) => host.querySelector("[data-ark-chrome], [data-ark]"))).toBe(true));
+    const own = hosts.map((host) => [...host.children]);
+    const texts = hosts.map((host) => [...host.childNodes].find((node) => node.nodeType === Node.TEXT_NODE));
+    const removed: Node[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const record of records) removed.push(...record.removedNodes);
+    });
+    for (const host of hosts.slice(0, 4)) observer.observe(host, { childList: true });
+
+    render(scene("Segundo"));
+    await waitFor(() => expect(hosts.every((host) => host.textContent?.includes("Segundo"))).toBe(true));
+    observer.disconnect();
+    // Pelos wrappers: nada saiu do host e o nó de texto é o mesmo, com o texto novo.
+    await expect(removed).toEqual([]);
+    for (const [index, text] of texts.slice(0, 4).entries()) {
+      await expect(text?.isConnected).toBe(true);
+      await expect(text?.nodeValue).toBe("Segundo");
+      await expect(own[index].every((node) => node.parentNode === hosts[index])).toBe(true);
+    }
+    // Pela tag crua: o texto foi trocado por textContent, e os nós do componente voltaram.
+    await waitFor(() => expect(own[4].every((node) => node.parentNode === hosts[4])).toBe(true));
+    await expect(errors).toEqual([]);
+  }
+};
+
 // Atributos opt-in da 1.10.0 pelos wrappers: cada prop nova chega ao elemento (conferência comum em
 // opt-in-attributes.ts, a mesma cena nos três frameworks).
 export const ReactOptInAttributes = {

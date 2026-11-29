@@ -4,6 +4,7 @@ import type React from "react";
 import { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 
 export type ArkKbdProps = PropsWithChildren<
   ArkDomProps<
@@ -26,5 +27,5 @@ export const ArkKbd = forwardRef<ArkKbdElement, ArkKbdProps>(function ArkKbd(pro
     class: className
   };
 
-  return createElement("ark-kbd", attrs, children);
+  return createElement("ark-kbd", attrs, textChild(children));
 });

@@ -3,6 +3,7 @@ import type { ArkSelect as ArkSelectElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkSelectProps = PropsWithChildren<
@@ -59,6 +60,6 @@ export const ArkSelect = forwardRef<ArkSelectElement, ArkSelectProps>(
       required: required ? "" : undefined
     };
 
-    return createElement("ark-select", attrs, children);
+    return createElement("ark-select", attrs, textChild(children));
   }
 );

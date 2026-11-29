@@ -6,6 +6,7 @@ import type {
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
@@ -51,7 +52,7 @@ export const ArkAccordion = forwardRef<ArkAccordionElement, ArkAccordionProps>(
       "heading-level": headingLevel
     };
 
-    return createElement("ark-accordion", attrs, children);
+    return createElement("ark-accordion", attrs, textChild(children));
   }
 );
 
@@ -94,6 +95,6 @@ export const ArkAccordionItem = forwardRef<ArkAccordionItemElement, ArkAccordion
       "heading-level": headingLevel
     };
 
-    return createElement("ark-accordion-item", attrs, children);
+    return createElement("ark-accordion-item", attrs, textChild(children));
   }
 );
