@@ -697,3 +697,38 @@ export const TestHooks = {
     );
   }
 };
+
+// Navbar mais larga que o contêiner: a faixa rola por dentro, e o item que recebe o foco é trazido para a vista (antes
+// o anel de foco ficava fora da faixa: o Tab do navegador não rola a faixa para o link absoluto do item).
+export const NavbarNarrowKeepsFocusVisible = {
+  render: () => {
+    const box = document.createElement("div");
+    box.style.width = "288px";
+    box.append(
+      createNav({ variant: "navbar" }, [
+        { href: "/inicio", label: "Início" },
+        { href: "/produtos", label: "Produtos" },
+        { href: "/relatorios", label: "Relatórios" },
+        { href: "/configuracoes", label: "Configurações" },
+        { href: "/ajuda", label: "Ajuda e suporte" }
+      ])
+    );
+    return box;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const nav = canvasElement.querySelector("ark-nav") as HTMLElement;
+    const items = Array.from(nav.querySelectorAll("ark-nav-item"));
+    const last = items[items.length - 1];
+    await expect(nav.scrollWidth).toBeGreaterThan(nav.clientWidth);
+    await expect(last.getBoundingClientRect().right).toBeGreaterThan(nav.getBoundingClientRect().right);
+
+    // O Tab real do navegador nao rola a faixa para o link absoluto do item (medido no Chromium); o user-event foca por
+    // JS, que rolaria, entao o foco chega como no teclado: sem rolar. E o componente que traz o item para a vista.
+    (last.querySelector("a") as HTMLElement).focus({ preventScroll: true });
+    await waitFor(() => {
+      expect(document.activeElement?.closest("ark-nav-item")).toBe(last);
+      expect(last.getBoundingClientRect().right).toBeLessThanOrEqual(nav.getBoundingClientRect().right + 1);
+    });
+    await expect(nav.scrollLeft).toBeGreaterThan(0);
+  }
+};
