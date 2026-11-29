@@ -697,3 +697,31 @@ export const FormReset = {
     await expect(changes).toBe(0);
   }
 };
+
+// Em `datetime` (o padrão), digitar só a data e Enter aceita a data e mantém a hora que havia, senão 00:00 (antes o
+// texto sumia em silêncio, sem valor e sem erro).
+export const DateOnlyEntryInDatetimeMode = {
+  render: () => createDatepicker({ input: true, lang: "en" }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-datepicker") as HTMLElement & { value: string };
+    const field = el.querySelector('input[type="text"]') as HTMLInputElement;
+    await userEvent.click(field);
+    await userEvent.keyboard("{Escape}");
+    await userEvent.type(field, "01/15/2026{Enter}");
+    await waitFor(() => expect(el.value).toBe("2026-01-15T00:00:00"));
+    await expect(field).toHaveValue("01/15/2026 00:00");
+
+    el.value = "2026-01-15T10:30:00";
+    await waitFor(() => expect(field).toHaveValue("01/15/2026 10:30"));
+    await userEvent.clear(field);
+    await userEvent.type(field, "02/20/2026{Enter}");
+    await waitFor(() => expect(el.value).toBe("2026-02-20T10:30:00"));
+    await expect(field).toHaveValue("02/20/2026 10:30");
+
+    // Uma entrada inválida continua revertendo ao último valor.
+    await userEvent.clear(field);
+    await userEvent.type(field, "99/99/2026{Enter}");
+    await waitFor(() => expect(field).toHaveValue("02/20/2026 10:30"));
+    await expect(el.value).toBe("2026-02-20T10:30:00");
+  }
+};

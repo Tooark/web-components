@@ -47,6 +47,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   the color itself over its soft background (2.3:1 to 3.6:1 for mid colors) and now darken on the light side and
   lighten on the dark side; the time of an `ark-scheduler` event drops its 90% opacity (4.0:1 on `danger` at
   11 px). `TrackLabelContrast`, `CustomColorContrast` and `EventTextContrast` stories measure the pairs.
+- `ark-datepicker` in `mode="datetime"` (the default) without a `format` of its own: typing only the date (the
+  `MM/DD/YYYY` part) and Enter discarded the text silently, with no value and no error. The date now takes the time
+  the value had, or `00:00`. `DateOnlyEntryInDatetimeMode` story.
 
 ## [1.10.0] - 2026-11-28
 

@@ -317,8 +317,10 @@ export class ArkDatepicker extends HTMLElementBase {
       .replace("ss", time ? time[3] : "00");
   }
 
-  private parseDisplay(text: string): { dateISO: string | null; timeISO: string | null } | null {
-    const format = this.getFormat();
+  private parseDisplay(
+    text: string,
+    format: string = this.getFormat()
+  ): { dateISO: string | null; timeISO: string | null } | null {
     const allTokens = ["YYYY", "MM", "DD", "HH", "mm", "ss"];
     const tokens = allTokens
       .filter((token) => format.includes(token))
@@ -683,7 +685,13 @@ export class ArkDatepicker extends HTMLElementBase {
       return true;
     }
 
-    const parsed = this.parseDisplay(text);
+    // Em `datetime` sem `format` próprio, só a data digitada vale: a hora fica a que já havia, senão 00:00 (antes o
+    // texto sumia em silêncio, sem valor e sem erro).
+    const parsed =
+      this.parseDisplay(text) ??
+      (this.getMode() === "datetime" && !this.getAttribute("format")
+        ? this.parseDisplay(text, this.getFormat().split(" ")[0])
+        : null);
     if (!parsed) {
       // Entrada inválida: reverte para o último valor válido.
       this.updateInputDisplay();
