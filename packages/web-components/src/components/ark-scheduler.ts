@@ -536,7 +536,8 @@ export class ArkScheduler extends HTMLElementBase {
 
     if (!compact) {
       const time = document.createElement("span");
-      time.className = "ark:truncate ark:opacity-90";
+      // Sem opacidade: o horário a 90% sobre a cor do evento dava 4,0:1 em 11 px (o axe apontou no `danger`).
+      time.className = "ark:truncate";
       time.textContent = event.location ? `${timeLabel} · ${event.location}` : timeLabel;
       button.appendChild(time);
     }

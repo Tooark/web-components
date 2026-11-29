@@ -42,6 +42,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `ark-tab` with `closable`: the close button sat inside the `role="tab"` (the host), a nested control for WAI-ARIA
   (`nested-interactive` and `aria-required-children` in axe). The button is now `aria-hidden` (it already was out of
   the Tab order); the Delete key and middle click keep closing. `ClosableButtonIsOutOfTheAccessibilityTree` story.
+- Contrast (WCAG 1.4.3, measured with axe): the track labels of `ark-switch` (`labels`) go from `fg-muted` to
+  `fg-soft` (3.2:1 to over 4.5:1 on the off track); the `soft` initials of `ark-avatar` with a custom `color` were
+  the color itself over its soft background (2.3:1 to 3.6:1 for mid colors) and now darken on the light side and
+  lighten on the dark side; the time of an `ark-scheduler` event drops its 90% opacity (4.0:1 on `danger` at
+  11 px). `TrackLabelContrast`, `CustomColorContrast` and `EventTextContrast` stories measure the pairs.
 
 ## [1.10.0] - 2026-11-28
 

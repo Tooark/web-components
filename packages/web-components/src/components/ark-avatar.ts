@@ -155,7 +155,12 @@ export class ArkAvatar extends HTMLElementBase {
     }
     const solid = this.getVariant() === "solid";
     this.style.setProperty("--ark-avatar-bg", solid ? color : `color-mix(in oklab, ${color} 18%, transparent)`);
-    this.style.setProperty("--ark-avatar-fg", solid ? "#fff" : color);
+    // Suave: a cor pura sobre o fundo suave dela ficava entre 2,3:1 e 3,6:1 nas cores médias (o axe apontou); o texto
+    // puxa para o preto no lado claro e para o branco no escuro, e a cor continua reconhecível.
+    this.style.setProperty(
+      "--ark-avatar-fg",
+      solid ? "#fff" : `light-dark(color-mix(in oklab, ${color} 50%, black), color-mix(in oklab, ${color} 60%, white))`
+    );
   }
 
   // O aria-hidden do componente: grava ("true") ou tira (null), marcando que é dele.

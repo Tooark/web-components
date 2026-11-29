@@ -1,5 +1,6 @@
 import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { textContrast } from "./contrast";
 
 const meta = {
   title: "Core/ArkSwitch",
@@ -434,5 +435,27 @@ export const FormReset = {
     await expect(new FormData(form).get("notificacoes")).toBeNull();
     await expect(new FormData(form).get("escuro")).toBe("on");
     await expect(changes).toBe(2);
+  }
+};
+
+// Rótulo do trilho desligado (`labels`): fg-soft sobre o trilho dá ao menos 4,5:1 nos dois lados (fg-muted dava 3,2:1).
+export const TrackLabelContrast = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-wrap items-center gap-4";
+    for (const theme of ["light", "dark"]) {
+      wrap.append(createSwitch({ labels: true, theme: theme as "light" | "dark", label: `Desligado ${theme}` }));
+      wrap.append(
+        createSwitch({ labels: true, theme: theme as "light" | "dark", checked: true, label: `Ligado ${theme}` })
+      );
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const host of Array.from(canvasElement.querySelectorAll("ark-switch"))) {
+      const part = host.hasAttribute("checked") ? "switch-label-on" : "switch-label-off";
+      const label = host.querySelector(`[data-ark="${part}"]`) as HTMLElement;
+      await expect(textContrast(label), `${host.getAttribute("label")}: ${part}`).toBeGreaterThanOrEqual(4.5);
+    }
   }
 };

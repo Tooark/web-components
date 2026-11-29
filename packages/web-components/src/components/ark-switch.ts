@@ -377,7 +377,8 @@ export class ArkSwitch extends HTMLElementBase {
     const color = this.getAttribute("color")?.trim();
 
     const offTrack = "ark:bg-muted";
-    const labelOffColor = "ark:text-fg-muted";
+    // fg-soft sobre o trilho desligado: fg-muted dava 3,2:1 num texto de 9 px (WCAG 1.4.3 pede 4,5:1).
+    const labelOffColor = "ark:text-fg-soft";
     // Rótulo antes do trilho (`label-position="start"`, a linha de uma tela de configurações); o padrão é depois.
     const start = (this.getAttribute("label-position") || "").toLowerCase() === "start";
     const helper = this.syncHelper(sizing, start);
