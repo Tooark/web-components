@@ -11,6 +11,7 @@ import {
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -44,6 +45,8 @@ export class ArkTab extends HTMLElementBase {
   private syncingClass = false;
   private closeEl: HTMLButtonElement | null = null;
   private dirtyEl: HTMLSpanElement | null = null;
+  /** Ponto de não salvo e botão de fechar voltam ao fim quando um texto trocado pelo framework os apaga. */
+  private readonly ownNodes = new OwnNodes(this, () => ({ end: [this.dirtyEl, this.closeEl] }));
 
   static get observedAttributes(): string[] {
     return [
@@ -77,10 +80,12 @@ export class ArkTab extends HTMLElementBase {
   connectedCallback(): void {
     upgradeProperties(this);
     followArkLocale(this);
+    this.ownNodes.connect();
     this.updateAppearance();
   }
 
   disconnectedCallback(): void {
+    this.ownNodes.disconnect();
     unfollowArkLocale(this);
   }
 

@@ -1,6 +1,7 @@
 import { type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
+import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -28,6 +29,8 @@ export class ArkMenuItem extends HTMLElementBase {
   private ownClasses: string[] = [];
   private syncingClass = false;
   private checkEl: HTMLSpanElement | null = null;
+  /** Marca de escolha volta ao fim quando um texto trocado pelo framework a apaga. */
+  private readonly ownNodes = new OwnNodes(this, () => ({ end: [this.checkEl] }));
 
   static get observedAttributes(): string[] {
     return ["value", "disabled", "intent", "divider", "checked", "static", "size", "theme", "class", "testid"];
@@ -41,7 +44,12 @@ export class ArkMenuItem extends HTMLElementBase {
 
   connectedCallback(): void {
     upgradeProperties(this);
+    this.ownNodes.connect();
     this.updateAppearance();
+  }
+
+  disconnectedCallback(): void {
+    this.ownNodes.disconnect();
   }
 
   attributeChangedCallback(name: string): void {

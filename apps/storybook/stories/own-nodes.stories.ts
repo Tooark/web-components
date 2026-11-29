@@ -33,7 +33,14 @@ const CASES: Case[] = [
   { tag: "ark-dialog" },
   { tag: "ark-dialog", attrs: { label: "Título" } },
   { tag: "ark-drawer" },
-  { tag: "ark-drawer", attrs: { label: "Título" } }
+  { tag: "ark-drawer", attrs: { label: "Título" } },
+  { tag: "ark-button", attrs: { href: "#destino" } },
+  { tag: "ark-button", attrs: { loading: "" } },
+  { tag: "ark-button", attrs: { status: "success", "status-label": "Feito" } },
+  { tag: "ark-nav-item", attrs: { label: "Início" } },
+  { tag: "ark-nav-item", attrs: { href: "#destino" } },
+  { tag: "ark-menu-item", attrs: { checked: "true" } },
+  { tag: "ark-tab", attrs: { dirty: "" } }
 ];
 
 // Todos os atributos que algum elemento usa para criar nós próprios, de uma vez, na varredura de laços.
@@ -198,5 +205,21 @@ export const DialogCloseButtonKeepsFocus = {
     expect(document.activeElement).toBe(close);
     expect(close.isConnected).toBe(true);
     (dialog as HTMLElement & { close(): void }).close();
+  }
+};
+
+// O link esticado de um ark-button com href, focado pelo teclado, volta e continua focado quando o rótulo muda
+// (um "Ver 3 itens" que vira "Ver 4 itens").
+export const LinkButtonKeepsFocusAndHref = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const button = await mount(canvasElement, { tag: "ark-button", attrs: { href: "#destino" } });
+    const link = button.querySelector<HTMLAnchorElement>('[data-ark="button-link"]')!;
+    link.focus();
+    expect(document.activeElement).toBe(link);
+    button.textContent = "Ver 4 itens";
+    await waitFor(() => expect(document.activeElement).toBe(link));
+    expect(link.parentNode).toBe(button);
+    expect(link).toHaveAttribute("href", "#destino");
   }
 };

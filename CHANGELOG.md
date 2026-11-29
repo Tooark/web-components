@@ -124,6 +124,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   the form value, or the header with the title and the close button. They come back now, with the focus: a switch
   whose label changes on the click keeps the focus and the state, and the focused close button of an open dialog
   keeps it under the focus trap. `SwitchLabelChangeKeepsFocusAndState` and `DialogCloseButtonKeepsFocus` stories.
+- `ark-button` with `href`, `loading` or `status`, `ark-nav-item` with `label` or `href`, `ark-menu-item` with
+  `checked` and `ark-tab` with `dirty`: replacing their text label after mount removed the stretched link (the button
+  stopped navigating), the spinner, the status icon, the nav label, the check mark or the unsaved dot. They come back
+  now, and a focused link keeps the focus. `LinkButtonKeepsFocusAndHref` story.
 - `ark-file-input`: a `reset` of the form (`form.reset()` or a `type="reset"` button) emptied the hidden input, which
   fires no event, so the list kept showing the files of before and the form submitted none. The list now follows,
   without `change`, as with `clear()`; a reset cancelled by the app changes nothing. `FormReset` story.
