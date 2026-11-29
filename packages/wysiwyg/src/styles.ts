@@ -5,6 +5,11 @@ export const WYSIWYG_STYLE_ID = "ark-wysiwyg-styles";
  * funcione em qualquer projeto. Temas via atributo `data-ark-theme`.
  */
 export const wysiwygCss = `
+/* O host nasce inline, e num inline width/max-width nao valem: como bloco, a largura do host passa a valer. */
+ark-wysiwyg-editor,
+ark-wysiwyg-viewer {
+  display: block;
+}
 .ark-wysiwyg {
   display: flex;
   flex-direction: column;

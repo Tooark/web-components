@@ -347,3 +347,20 @@ export const EventTextContrast = {
     }
   }
 };
+
+// O host é `display: block`: um `width` nele vale (um custom element nasce inline, onde a largura é ignorada).
+export const HostWidth = {
+  render: () => {
+    const box = document.createElement("div");
+    box.style.width = "480px";
+    const el = createScheduler({ view: "week" });
+    el.style.width = "200px";
+    box.append(el);
+    return box;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-scheduler") as HTMLElement;
+    await expect(getComputedStyle(el).display).toBe("block");
+    await expect(Math.round(el.getBoundingClientRect().width)).toBe(200);
+  }
+};

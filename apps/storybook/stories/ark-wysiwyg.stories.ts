@@ -640,3 +640,25 @@ export const TestHooksAndLabel = {
     await expect(content).toHaveAttribute("data-ark", "wysiwyg-editor-content");
   }
 };
+
+// Os hosts são `display: block` pela folha de estilo do pacote: um `width` neles vale.
+export const HostWidth = {
+  render: () => {
+    const box = document.createElement("div");
+    box.style.width = "480px";
+    const editor = document.createElement("ark-wysiwyg-editor");
+    editor.setAttribute("aria-label", "Editor");
+    editor.style.width = "200px";
+    const viewer = document.createElement("ark-wysiwyg-viewer");
+    viewer.style.width = "200px";
+    box.append(editor, viewer);
+    return box;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const tag of ["ark-wysiwyg-editor", "ark-wysiwyg-viewer"]) {
+      const el = canvasElement.querySelector(tag) as HTMLElement;
+      await waitFor(() => expect(getComputedStyle(el).display).toBe("block"));
+      await expect(Math.round(el.getBoundingClientRect().width)).toBe(200);
+    }
+  }
+};

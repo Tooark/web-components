@@ -11,6 +11,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- `ark-calendar`, `ark-datepicker` and `ark-scheduler` hosts are `display: block`, and `ark-clock` is
+  `display: inline-block` (`components.css`); `ark-wysiwyg-editor` and `ark-wysiwyg-viewer` too, through the
+  package's own stylesheet. A custom element is inline by default, where `width`/`max-width` do nothing, so a
+  `style="width"` or a `w-80` of the app on the host was ignored and the panel took the container's width. A
+  `hidden` utility of the app still wins. Check hosts you had wrapped in a block only to size them.
 - `ark-combobox`: a form `reset` goes back to the `value` of the HTML (the one the element connected with),
   without `change`, as on the other fields. Before, the reset kept the choice and only put its label back in the
   field.

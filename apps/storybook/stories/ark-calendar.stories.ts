@@ -256,3 +256,20 @@ export const AnnouncesPeriod = {
     await waitFor(() => expect(announcer()).toContain(next));
   }
 };
+
+// O host é `display: block`: um `width` nele vale (um custom element nasce inline, onde a largura é ignorada).
+export const HostWidth = {
+  render: () => {
+    const box = document.createElement("div");
+    box.style.width = "480px";
+    const el = createCalendar({ lang: "pt" });
+    el.style.width = "200px";
+    box.append(el);
+    return box;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-calendar") as HTMLElement;
+    await expect(getComputedStyle(el).display).toBe("block");
+    await expect(Math.round(el.getBoundingClientRect().width)).toBe(200);
+  }
+};
