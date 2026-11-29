@@ -57,6 +57,8 @@ import {
   ArkTabs as ReactArkTabs,
   ArkTextarea as ReactArkTextarea,
   ArkTime as ReactArkTime,
+  ArkTimeline as ReactArkTimeline,
+  ArkTimelineItem as ReactArkTimelineItem,
   ArkToaster as ReactArkToaster,
   ArkToggle as ReactArkToggle,
   ArkToggleGroup as ReactArkToggleGroup,
@@ -113,6 +115,8 @@ import {
   ArkTabs as VueArkTabs,
   ArkTextarea as VueArkTextarea,
   ArkTime as VueArkTime,
+  ArkTimeline as VueArkTimeline,
+  ArkTimelineItem as VueArkTimelineItem,
   ArkToaster as VueArkToaster,
   ArkToggle as VueArkToggle,
   ArkToggleGroup as VueArkToggleGroup,
@@ -142,6 +146,7 @@ import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from 
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
+import { expectTimelineWrapper } from "./timeline-wrapper";
 
 // Os wrappers com react-dom e vue de verdade. O preview já registrou os elementos, então cada ark-* nasce "upgraded"
 // e os frameworks gravam as props como propriedade: o caminho que o React 19 e o Vue seguem num app real a partir do
@@ -2747,6 +2752,58 @@ export const VueTabPanels = {
     await nextTick();
     await expect(problems).toEqual([]);
     await expectTabPanelsWrapper(host);
+    app.unmount();
+  }
+};
+
+// ark-timeline pelos wrappers: lista, itens, data e o último marcado (timeline-wrapper.ts).
+export const ReactTimeline = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const root = reactRoot(
+      canvasElement,
+      errors
+    )([
+      createElement(
+        ReactArkTimeline,
+        { key: "timeline" },
+        createElement(
+          ReactArkTimelineItem,
+          { key: "a", heading: "Concluiu", datetime: "2026-11-20", intent: "success" },
+          "Seis lições"
+        ),
+        createElement(ReactArkTimelineItem, { key: "b", heading: "Começou" })
+      )
+    ]);
+    await expect(errors).toEqual([]);
+    await expectTimelineWrapper(canvasElement.lastElementChild as HTMLElement);
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueTimeline = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const app = createApp({
+      render: () =>
+        h(VueArkTimeline, null, () => [
+          h(
+            VueArkTimelineItem,
+            { heading: "Concluiu", datetime: "2026-11-20", intent: "success" },
+            () => "Seis lições"
+          ),
+          h(VueArkTimelineItem, { heading: "Começou" })
+        ])
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expect(problems).toEqual([]);
+    await expectTimelineWrapper(host);
     app.unmount();
   }
 };

@@ -752,6 +752,18 @@ interface ArkIntrinsicElements {
     label?: string;
     theme?: ArkTheme;
   };
+  "ark-timeline": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+    testid?: string;
+    theme?: ArkTheme;
+  };
+  "ark-timeline-item": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+    testid?: string;
+    heading?: string;
+    datetime?: string;
+    "time-format"?: ArkTimeFormat;
+    intent?: ArkIntent;
+    lang?: ArkLang;
+  };
   "ark-tab-panel": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
     value?: string;

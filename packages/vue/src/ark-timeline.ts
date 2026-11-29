@@ -1,0 +1,53 @@
+import type { ArkIntent, ArkLang, ArkTheme, ArkTimeFormat } from "@tooark/core";
+import { defineComponent, h, type PropType } from "vue";
+import { ensureTooarkComponentsRegistered } from "./register.js";
+
+export const ArkTimeline = defineComponent({
+  name: "ArkTimeline",
+  inheritAttrs: false,
+  props: {
+    /** Propagado como data-testid ao host. */
+    testid: { type: String, default: undefined },
+    theme: { type: String as PropType<ArkTheme>, default: undefined }
+  },
+  setup(props, { attrs, slots }) {
+    ensureTooarkComponentsRegistered();
+    return () =>
+      h("ark-timeline", { ...attrs, testid: props.testid, theme: props.theme }, slots.default ? slots.default() : []);
+  }
+});
+
+export const ArkTimelineItem = defineComponent({
+  name: "ArkTimelineItem",
+  inheritAttrs: false,
+  props: {
+    /** Propagado como data-testid ao host e sufixado nas partes. */
+    testid: { type: String, default: undefined },
+    /** Título do evento. */
+    heading: { type: String, default: undefined },
+    /** Data e hora do evento (`YYYY-MM-DD[THH:mm]`, local, ou ISO com fuso). */
+    datetime: { type: String, default: undefined },
+    /** Formato da data, como no ark-time. Padrão: "date". */
+    timeFormat: { type: String as PropType<ArkTimeFormat>, default: undefined },
+    /** Cor do marcador. Padrão: "neutral". */
+    intent: { type: String as PropType<ArkIntent>, default: undefined },
+    lang: { type: String as PropType<ArkLang>, default: undefined }
+  },
+  setup(props, { attrs, slots }) {
+    ensureTooarkComponentsRegistered();
+    return () =>
+      h(
+        "ark-timeline-item",
+        {
+          ...attrs,
+          testid: props.testid,
+          heading: props.heading,
+          datetime: props.datetime,
+          "time-format": props.timeFormat,
+          intent: props.intent,
+          lang: props.lang
+        },
+        slots.default ? slots.default() : []
+      );
+  }
+});

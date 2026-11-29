@@ -49,6 +49,8 @@ import {
   ArkTabsComponent,
   ArkTextareaComponent,
   ArkTimeComponent,
+  ArkTimelineComponent,
+  ArkTimelineItemComponent,
   ArkToggleComponent,
   ArkToggleGroupComponent,
   ArkTreeComponent,
@@ -75,6 +77,7 @@ import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from 
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
+import { expectTimelineWrapper } from "./timeline-wrapper";
 
 // Os wrappers Angular de verdade, compilados em JIT a partir do src (o Vite transforma os decorators legados, ver
 // main.ts) e montados numa aplicação sem zone.js, como o padrão do Angular 21. O preview já registrou os elementos.
@@ -800,6 +803,29 @@ export const TabPanels = {
     await expect(errors).toEqual([]);
     await expectTabPanelsWrapper(canvasElement.lastElementChild as HTMLElement);
     await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+// ark-timeline pelo wrapper: lista, itens, data e o último marcado (timeline-wrapper.ts).
+export const Timeline = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkTimelineComponent, ArkTimelineItemComponent],
+      template: `
+        <ark-timeline-wrapper>
+          <ark-timeline-item-wrapper heading="Concluiu" datetime="2026-11-20" intent="success">Seis lições</ark-timeline-item-wrapper>
+          <ark-timeline-item-wrapper heading="Começou"></ark-timeline-item-wrapper>
+        </ark-timeline-wrapper>`
+    })(class {});
+
+    const { app, ref } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectTimelineWrapper(canvasElement.lastElementChild as HTMLElement);
     ref.destroy();
     app.destroy();
   }

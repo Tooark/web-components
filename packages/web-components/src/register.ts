@@ -52,6 +52,8 @@ import {
   ArkTabs,
   ArkTextarea,
   ArkTime,
+  ArkTimeline,
+  ArkTimelineItem,
   ArkToaster,
   ArkToggle,
   ArkToggleGroup,
@@ -188,6 +190,15 @@ export function registerTooarkComponents(): void {
 
   if (!customElements.get(ArkTime.tagName)) {
     customElements.define(ArkTime.tagName, ArkTime);
+  }
+
+  // O item cria um ark-time para a data (definido acima) e vem antes da linha do tempo, que marca o último.
+  if (!customElements.get(ArkTimelineItem.tagName)) {
+    customElements.define(ArkTimelineItem.tagName, ArkTimelineItem);
+  }
+
+  if (!customElements.get(ArkTimeline.tagName)) {
+    customElements.define(ArkTimeline.tagName, ArkTimeline);
   }
 
   // A aba antes da faixa: o ark-tabs coordena abas já upgraded.
