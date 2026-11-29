@@ -70,7 +70,10 @@ export const ArkCommandPalette = forwardRef<ArkCommandPaletteElement, ArkCommand
       if (!el) return;
 
       const handleSelect = (event: Event): void => onSelect?.(event as CustomEvent<{ value: string }>);
-      const handleQuery = (event: Event): void => onQuery?.(event as CustomEvent<{ query: string }>);
+      // ark-query borbulha e sai do ark-combobox e do ark-command-palette: só o deste elemento chega ao app.
+      const handleQuery = (event: Event): void => {
+        if (event.target === event.currentTarget) onQuery?.(event as CustomEvent<{ query: string }>);
+      };
       // ark-open e ark-close borbulham: só os deste elemento chegam ao app. Os de um overlay de dentro chegavam também
       // (um ark-menu que fechava dentro de um diálogo chamava o onClose do diálogo).
       const handleOpen = (event: Event): void => {

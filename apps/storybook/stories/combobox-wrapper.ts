@@ -2,7 +2,7 @@ import { expect, userEvent, waitFor } from "storybook/test";
 
 // Conferência comum às stories dos wrappers React, Vue e Angular do ark-combobox (não é uma story: o nome do arquivo
 // fica fora do glob). A cena, igual nos três: um combobox "Pessoa" com COMBOBOX_OPTIONS, value "ana", e handlers que
-// escrevem `change:<value>` e `search:<query>` no log.
+// escrevem `change:<value>` e `query:<query>` no log.
 
 export const COMBOBOX_OPTIONS = [
   { value: "ana", label: "Ana Souza", description: "ana@exemplo.com" },
@@ -18,7 +18,7 @@ export async function expectComboboxWrapper(scope: HTMLElement, log: string[]): 
   log.length = 0;
   await userEvent.clear(input);
   await userEvent.type(input, "jo");
-  await expect(log).toEqual(["search:", "search:j", "search:jo"]);
+  await expect(log).toEqual(["query:", "query:j", "query:jo"]);
   await userEvent.keyboard("{Enter}");
   await expect(log.at(-1)).toBe("change:joao");
   await expect(el.value).toBe("joao");

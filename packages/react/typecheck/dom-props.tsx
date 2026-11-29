@@ -80,7 +80,7 @@ export const accepted: ReactNode[] = [
     options={[{ value: "ana", label: "Ana", description: "ana@exemplo.com" }]}
     onBlur={() => {}}
     onChange={(event) => event.detail.option?.label}
-    onSearch={(event) => event.detail.query}
+    onQuery={(event) => event.detail.query}
   />,
   <ArkBreadcrumb key="breadcrumb" id="trilha" onNavigate={(event) => event.detail.href}>
     <ArkBreadcrumbItem href="/" onMouseEnter={() => {}}>

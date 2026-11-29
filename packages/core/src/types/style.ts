@@ -1324,8 +1324,8 @@ export type ArkComboboxOption = {
   lang?: string;
 };
 
-/** Filtro da lista: `local` filtra as opções pelo texto digitado; `server` mostra as opções como vêm (o app busca). */
-export type ArkComboboxMode = "local" | "server";
+/** Filtro da lista: `client` filtra as opções pelo texto digitado; `server` mostra as opções como vêm (o app busca). */
+export type ArkComboboxMode = "client" | "server";
 
 /** `detail` do `change` do ark-combobox: o valor escolhido ("" sem escolha) e a opção. */
 export type ArkComboboxChangeDetail = {
@@ -1335,8 +1335,8 @@ export type ArkComboboxChangeDetail = {
   option: ArkComboboxOption | null;
 };
 
-/** `detail` do `ark-search` do ark-combobox: o texto digitado. */
-export type ArkComboboxSearchDetail = {
+/** `detail` do `ark-query` do ark-combobox: o texto digitado. */
+export type ArkComboboxQueryDetail = {
   /** O texto do campo depois da tecla. */
   query: string;
 };

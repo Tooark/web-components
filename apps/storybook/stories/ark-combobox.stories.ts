@@ -8,7 +8,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Campo com busca e lista: a pessoa digita, a lista filtra (sem caixa e sem acento, no rótulo e na descrição) e o valor só pode ser uma das opções. Padrão combobox da WAI-ARIA: `<input role="combobox">` com `aria-activedescendant` e uma lista `role="listbox"` num popover ancorado. Setas abrem e movem, Enter escolhe, Esc fecha e volta ao rótulo; ao sair, um texto que não é o rótulo de uma opção volta ao da escolhida. Emite `change` com `detail: { value, option }` e `ark-search` com `detail: { query }`; `mode="server"` não filtra.'
+          'Campo com busca e lista: a pessoa digita, a lista filtra (sem caixa e sem acento, no rótulo e na descrição) e o valor só pode ser uma das opções. Padrão combobox da WAI-ARIA: `<input role="combobox">` com `aria-activedescendant` e uma lista `role="listbox"` num popover ancorado. Setas abrem e movem, Enter escolhe, Esc fecha e volta ao rótulo; ao sair, um texto que não é o rótulo de uma opção volta ao da escolhida. Emite `change` com `detail: { value, option }` e `ark-query` com `detail: { query }`; `mode="server"` não filtra.'
       }
     }
   },
@@ -140,14 +140,14 @@ export const FiltersAndChooses = {
       const { value, option } = (event as CustomEvent<{ value: string; option: ArkComboboxOption | null }>).detail;
       changes.push(`${value}:${option?.label ?? "-"}`);
     });
-    const searches: string[] = [];
-    el.addEventListener("ark-search", (event) => searches.push((event as CustomEvent<{ query: string }>).detail.query));
+    const queries: string[] = [];
+    el.addEventListener("ark-query", (event) => queries.push((event as CustomEvent<{ query: string }>).detail.query));
 
     await expect(input).toHaveAttribute("aria-expanded", "false");
     await userEvent.type(input, "joa");
     await expect(input).toHaveAttribute("aria-expanded", "true");
     await expect(optionNames(el)).toEqual(["João Lima", "Joana Reis"]);
-    await expect(searches).toEqual(["j", "jo", "joa"]);
+    await expect(queries).toEqual(["j", "jo", "joa"]);
     const listbox = within(canvasElement).getByRole("listbox", { hidden: true });
     await expect(input).toHaveAttribute("aria-controls", listbox.id);
     const first = el.querySelector('[role="option"]') as HTMLElement;
@@ -292,7 +292,7 @@ export const EscapeAndPointer = {
   }
 };
 
-// mode="server": nada é filtrado, o app troca as opções a partir do ark-search; `loading` mostra "Buscando...".
+// mode="server": nada é filtrado, o app troca as opções a partir do ark-query; `loading` mostra "Buscando...".
 export const ServerMode = {
   render: () => {
     const el = createCombobox({ label: "Pessoa", lang: "pt" });
@@ -302,7 +302,7 @@ export const ServerMode = {
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const el = canvasElement.querySelector("ark-combobox") as ComboboxEl;
-    el.addEventListener("ark-search", () => {
+    el.addEventListener("ark-query", () => {
       el.setAttribute("loading", "");
       setTimeout(() => {
         el.options = PEOPLE.slice(0, 2);
