@@ -54,6 +54,7 @@ import {
   ArkTimeComponent,
   ArkTimelineComponent,
   ArkTimelineItemComponent,
+  ArkTimerComponent,
   ArkToggleComponent,
   ArkToggleGroupComponent,
   ArkTreeComponent,
@@ -83,6 +84,7 @@ import { expectSliderWrapper, formatPercent } from "./slider-wrapper";
 import { expectStepperWrapper } from "./stepper-wrapper";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
 import { expectTimelineWrapper } from "./timeline-wrapper";
+import { expectTimerWrapper } from "./timer-wrapper";
 
 // Os wrappers Angular de verdade, compilados em JIT a partir do src (o Vite transforma os decorators legados, ver
 // main.ts) e montados numa aplicação sem zone.js, como o padrão do Angular 21. O preview já registrou os elementos.
@@ -892,6 +894,34 @@ export const Slider = {
     const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectSliderWrapper(canvasElement.lastElementChild as HTMLElement, host.log);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class TimerHost {
+  log: string[] = [];
+  onTick(event: Event): void {
+    this.log.push(`tick:${(event as CustomEvent<{ seconds: number }>).detail.seconds}`);
+  }
+}
+
+// ark-timer pelo wrapper: regressiva curta com (arkTick) e (arkExpire) (timer-wrapper.ts).
+export const Timer = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkTimerComponent],
+      template: `
+        <ark-timer-wrapper label="Desafio" [duration]="2" [running]="true"
+          (arkTick)="onTick($event)" (arkExpire)="log.push('expire')"></ark-timer-wrapper>`
+    })(TimerHost);
+
+    const { app, ref, host } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectTimerWrapper(canvasElement.lastElementChild as HTMLElement, host.log);
     ref.destroy();
     app.destroy();
   }

@@ -30,6 +30,7 @@ import {
   ArkTabs,
   ArkTimeline,
   ArkTimelineItem,
+  ArkTimer,
   ArkToggle
 } from "../src/index.js";
 
@@ -76,6 +77,7 @@ export const accepted: ReactNode[] = [
   <ArkPopover key="popover" htmlFor="termo" side="top" onKeyDown={() => {}} onOpen={(event) => event.type}>
     Verbete
   </ArkPopover>,
+  <ArkTimer key="timer" duration="5:00" running warnAt={60} onClick={() => {}} onExpire={(event) => event.type} />,
   <ArkTimeline key="timeline" id="historico" onClick={() => {}}>
     <ArkTimelineItem heading="Concluiu" datetime="2026-11-20" timeFormat="relative" onMouseEnter={() => {}}>
       Seis lições

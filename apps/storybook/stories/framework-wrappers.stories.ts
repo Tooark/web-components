@@ -62,6 +62,7 @@ import {
   ArkTime as ReactArkTime,
   ArkTimeline as ReactArkTimeline,
   ArkTimelineItem as ReactArkTimelineItem,
+  ArkTimer as ReactArkTimer,
   ArkToaster as ReactArkToaster,
   ArkToggle as ReactArkToggle,
   ArkToggleGroup as ReactArkToggleGroup,
@@ -123,6 +124,7 @@ import {
   ArkTime as VueArkTime,
   ArkTimeline as VueArkTimeline,
   ArkTimelineItem as VueArkTimelineItem,
+  ArkTimer as VueArkTimer,
   ArkToaster as VueArkToaster,
   ArkToggle as VueArkToggle,
   ArkToggleGroup as VueArkToggleGroup,
@@ -155,6 +157,7 @@ import { expectSliderWrapper, formatPercent } from "./slider-wrapper";
 import { expectStepperWrapper } from "./stepper-wrapper";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
 import { expectTimelineWrapper } from "./timeline-wrapper";
+import { expectTimerWrapper } from "./timer-wrapper";
 
 // Os wrappers com react-dom e vue de verdade. O preview já registrou os elementos, então cada ark-* nasce "upgraded"
 // e os frameworks gravam as props como propriedade: o caminho que o React 19 e o Vue seguem num app real a partir do
@@ -2930,6 +2933,57 @@ export const VueSlider = {
     await nextTick();
     await expect(problems).toEqual([]);
     await expectSliderWrapper(host, log);
+    app.unmount();
+  }
+};
+
+// ark-timer pelos wrappers: regressiva curta com onTick e onExpire (timer-wrapper.ts).
+export const ReactTimer = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const log: string[] = [];
+    const root = reactRoot(
+      canvasElement,
+      errors
+    )([
+      createElement(ReactArkTimer, {
+        key: "timer",
+        label: "Desafio",
+        duration: 2,
+        running: true,
+        onTick: (event: CustomEvent<{ seconds: number }>) => log.push(`tick:${event.detail.seconds}`),
+        onExpire: () => log.push("expire")
+      })
+    ]);
+    await expect(errors).toEqual([]);
+    await expectTimerWrapper(canvasElement.lastElementChild as HTMLElement, log);
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueTimer = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const log: string[] = [];
+    const app = createApp({
+      render: () =>
+        h(VueArkTimer, {
+          label: "Desafio",
+          duration: 2,
+          running: true,
+          onArkTick: (event: CustomEvent<{ seconds: number }>) => log.push(`tick:${event.detail.seconds}`),
+          onArkExpire: () => log.push("expire")
+        })
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expect(problems).toEqual([]);
+    await expectTimerWrapper(host, log);
     app.unmount();
   }
 };

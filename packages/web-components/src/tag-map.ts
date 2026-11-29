@@ -58,6 +58,7 @@ import type {
   ArkTime,
   ArkTimeline,
   ArkTimelineItem,
+  ArkTimer,
   ArkToaster,
   ArkToggle,
   ArkToggleGroup,
@@ -126,6 +127,7 @@ declare global {
     "ark-time": ArkTime;
     "ark-timeline": ArkTimeline;
     "ark-timeline-item": ArkTimelineItem;
+    "ark-timer": ArkTimer;
     "ark-toaster": ArkToaster;
     "ark-toggle": ArkToggle;
     "ark-toggle-group": ArkToggleGroup;

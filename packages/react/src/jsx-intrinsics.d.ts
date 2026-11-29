@@ -805,6 +805,19 @@ interface ArkIntrinsicElements {
     status?: ArkStepStatus;
     disabled?: boolean;
   };
+  "ark-timer": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+    testid?: string;
+    duration?: number | string;
+    deadline?: string;
+    running?: boolean;
+    "warn-at"?: number | string;
+    "announce-at"?: string;
+    label?: string;
+    size?: ArkSize;
+    theme?: ArkTheme;
+    lang?: ArkLang;
+    "locale-json"?: string;
+  };
   "ark-tab-panel": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
     value?: string;

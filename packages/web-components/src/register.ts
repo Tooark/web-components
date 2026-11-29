@@ -57,6 +57,7 @@ import {
   ArkTime,
   ArkTimeline,
   ArkTimelineItem,
+  ArkTimer,
   ArkToaster,
   ArkToggle,
   ArkToggleGroup,
@@ -215,6 +216,10 @@ export function registerTooarkComponents(): void {
 
   if (!customElements.get(ArkTimeline.tagName)) {
     customElements.define(ArkTimeline.tagName, ArkTimeline);
+  }
+
+  if (!customElements.get(ArkTimer.tagName)) {
+    customElements.define(ArkTimer.tagName, ArkTimer);
   }
 
   // A aba antes da faixa: o ark-tabs coordena abas já upgraded.
