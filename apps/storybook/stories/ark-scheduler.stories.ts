@@ -1,5 +1,6 @@
 import type { ArkIntent, ArkSchedulerEvent, ArkSchedulerView, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor } from "storybook/test";
+import { textContrast } from "./contrast";
 
 const meta = {
   title: "Core/ArkScheduler",
@@ -318,5 +319,31 @@ export const AnnouncesPeriod = {
     await userEvent.click(canvasElement.querySelector('[data-ark="scheduler-next"]')!);
     await expect(titleText()).not.toBe(before);
     await waitFor(() => expect(announcer()).toContain(titleText()));
+  }
+};
+
+// Texto do horário no bloco do evento: sem a opacidade de 90%, o par `-fg` sobre a cor do intent dá ao menos 4,5:1.
+export const EventTextContrast = {
+  render: () =>
+    createScheduler({
+      view: "day",
+      date: "2026-03-10",
+      hourStart: 8,
+      hourEnd: 18,
+      events: [
+        { id: "danger", title: "Plantão", start: "2026-03-10T09:00", end: "2026-03-10T11:00", intent: "danger" },
+        { id: "primary", title: "Revisão", start: "2026-03-10T11:30", end: "2026-03-10T13:00", intent: "primary" },
+        { id: "success", title: "Entrega", start: "2026-03-10T14:00", end: "2026-03-10T16:00", intent: "success" }
+      ]
+    }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const buttons = Array.from(canvasElement.querySelectorAll<HTMLElement>("button[data-event-id]"));
+    await expect(buttons).toHaveLength(3);
+    for (const button of buttons) {
+      const time = button.querySelectorAll("span")[1] as HTMLElement;
+      await expect(time.textContent).toMatch(/\d{2}:\d{2}/);
+      await expect(getComputedStyle(time).opacity).toBe("1");
+      await expect(textContrast(time), button.dataset.eventId).toBeGreaterThanOrEqual(4.5);
+    }
   }
 };

@@ -1,5 +1,6 @@
 import type { ArkAvatarShape, ArkAvatarVariant, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, waitFor } from "storybook/test";
+import { textContrast } from "./contrast";
 
 const meta = {
   title: "Core/ArkAvatar",
@@ -143,7 +144,9 @@ export const Variants = {
 
     // Trocar a variante em tempo de execução refaz a cor própria; sem variant volta ao suave.
     solidColor.removeAttribute("variant");
-    await expect(getComputedStyle(solidColor).color).toBe("rgb(14, 165, 233)");
+    // Suave: o texto é a cor puxada para o preto (lado claro), não a cor pura nem o branco do sólido.
+    await expect(solidColor.style.getPropertyValue("--ark-avatar-fg")).toContain("color-mix");
+    await expect(getComputedStyle(solidColor).color).not.toBe("rgb(255, 255, 255)");
     await expect(getComputedStyle(solidColor).backgroundColor).not.toBe("rgb(14, 165, 233)");
     solidColor.setAttribute("variant", "solid");
     await expect(getComputedStyle(solidColor).backgroundColor).toBe("rgb(14, 165, 233)");
@@ -275,8 +278,9 @@ export const Semantics = {
 
     // Cor própria: variáveis inline e classes por variável.
     avatar.setAttribute("color", "rgb(220, 38, 38)");
-    await expect(avatar.style.getPropertyValue("--ark-avatar-fg")).toBe("rgb(220, 38, 38)");
-    await expect(getComputedStyle(avatar).color).toBe("rgb(220, 38, 38)");
+    await expect(avatar.style.getPropertyValue("--ark-avatar-fg")).toContain("rgb(220, 38, 38)");
+    await expect(avatar.style.getPropertyValue("--ark-avatar-fg")).toContain("color-mix");
+    await expect(getComputedStyle(avatar).color).not.toBe("rgb(220, 38, 38)");
   }
 };
 
@@ -292,5 +296,35 @@ export const TestHooks = {
       "data-testid",
       "meu-avatar-initials"
     );
+  }
+};
+
+// Iniciais sobre o fundo suave de uma cor própria: ao menos 4,5:1 nos dois lados, em cores médias e saturadas (a cor
+// pura como texto dava de 2,3:1 a 3,6:1).
+export const CustomColorContrast = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col gap-3";
+    for (const theme of ["light", "dark"]) {
+      // Cada linha sobre a superfície do próprio lado: o fundo suave é translúcido e conta com a página por baixo.
+      const row = document.createElement("div");
+      row.className = "flex flex-wrap items-center gap-3 p-3";
+      row.style.colorScheme = theme;
+      row.style.background = "var(--ark-color-surface)";
+      for (const color of ["#0ea5e9", "#16a34a", "#dc2626", "#f59e0b", "oklch(55% 0.2 300)", "#64748b"]) {
+        row.append(createAvatar({ name: "Ana Lima", color, theme: theme as "light" | "dark" }));
+      }
+      wrap.append(row);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const host of Array.from(canvasElement.querySelectorAll("ark-avatar"))) {
+      const initials = host.querySelector('[data-ark="avatar-initials"]') as HTMLElement;
+      await expect(
+        textContrast(initials),
+        `${host.getAttribute("color")} ${host.getAttribute("theme")}`
+      ).toBeGreaterThanOrEqual(4.5);
+    }
   }
 };
