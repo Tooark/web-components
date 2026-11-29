@@ -30,6 +30,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `ark-datepicker` with `input`: a form `reset` emptied the text field while the value and the hidden input
   kept the date. It now goes back to the `value` of the HTML, field and panels included, without `ark-change`.
   `FormReset` story.
+- `ark-slider` and `ark-toggle` inside a `<fieldset disabled>` kept working (arrow keys moved the thumb, a click
+  toggled). Both now read the fieldset like the other controls: the slider through its hidden inputs, the toggle
+  through the closest disabled fieldset (a toggle in the fieldset's first `<legend>`, which the browser exempts, is
+  not special-cased, and it stays in the Tab order). Both dim by CSS while the fieldset is disabled.
+  `FieldsetDisabled` stories.
 
 ## [1.10.0] - 2026-11-28
 

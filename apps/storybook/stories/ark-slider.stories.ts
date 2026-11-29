@@ -160,3 +160,44 @@ export const TestHooks = {
     }
   }
 };
+
+// Dentro de um <fieldset disabled> as teclas e o ponteiro não mudam o valor e o host esmaece; ligado de novo, volta a
+// responder (antes o slider só olhava o próprio atributo `disabled`).
+export const FieldsetDisabled = {
+  render: () => {
+    const form = document.createElement("form");
+    const fieldset = document.createElement("fieldset");
+    fieldset.disabled = true;
+    fieldset.append(createSlider({ label: "Volume", value: "40", name: "volume" }));
+    form.append(fieldset);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const fieldset = canvasElement.querySelector("fieldset") as HTMLFieldSetElement;
+    const slider = canvasElement.querySelector("ark-slider") as ArkSlider;
+    const thumb = slider.querySelector('[role="slider"]') as HTMLElement;
+    const press = (key: string) =>
+      thumb.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    await expect(Number.parseFloat(getComputedStyle(slider).opacity)).toBeLessThan(1);
+    press("ArrowRight");
+    await expect(slider.value).toBe("40");
+    const track = slider.querySelector('[data-ark="slider-track"]') as HTMLElement;
+    const rect = track.getBoundingClientRect();
+    track.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        clientX: rect.right - 2,
+        clientY: rect.top + rect.height / 2,
+        bubbles: true
+      })
+    );
+    await expect(slider.value).toBe("40");
+
+    fieldset.disabled = false;
+    await waitFor(() => expect(getComputedStyle(slider).opacity).toBe("1"));
+    press("ArrowRight");
+    await expect(slider.value).toBe("41");
+  }
+};

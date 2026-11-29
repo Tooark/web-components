@@ -20,6 +20,8 @@ export class ArkToggle extends HTMLElementBase {
 
   private ownClasses: string[] = [];
   private syncingClass = false;
+  /** Observa o `disabled` do <fieldset> em volta, que o host (sem controle nativo) não acompanha sozinho. */
+  private fieldsetObserver: MutationObserver | null = null;
 
   static get observedAttributes(): string[] {
     return ["pressed", "disabled", "size", "intent", "theme", "value", "class", "testid"];
@@ -35,6 +37,18 @@ export class ArkToggle extends HTMLElementBase {
   connectedCallback(): void {
     upgradeProperties(this);
     this.updateAppearance();
+    // O <fieldset disabled> mais próximo ligando e desligando: aria-disabled e classes acompanham (um controle nativo
+    // faria isso sozinho).
+    const fieldset = this.closest("fieldset");
+    if (fieldset && !this.fieldsetObserver) {
+      this.fieldsetObserver = new MutationObserver(() => this.updateAppearance());
+      this.fieldsetObserver.observe(fieldset, { attributes: true, attributeFilter: ["disabled"] });
+    }
+  }
+
+  disconnectedCallback(): void {
+    this.fieldsetObserver?.disconnect();
+    this.fieldsetObserver = null;
   }
 
   attributeChangedCallback(name: string): void {
@@ -62,6 +76,12 @@ export class ArkToggle extends HTMLElementBase {
     this.toggleAttribute("disabled", coerceBooleanAttr(value));
   }
 
+  // Cobre o atributo e o <fieldset disabled> em volta: o host não tem controle nativo por baixo, então lê o fieldset
+  // (o esmaecer vem de uma regra em components.css; o primeiro <legend>, que o nativo isenta, não é tratado).
+  private isDisabled(): boolean {
+    return this.disabled || this.closest("fieldset:disabled") !== null;
+  }
+
   get value(): string {
     return this.getAttribute("value") || "";
   }
@@ -71,7 +91,7 @@ export class ArkToggle extends HTMLElementBase {
   }
 
   toggle(): void {
-    if (this.disabled) return;
+    if (this.isDisabled()) return;
 
     this.pressed = !this.pressed;
     this.dispatchEvent(
@@ -84,7 +104,7 @@ export class ArkToggle extends HTMLElementBase {
   }
 
   private readonly handleClick = (event: MouseEvent): void => {
-    if (this.disabled) {
+    if (this.isDisabled()) {
       event.preventDefault();
       event.stopImmediatePropagation();
       return;
@@ -93,7 +113,7 @@ export class ArkToggle extends HTMLElementBase {
   };
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (event.target !== this || this.disabled) return;
+    if (event.target !== this || this.isDisabled()) return;
     if (event.key === "Enter") {
       event.preventDefault();
       this.toggle();
@@ -103,7 +123,7 @@ export class ArkToggle extends HTMLElementBase {
   };
 
   private readonly handleKeyup = (event: KeyboardEvent): void => {
-    if (event.target !== this || this.disabled) return;
+    if (event.target !== this || this.isDisabled()) return;
     if (event.key === " ") {
       event.preventDefault();
       this.toggle();
@@ -217,7 +237,7 @@ export class ArkToggle extends HTMLElementBase {
   }
 
   private updateAppearance(): void {
-    const disabled = this.disabled;
+    const disabled = this.isDisabled();
     this.setAttribute("role", "button");
     this.setAttribute("aria-pressed", this.pressed ? "true" : "false");
     this.setAttribute("tabindex", disabled ? "-1" : "0");
