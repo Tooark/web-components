@@ -3038,7 +3038,14 @@ export const ReactMoreOptInAttributes = {
           createElement(ReactArkToggle, { value: "a" }, "A"),
           createElement(ReactArkToggle, { value: "b" }, "B"),
           createElement(ReactArkToggle, { value: "c" }, "C")
-        )
+        ),
+        createElement(
+          ReactArkRadioGroup,
+          { label: "Plano", variant: "card" },
+          createElement(ReactArkRadio, { value: "basico", helper: "Um projeto." }, "Básico"),
+          createElement(ReactArkRadio, { value: "time", helper: "Até 10 pessoas." }, "Time")
+        ),
+        createElement(ReactArkCheckbox, { variant: "card", helper: "Toda segunda-feira." }, "Resumo")
       )
     );
     await expect(errors).toEqual([]);
@@ -3057,7 +3064,12 @@ export const VueMoreOptInAttributes = {
             h(VueArkToggle, { value: "a" }, () => "A"),
             h(VueArkToggle, { value: "b" }, () => "B"),
             h(VueArkToggle, { value: "c" }, () => "C")
-          ])
+          ]),
+          h(VueArkRadioGroup, { label: "Plano", variant: "card" }, () => [
+            h(VueArkRadio, { value: "basico", helper: "Um projeto." }, () => "Básico"),
+            h(VueArkRadio, { value: "time", helper: "Até 10 pessoas." }, () => "Time")
+          ]),
+          h(VueArkCheckbox, { variant: "card", helper: "Toda segunda-feira." }, () => "Resumo")
         ])
     });
     app.config.warnHandler = (message) => problems.push(message);

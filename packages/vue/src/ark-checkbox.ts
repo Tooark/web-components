@@ -1,4 +1,4 @@
-import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
+import type { ArkChoiceVariant, ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
 import { defineComponent, h, type PropType } from "vue";
 import { ensureTooarkComponentsRegistered } from "./register.js";
 import { valueProp } from "./value-prop.js";
@@ -16,6 +16,8 @@ export const ArkCheckbox = defineComponent({
     intent: { type: String as PropType<ArkIntent>, default: "primary" },
     theme: { type: String as PropType<ArkTheme>, default: "auto" },
     size: { type: String as PropType<ArkSize>, default: "md" },
+    /** `card`: um cartão com borda, marcado pelo intent, com o `helper` como descrição. */
+    variant: { type: String as PropType<ArkChoiceVariant>, default: undefined },
     name: { type: String, default: undefined },
     value: { type: String, default: undefined },
     label: { type: String, default: undefined },
@@ -32,6 +34,7 @@ export const ArkCheckbox = defineComponent({
           intent: props.intent,
           theme: props.theme,
           size: props.size,
+          variant: props.variant,
           name: props.name,
           ...valueProp(props.value),
           label: props.label,

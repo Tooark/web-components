@@ -1,5 +1,5 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, inject, Output } from "@angular/core";
-import type { ArkIntent, ArkOrientation, ArkSize, ArkTheme } from "@tooark/core";
+import type { ArkChoiceVariant, ArkIntent, ArkOrientation, ArkSize, ArkTheme } from "@tooark/core";
 import type { ArkRadio as ArkRadioElement, ArkRadioGroup as ArkRadioGroupElement } from "@tooark/web-components";
 import { ensureTooarkComponentsRegistered } from "./register";
 
@@ -16,6 +16,7 @@ import { ensureTooarkComponentsRegistered } from "./register";
     [attr.intent]="intent"
     [attr.theme]="theme"
     [attr.size]="size"
+    [attr.variant]="variant"
     [attr.name]="name"
     [attr.value]="value"
     [attr.label]="label"
@@ -44,6 +45,8 @@ export class ArkRadioComponent {
   @Input() intent: ArkIntent = "primary";
   @Input() theme: ArkTheme = "auto";
   @Input() size: ArkSize = "md";
+  /** `card`: um cartão com borda, marcado pelo intent, com o `helper` como descrição. */
+  @Input() variant: ArkChoiceVariant | undefined;
   /** Nome do grupo: agrupa no formulário e para setas/roving tabindex. */
   @Input() name: string | undefined;
   /** Valor submetido e publicado em `change` quando marcado. Padrão: "on". */
@@ -79,6 +82,7 @@ export class ArkRadioComponent {
     [attr.disabled]="disabled ? '' : null"
     [attr.intent]="intent"
     [attr.size]="size"
+    [attr.variant]="variant"
     [attr.theme]="theme"
     (change)="onChange($event)">
     <ng-content></ng-content>
@@ -116,6 +120,8 @@ export class ArkRadioGroupComponent {
   // Sem padrão: só o que o app der ao grupo é gravado nos rádios.
   @Input() intent: ArkIntent | undefined;
   @Input() size: ArkSize | undefined;
+  /** `card`: um cartão com borda, marcado pelo intent, com o `helper` como descrição. */
+  @Input() variant: ArkChoiceVariant | undefined;
   @Input() theme: ArkTheme | undefined;
   /** Um só por mudança, do grupo, com o `value` do rádio que ganhou a marca. */
   @Output() changed = new EventEmitter<CustomEvent<{ value: string }>>();

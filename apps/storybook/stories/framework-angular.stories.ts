@@ -19,6 +19,7 @@ import {
   ArkCalendarComponent,
   ArkCardComponent,
   ArkCarouselComponent,
+  ArkCheckboxComponent,
   ArkComboboxComponent,
   ArkCommandItemComponent,
   ArkCommandPaletteComponent,
@@ -912,13 +913,24 @@ export const MoreOptInAttributes = {
     const errors: unknown[] = [];
     const Host = Component({
       standalone: true,
-      imports: [ArkToggleGroupComponent, ArkToggleComponent],
+      imports: [
+        ArkToggleGroupComponent,
+        ArkToggleComponent,
+        ArkRadioGroupComponent,
+        ArkRadioComponent,
+        ArkCheckboxComponent
+      ],
       template: `
         <ark-toggle-group-wrapper orientation="vertical">
           <ark-toggle-wrapper value="a">A</ark-toggle-wrapper>
           <ark-toggle-wrapper value="b">B</ark-toggle-wrapper>
           <ark-toggle-wrapper value="c">C</ark-toggle-wrapper>
-        </ark-toggle-group-wrapper>`
+        </ark-toggle-group-wrapper>
+        <ark-radio-group-wrapper label="Plano" variant="card">
+          <ark-radio-wrapper value="basico" helper="Um projeto.">Básico</ark-radio-wrapper>
+          <ark-radio-wrapper value="time" helper="Até 10 pessoas.">Time</ark-radio-wrapper>
+        </ark-radio-group-wrapper>
+        <ark-checkbox-wrapper variant="card" helper="Toda segunda-feira.">Resumo</ark-checkbox-wrapper>`
     })(class {});
 
     const { app, ref } = await mount(canvasElement, Host, errors);

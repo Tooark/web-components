@@ -194,6 +194,9 @@ export type ArkCopyButtonStyleOptions = {
 
 // Exports types específicos do componente checkbox
 
+/** Aparência do ark-checkbox e do ark-radio: o controle com o rótulo, ou um cartão com borda. */
+export type ArkChoiceVariant = "default" | "card";
+
 /** Props de estilo e comportamento do ark-checkbox. */
 export type ArkCheckboxStyleOptions = {
   /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
@@ -208,6 +211,8 @@ export type ArkCheckboxStyleOptions = {
   checked?: boolean;
   /** Estado misto (aria-checked="mixed", traço no lugar do check); o próximo clique o limpa. */
   indeterminate?: boolean;
+  /** `card` faz do host um cartão com borda, marcado pelo intent, com o `helper` como descrição. Padrão: "default". */
+  variant?: ArkChoiceVariant;
 };
 
 // Exports types específicos do componente radio
@@ -224,6 +229,8 @@ export type ArkRadioStyleOptions = {
   size?: ArkSize;
   /** Marcado; marcar um desmarca os outros do mesmo `name`. */
   checked?: boolean;
+  /** `card` faz do host um cartão com borda, marcado pelo intent, com o `helper` como descrição. Padrão: "default". */
+  variant?: ArkChoiceVariant;
 };
 
 // Exports types específicos dos componentes de marca de escopo (mark, color-swatches, shape-picker)
@@ -693,6 +700,8 @@ export type ArkRadioGroupStyleOptions = {
   size?: ArkSize;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
   theme?: ArkTheme;
+  /** Aparência gravada em todos os rádios (`card`: cartões). Padrão: cada rádio fica com a sua. */
+  variant?: ArkChoiceVariant;
 };
 
 /** Props de estilo e comportamento do ark-toggle-group. */

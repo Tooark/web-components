@@ -414,3 +414,27 @@ export const TestHooks = {
     await expect(input).toHaveAttribute("data-testid", "meu-checkbox-input");
   }
 };
+
+// variant="card", opt-in: o checkbox vira um cartão com borda, o helper é a descrição e a área inteira marca.
+export const Card = {
+  render: () => {
+    const box = document.createElement("ark-checkbox");
+    box.setAttribute("variant", "card");
+    box.setAttribute("helper", "Um resumo por e-mail toda segunda-feira.");
+    box.textContent = "Resumo semanal";
+    return box;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const box = canvasElement.querySelector<HTMLElement & { checked: boolean; variant: string }>("ark-checkbox")!;
+    await waitFor(() => expect(getComputedStyle(box).borderTopWidth).toBe("1px"));
+    await expect(box.variant).toBe("card");
+    await expect(getComputedStyle(box).display).toBe("grid");
+    const rect = box.getBoundingClientRect();
+    box.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: rect.right - 4, clientY: rect.bottom - 4 }));
+    await waitFor(() => expect(box.checked).toBe(true));
+    await expect(within(box).getByRole("checkbox")).toHaveAccessibleName("Resumo semanal");
+    await expect(within(box).getByRole("checkbox")).toHaveAccessibleDescription(
+      "Um resumo por e-mail toda segunda-feira."
+    );
+  }
+};
