@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkLang, ArkSize, ArkTheme } from "@tooark/core";
+import { ArkSpinner as ArkSpinnerElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkSpinner = defineComponent({
   name: "ArkSpinner",
@@ -16,7 +17,7 @@ export const ArkSpinner = defineComponent({
     localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkSpinnerElement);
     return () =>
       h("ark-spinner", {
         ...attrs,

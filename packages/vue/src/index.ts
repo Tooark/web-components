@@ -1,54 +1,9 @@
-export { dismissToast, getArkLocale, observeArkLocale, setArkLocale, showToast, toast } from "@tooark/core";
-export { ArkAccordion, ArkAccordionItem } from "./ark-accordion.js";
-export { ArkAlert } from "./ark-alert.js";
-export { ArkAvatar } from "./ark-avatar.js";
-export { ArkBadge } from "./ark-badge.js";
-export { ArkBreadcrumb, ArkBreadcrumbItem } from "./ark-breadcrumb.js";
-export { ArkButton, ArkButtonGroup } from "./ark-button.js";
-export { ArkCalendar } from "./ark-calendar.js";
-export { ArkCard } from "./ark-card.js";
-export { ArkCarousel } from "./ark-carousel.js";
-export { ArkCheckbox } from "./ark-checkbox.js";
-export { ArkClock } from "./ark-clock.js";
-export { ArkColorSwatches } from "./ark-color-swatches.js";
-export { ArkCombobox } from "./ark-combobox.js";
-export { ArkCommandItem, ArkCommandPalette } from "./ark-command-palette.js";
-export { ArkCopyButton } from "./ark-copy-button.js";
-export type { ArkDataViewVueCardRender, ArkDataViewVueColumn } from "./ark-data-view.js";
-export { ArkDataView } from "./ark-data-view.js";
-export { ArkDatepicker } from "./ark-datepicker.js";
-export { ArkDialog } from "./ark-dialog.js";
-export { ArkDrawer } from "./ark-drawer.js";
-export { ArkEmpty } from "./ark-empty.js";
-export { ArkFileInput } from "./ark-file-input.js";
-export { ArkInput } from "./ark-input.js";
-export { ArkKbd } from "./ark-kbd.js";
-export { ArkKvEditor } from "./ark-kv-editor.js";
-export { ArkMark } from "./ark-mark.js";
-export { ArkMenu, ArkMenuGroup, ArkMenuItem } from "./ark-menu.js";
-export type { ArkNavNavigateDetail } from "./ark-nav.js";
-export { ArkNav, ArkNavGroup, ArkNavItem } from "./ark-nav.js";
-export { ArkOtpInput } from "./ark-otp-input.js";
-export { ArkPagination } from "./ark-pagination.js";
-export { ArkPopover } from "./ark-popover.js";
-export { ArkProgress } from "./ark-progress.js";
-export { ArkRadio, ArkRadioGroup } from "./ark-radio.js";
-export { ArkScheduler } from "./ark-scheduler.js";
-export { ArkSelect } from "./ark-select.js";
-export { ArkShapePicker } from "./ark-shape-picker.js";
-export { ArkSkeleton } from "./ark-skeleton.js";
-export { ArkSlider } from "./ark-slider.js";
-export { ArkSpinner } from "./ark-spinner.js";
-export { ArkSplitPane } from "./ark-split-pane.js";
-export { ArkStatusDot } from "./ark-status-dot.js";
-export { ArkStep, ArkStepper } from "./ark-stepper.js";
-export { ArkSwitch } from "./ark-switch.js";
-export { ArkTab, ArkTabPanel, ArkTabs } from "./ark-tabs.js";
-export { ArkTextarea } from "./ark-textarea.js";
-export { ArkTime } from "./ark-time.js";
-export { ArkTimeline, ArkTimelineItem } from "./ark-timeline.js";
-export { ArkTimer } from "./ark-timer.js";
-export { ArkToaster } from "./ark-toaster.js";
-export { ArkToggle, ArkToggleGroup } from "./ark-toggle.js";
-export { ArkTooltip } from "./ark-tooltip.js";
-export { ArkTree, ArkTreeItem } from "./ark-tree.js";
+import { ensureTooarkComponentsRegistered } from "./register.js";
+import { setTooarkRegisterAll } from "./register-elements.js";
+
+// A entrada principal registra todos os elementos no primeiro wrapper, como sempre (uma tag crua ao lado de um wrapper
+// conta com isso): injeta o registro de todos na entrada `elements`, cujos wrappers sozinhos registram só o próprio
+// elemento. É o único efeito colateral do pacote, que o `sideEffects` do package.json declara.
+setTooarkRegisterAll(ensureTooarkComponentsRegistered);
+
+export * from "./elements.js";

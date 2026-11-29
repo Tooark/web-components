@@ -1,8 +1,8 @@
 import type { ArkPopoverStyleOptions } from "@tooark/core";
-import type { ArkPopover as ArkPopoverElement } from "@tooark/web-components";
+import { ArkPopover as ArkPopoverElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
@@ -27,7 +27,7 @@ export const ArkPopover = forwardRef<ArkPopoverElement, ArkPopoverProps>(
     const [ref, setRef] = useForwardedRef<ArkPopoverElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkPopoverElement);
     }, []);
 
     useIsomorphicLayoutEffect(() => {

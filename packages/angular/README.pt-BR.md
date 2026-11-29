@@ -31,7 +31,7 @@ O pacote `@tooark/angular` fornece:
 - um componente standalone por elemento (`ArkButtonComponent`, `ArkInputComponent`, `ArkDialogComponent`, …) com o seletor `<ark-*-wrapper>` e `CUSTOM_ELEMENTS_SCHEMA`;
 - `@Input()` ligados aos atributos do elemento (`[attr.*]`), inputs de objeto serializados para você (`events`, `options` e o `localeJson` do calendário e do datepicker; nos demais o `localeJson` é uma string JSON), e as `rows` do editor chave/valor atribuídas como propriedade;
 - `@Output()` reemitindo os eventos customizados (`arkClose`, `arkSelect`, `changed`, …) como o `CustomEvent` original ou, no calendário, relógio, datepicker, carrossel e agenda (`arkChange`, `arkSlideChange`, `arkEventClick`, …), o `detail` dele;
-- registro no construtor de cada wrapper, pulado sem `customElements` — seguro para SSR e Angular Universal;
+- registro no construtor de cada wrapper, pulado sem `customElements` — seguro para SSR e Angular Universal: todos pelo `@tooark/angular`, só o do wrapper pelo `@tooark/angular/elements` (veja [Configuração](#️-configuração));
 - compilado com ng-packagr em Ivy parcial: funciona em builds AOT de produção;
 - `toast`, `showToast`, `dismissToast` e `setArkLocale`, `getArkLocale`, `observeArkLocale` (o idioma padrão do app) reexportados do `@tooark/core`.
 
@@ -56,6 +56,12 @@ Adicione a folha de estilo ao `angular.json` (ou importe-a do seu `styles.css` g
 ```json
 // angular.json → projects.<app>.architect.build.options
 "styles": ["node_modules/@tooark/web-components/dist/styles.css", "src/styles.css"]
+```
+
+**Bundles menores: `@tooark/angular/elements`.** A entrada principal registra todos os elementos no primeiro wrapper, então uma tag `ark-*` crua ao lado de um wrapper simplesmente funciona, e o bundle leva todos eles: num `ng build` de produção, cerca de 507 kB a mais no app, sem contar o Angular e com o `@tooark/core`. A entrada secundária `@tooark/angular/elements` exporta os mesmos wrappers, e cada um registra só o próprio elemento e o que ele cria por dentro ou coordena (os itens de um menu, o input e o calendário de um datepicker): cerca de 28 kB para o `ArkButtonComponent`, 64 kB para `ArkButtonComponent`, `ArkDialogComponent` e `ArkInputComponent`. Os wrappers que você não usa saem pelo otimizador do Angular CLI nos builds de produção. Importe todos os wrappers dela: um import do `@tooark/angular` em qualquer lugar do app, seu ou de uma biblioteca, traz de volta o registro de todos os elementos. Uma tag `ark-*` crua que você escreve sem o wrapper fica, então, por sua conta, com o `registerTooarkElements` do `@tooark/web-components`.
+
+```ts
+import { ArkButtonComponent, ArkDialogComponent } from "@tooark/angular/elements";
 ```
 
 ---

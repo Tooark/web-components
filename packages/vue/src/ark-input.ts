@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkLang, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
+import { ArkInput as ArkInputElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkInput = defineComponent({
@@ -42,7 +43,7 @@ export const ArkInput = defineComponent({
     spellcheck: { type: String as PropType<"true" | "false">, default: undefined }
   },
   setup(props, { attrs, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkInputElement);
     return () =>
       h(
         "ark-input",

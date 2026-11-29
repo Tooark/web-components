@@ -1,6 +1,7 @@
 import type { ArkColorSwatch, ArkSize, ArkTheme } from "@tooark/core";
+import { ArkColorSwatches as ArkColorSwatchesElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkColorSwatches = defineComponent({
@@ -18,7 +19,7 @@ export const ArkColorSwatches = defineComponent({
     theme: { type: String as PropType<ArkTheme>, default: "auto" }
   },
   setup(props, { attrs, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkColorSwatchesElement);
     return () =>
       h("ark-color-swatches", {
         ...attrs,

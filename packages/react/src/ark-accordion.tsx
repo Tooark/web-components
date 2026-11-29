@@ -1,11 +1,11 @@
 import type { ArkAccordionItemStyleOptions, ArkAccordionStyleOptions, ArkAccordionToggleDetail } from "@tooark/core";
-import type {
+import {
   ArkAccordion as ArkAccordionElement,
   ArkAccordionItem as ArkAccordionItemElement
 } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
@@ -26,7 +26,7 @@ export const ArkAccordion = forwardRef<ArkAccordionElement, ArkAccordionProps>(
     const [ref, setRef] = useForwardedRef<ArkAccordionElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkAccordionElement);
     }, []);
 
     useIsomorphicLayoutEffect(() => {
@@ -72,7 +72,7 @@ export const ArkAccordionItem = forwardRef<ArkAccordionItemElement, ArkAccordion
     const [ref, setRef] = useForwardedRef<ArkAccordionItemElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkAccordionItemElement);
     }, []);
 
     useIsomorphicLayoutEffect(() => {

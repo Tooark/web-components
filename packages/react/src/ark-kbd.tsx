@@ -1,9 +1,9 @@
 import type { ArkKbdStyleOptions } from "@tooark/core";
-import type { ArkKbd as ArkKbdElement } from "@tooark/web-components";
+import { ArkKbd as ArkKbdElement } from "@tooark/web-components";
 import type React from "react";
 import { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 
 export type ArkKbdProps = PropsWithChildren<
@@ -18,7 +18,7 @@ export const ArkKbd = forwardRef<ArkKbdElement, ArkKbdProps>(function ArkKbd(pro
   const { children, className, ...rest } = props;
 
   useEffect(() => {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkKbdElement);
   }, []);
 
   const attrs: Record<string, unknown> = {

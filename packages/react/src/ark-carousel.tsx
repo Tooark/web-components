@@ -1,8 +1,8 @@
 import type { ArkCarouselSnap, ArkCarouselStyleOptions } from "@tooark/core";
-import type { ArkCarousel as ArkCarouselElement } from "@tooark/web-components";
+import { ArkCarousel as ArkCarouselElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useCallback, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkCarouselProps = PropsWithChildren<
@@ -41,7 +41,7 @@ export const ArkCarousel = forwardRef<ArkCarouselElement, ArkCarouselProps>(
     const [ref, setRef] = useForwardedRef<ArkCarouselElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkCarouselElement);
     }, []);
 
     const handleSlideChange = useCallback(

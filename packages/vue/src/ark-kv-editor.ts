@@ -1,6 +1,7 @@
 import type { ArkKvBulkFormat, ArkKvRow, ArkKvValueField, ArkLang, ArkSize, ArkTheme } from "@tooark/core";
+import { ArkKvEditor as ArkKvEditorElement } from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref, watch } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkKvEditor = defineComponent({
   name: "ArkKvEditor",
@@ -27,7 +28,7 @@ export const ArkKvEditor = defineComponent({
     localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkKvEditorElement);
     const elRef = ref<(HTMLElement & { rows: ArkKvRow[]; valueField: ArkKvValueField | null }) | null>(null);
 
     // `rows` é propriedade (objetos), não atributo.

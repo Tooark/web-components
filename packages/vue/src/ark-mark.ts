@@ -1,6 +1,7 @@
 import type { ArkMarkShape, ArkTheme } from "@tooark/core";
+import { ArkMark as ArkMarkElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkMark = defineComponent({
   name: "ArkMark",
@@ -15,7 +16,7 @@ export const ArkMark = defineComponent({
     theme: { type: String as PropType<ArkTheme>, default: "auto" }
   },
   setup(props, { attrs }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkMarkElement);
     return () =>
       h("ark-mark", {
         ...attrs,

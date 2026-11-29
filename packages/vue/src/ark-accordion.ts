@@ -1,6 +1,10 @@
 import type { ArkAccordionVariant, ArkHeadingLevel, ArkIntent, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
+import {
+  ArkAccordion as ArkAccordionElement,
+  ArkAccordionItem as ArkAccordionItemElement
+} from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkAccordion = defineComponent({
@@ -22,7 +26,7 @@ export const ArkAccordion = defineComponent({
     theme: { type: String as PropType<ArkTheme>, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkAccordionElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // Só as seções deste accordion: o ark-toggle borbulha, vem também de um accordion aninhado e de outros
@@ -74,7 +78,7 @@ export const ArkAccordionItem = defineComponent({
     theme: { type: String as PropType<ArkTheme>, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkAccordionItemElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // Só o desta seção: o de uma seção de um accordion no painel também borbulha até aqui.

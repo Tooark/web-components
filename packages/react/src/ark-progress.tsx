@@ -1,9 +1,9 @@
 import type { ArkProgressStyleOptions } from "@tooark/core";
-import type { ArkProgress as ArkProgressElement } from "@tooark/web-components";
+import { ArkProgress as ArkProgressElement } from "@tooark/web-components";
 import type React from "react";
 import { createElement, forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export type ArkProgressProps = ArkDomProps<
   ArkProgressStyleOptions & {
@@ -26,7 +26,7 @@ export const ArkProgress = forwardRef<ArkProgressElement, ArkProgressProps>(
     const { className, value, max, indeterminate, showValue, ...rest } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkProgressElement);
     }, []);
 
     const attrs: Record<string, unknown> = {

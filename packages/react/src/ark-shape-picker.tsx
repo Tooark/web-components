@@ -1,9 +1,9 @@
 import type { ArkMarkShape, ArkShapePickerStyleOptions } from "@tooark/core";
-import type { ArkShapePicker as ArkShapePickerElement } from "@tooark/web-components";
+import { ArkShapePicker as ArkShapePickerElement } from "@tooark/web-components";
 import type React from "react";
 import { createElement, forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkShapePickerProps = ArkDomProps<
@@ -27,7 +27,7 @@ export const ArkShapePicker = forwardRef<ArkShapePickerElement, ArkShapePickerPr
     const [ref, setRef] = useForwardedRef<ArkShapePickerElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkShapePickerElement);
     }, []);
 
     useEffect(() => {

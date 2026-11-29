@@ -1,6 +1,7 @@
 import type { ArkLang, ArkSize, ArkTheme } from "@tooark/core";
+import { ArkTimer as ArkTimerElement } from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkTimer = defineComponent({
   name: "ArkTimer",
@@ -24,7 +25,7 @@ export const ArkTimer = defineComponent({
     localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkTimerElement);
     const elRef = ref<HTMLElement | null>(null);
     const handlers: Array<[string, (event: Event) => void]> = (["ark-tick", "ark-expire"] as const).map((name) => [
       name,

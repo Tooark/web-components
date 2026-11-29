@@ -1,8 +1,8 @@
 import type { ArkTooltipStyleOptions } from "@tooark/core";
-import type { ArkTooltip as ArkTooltipElement } from "@tooark/web-components";
+import { ArkTooltip as ArkTooltipElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 
 export type ArkTooltipProps = PropsWithChildren<
@@ -22,7 +22,7 @@ export const ArkTooltip = forwardRef<ArkTooltipElement, ArkTooltipProps>(
     const { children, className, open, delay, ...rest } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkTooltipElement);
     }, []);
 
     const attrs: Record<string, unknown> = {

@@ -1,6 +1,7 @@
 import type { ArkLang, ArkTheme, ArkToastPosition } from "@tooark/core";
+import { ArkToaster as ArkToasterElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkToaster = defineComponent({
   name: "ArkToaster",
@@ -18,7 +19,7 @@ export const ArkToaster = defineComponent({
     lang: { type: String as PropType<ArkLang>, default: undefined }
   },
   setup(props, { attrs, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkToasterElement);
 
     return () =>
       h("ark-toaster", {

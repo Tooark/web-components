@@ -1,6 +1,7 @@
 import type { ArkCardPadding, ArkHeadingLevel, ArkRounded, ArkTheme } from "@tooark/core";
+import { ArkCard as ArkCardElement } from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkCard = defineComponent({
   name: "ArkCard",
@@ -23,7 +24,7 @@ export const ArkCard = defineComponent({
   },
   emits: ["ark-navigate"],
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkCardElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // Só o do próprio card: o ark-navigate borbulha e vem também de um ark-button ou ark-nav-item dentro dele.

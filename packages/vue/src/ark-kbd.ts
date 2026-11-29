@@ -1,6 +1,7 @@
 import type { ArkSize, ArkTheme } from "@tooark/core";
+import { ArkKbd as ArkKbdElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkKbd = defineComponent({
   name: "ArkKbd",
@@ -12,7 +13,7 @@ export const ArkKbd = defineComponent({
     theme: { type: String as PropType<ArkTheme>, default: "auto" }
   },
   setup(props, { attrs, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkKbdElement);
     return () =>
       h(
         "ark-kbd",

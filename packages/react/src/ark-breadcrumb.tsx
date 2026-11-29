@@ -3,13 +3,13 @@ import type {
   ArkBreadcrumbNavigateDetail,
   ArkBreadcrumbStyleOptions
 } from "@tooark/core";
-import type {
+import {
   ArkBreadcrumb as ArkBreadcrumbElement,
   ArkBreadcrumbItem as ArkBreadcrumbItemElement
 } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
@@ -32,7 +32,7 @@ export const ArkBreadcrumb = forwardRef<ArkBreadcrumbElement, ArkBreadcrumbProps
     const [ref, setRef] = useForwardedRef<ArkBreadcrumbElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkBreadcrumbElement);
     }, []);
 
     useIsomorphicLayoutEffect(() => {
@@ -78,7 +78,7 @@ export const ArkBreadcrumbItem = forwardRef<ArkBreadcrumbItemElement, ArkBreadcr
     const { children, className, current, ...rest } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkBreadcrumbItemElement);
     }, []);
 
     const attrs: Record<string, unknown> = {

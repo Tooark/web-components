@@ -1,6 +1,7 @@
 import type { ArkFileRejectDetail, ArkIntent, ArkLang, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
+import { ArkFileInput as ArkFileInputElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkFileInput = defineComponent({
   name: "ArkFileInput",
@@ -34,7 +35,7 @@ export const ArkFileInput = defineComponent({
     transient: { type: Boolean, default: false }
   },
   setup(props, { attrs, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkFileInputElement);
     return () =>
       h("ark-file-input", {
         ...attrs,

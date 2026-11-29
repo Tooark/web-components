@@ -43,6 +43,9 @@
     "access": "public",
     "registry": "https://registry.npmjs.org/"
   },
+  "sideEffects": [
+    "./fesm2022/tooark-angular.mjs"
+  ],
   "typesVersions": {
     "*": {
       "chart": [
@@ -51,13 +54,16 @@
       "code": [
         "types/tooark-angular-code.d.ts"
       ],
+      "elements": [
+        "types/tooark-angular-elements.d.ts"
+      ],
       "wysiwyg": [
         "types/tooark-angular-wysiwyg.d.ts"
       ]
     }
   },
   "scripts": {
-    "build": "ng-packagr -p ng-package.json -c tsconfig.json",
+    "build": "ng-packagr -p ng-package.json -c tsconfig.json && node ../../scripts/check-treeshake.mjs dist/fesm2022/tooark-angular-elements.mjs --export ArkBadgeComponent --without registerTooarkComponents && node ../../scripts/check-treeshake.mjs dist/fesm2022/tooark-angular.mjs --export ArkBadgeComponent --with registerTooarkComponents",
     "clean": "rimraf dist"
   },
   "peerDependencies": {

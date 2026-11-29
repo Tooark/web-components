@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkOrientation, ArkSize, ArkTheme } from "@tooark/core";
+import { ArkToggle as ArkToggleElement, ArkToggleGroup as ArkToggleGroupElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkToggle = defineComponent({
@@ -18,7 +19,7 @@ export const ArkToggle = defineComponent({
     value: { type: String, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkToggleElement);
     return () =>
       h(
         "ark-toggle",
@@ -55,7 +56,7 @@ export const ArkToggleGroup = defineComponent({
     size: { type: String as PropType<ArkSize>, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkToggleGroupElement);
     return () =>
       h(
         "ark-toggle-group",

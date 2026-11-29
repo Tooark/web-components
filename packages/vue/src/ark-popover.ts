@@ -1,6 +1,7 @@
 import type { ArkPopoverSide, ArkPopoverTrigger, ArkTheme } from "@tooark/core";
+import { ArkPopover as ArkPopoverElement } from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkPopover = defineComponent({
   name: "ArkPopover",
@@ -21,7 +22,7 @@ export const ArkPopover = defineComponent({
     theme: { type: String as PropType<ArkTheme>, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkPopoverElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // ark-open e ark-close borbulham: só os deste elemento chegam ao app (um ark-menu dentro do painel tem os seus).

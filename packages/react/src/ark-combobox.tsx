@@ -5,10 +5,10 @@ import type {
   ArkComboboxQueryDetail,
   ArkComboboxStyleOptions
 } from "@tooark/core";
-import type { ArkCombobox as ArkComboboxElement } from "@tooark/web-components";
+import { ArkCombobox as ArkComboboxElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
@@ -61,7 +61,7 @@ export const ArkCombobox = forwardRef<ArkComboboxElement, ArkComboboxProps>(
     const [ref, setRef] = useForwardedRef<ArkComboboxElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkComboboxElement);
     }, []);
 
     useEffect(() => {

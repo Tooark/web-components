@@ -1,9 +1,9 @@
 import type { ArkPageChangeDetail, ArkPaginationStyleOptions } from "@tooark/core";
-import type { ArkPagination as ArkPaginationElement } from "@tooark/web-components";
+import { ArkPagination as ArkPaginationElement } from "@tooark/web-components";
 import type React from "react";
 import { createElement, forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkPaginationProps = ArkDomProps<
@@ -32,7 +32,7 @@ export const ArkPagination = forwardRef<ArkPaginationElement, ArkPaginationProps
     const [ref, setRef] = useForwardedRef<ArkPaginationElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkPaginationElement);
     }, []);
 
     useEffect(() => {

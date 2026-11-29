@@ -1,8 +1,8 @@
 import type { ArkTreeItemStyleOptions, ArkTreeSelection, ArkTreeStyleOptions } from "@tooark/core";
-import type { ArkTree as ArkTreeElement, ArkTreeItem as ArkTreeItemElement } from "@tooark/web-components";
+import { ArkTree as ArkTreeElement, ArkTreeItem as ArkTreeItemElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
@@ -52,7 +52,7 @@ export const ArkTree = forwardRef<ArkTreeElement, ArkTreeProps>(
     const [ref, setRef] = useForwardedRef<ArkTreeElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkTreeElement);
     }, []);
 
     useIsomorphicLayoutEffect(() => {
@@ -118,7 +118,7 @@ export const ArkTreeItem = forwardRef<ArkTreeItemElement, ArkTreeItemProps>(
     const { children, className, expanded, lazy, loading, selected, checked, disabled, ...rest } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkTreeItemElement);
     }, []);
 
     const attrs: Record<string, unknown> = {

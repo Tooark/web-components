@@ -1,12 +1,12 @@
 import type { ArkTabPanelStyleOptions, ArkTabStyleOptions, ArkTabsStyleOptions } from "@tooark/core";
-import type {
+import {
   ArkTab as ArkTabElement,
   ArkTabPanel as ArkTabPanelElement,
   ArkTabs as ArkTabsElement
 } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
@@ -31,7 +31,7 @@ export const ArkTabs = forwardRef<ArkTabsElement, ArkTabsProps>(
     const [ref, setRef] = useForwardedRef<ArkTabsElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkTabsElement);
     }, []);
 
     useEffect(() => {
@@ -83,7 +83,7 @@ export const ArkTab = forwardRef<ArkTabElement, ArkTabProps>(function ArkTab(pro
   const { children, className, disabled, closable, dirty, ...rest } = props;
 
   useEffect(() => {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkTabElement);
   }, []);
 
   const attrs: Record<string, unknown> = {
@@ -115,7 +115,7 @@ export const ArkTabPanel = forwardRef<ArkTabPanelElement, ArkTabPanelProps>(
     const { children, className, htmlFor, ...rest } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkTabPanelElement);
     }, []);
 
     const attrs: Record<string, unknown> = {

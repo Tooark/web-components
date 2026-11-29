@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkRounded, ArkSelectOption, ArkSize, ArkTheme } from "@tooark/core";
+import { ArkSelect as ArkSelectElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkSelect = defineComponent({
@@ -26,7 +27,7 @@ export const ArkSelect = defineComponent({
     required: { type: Boolean, default: false }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkSelectElement);
     return () =>
       h(
         "ark-select",

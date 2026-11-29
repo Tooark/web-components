@@ -1,9 +1,9 @@
 import type { ArkAvatarStyleOptions } from "@tooark/core";
-import type { ArkAvatar as ArkAvatarElement } from "@tooark/web-components";
+import { ArkAvatar as ArkAvatarElement } from "@tooark/web-components";
 import type React from "react";
 import { createElement, forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export type ArkAvatarProps = ArkDomProps<
   ArkAvatarStyleOptions & {
@@ -20,7 +20,7 @@ export const ArkAvatar = forwardRef<ArkAvatarElement, ArkAvatarProps>(
     const { className, ...rest } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkAvatarElement);
     }, []);
 
     const attrs: Record<string, unknown> = {

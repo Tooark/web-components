@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkLang, ArkPageChangeDetail, ArkSize, ArkTheme } from "@tooark/core";
+import { ArkPagination as ArkPaginationElement } from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkPagination = defineComponent({
   name: "ArkPagination",
@@ -24,7 +25,7 @@ export const ArkPagination = defineComponent({
     localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkPaginationElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // Evento customizado do DOM: ouvido no elemento, não pelo h(), que não mapeia nomes com hífen.

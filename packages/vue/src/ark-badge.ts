@@ -1,6 +1,7 @@
 import type { ArkBadgeSize, ArkBadgeVariant, ArkIntent, ArkLang, ArkRounded, ArkTheme } from "@tooark/core";
+import { ArkBadge as ArkBadgeElement } from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkBadge = defineComponent({
   name: "ArkBadge",
@@ -21,7 +22,7 @@ export const ArkBadge = defineComponent({
   },
   emits: ["ark-remove"],
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkBadgeElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // Evento com hífen: ouvido no elemento, porque o h() não mapeia o nome.

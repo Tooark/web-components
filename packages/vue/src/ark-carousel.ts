@@ -1,6 +1,7 @@
 import type { ArkCarouselSnap, ArkIntent, ArkTheme } from "@tooark/core";
+import { ArkCarousel as ArkCarouselElement } from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkCarousel = defineComponent({
   name: "ArkCarousel",
@@ -24,7 +25,7 @@ export const ArkCarousel = defineComponent({
   },
   emits: ["ark-slide-change"],
   setup(props, { attrs, emit, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkCarouselElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // Só o ark-slide-change deste carrossel: o evento borbulha, e o de outro dentro de um slide chegava aqui.

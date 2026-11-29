@@ -53,12 +53,19 @@
       "types": "./dist/code.d.ts",
       "default": "./dist/code.js"
     },
+    "./elements": {
+      "types": "./dist/elements.d.ts",
+      "default": "./dist/elements.js"
+    },
     "./wysiwyg": {
       "types": "./dist/wysiwyg.d.ts",
       "default": "./dist/wysiwyg.js"
     },
     "./package.json": "./package.json"
   },
+  "sideEffects": [
+    "./dist/index.js"
+  ],
   "typesVersions": {
     "*": {
       "chart": [
@@ -66,6 +73,9 @@
       ],
       "code": [
         "./dist/code.d.ts"
+      ],
+      "elements": [
+        "./dist/elements.d.ts"
       ],
       "wysiwyg": [
         "./dist/wysiwyg.d.ts"
@@ -82,7 +92,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && tsc -p tsconfig.typecheck.json && node postbuild.mjs",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.typecheck.json && node postbuild.mjs && node ../../scripts/check-treeshake.mjs dist/elements.js --export ArkBadge --max-ratio 0.1 --without registerTooarkComponents && node ../../scripts/check-treeshake.mjs dist/index.js --export ArkBadge --with registerTooarkComponents",
     "clean": "rimraf dist"
   },
   "peerDependencies": {

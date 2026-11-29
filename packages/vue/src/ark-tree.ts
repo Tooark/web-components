@@ -1,6 +1,7 @@
 import type { ArkSize, ArkTheme, ArkTreeIcons, ArkTreeItemIcon, ArkTreeSelection } from "@tooark/core";
+import { ArkTree as ArkTreeElement, ArkTreeItem as ArkTreeItemElement } from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkTree = defineComponent({
@@ -26,7 +27,7 @@ export const ArkTree = defineComponent({
     theme: { type: String as PropType<ArkTheme>, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkTreeElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // Eventos customizados do DOM: ouvidos no elemento, não pelo h(), que não mapeia nomes com hífen.
@@ -97,7 +98,7 @@ export const ArkTreeItem = defineComponent({
     disabled: { type: Boolean, default: false }
   },
   setup(props, { attrs, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkTreeItemElement);
     return () =>
       h(
         "ark-tree-item",

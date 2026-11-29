@@ -31,7 +31,7 @@ The `@tooark/vue` package provides:
 - one `defineComponent` per element (`ArkButton`, `ArkInput`, `ArkDialog`, …) with typed props and `inheritAttrs: false`, so extra attributes and native listeners go straight to the element;
 - custom events re-emitted with their native names (`@ark-close`, `@ark-select`, `@change` on `ArkSelect`, …) delivering the `CustomEvent` or, on the calendar, datepicker, clock, carousel and scheduler, its `detail`;
 - object props (`events`, `rows`, `options`, and `localeJson` on `ArkCalendar`/`ArkDatepicker`) serialized or assigned as properties for you (on the other wrappers `localeJson` is a JSON string);
-- the elements register themselves on first render, browser only (Nuxt-safe);
+- the elements register themselves on first render, browser only (Nuxt-safe): every element from `@tooark/vue`, only the wrapper's own from `@tooark/vue/elements` (see [Configuration](#️-configuration));
 - `toast` and `setArkLocale`, `getArkLocale`, `observeArkLocale` (the app-wide default language) re-exported from `@tooark/core`.
 
 ---
@@ -64,6 +64,12 @@ import vue from "@vitejs/plugin-vue";
 export default {
   plugins: [vue({ template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith("ark-") } } })]
 };
+```
+
+**Smaller bundles: `@tooark/vue/elements`.** The main entry registers every element on the first wrapper, so a raw `ark-*` tag next to a wrapper just works, and the bundle carries all of them: about 481 kB minified and before compression, Vue and `@tooark/core` not counted. `@tooark/vue/elements` exports the same wrappers and types, and each one registers only its own element and what it creates inside or coordinates (the items of a menu, the input and calendar of a datepicker): about 22 kB for `ArkButton`, 42 kB for `ArkButton`, `ArkDialog` and `ArkInput`. Import every wrapper from it: one import from `@tooark/vue` anywhere in the app, yours or a dependency's, brings back the registration of every element. A raw `ark-*` tag you write without its wrapper is then yours to define, with `registerTooarkElements` from `@tooark/web-components`.
+
+```ts
+import { ArkButton, ArkDialog } from "@tooark/vue/elements";
 ```
 
 ---

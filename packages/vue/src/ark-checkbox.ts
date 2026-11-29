@@ -1,6 +1,7 @@
 import type { ArkChoiceVariant, ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
+import { ArkCheckbox as ArkCheckboxElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkCheckbox = defineComponent({
@@ -24,7 +25,7 @@ export const ArkCheckbox = defineComponent({
     helper: { type: String, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkCheckboxElement);
     return () =>
       h(
         "ark-checkbox",

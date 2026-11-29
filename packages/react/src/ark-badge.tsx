@@ -1,8 +1,8 @@
 import type { ArkBadgeStyleOptions } from "@tooark/core";
-import type { ArkBadge as ArkBadgeElement } from "@tooark/web-components";
+import { ArkBadge as ArkBadgeElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
@@ -22,7 +22,7 @@ export const ArkBadge = forwardRef<ArkBadgeElement, ArkBadgeProps>(
     const [ref, setRef] = useForwardedRef<ArkBadgeElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkBadgeElement);
     }, []);
 
     useEffect(() => {

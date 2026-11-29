@@ -1,6 +1,7 @@
 import type { ArkLang, ArkMarkShape, ArkSize, ArkTheme } from "@tooark/core";
+import { ArkShapePicker as ArkShapePickerElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkShapePicker = defineComponent({
@@ -22,7 +23,7 @@ export const ArkShapePicker = defineComponent({
     localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkShapePickerElement);
     return () =>
       h("ark-shape-picker", {
         ...attrs,

@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkOtpType, ArkSize, ArkTheme } from "@tooark/core";
+import { ArkOtpInput as ArkOtpInputElement } from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 // `@input` e `@change` são os nativos do campo e chegam como listeners no elemento, pelos atributos repassados.
@@ -25,7 +26,7 @@ export const ArkOtpInput = defineComponent({
     theme: { type: String as PropType<ArkTheme>, default: undefined }
   },
   setup(props, { attrs, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkOtpInputElement);
     const elRef = ref<HTMLElement | null>(null);
     const completeHandler = (event: Event) => {
       if (event.target === event.currentTarget) emit("ark-complete", event as CustomEvent<{ value: string }>);

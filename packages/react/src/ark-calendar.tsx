@@ -1,9 +1,9 @@
 import type { ArkCalendarEvent, ArkCalendarStyleOptions, ArkDatepickerLang, ArkLocale } from "@tooark/core";
-import type { ArkCalendar as ArkCalendarElement } from "@tooark/web-components";
+import { ArkCalendar as ArkCalendarElement } from "@tooark/web-components";
 import type React from "react";
 import { createElement, forwardRef, useCallback, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkCalendarProps = ArkDomProps<
@@ -39,7 +39,7 @@ export const ArkCalendar = forwardRef<ArkCalendarElement, ArkCalendarProps>(
     const [ref, setRef] = useForwardedRef<ArkCalendarElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkCalendarElement);
     }, []);
 
     const handleChange = useCallback(
