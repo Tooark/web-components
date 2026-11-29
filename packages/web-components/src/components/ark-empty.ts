@@ -1,5 +1,6 @@
 import { headingTag, retagHeading } from "./heading-level";
 import { HTMLElementBase } from "./html-element-base";
+import { OwnNodes } from "./own-nodes";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -20,6 +21,8 @@ export class ArkEmpty extends HTMLElementBase {
   private observer: MutationObserver | null = null;
   private headingEl: HTMLHeadingElement | null = null;
   private descriptionEl: HTMLParagraphElement | null = null;
+  /** Título e descrição voltam ao início quando um texto trocado pelo framework os apaga. */
+  private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.headingEl, this.descriptionEl] }));
 
   static get observedAttributes(): string[] {
     return ["heading", "heading-level", "description", "theme", "class", "testid"];
@@ -27,6 +30,7 @@ export class ArkEmpty extends HTMLElementBase {
 
   connectedCallback(): void {
     upgradeProperties(this);
+    this.ownNodes.connect();
     if (!this.observer) {
       // Ícone ou ação que chegam depois (frameworks) recebem o hook, e um filho inserido antes do título o devolve
       // ao início.
@@ -40,6 +44,7 @@ export class ArkEmpty extends HTMLElementBase {
   }
 
   disconnectedCallback(): void {
+    this.ownNodes.disconnect();
     this.observer?.disconnect();
     this.observer = null;
   }
@@ -93,11 +98,12 @@ export class ArkEmpty extends HTMLElementBase {
   // Título e descrição no início do host, como a legenda do ark-radio-group: a ordem do DOM, que é a de leitura,
   // fica título, descrição, filhos do usuário (a ação por último, se o app a puser por último), seja qual for a
   // ordem em que os nós chegaram. Só se movem nós do componente, e só os fora do lugar, para o observer não entrar
-  // em laço.
+  // em laço. Um nó fora do host fica de fora da conta: o anterior de um nó solto nunca é o esperado, e a descrição era
+  // reinserida para sempre depois de um `textContent =` (quem devolve os nós soltos é o OwnNodes, que roda antes).
   private placeText(): void {
     let previous: Element | null = null;
     for (const el of [this.headingEl, this.descriptionEl]) {
-      if (!el) continue;
+      if (!el || el.parentNode !== this) continue;
       if (el.previousElementSibling !== previous) {
         this.insertBefore(el, previous ? previous.nextSibling : this.firstChild);
       }

@@ -113,6 +113,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- `ark-empty` with `heading` and `description`: replacing its text child after mount (React re-rendering a lone
+  string child, a single interpolation in a Vue template on the raw tag, or `textContent =` from the app) sent its
+  observer into an endless loop and froze the page, since 1.9.4. The same replacement removed the heading of
+  `ark-card` and `ark-alert`, the dismiss button of `ark-alert` and the heading or the description of `ark-empty`.
+  Those elements now put their own nodes back (the same nodes, not copies) and give the focus back to one of them
+  that had it. `Core/OwnNodes` stories, with a sweep of every element that fails on a loop instead of hanging.
 - `ark-file-input`: a `reset` of the form (`form.reset()` or a `type="reset"` button) emptied the hidden input, which
   fires no event, so the list kept showing the files of before and the form submitted none. The list now follows,
   without `change`, as with `clear()`; a reset cancelled by the app changes nothing. `FormReset` story.

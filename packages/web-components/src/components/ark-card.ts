@@ -1,6 +1,7 @@
 import type { ArkCardPadding, ArkRounded } from "@tooark/core";
 import { headingTag, retagHeading } from "./heading-level";
 import { HTMLElementBase } from "./html-element-base";
+import { OwnNodes } from "./own-nodes";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -24,6 +25,8 @@ export class ArkCard extends HTMLElementBase {
   private syncingClass = false;
   private observer: MutationObserver | null = null;
   private headingEl: HTMLHeadingElement | null = null;
+  /** Título volta ao início quando um texto trocado pelo framework o apaga. */
+  private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.headingEl] }));
 
   static get observedAttributes(): string[] {
     return ["heading", "heading-level", "padding", "rounded", "theme", "class", "testid"];
@@ -31,6 +34,7 @@ export class ArkCard extends HTMLElementBase {
 
   connectedCallback(): void {
     upgradeProperties(this);
+    this.ownNodes.connect();
     if (!this.observer) {
       // Slots que chegam depois (frameworks) recebem o hook.
       this.observer = new MutationObserver(() => this.syncSlots());
@@ -40,6 +44,7 @@ export class ArkCard extends HTMLElementBase {
   }
 
   disconnectedCallback(): void {
+    this.ownNodes.disconnect();
     this.observer?.disconnect();
     this.observer = null;
   }
