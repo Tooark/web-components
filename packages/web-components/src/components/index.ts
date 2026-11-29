@@ -56,6 +56,7 @@ export * from "./ark-textarea";
 export * from "./ark-time";
 export * from "./ark-timeline";
 export * from "./ark-timeline-item";
+export * from "./ark-timer";
 export * from "./ark-toaster";
 export * from "./ark-toggle";
 export * from "./ark-toggle-group";

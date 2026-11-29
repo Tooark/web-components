@@ -82,6 +82,12 @@ export interface ArkLocale {
   rangeMinimum: string;
   /** Nome da alça de cima de um ark-slider com `range`; `{label}` é o rótulo do slider. */
   rangeMaximum: string;
+  /** Nome padrão do ark-timer. */
+  timer: string;
+  /** Anúncio de um marco da contagem regressiva; `{time}` é o tempo que falta, por extenso. */
+  timeRemaining: string;
+  /** Anúncio do fim da contagem regressiva. */
+  timeUp: string;
   /** Placeholder e rótulo do campo de busca. */
   search: string;
   /** Texto exibido enquanto uma busca assíncrona está em andamento. */

@@ -11,6 +11,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `ark-timer`, new element: a `role="timer"` that counts down from `duration` (or to an absolute `deadline`, for an app
+  that keeps it in step with its server) and stops at zero with `ark-expire`, or counts up as a stopwatch. `running`
+  (reflected), `start()`, `pause()`, `reset()`; `warn-at` turns the time to the warning color, and `announce-at` announces
+  what is left at those milestones only, spelled out in the language. Emits `ark-tick` every second. New strings
+  `timer`, `timeRemaining`, `timeUp` in en/pt/es. Wrappers `ArkTimer` (React, Vue) and `ark-timer-wrapper` (Angular).
+  Stories in `Core/ArkTimer`, `Timer` in the three wrapper stories.
 - `ark-slider`, new element: a slider on the WAI-ARIA pattern, with one `role="slider"` thumb or two (`range`, "low,high",
   the thumbs never cross), arrows, PageUp/PageDown, Home/End and drag with pointer capture. `min`/`max`/`step`, `label`,
   `show-value`, `marks` and a `format` JS property for the shown and read value (`aria-valuetext`); hidden inputs carry

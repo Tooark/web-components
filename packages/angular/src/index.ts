@@ -50,6 +50,7 @@ export { ArkTabComponent, ArkTabPanelComponent, ArkTabsComponent } from "./ark-t
 export { ArkTextareaComponent } from "./ark-textarea.component";
 export { ArkTimeComponent } from "./ark-time.component";
 export { ArkTimelineComponent, ArkTimelineItemComponent } from "./ark-timeline.component";
+export { ArkTimerComponent } from "./ark-timer.component";
 export { ArkToasterComponent } from "./ark-toaster.component";
 export { ArkToggleComponent, ArkToggleGroupComponent } from "./ark-toggle.component";
 export { ArkTooltipComponent } from "./ark-tooltip.component";

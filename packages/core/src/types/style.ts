@@ -1498,6 +1498,30 @@ export type ArkStepStyleOptions = {
   status?: ArkStepStatus;
 };
 
+/** Props de estilo e comportamento do ark-timer. */
+export type ArkTimerStyleOptions = {
+  /** Propagado como data-testid ao host e sufixado nas partes (time). */
+  testid?: string;
+  /** Duração da contagem regressiva: segundos, `mm:ss` ou `hh:mm:ss`. Sem ela (e sem `deadline`), conta para cima. */
+  duration?: number | string;
+  /** Fim da contagem como hora absoluta (ISO), para sincronizar com o servidor; vence `duration`. */
+  deadline?: string;
+  /** Contando. */
+  running?: boolean;
+  /** Segundos que faltam a partir dos quais o tempo muda de cor. */
+  warnAt?: number;
+  /** Segundos que faltam em que o tempo é anunciado, separados por vírgula. Padrão: o `warnAt`. */
+  announceAt?: string;
+  /** Tamanho do texto. Padrão: "md". */
+  size?: ArkSize;
+  /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
+  theme?: ArkTheme;
+  /** Idioma do nome e dos anúncios. Padrão: o de setArkLocale(), ou "en". */
+  lang?: ArkLang;
+  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  localeJson?: string;
+};
+
 /** Props de estilo do ark-timeline. */
 export type ArkTimelineStyleOptions = {
   /** Propagado como data-testid ao host. */

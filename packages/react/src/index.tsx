@@ -89,6 +89,8 @@ export type { ArkTimeProps } from "./ark-time.js";
 export { ArkTime } from "./ark-time.js";
 export type { ArkTimelineItemProps, ArkTimelineProps } from "./ark-timeline.js";
 export { ArkTimeline, ArkTimelineItem } from "./ark-timeline.js";
+export type { ArkTimerProps } from "./ark-timer.js";
+export { ArkTimer } from "./ark-timer.js";
 export type { ArkToasterProps } from "./ark-toaster.js";
 export { ArkToaster } from "./ark-toaster.js";
 export type { ArkToggleGroupProps, ArkToggleProps } from "./ark-toggle.js";
