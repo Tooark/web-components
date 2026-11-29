@@ -1,5 +1,6 @@
 import { type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { OwnNodes } from "./own-nodes";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -47,6 +48,10 @@ export class ArkCheckbox extends HTMLElementBase {
   private observer: MutationObserver | null = null;
   /** Glifo em exibição; a troca depois do primeiro render entra com scale-in. */
   private iconKind: "none" | "check" | "mixed" | null = null;
+  /** Caixa, input oculto, rótulo e texto de apoio voltam ao início quando um texto trocado pelo framework os apaga. */
+  private readonly ownNodes = new OwnNodes(this, () => ({
+    start: [this.boxEl, this.inputEl, this.labelEl, this.helperEl]
+  }));
 
   static get observedAttributes(): string[] {
     return [
@@ -73,6 +78,7 @@ export class ArkCheckbox extends HTMLElementBase {
 
   connectedCallback(): void {
     upgradeProperties(this);
+    this.ownNodes.connect();
     if (!this.boxEl) this.render();
     if (!this.observer) {
       // Filhos que chegam depois (frameworks) passam a nomear a caixa.
@@ -83,6 +89,7 @@ export class ArkCheckbox extends HTMLElementBase {
   }
 
   disconnectedCallback(): void {
+    this.ownNodes.disconnect();
     this.observer?.disconnect();
     this.observer = null;
   }

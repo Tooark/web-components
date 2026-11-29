@@ -119,6 +119,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   `ark-card` and `ark-alert`, the dismiss button of `ark-alert` and the heading or the description of `ark-empty`.
   Those elements now put their own nodes back (the same nodes, not copies) and give the focus back to one of them
   that had it. `Core/OwnNodes` stories, with a sweep of every element that fails on a loop instead of hanging.
+- `ark-checkbox`, `ark-radio` and `ark-switch` with a text label in their children, and `ark-dialog` and `ark-drawer`
+  with a text body: replacing that text after mount (as above) removed the control and the hidden input that carries
+  the form value, or the header with the title and the close button. They come back now, with the focus: a switch
+  whose label changes on the click keeps the focus and the state, and the focused close button of an open dialog
+  keeps it under the focus trap. `SwitchLabelChangeKeepsFocusAndState` and `DialogCloseButtonKeepsFocus` stories.
 - `ark-file-input`: a `reset` of the form (`form.reset()` or a `type="reset"` button) emptied the hidden input, which
   fires no event, so the list kept showing the files of before and the form submitted none. The list now follows,
   without `change`, as with `clear()`; a reset cancelled by the app changes nothing. `FormReset` story.

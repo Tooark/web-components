@@ -17,6 +17,7 @@ import {
 import { headingTag, retagHeading } from "./heading-level";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -78,6 +79,8 @@ export class ArkDrawer extends HTMLElementBase {
   private readonly titleId = `ark-drawer-${++drawerSeq}-title`;
   /** `aria-labelledby` que o próprio componente escreveu, para não apagar um do usuário. */
   private appliedLabelledBy: string | null = null;
+  /** Cabeçalho (título e fechar) volta ao início quando um texto trocado pelo framework o apaga. */
+  private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.headerEl] }));
 
   static get observedAttributes(): string[] {
     return [
@@ -105,6 +108,7 @@ export class ArkDrawer extends HTMLElementBase {
   connectedCallback(): void {
     upgradeProperties(this);
     followArkLocale(this);
+    this.ownNodes.connect();
     if (!this.observer) {
       // Rodapé e ações que chegam depois (frameworks) ganham o hook; as ações também mudam o cabeçalho.
       this.observer = new MutationObserver(() => this.updateAppearance());
@@ -115,6 +119,7 @@ export class ArkDrawer extends HTMLElementBase {
   }
 
   disconnectedCallback(): void {
+    this.ownNodes.disconnect();
     unfollowArkLocale(this);
     this.observer?.disconnect();
     this.observer = null;
