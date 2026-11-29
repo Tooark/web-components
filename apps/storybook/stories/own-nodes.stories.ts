@@ -20,6 +20,7 @@ type Case = { tag: string; attrs?: Record<string, string> };
 const CASES: Case[] = [
   { tag: "ark-alert", attrs: { heading: "Título" } },
   { tag: "ark-alert", attrs: { dismissible: "" } },
+  { tag: "ark-badge", attrs: { removable: "" } },
   { tag: "ark-card", attrs: { heading: "Título" } },
   { tag: "ark-card", attrs: { heading: "Título", href: "#destino" } },
   { tag: "ark-empty", attrs: { heading: "Título" } },

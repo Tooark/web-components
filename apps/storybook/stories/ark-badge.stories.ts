@@ -1,5 +1,5 @@
 import type { ArkBadgeSize, ArkBadgeVariant, ArkIntent, ArkRounded, ArkTheme } from "@tooark/core";
-import { expect, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 const INTENTS: ArkIntent[] = ["primary", "secondary", "success", "warning", "danger", "info", "neutral"];
 const VARIANTS: ArkBadgeVariant[] = ["soft", "solid", "outline"];
@@ -227,5 +227,40 @@ export const TestHooks = {
     const badge = canvasElement.querySelector<HTMLElement>("ark-badge")!;
     await expect(badge).toHaveAttribute("data-ark", "badge");
     await expect(badge).toHaveAttribute("data-testid", "status-badge");
+  }
+};
+
+// removable, opt-in: um botão próprio de remover, nomeado com o texto do badge, que emite ark-remove; tirar o badge da
+// tela é do app (aqui, o listener o remove).
+export const Removable = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex gap-2";
+    for (const text of ["TypeScript", "Rust"]) {
+      const badge = document.createElement("ark-badge");
+      badge.setAttribute("removable", "");
+      badge.setAttribute("intent", "primary");
+      badge.textContent = text;
+      badge.addEventListener("ark-remove", () => badge.remove());
+      wrap.appendChild(badge);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const remove = await canvas.findByRole("button", { name: "Remove TypeScript" });
+    await expect(remove).toHaveAttribute("data-ark", "badge-remove");
+
+    // O nome segue o texto do badge e o idioma.
+    const rust = canvasElement.querySelectorAll("ark-badge")[1] as HTMLElement;
+    rust.firstChild!.nodeValue = "Go";
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Remove Go" })).toBeInTheDocument());
+    rust.setAttribute("lang", "pt");
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Remover Go" })).toBeInTheDocument());
+
+    await userEvent.click(remove);
+    await expect(canvasElement.querySelectorAll("ark-badge")).toHaveLength(1);
+    rust.removeAttribute("removable");
+    await waitFor(() => expect(rust.querySelector("button")).toBeNull());
   }
 };

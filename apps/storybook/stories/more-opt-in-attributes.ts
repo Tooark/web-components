@@ -6,7 +6,8 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
  * ark-toggle-group com `orientation="vertical"` e três toggles (a, b, c); um ark-radio-group `variant="card"` com dois
  * rádios com helper; um ark-checkbox `variant="card"` com helper; um ark-card "Detalhe" com `href="#detalhe"`, um
  * `slot="media"` e um ark-button com `href="#interno"` em `slot="actions"`, cujo handler de navegação cancela e escreve
- * `card:<href>` no log; um ark-progress `variant="ring"` com valor 40 e `show-value`, e um com `segments="4"`.
+ * `card:<href>` no log; um ark-progress `variant="ring"` com valor 40 e `show-value`, e um com `segments="4"`;
+ * um ark-badge "Tag" com `removable`, cujo handler escreve `remove` no log.
  */
 export async function expectMoreOptInAttributes(canvasElement: HTMLElement, log: string[]): Promise<void> {
   const group = canvasElement.querySelector("ark-toggle-group") as HTMLElement;
@@ -39,4 +40,8 @@ export async function expectMoreOptInAttributes(canvasElement: HTMLElement, log:
   await expect((steps.querySelector('[data-ark="progress-track"]') as HTMLElement).style.maskImage).toContain(
     "repeating"
   );
+
+  // removable no ark-badge: o botão próprio, nomeado com o texto, chega ao handler do wrapper.
+  await userEvent.click(within(canvasElement).getByRole("button", { name: "Remove Tag" }));
+  await expect(log).toEqual(["card:#detalhe", "remove"]);
 }

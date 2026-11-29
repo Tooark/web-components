@@ -70,6 +70,9 @@ interface ArkIntrinsicElements {
   };
   "ark-badge": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
+    removable?: boolean;
+    lang?: ArkLang;
+    "locale-json"?: string;
     intent?: ArkIntent;
     variant?: ArkBadgeVariant;
     size?: ArkBadgeSize;
