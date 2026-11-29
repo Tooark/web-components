@@ -346,6 +346,9 @@ export class ArkTab extends HTMLElementBase {
       const button = document.createElement("button");
       button.type = "button";
       button.tabIndex = -1;
+      // Um controle dentro do `role="tab"` (o próprio host) é controle aninhado para a WAI-ARIA e o axe; o botão fica
+      // fora da árvore de acessibilidade, e quem usa leitor de tela fecha pela tecla Delete, que o README documenta.
+      button.setAttribute("aria-hidden", "true");
       button.innerHTML = CLOSE_SVG;
       this.appendChild(button);
       this.closeEl = button;
@@ -357,7 +360,6 @@ export class ArkTab extends HTMLElementBase {
       sizeClasses
     ].join(" ");
     this.closeEl.disabled = this.disabled;
-    this.closeEl.setAttribute("aria-label", label);
     this.closeEl.title = label;
   }
 

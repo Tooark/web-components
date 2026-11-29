@@ -35,6 +35,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   through the closest disabled fieldset (a toggle in the fieldset's first `<legend>`, which the browser exempts, is
   not special-cased, and it stays in the Tab order). Both dim by CSS while the fieldset is disabled.
   `FieldsetDisabled` stories.
+- `ark-nav` with `variant="navbar"` or `tabbar` in a container narrower than the strip: Tab reached an item past the
+  edge without the strip scrolling, so the focus ring was out of view (the stretched link of the item is absolute, and
+  the browser does not scroll the strip for it). The focused item is now scrolled into view.
+  `NavbarNarrowKeepsFocusVisible` story.
+- `ark-tab` with `closable`: the close button sat inside the `role="tab"` (the host), a nested control for WAI-ARIA
+  (`nested-interactive` and `aria-required-children` in axe). The button is now `aria-hidden` (it already was out of
+  the Tab order); the Delete key and middle click keep closing. `ClosableButtonIsOutOfTheAccessibilityTree` story.
 
 ## [1.10.0] - 2026-11-28
 

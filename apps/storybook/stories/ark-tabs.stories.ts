@@ -290,7 +290,9 @@ export const EditorCloseAndDirty = {
 
     const first = canvas.getByRole("tab", { name: /GET \/users/ });
     const close = first.querySelector<HTMLButtonElement>('[data-ark="tab-close"]')!;
-    await expect(close).toHaveAttribute("aria-label", "Fechar aba");
+    // Fora da árvore de acessibilidade (controle dentro do role=tab); o title fica para o ponteiro.
+    await expect(close).toHaveAttribute("aria-hidden", "true");
+    await expect(close).toHaveAttribute("title", "Fechar aba");
     await expect(close).toHaveAttribute("tabindex", "-1");
     // O testid é por aba (a faixa não o propaga): a parte interna recebe o sufixo.
     await expect(close).toHaveAttribute("data-testid", "req-get-close");
@@ -459,5 +461,32 @@ export const TestHooks = {
     await waitFor(() => expect(panel).toHaveAttribute("data-ark", "tab-panel"));
     await expect(panel).toHaveAttribute("data-testid", "request-panel");
     panel.remove();
+  }
+};
+
+// O botão de fechar fica dentro do próprio `role="tab"`, então sai da árvore de acessibilidade (controle aninhado para a
+// WAI-ARIA e o axe); Delete e o clique do meio continuam fechando, e o ponteiro também.
+export const ClosableButtonIsOutOfTheAccessibilityTree = {
+  render: () => createTabs({ variant: "editor", value: "req-2" }, REQUESTS),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const buttons = Array.from(canvasElement.querySelectorAll('[data-ark="tab-close"]'));
+    await expect(buttons.length).toBeGreaterThan(0);
+    for (const button of buttons) {
+      await expect(button).toHaveAttribute("aria-hidden", "true");
+      await expect(button).toHaveAttribute("tabindex", "-1");
+      await expect(button).toHaveAttribute("title");
+      await expect(button).not.toHaveAttribute("aria-label");
+    }
+    const tab = canvasElement.querySelector("ark-tab[closable]") as HTMLElement;
+    const closes: string[] = [];
+    (tab.closest("ark-tabs") as HTMLElement).addEventListener("ark-close", (event) =>
+      closes.push((event as CustomEvent<{ value: string }>).detail.value)
+    );
+    (tab.querySelector('[data-ark="tab-close"]') as HTMLElement).click();
+    await expect(closes).toEqual([tab.getAttribute("value")]);
+    const next = canvasElement.querySelectorAll("ark-tab[closable]")[1] as HTMLElement;
+    next.focus();
+    next.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
+    await expect(closes).toEqual([tab.getAttribute("value"), next.getAttribute("value")]);
   }
 };

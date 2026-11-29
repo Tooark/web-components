@@ -74,6 +74,19 @@ export class ArkNav extends HTMLElementBase {
     ];
   }
 
+  constructor() {
+    super();
+    this.addEventListener("focusin", this.handleFocusIn);
+  }
+
+  // Navbar e tabbar mais largas que o contêiner rolam por dentro (overflow-x). O foco por Tab chega a um item cortado
+  // sem o Chromium rolar a faixa (o link esticado do item é absoluto), então o item focado é trazido para a vista.
+  private readonly handleFocusIn = (event: FocusEvent): void => {
+    if (this.variant === "sidebar") return;
+    const item = (event.target as Element | null)?.closest?.("ark-nav-item, ark-nav-group");
+    if (item && this.contains(item)) item.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+
   connectedCallback(): void {
     upgradeProperties(this);
     followArkLocale(this);
