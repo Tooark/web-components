@@ -318,7 +318,7 @@ export const ServerMode = {
 };
 
 // Formulário: `required` valida pelo campo visível, `disabled` (e um <fieldset disabled>) tira os dois inputs do envio,
-// e um reset do formulário devolve ao campo o rótulo da escolha.
+// e um reset do formulário volta ao `value` do HTML (sem um, limpa), sem `change`, como nos outros campos.
 export const FormParticipation = {
   render: () => {
     const form = document.createElement("form");
@@ -339,8 +339,13 @@ export const FormParticipation = {
     await expect(form.checkValidity()).toBe(true);
     await expect(new FormData(form).get("dono")).toBe("ana");
 
+    const changes: string[] = [];
+    el.addEventListener("change", () => changes.push(el.value));
     await userEvent.click(within(form).getByRole("button", { name: "Limpar formulário" }));
-    await waitFor(() => expect(el.inputElement).toHaveValue("Ana Souza"));
+    await waitFor(() => expect(el.value).toBe(""));
+    await expect(el.inputElement).toHaveValue("");
+    await expect(new FormData(form).get("dono")).toBe("");
+    await expect(changes).toEqual([]);
 
     fieldset.disabled = true;
     await expect(new FormData(form).get("dono")).toBeNull();
@@ -361,5 +366,36 @@ export const TestHooks = {
     for (const part of ["", "-label", "-buttons", "-toggle", "-clear", "-popup", "-listbox", "-option", "-helper"]) {
       await expect(el.querySelector(`[data-ark="combobox${part}"]`)).toHaveAttribute("data-testid", `dono${part}`);
     }
+  }
+};
+
+// Com `value` no HTML, o reset volta a ele: a escolha do usuário e o texto digitado são descartados, sem `change`;
+// um reset cancelado não muda nada.
+export const FormResetToHtmlValue = {
+  render: () => {
+    const form = document.createElement("form");
+    form.append(createCombobox({ label: "Responsável", name: "dono", value: "ana", lang: "pt" }));
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const el = form.querySelector("ark-combobox") as ComboboxEl;
+    await expect(el.inputElement).toHaveValue("Ana Souza");
+    el.value = "joao";
+    await waitFor(() => expect(el.inputElement).toHaveValue("João Lima"));
+    const changes: string[] = [];
+    el.addEventListener("change", () => changes.push(el.value));
+
+    form.reset();
+    await waitFor(() => expect(el.value).toBe("ana"));
+    await expect(el.inputElement).toHaveValue("Ana Souza");
+    await expect(new FormData(form).get("dono")).toBe("ana");
+    await expect(changes).toEqual([]);
+
+    el.value = "joao";
+    form.addEventListener("reset", (event) => event.preventDefault(), { once: true });
+    form.reset();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    await expect(el.value).toBe("joao");
   }
 };

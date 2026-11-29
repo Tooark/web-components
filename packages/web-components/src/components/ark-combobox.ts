@@ -142,6 +142,8 @@ export class ArkCombobox extends HTMLElementBase {
   /** Grava o atributo `value` a partir de uma escolha: o attributeChangedCallback não refaz o texto. */
   private committing = false;
   private resetForm: HTMLFormElement | null = null;
+  /** `value` do HTML ao conectar pela primeira vez (`undefined` antes disso): a que um `reset` do formulário volta. */
+  private defaultValue: string | null | undefined;
 
   static get observedAttributes(): string[] {
     return [
@@ -173,6 +175,7 @@ export class ArkCombobox extends HTMLElementBase {
     upgradeProperties(this);
     followArkLocale(this);
     if (!this.inputEl) this.render();
+    if (this.defaultValue === undefined) this.defaultValue = this.getAttribute("value");
     this.updateAppearance();
     this.syncText();
     this.resetForm = this.inputEl?.form ?? null;
@@ -459,10 +462,12 @@ export class ArkCombobox extends HTMLElementBase {
     if (!this.contains(event.target as Node)) this.closePopup();
   };
 
-  // O formulário limpa o campo de texto sem evento: o texto volta ao rótulo da escolha, que o reset não muda.
+  // O formulário limpa o campo de texto sem evento. A escolha volta ao `value` do HTML (o do primeiro connect), sem
+  // `change`, como nos outros campos, e o texto ao rótulo dela; um reset cancelado não muda nada.
   private readonly handleFormReset = (event: Event): void => {
     setTimeout(() => {
       if (event.defaultPrevented) return;
+      if (this.defaultValue !== undefined) this.value = this.defaultValue;
       this.query = null;
       this.syncText();
     }, 0);

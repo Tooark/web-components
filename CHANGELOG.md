@@ -9,6 +9,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- `ark-combobox`: a form `reset` goes back to the `value` of the HTML (the one the element connected with),
+  without `change`, as on the other fields. Before, the reset kept the choice and only put its label back in the
+  field.
+
 ### Fixed
 
 - Form `reset` on `ark-input`, `ark-textarea` and `ark-select` emptied the field (or went to the first option)
