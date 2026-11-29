@@ -10,6 +10,7 @@ import {
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { OwnNodes } from "./own-nodes";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -51,6 +52,8 @@ export class ArkAlert extends HTMLElementBase {
   private actionObserver: ResizeObserver | null = null;
   private actionFrame = 0;
   private dismissing = false;
+  /** Título e botão de dispensar voltam ao lugar quando um texto trocado pelo framework os apaga. */
+  private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.headingEl], end: [this.dismissEl] }));
 
   static get observedAttributes(): string[] {
     return [
@@ -71,6 +74,7 @@ export class ArkAlert extends HTMLElementBase {
   connectedCallback(): void {
     upgradeProperties(this);
     followArkLocale(this);
+    this.ownNodes.connect();
     if (!this.observer) {
       // Ícone ou ação que chegam depois (frameworks) recebem o hook.
       this.observer = new MutationObserver(() => this.syncSlots());
@@ -80,6 +84,7 @@ export class ArkAlert extends HTMLElementBase {
   }
 
   disconnectedCallback(): void {
+    this.ownNodes.disconnect();
     unfollowArkLocale(this);
     this.observer?.disconnect();
     this.observer = null;
