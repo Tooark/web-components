@@ -51,6 +51,8 @@ import {
   ArkScheduler as ReactArkScheduler,
   ArkShapePicker as ReactArkShapePicker,
   ArkSplitPane as ReactArkSplitPane,
+  ArkStep as ReactArkStep,
+  ArkStepper as ReactArkStepper,
   ArkSwitch as ReactArkSwitch,
   ArkTab as ReactArkTab,
   ArkTabPanel as ReactArkTabPanel,
@@ -109,6 +111,8 @@ import {
   ArkSelect as VueArkSelect,
   ArkShapePicker as VueArkShapePicker,
   ArkSplitPane as VueArkSplitPane,
+  ArkStep as VueArkStep,
+  ArkStepper as VueArkStepper,
   ArkSwitch as VueArkSwitch,
   ArkTab as VueArkTab,
   ArkTabPanel as VueArkTabPanel,
@@ -145,6 +149,7 @@ import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
+import { expectStepperWrapper } from "./stepper-wrapper";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
 import { expectTimelineWrapper } from "./timeline-wrapper";
 
@@ -2804,6 +2809,73 @@ export const VueTimeline = {
     await nextTick();
     await expect(problems).toEqual([]);
     await expectTimelineWrapper(host);
+    app.unmount();
+  }
+};
+
+// ark-stepper pelos wrappers: passos, controles e o onChange só do próprio indicador (stepper-wrapper.ts).
+export const ReactStepper = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const log: string[] = [];
+    const root = reactRoot(
+      canvasElement,
+      errors
+    )([
+      createElement(
+        ReactArkStepper,
+        {
+          key: "stepper",
+          label: "Lição",
+          controls: true,
+          lang: "en",
+          onChange: (event: CustomEvent<{ value: number }>) => log.push(`change:${event.detail.value}`)
+        },
+        createElement(ReactArkStep, { key: "a", label: "Região" }),
+        createElement(
+          ReactArkStep,
+          { key: "b", label: "AZs" },
+          createElement("label", null, createElement("input", { type: "checkbox" }), "Revisar")
+        ),
+        createElement(ReactArkStep, { key: "c", label: "VPC" })
+      )
+    ]);
+    await expect(errors).toEqual([]);
+    await expectStepperWrapper(canvasElement.lastElementChild as HTMLElement, log);
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueStepper = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const log: string[] = [];
+    const app = createApp({
+      render: () =>
+        h(
+          VueArkStepper,
+          {
+            label: "Lição",
+            controls: true,
+            lang: "en",
+            onChange: (event: CustomEvent<{ value: number }>) => log.push(`change:${event.detail.value}`)
+          },
+          () => [
+            h(VueArkStep, { label: "Região" }),
+            h(VueArkStep, { label: "AZs" }, () => h("label", [h("input", { type: "checkbox" }), "Revisar"])),
+            h(VueArkStep, { label: "VPC" })
+          ]
+        )
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expect(problems).toEqual([]);
+    await expectStepperWrapper(host, log);
     app.unmount();
   }
 };

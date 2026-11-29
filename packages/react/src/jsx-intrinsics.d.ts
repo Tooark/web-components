@@ -35,6 +35,8 @@ import type {
   ArkProgressVariant,
   ArkRounded,
   ArkSize,
+  ArkStepperVariant,
+  ArkStepStatus,
   ArkTabsFill,
   ArkTabsVariant,
   ArkTextareaResize,
@@ -763,6 +765,27 @@ interface ArkIntrinsicElements {
     "time-format"?: ArkTimeFormat;
     intent?: ArkIntent;
     lang?: ArkLang;
+  };
+  "ark-stepper": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+    testid?: string;
+    value?: number | string;
+    variant?: ArkStepperVariant;
+    orientation?: ArkOrientation;
+    linear?: boolean;
+    controls?: boolean;
+    "autoplay-ms"?: number | string;
+    size?: ArkSize;
+    intent?: ArkIntent;
+    label?: string;
+    theme?: ArkTheme;
+    lang?: ArkLang;
+    "locale-json"?: string;
+  };
+  "ark-step": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+    testid?: string;
+    label?: string;
+    status?: ArkStepStatus;
+    disabled?: boolean;
   };
   "ark-tab-panel": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;

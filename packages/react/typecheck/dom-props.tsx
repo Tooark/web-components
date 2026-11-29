@@ -21,6 +21,8 @@ import {
   ArkProgress,
   ArkRadio,
   ArkSelect,
+  ArkStep,
+  ArkStepper,
   ArkSwitch,
   ArkTab,
   ArkTabPanel,
@@ -78,6 +80,10 @@ export const accepted: ReactNode[] = [
       Seis lições
     </ArkTimelineItem>
   </ArkTimeline>,
+  <ArkStepper key="stepper" value={1} controls onFocus={() => {}} onChange={(event) => event.detail.previous}>
+    <ArkStep label="Região" status="complete" onMouseEnter={() => {}} />
+    <ArkStep label="AZs" />
+  </ArkStepper>,
   <ArkTabPanel key="tab-panel" value="a" htmlFor="tabs" id="panel-a" onFocus={() => {}}>
     Painel
   </ArkTabPanel>,

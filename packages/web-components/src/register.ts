@@ -46,6 +46,8 @@ import {
   ArkSpinner,
   ArkSplitPane,
   ArkStatusDot,
+  ArkStep,
+  ArkStepper,
   ArkSwitch,
   ArkTab,
   ArkTabPanel,
@@ -186,6 +188,15 @@ export function registerTooarkComponents(): void {
 
   if (!customElements.get(ArkPopover.tagName)) {
     customElements.define(ArkPopover.tagName, ArkPopover);
+  }
+
+  // O passo antes do indicador: o ark-stepper coordena passos já upgraded.
+  if (!customElements.get(ArkStep.tagName)) {
+    customElements.define(ArkStep.tagName, ArkStep);
+  }
+
+  if (!customElements.get(ArkStepper.tagName)) {
+    customElements.define(ArkStepper.tagName, ArkStepper);
   }
 
   if (!customElements.get(ArkTime.tagName)) {

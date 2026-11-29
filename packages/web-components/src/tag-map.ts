@@ -47,6 +47,8 @@ import type {
   ArkSpinner,
   ArkSplitPane,
   ArkStatusDot,
+  ArkStep,
+  ArkStepper,
   ArkSwitch,
   ArkTab,
   ArkTabPanel,
@@ -112,6 +114,8 @@ declare global {
     "ark-spinner": ArkSpinner;
     "ark-split-pane": ArkSplitPane;
     "ark-status-dot": ArkStatusDot;
+    "ark-step": ArkStep;
+    "ark-stepper": ArkStepper;
     "ark-switch": ArkSwitch;
     "ark-tab": ArkTab;
     "ark-tab-panel": ArkTabPanel;

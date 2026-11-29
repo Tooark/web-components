@@ -1134,6 +1134,94 @@
     user-select: none;
   }
 
+  /* ---------- ark-step: linha até o próximo passo; descrição do usuário embaixo do rótulo ---------- */
+
+  /* --ark-step-size é o diâmetro do indicador (o mesmo das classes do componente, por size), usado para passar a linha
+     da vertical no meio dele. O ark-stepper grava a orientação em cada passo. */
+  ark-step {
+    --ark-step-size: 2rem;
+  }
+
+  ark-step[size="xs"] {
+    --ark-step-size: 1.25rem;
+  }
+
+  ark-step[size="sm"] {
+    --ark-step-size: 1.5rem;
+  }
+
+  ark-step[size="lg"] {
+    --ark-step-size: 2.5rem;
+  }
+
+  ark-step[size="xl"] {
+    --ark-step-size: 3rem;
+  }
+
+  ark-step[data-ark-variant="dots"] {
+    --ark-step-size: 0.625rem;
+  }
+
+  /* Horizontal: os passos dividem a largura; cada um é o botão e a linha até o próximo, com a descrição embaixo. */
+  ark-step[data-ark-orientation="horizontal"] {
+    display: grid;
+    grid-template-columns: auto minmax(1rem, 1fr);
+    align-items: center;
+    column-gap: 0.5rem;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  ark-step[data-ark-orientation="horizontal"][data-ark-last] {
+    grid-template-columns: auto;
+    flex: 0 0 auto;
+  }
+
+  ark-step[data-ark-orientation="horizontal"]:not([data-ark-last])::after {
+    content: "";
+    grid-row: 1;
+    grid-column: 2;
+    height: 2px;
+    margin-inline-end: 0.5rem;
+    background: var(--ark-color-border);
+  }
+
+  ark-step[data-ark-orientation="horizontal"] > :not([data-ark-chrome]) {
+    grid-column: 1 / -1;
+  }
+
+  /* Vertical: a linha desce do indicador até o próximo passo, e a descrição fica na coluna do rótulo. */
+  ark-step[data-ark-orientation="vertical"] {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--ark-step-size) minmax(0, 1fr);
+    column-gap: 0.5rem;
+    padding-bottom: 1rem;
+  }
+
+  ark-step[data-ark-orientation="vertical"][data-ark-last] {
+    padding-bottom: 0;
+  }
+
+  ark-step[data-ark-orientation="vertical"] > [data-ark-chrome="step"] {
+    grid-column: 1 / -1;
+  }
+
+  ark-step[data-ark-orientation="vertical"] > :not([data-ark-chrome]) {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  ark-step[data-ark-orientation="vertical"]:not([data-ark-last])::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: calc(var(--ark-step-size) / 2 - 1px);
+    top: calc(var(--ark-step-size) + 0.25rem);
+    bottom: 0.25rem;
+    width: 2px;
+    background: var(--ark-color-border);
+  }
+
   /* ---------- ark-data-view: grid barra de ferramentas / seleção / conteúdo / paginação ---------- */
 
   /*

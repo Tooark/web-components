@@ -28,7 +28,7 @@ The native Custom Elements (`ark-*`) of the Tooark design system, styled with Ta
 
 The `@tooark/web-components` package provides:
 
-- 61 elements: buttons and toggles, form fields (input, textarea, select, combobox, checkbox, radio, switch, file input, datepicker, key/value editor), overlays on the Popover API (dialog, drawer, menu, popover, tooltip, command palette, toaster), layout (card, tabs, accordion, split pane, carousel), data (data view as table or cards, pagination, tree), feedback (alert, badge, progress, spinner, skeleton, empty, status dot) the calendar/clock/scheduler family and relative time (`ark-time`);
+- 63 elements: buttons and toggles, form fields (input, textarea, select, combobox, checkbox, radio, switch, file input, datepicker, key/value editor), overlays on the Popover API (dialog, drawer, menu, popover, tooltip, command palette, toaster), layout (card, tabs, accordion, split pane, carousel), data (data view as table or cards, pagination, tree), feedback (alert, badge, progress, spinner, skeleton, empty, status dot) the calendar/clock/scheduler family and relative time (`ark-time`);
 - light DOM: components never move or wrap your children; the host is the control or container;
 - `styles.css` is the only stylesheet you need: tokens, motion presets and component styles, all prefixed (`ark:*`, `--ark-*`), with no global reset;
 - themes by `color-scheme` (`theme="light|dark"` per element), sizes `xs…xl`, intents `primary…neutral`, `rounded`;
@@ -116,6 +116,8 @@ Declare the page's `color-scheme` to pick the theme (`light`, `dark` or `light d
 - `ark-spinner` — Standalone loading indicator (`role="status"`): the button's spinner SVG on `.ark-animate-spin` (keeps spinning under reduced motion), screen-reader label by `lang` or `label`, `size`, optional `intent` (inherits the text color otherwise).
 - `ark-split-pane` — Resizable panels: your children are the panels, the handles are the component's own nodes at the end of the host; `direction`, `sizes` (percentages, rewritten on every change), `data-min`/`data-max` per panel, keyboard and pointer-capture drag. Emits `ark-resize`.
 - `ark-status-dot` — Status dot: the host is the circle in the intent color (default `neutral`); `label` makes it a named `role="img"`, without it it is decorative; `size`. Static, never pulses.
+- `ark-step` — Step of an `ark-stepper`: a button with the indicator (number, check on `status="complete"`, "!" on `error`, a dot in `variant="dots"`) and the `label`; your children are a description.
+- `ark-stepper` — Step indicator with navigation (`role="group"`): `value` is the current index, click/arrows/Home/End select with one tab stop, each step named "Step 3 of 7: VPC"; opt-in `linear`, `controls`, `autoplay-ms`. Emits `change` with `{ value, previous }` and announces.
 - `ark-switch` — Accessible on/off switch (`role="switch"`): optional ON/OFF text and ✓/✕ icons, intents, children as a clickable label before or after the track (`label-position`), `helper` hint, form participation via hidden checkbox.
 - `ark-tab` — Tab item (`role="tab"`, the host is the control): free children, `disabled`, `controls`, `closable` and `dirty` in the editor variant. Emits `ark-close`.
 - `ark-tab-panel` — Opt-in panel of a tab strip, after the `ark-tabs` (or linked by `for`): shown for the active tab, `role="tabpanel"` named by the tab.

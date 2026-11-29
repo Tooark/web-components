@@ -61,6 +61,8 @@ const TAGS = [
   "ark-spinner",
   "ark-split-pane",
   "ark-status-dot",
+  "ark-step",
+  "ark-stepper",
   "ark-switch",
   "ark-tab",
   "ark-tab-panel",

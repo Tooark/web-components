@@ -43,6 +43,8 @@ import {
   ArkRadioComponent,
   ArkRadioGroupComponent,
   ArkSplitPaneComponent,
+  ArkStepComponent,
+  ArkStepperComponent,
   ArkSwitchComponent,
   ArkTabComponent,
   ArkTabPanelComponent,
@@ -76,6 +78,7 @@ import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
+import { expectStepperWrapper } from "./stepper-wrapper";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
 import { expectTimelineWrapper } from "./timeline-wrapper";
 
@@ -826,6 +829,37 @@ export const Timeline = {
     const { app, ref } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectTimelineWrapper(canvasElement.lastElementChild as HTMLElement);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class StepperHost {
+  log: string[] = [];
+  onChange(event: Event): void {
+    this.log.push(`change:${(event as CustomEvent<{ value: number }>).detail.value}`);
+  }
+}
+
+// ark-stepper pelo wrapper: passos, controles e o (changed) só do próprio indicador (stepper-wrapper.ts).
+export const Stepper = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkStepperComponent, ArkStepComponent],
+      template: `
+        <ark-stepper-wrapper label="Lição" [controls]="true" lang="en" (changed)="onChange($event)">
+          <ark-step-wrapper label="Região"></ark-step-wrapper>
+          <ark-step-wrapper label="AZs"><label><input type="checkbox" />Revisar</label></ark-step-wrapper>
+          <ark-step-wrapper label="VPC"></ark-step-wrapper>
+        </ark-stepper-wrapper>`
+    })(StepperHost);
+
+    const { app, ref, host } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectStepperWrapper(canvasElement.lastElementChild as HTMLElement, host.log);
     ref.destroy();
     app.destroy();
   }

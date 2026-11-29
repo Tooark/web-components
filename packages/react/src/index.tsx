@@ -75,6 +75,8 @@ export type { ArkSplitPaneProps } from "./ark-split-pane.js";
 export { ArkSplitPane } from "./ark-split-pane.js";
 export type { ArkStatusDotProps } from "./ark-status-dot.js";
 export { ArkStatusDot } from "./ark-status-dot.js";
+export type { ArkStepProps, ArkStepperProps } from "./ark-stepper.js";
+export { ArkStep, ArkStepper } from "./ark-stepper.js";
 export type { ArkSwitchProps } from "./ark-switch.js";
 export { ArkSwitch } from "./ark-switch.js";
 export type { ArkTabPanelProps, ArkTabProps, ArkTabsProps } from "./ark-tabs.js";
