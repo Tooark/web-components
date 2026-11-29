@@ -709,6 +709,8 @@ export type ArkToggleGroupStyleOptions = {
   value?: string;
   /** Permite mais de um item selecionado. Padrão: seleção exclusiva. */
   multiple?: boolean;
+  /** `vertical` empilha os itens numa coluna. Padrão: "horizontal". */
+  orientation?: ArkOrientation;
 };
 
 /** Evento exibido como marcador num dia do ark-calendar. */

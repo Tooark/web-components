@@ -1,4 +1,4 @@
-import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
+import type { ArkIntent, ArkOrientation, ArkSize, ArkTheme } from "@tooark/core";
 import { defineComponent, h, type PropType } from "vue";
 import { ensureTooarkComponentsRegistered } from "./register.js";
 import { valueProp } from "./value-prop.js";
@@ -47,6 +47,8 @@ export const ArkToggleGroup = defineComponent({
     testid: { type: String, default: undefined },
     value: { type: String, default: undefined },
     multiple: { type: Boolean, default: false },
+    /** `vertical` empilha os itens numa coluna. Padrão: "horizontal". */
+    orientation: { type: String as PropType<ArkOrientation>, default: undefined },
     disabled: { type: Boolean, default: false },
     intent: { type: String as PropType<ArkIntent>, default: undefined },
     theme: { type: String as PropType<ArkTheme>, default: undefined },
@@ -65,6 +67,7 @@ export const ArkToggleGroup = defineComponent({
           theme: props.theme,
           size: props.size,
           multiple: props.multiple ? "" : undefined,
+          orientation: props.orientation,
           disabled: props.disabled ? "" : undefined,
           onChange: (event: CustomEvent<{ value?: string; values?: string[] }>) => emit("change", event)
         },

@@ -55,6 +55,8 @@ import {
   ArkTextarea as ReactArkTextarea,
   ArkTime as ReactArkTime,
   ArkToaster as ReactArkToaster,
+  ArkToggle as ReactArkToggle,
+  ArkToggleGroup as ReactArkToggleGroup,
   ArkTree as ReactArkTree,
   ArkTreeItem as ReactArkTreeItem,
   setArkLocale as reactSetArkLocale
@@ -106,6 +108,8 @@ import {
   ArkTextarea as VueArkTextarea,
   ArkTime as VueArkTime,
   ArkToaster as VueArkToaster,
+  ArkToggle as VueArkToggle,
+  ArkToggleGroup as VueArkToggleGroup,
   ArkTree as VueArkTree,
   ArkTreeItem as VueArkTreeItem,
   setArkLocale as vueSetArkLocale
@@ -127,6 +131,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { createApp, h, nextTick, ref } from "vue";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
+import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
@@ -3013,6 +3018,53 @@ export const VueOptInAttributes = {
     await nextTick();
     await expect(problems).toEqual([]);
     await expectOptInAttributes(canvasElement, rejects);
+    app.unmount();
+  }
+};
+
+// Recursos opt-in da 1.10.0 em elementos existentes, pelos wrappers (conferência comum em more-opt-in-attributes.ts).
+export const ReactMoreOptInAttributes = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    render(
+      createElement(
+        "div",
+        null,
+        createElement(
+          ReactArkToggleGroup,
+          { orientation: "vertical" },
+          createElement(ReactArkToggle, { value: "a" }, "A"),
+          createElement(ReactArkToggle, { value: "b" }, "B"),
+          createElement(ReactArkToggle, { value: "c" }, "C")
+        )
+      )
+    );
+    await expect(errors).toEqual([]);
+    await expectMoreOptInAttributes(canvasElement);
+  }
+};
+
+export const VueMoreOptInAttributes = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const app = createApp({
+      setup: () => () =>
+        h("div", [
+          h(VueArkToggleGroup, { orientation: "vertical" }, () => [
+            h(VueArkToggle, { value: "a" }, () => "A"),
+            h(VueArkToggle, { value: "b" }, () => "B"),
+            h(VueArkToggle, { value: "c" }, () => "C")
+          ])
+        ])
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    app.mount(mountPoint(canvasElement));
+    await nextTick();
+    await expect(problems).toEqual([]);
+    await expectMoreOptInAttributes(canvasElement);
     app.unmount();
   }
 };

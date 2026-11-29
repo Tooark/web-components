@@ -334,3 +334,34 @@ export const GroupPropagation = {
     expect(group.classList.contains("ark:inline-flex")).toBe(true);
   }
 };
+
+// orientation="vertical", opt-in: uma coluna de opções com a largura da maior; sem o atributo, a faixa de sempre.
+export const GroupVertical = {
+  render: () => {
+    const group = document.createElement("ark-toggle-group");
+    group.setAttribute("orientation", "vertical");
+    group.setAttribute("value", "medio");
+    for (const [value, label] of [
+      ["baixo", "Risco baixo"],
+      ["medio", "Risco médio, revisar"],
+      ["alto", "Alto"]
+    ]) {
+      group.appendChild(createToggle(label, { value }));
+    }
+    return group;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const group = canvasElement.querySelector<HTMLElement & { orientation: string }>("ark-toggle-group")!;
+    const items = Array.from(group.querySelectorAll<HTMLElement>("ark-toggle"));
+    await waitFor(() => expect(getComputedStyle(group).flexDirection).toBe("column"));
+    await expect(group.orientation).toBe("vertical");
+    const widths = items.map((item) => Math.round(item.getBoundingClientRect().width));
+    await expect(new Set(widths).size).toBe(1);
+    const tops = items.map((item) => item.getBoundingClientRect().top);
+    await expect(tops[0] < tops[1] && tops[1] < tops[2]).toBe(true);
+
+    group.removeAttribute("orientation");
+    await waitFor(() => expect(getComputedStyle(group).flexDirection).toBe("row"));
+    await expect(group.orientation).toBe("horizontal");
+  }
+};

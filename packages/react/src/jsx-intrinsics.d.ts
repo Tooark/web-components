@@ -216,6 +216,7 @@ interface ArkIntrinsicElements {
     testid?: string;
     value?: string;
     multiple?: boolean;
+    orientation?: ArkOrientation;
     disabled?: boolean;
     intent?: ArkIntent;
     theme?: ArkTheme;

@@ -45,6 +45,8 @@ import {
   ArkTabsComponent,
   ArkTextareaComponent,
   ArkTimeComponent,
+  ArkToggleComponent,
+  ArkToggleGroupComponent,
   ArkTreeComponent,
   ArkTreeItemComponent,
   setArkLocale as angularSetArkLocale
@@ -64,6 +66,7 @@ import type { ArkDataView as ArkDataViewElement } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
+import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
@@ -897,6 +900,30 @@ export const OptInAttributes = {
     const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectOptInAttributes(canvasElement, host.rejects);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+// Recursos opt-in da 1.10.0 em elementos existentes, pelos wrappers (conferência comum em more-opt-in-attributes.ts).
+export const MoreOptInAttributes = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkToggleGroupComponent, ArkToggleComponent],
+      template: `
+        <ark-toggle-group-wrapper orientation="vertical">
+          <ark-toggle-wrapper value="a">A</ark-toggle-wrapper>
+          <ark-toggle-wrapper value="b">B</ark-toggle-wrapper>
+          <ark-toggle-wrapper value="c">C</ark-toggle-wrapper>
+        </ark-toggle-group-wrapper>`
+    })(class {});
+
+    const { app, ref } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectMoreOptInAttributes(canvasElement);
     ref.destroy();
     app.destroy();
   }
