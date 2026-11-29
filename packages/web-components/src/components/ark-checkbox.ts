@@ -47,6 +47,9 @@ export class ArkCheckbox extends HTMLElementBase {
   private helperEl: HTMLSpanElement | null = null;
   private inputEl: HTMLInputElement | null = null;
   private observer: MutationObserver | null = null;
+  /** `checked` do HTML ao conectar pela primeira vez: o estado a que um `reset` do formulário volta. */
+  private defaultChecked: boolean | null = null;
+  private resetForm: HTMLFormElement | null = null;
   /** Glifo em exibição; a troca depois do primeiro render entra com scale-in. */
   private iconKind: "none" | "check" | "mixed" | null = null;
   /** Caixa, input oculto, rótulo e texto de apoio voltam ao início quando um texto trocado pelo framework os apaga. */
@@ -87,14 +90,30 @@ export class ArkCheckbox extends HTMLElementBase {
       this.observer = new MutationObserver(() => this.syncName());
       this.observer.observe(this, { childList: true });
     }
+    if (this.defaultChecked === null) this.defaultChecked = this.checked;
     this.updateAppearance();
+    this.resetForm = this.inputEl?.form ?? null;
+    this.resetForm?.addEventListener("reset", this.handleFormReset);
   }
 
   disconnectedCallback(): void {
     this.ownNodes.disconnect();
     this.observer?.disconnect();
     this.observer = null;
+    this.resetForm?.removeEventListener("reset", this.handleFormReset);
+    this.resetForm = null;
   }
+
+  // O navegador devolve o input oculto ao `defaultChecked` depois do evento `reset`, sem avisar; a caixa desenhada
+  // segue junto, sem `change` (como no input nativo). Só um controle com `name` participa do formulário: sem ele,
+  // nada muda (as caixas internas de um componente composto ficam com o estado dele). Um reset cancelado não muda nada.
+  private readonly handleFormReset = (event: Event): void => {
+    setTimeout(() => {
+      if (event.defaultPrevented || !this.getAttribute("name") || this.defaultChecked === null) return;
+      this.removeAttribute("indeterminate");
+      this.checked = this.defaultChecked;
+    }, 0);
+  };
 
   attributeChangedCallback(name: string): void {
     if (name === "class") {
@@ -445,6 +464,7 @@ export class ArkCheckbox extends HTMLElementBase {
     this.syncHelper(sizing);
     this.syncName();
 
+    this.inputEl.defaultChecked = this.defaultChecked ?? checked;
     this.inputEl.checked = checked;
     this.inputEl.indeterminate = indeterminate;
     this.inputEl.disabled = disabled;

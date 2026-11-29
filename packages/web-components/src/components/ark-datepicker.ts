@@ -81,6 +81,9 @@ export class ArkDatepicker extends HTMLElementBase {
   private popupOpen = false;
   private syncingValue = false;
   private syncingChild = false;
+  /** `value` do HTML ao conectar pela primeira vez (`undefined` antes disso): a que um `reset` do formulário volta. */
+  private defaultValue: string | null | undefined;
+  private resetForm: HTMLFormElement | null = null;
 
   private dateISO: string | null = null;
   private timeISO: string | null = null;
@@ -113,13 +116,32 @@ export class ArkDatepicker extends HTMLElementBase {
       this.syncFromValue();
       this.render();
     }
+    if (this.defaultValue === undefined) this.defaultValue = this.getAttribute("value");
     this.syncField();
+    this.resetForm = this.hiddenInputEl?.form ?? null;
+    this.resetForm?.addEventListener("reset", this.handleFormReset);
   }
 
   disconnectedCallback(): void {
     unfollowArkLocale(this);
     document.removeEventListener("pointerdown", this.handleOutsidePointer, true);
+    this.resetForm?.removeEventListener("reset", this.handleFormReset);
+    this.resetForm = null;
   }
+
+  // O formulário limpa o campo de texto (um ark-input sem `value` próprio) e o input oculto sem avisar; o valor volta
+  // ao do HTML (o do primeiro connect), sem `ark-change`, e painéis e texto seguem. Um reset cancelado não muda nada.
+  private readonly handleFormReset = (event: Event): void => {
+    setTimeout(() => {
+      if (event.defaultPrevented || this.defaultValue === undefined) return;
+      if (this.getAttribute("value") === this.defaultValue) {
+        this.syncField();
+        this.updateInputDisplay();
+      } else {
+        this.value = this.defaultValue;
+      }
+    }, 0);
+  };
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
     if (oldValue === newValue) return;

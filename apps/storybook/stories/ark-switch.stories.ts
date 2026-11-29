@@ -398,3 +398,41 @@ export const LabelPositionAndHelper = {
     await expect(getComputedStyle(host("plain")).display).toMatch(/flex$/);
   }
 };
+
+// Um reset do formulário devolve o `checked` do HTML, no trilho e no input oculto, sem `change`; só com `name`.
+export const FormReset = {
+  render: () => {
+    const form = document.createElement("form");
+    const off = createSwitch({ label: "Notificações" });
+    off.setAttribute("name", "notificacoes");
+    const on = createSwitch({ label: "Tema escuro", checked: true });
+    on.setAttribute("name", "escuro");
+    form.append(off, on);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const [off, on] = Array.from(canvasElement.querySelectorAll("ark-switch")) as (HTMLElement & {
+      checked: boolean;
+    })[];
+    const track = (host: HTMLElement) => host.querySelector('[role="switch"]') as HTMLButtonElement;
+    let changes = 0;
+    form.addEventListener("change", () => changes++);
+
+    await userEvent.click(track(off));
+    await userEvent.click(track(on));
+    await expect(new FormData(form).get("notificacoes")).toBe("on");
+    await expect(new FormData(form).get("escuro")).toBeNull();
+
+    form.reset();
+    // Cada switch volta no seu próprio timeout: espera os dois, não só o primeiro.
+    await waitFor(() => {
+      expect(off.checked).toBe(false);
+      expect(on.checked).toBe(true);
+    });
+    await expect(track(off)).toHaveAttribute("aria-checked", "false");
+    await expect(new FormData(form).get("notificacoes")).toBeNull();
+    await expect(new FormData(form).get("escuro")).toBe("on");
+    await expect(changes).toBe(2);
+  }
+};

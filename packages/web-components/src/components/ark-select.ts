@@ -211,13 +211,18 @@ export class ArkSelect extends HTMLElementBase {
     if (!this.selectEl) return;
 
     const value = this.getAttribute("value");
+    // O atributo é o valor padrão do campo: a opção dele fica `defaultSelected` (o `selected` do HTML), e um reset
+    // do formulário volta a ela em vez de à primeira opção.
+    const options = Array.from(this.selectEl.options);
     if (value !== null) {
+      for (const option of options) option.defaultSelected = option.value === value;
       this.selectEl.value = value;
       return;
     }
 
     // Sem `value`: o placeholder fica selecionado; sem placeholder vale o padrão nativo (primeira opção).
     const placeholder = this.selectEl.querySelector<HTMLOptionElement>(':scope > option[value=""]');
+    for (const option of options) option.defaultSelected = option === placeholder;
     if (placeholder) placeholder.selected = true;
   }
 

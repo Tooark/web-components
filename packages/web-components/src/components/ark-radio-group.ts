@@ -41,6 +41,9 @@ export class ArkRadioGroup extends HTMLElementBase {
   private appliedLabelledBy: string | null = null;
   /** Os aria-* de estado que o componente escreveu no host, pelo mesmo motivo. */
   private appliedAria = new Map<string, string>();
+  /** `value` do HTML ao conectar pela primeira vez (`undefined` antes disso): a que um `reset` do formulário volta. */
+  private defaultValue: string | null | undefined;
+  private resetForm: HTMLFormElement | null = null;
 
   static get observedAttributes(): string[] {
     return [
@@ -84,14 +87,36 @@ export class ArkRadioGroup extends HTMLElementBase {
         attributeFilter: ["checked", "disabled", ...PROPAGATED_ATTRS]
       });
     }
+    if (this.defaultValue === undefined) this.defaultValue = this.getAttribute("value");
     this.updateAppearance();
     this.syncRadios();
+    this.resetForm = this.closest("form");
+    this.resetForm?.addEventListener("reset", this.handleFormReset);
   }
 
   disconnectedCallback(): void {
     this.observer?.disconnect();
     this.observer = null;
+    this.resetForm?.removeEventListener("reset", this.handleFormReset);
+    this.resetForm = null;
   }
+
+  // Um `reset` do formulário devolve o grupo ao `value` do HTML (ou, sem um, cada rádio ao próprio `checked` do
+  // HTML), sem `change`, depois de o navegador ter zerado os inputs ocultos. O grupo é o único dono disso: os rádios
+  // dentro dele não se restauram sozinhos. Só com `name` (o que vai ao formulário); um reset cancelado não muda nada.
+  private readonly handleFormReset = (event: Event): void => {
+    setTimeout(() => {
+      if (event.defaultPrevented || !this.getAttribute("name") || this.defaultValue === undefined) return;
+      if (this.defaultValue === null) {
+        for (const radio of this.radios) ArkRadio.restoreDefault(radio);
+        this.syncRadios(true);
+      } else if (this.getAttribute("value") === this.defaultValue) {
+        this.syncRadios();
+      } else {
+        this.setAttribute("value", this.defaultValue);
+      }
+    }, 0);
+  };
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
     if (name === "class") {

@@ -267,3 +267,36 @@ export const TestHooks = {
     await expect(select).toHaveAttribute("aria-invalid", "true");
   }
 };
+
+// Um reset do formulário volta à opção do `value` do HTML (ou ao placeholder), não à primeira opção.
+export const FormReset = {
+  render: () => {
+    const form = document.createElement("form");
+    const withValue = createSelect({ label: "Idioma", value: "pt", options: LANGUAGES });
+    withValue.setAttribute("name", "idioma");
+    const withPlaceholder = createSelect({ label: "Outro", placeholder: "Escolha", options: LANGUAGES });
+    withPlaceholder.setAttribute("name", "outro");
+    form.append(withValue, withPlaceholder);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const [first, second] = Array.from(canvasElement.querySelectorAll("ark-select")) as (HTMLElement & {
+      value: string;
+    })[];
+    const pick = async (host: HTMLElement, value: string) => {
+      await userEvent.selectOptions(host.querySelector("select") as HTMLSelectElement, value);
+    };
+    await pick(first, "en");
+    await pick(second, "es");
+    await expect(new FormData(form).get("idioma")).toBe("en");
+    await expect(new FormData(form).get("outro")).toBe("es");
+
+    form.reset();
+    await waitFor(() => expect(first.value).toBe("pt"));
+    await expect(second.value).toBe("");
+    await expect(new FormData(form).get("idioma")).toBe("pt");
+    // O placeholder é uma opção desabilitada: selecionada, o select não vai ao formulário, como antes de escolher.
+    await expect(new FormData(form).get("outro")).toBeNull();
+  }
+};
