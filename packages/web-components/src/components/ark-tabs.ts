@@ -2,6 +2,7 @@ import type { ArkTabsVariant } from "@tooark/core";
 import type { ArkTab } from "./ark-tab";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { syncTabPanels } from "./tab-panels";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -11,8 +12,9 @@ const PROPAGATED_ATTRS = ["variant", "size", "intent", "rounded", "fill", "theme
 /**
  * Faixa de abas. O PRÓPRIO host é o `role="tablist"` (classes, roving
  * tabindex, teclado): as abas `ark-tab` do usuário ficam onde estão, e um
- * filho `slot="actions"` vai para o fim da faixa. Os painéis são do app: o
- * grupo só publica `change` com o `value` da aba ativa. Três variantes:
+ * filho `slot="actions"` vai para o fim da faixa. Os painéis são do app (o
+ * grupo publica `change` com o `value` da aba ativa), ou, opt-in, elementos
+ * `ark-tab-panel` depois da faixa, que ela mostra e liga às abas. Três variantes:
  * `underline` (padrão), `chips` e `editor` (abas fecháveis, como um editor).
  *
  * As abas são lidas por atributo, nunca por propriedade: num subárvore
@@ -141,7 +143,10 @@ export class ArkTabs extends HTMLElementBase {
     if (!current || !this.contains(current)) return;
 
     const tabs = this.getTabs().filter((tab) => this.isEnabled(tab));
-    if (tabs.length === 0) return;
+    if (tabs.length === 0) {
+      syncTabPanels(this);
+      return;
+    }
     const index = tabs.indexOf(current);
 
     let next: HTMLElement | undefined;
@@ -176,6 +181,7 @@ export class ArkTabs extends HTMLElementBase {
       const fallback = tabs.find((tab) => this.isEnabled(tab));
       fallback?.setAttribute("data-ark-tabstop", "");
     }
+    syncTabPanels(this);
   }
 
   /** Propaga variant/size/intent/theme/idioma às abas e resolve a seleção depois de mudanças nos filhos. */

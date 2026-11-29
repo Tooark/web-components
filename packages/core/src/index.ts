@@ -145,6 +145,7 @@ export type {
   ArkStatusDotStyleOptions,
   ArkStyleVariant,
   ArkSwitchStyleOptions,
+  ArkTabPanelStyleOptions,
   ArkTabStyleOptions,
   ArkTabsFill,
   ArkTabsStyleOptions,

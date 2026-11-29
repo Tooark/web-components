@@ -88,3 +88,25 @@ export const ArkTab = defineComponent({
       );
   }
 });
+
+export const ArkTabPanel = defineComponent({
+  name: "ArkTabPanel",
+  inheritAttrs: false,
+  props: {
+    /** Propagado como data-testid ao host. */
+    testid: { type: String, default: undefined },
+    /** Valor da aba deste painel. */
+    value: { type: String, required: true },
+    /** id do ark-tabs, quando o painel não fica depois da faixa no mesmo contêiner. */
+    for: { type: String, default: undefined }
+  },
+  setup(props, { attrs, slots }) {
+    ensureTooarkComponentsRegistered();
+    return () =>
+      h(
+        "ark-tab-panel",
+        { ...attrs, testid: props.testid, value: props.value, for: props.for },
+        slots.default ? slots.default() : []
+      );
+  }
+});

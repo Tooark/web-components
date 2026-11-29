@@ -11,6 +11,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `ark-tab-panel`, new element, opt-in: the panel of a tab strip, placed after the `ark-tabs` in the same container
+  (or linked by `for` with the id of the strip). The strip shows the panel of the active tab and gives the others
+  `hidden` (a `display` of the app on the panel does not show it), makes each one a `role="tabpanel"` named by its tab,
+  points the tab at it through `controls` (the tab gets its own `controls` back when the panel leaves) and gives the
+  active panel `tabindex="0"` when nothing inside takes the focus. Without panels the strip behaves as before.
+  Wrappers `ArkTabPanel` (React `htmlFor`, Vue) and `ark-tab-panel-wrapper` (Angular, `display: contents`). `Panels`
+  and `PanelLinkedByFor` stories, `TabPanels` in the three wrapper stories.
 - `ark-select`: `lang` on an option (`ArkSelectOption`) is written on its `<option>`, so a label in another language
   than the page (the list of a language picker) is read with its own pronunciation (WCAG 3.1.2). Options without it
   render as before. `OptionLang` story.

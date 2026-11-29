@@ -1391,6 +1391,12 @@ export type ArkTabStyleOptions = {
   testid?: string;
 };
 
+/** Props de estilo do ark-tab-panel, o painel opt-in de uma faixa de abas. */
+export type ArkTabPanelStyleOptions = {
+  /** Propagado como data-testid ao host. */
+  testid?: string;
+};
+
 // Exports types específicos do componente textarea
 
 /** Direções em que o usuário pode redimensionar a área de texto. */

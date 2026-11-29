@@ -46,6 +46,7 @@ export * from "./ark-split-pane";
 export * from "./ark-status-dot";
 export * from "./ark-switch";
 export * from "./ark-tab";
+export * from "./ark-tab-panel";
 export * from "./ark-tabs";
 export * from "./ark-textarea";
 export * from "./ark-time";

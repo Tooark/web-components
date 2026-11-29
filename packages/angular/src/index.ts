@@ -43,7 +43,7 @@ export { ArkSpinnerComponent } from "./ark-spinner.component";
 export { ArkSplitPaneComponent } from "./ark-split-pane.component";
 export { ArkStatusDotComponent } from "./ark-status-dot.component";
 export { ArkSwitchComponent } from "./ark-switch.component";
-export { ArkTabComponent, ArkTabsComponent } from "./ark-tabs.component";
+export { ArkTabComponent, ArkTabPanelComponent, ArkTabsComponent } from "./ark-tabs.component";
 export { ArkTextareaComponent } from "./ark-textarea.component";
 export { ArkTimeComponent } from "./ark-time.component";
 export { ArkToasterComponent } from "./ark-toaster.component";

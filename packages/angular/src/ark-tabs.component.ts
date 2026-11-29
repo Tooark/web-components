@@ -11,7 +11,11 @@ import {
   ViewChild
 } from "@angular/core";
 import type { ArkIntent, ArkLang, ArkRounded, ArkSize, ArkTabsFill, ArkTabsVariant, ArkTheme } from "@tooark/core";
-import type { ArkTab as ArkTabElement, ArkTabs as ArkTabsElement } from "@tooark/web-components";
+import type {
+  ArkTab as ArkTabElement,
+  ArkTabPanel as ArkTabPanelElement,
+  ArkTabs as ArkTabsElement
+} from "@tooark/web-components";
 import { ensureTooarkComponentsRegistered } from "./register";
 
 @Component({
@@ -124,4 +128,37 @@ export class ArkTabComponent {
   @Input() closable = false;
   /** Ponto de alterações não salvas. */
   @Input() dirty = false;
+}
+
+@Component({
+  selector: "ark-tab-panel-wrapper",
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  // O painel é um bloco do layout do app: o wrapper não pode virar uma caixa inline em volta dele.
+  host: { style: "display: contents" },
+  template: `
+  <ark-tab-panel
+    [attr.testid]="testid"
+    [attr.value]="value"
+    [attr.for]="for">
+    <ng-content></ng-content>
+  </ark-tab-panel>`
+})
+export class ArkTabPanelComponent {
+  constructor() {
+    ensureTooarkComponentsRegistered();
+  }
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** O `ark-tab-panel` que este wrapper renderiza; `null` antes da view. */
+  get element(): ArkTabPanelElement | null {
+    return this.host.nativeElement.querySelector<ArkTabPanelElement>(":scope > ark-tab-panel");
+  }
+
+  @Input() testid: string | undefined;
+  /** Valor da aba deste painel. */
+  @Input() value = "";
+  /** id do ark-tabs, quando o painel não fica depois da faixa no mesmo contêiner. */
+  @Input() for: string | undefined;
 }
