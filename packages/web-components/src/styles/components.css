@@ -531,6 +531,33 @@
     }
   }
 
+  /* ---------- ark-popover: painel de conteúdo livre em popover auto; mesmas transições do ark-menu ---------- */
+
+  ark-popover {
+    display: none;
+    opacity: 0;
+    transform: scale(0.95);
+    transition:
+      opacity var(--ark-duration-quick, 150ms) var(--ark-ease-in, cubic-bezier(0.4, 0, 1, 1)),
+      transform var(--ark-duration-quick, 150ms) var(--ark-ease-in, cubic-bezier(0.4, 0, 1, 1)),
+      display var(--ark-duration-quick, 150ms) allow-discrete,
+      overlay var(--ark-duration-quick, 150ms) allow-discrete;
+  }
+
+  ark-popover:popover-open {
+    display: block;
+    opacity: 1;
+    transform: none;
+    transition-timing-function: var(--ark-ease-out, cubic-bezier(0, 0, 0.2, 1));
+  }
+
+  @starting-style {
+    ark-popover:popover-open {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+
   /* Conteúdo à direita do item (atalho, badge): filho slot="trailing" do usuário. */
   ark-menu-item > [slot="trailing"] {
     margin-left: auto;

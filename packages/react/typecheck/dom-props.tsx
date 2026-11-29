@@ -17,6 +17,7 @@ import {
   ArkMenu,
   ArkMenuGroup,
   ArkMenuItem,
+  ArkPopover,
   ArkProgress,
   ArkRadio,
   ArkSelect,
@@ -67,6 +68,9 @@ export const accepted: ReactNode[] = [
       A
     </ArkTab>
   </ArkTabs>,
+  <ArkPopover key="popover" htmlFor="termo" side="top" onKeyDown={() => {}} onOpen={(event) => event.type}>
+    Verbete
+  </ArkPopover>,
   <ArkTabPanel key="tab-panel" value="a" htmlFor="tabs" id="panel-a" onFocus={() => {}}>
     Painel
   </ArkTabPanel>,

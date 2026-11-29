@@ -6,12 +6,12 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 //
 // A cena, igual nos três frameworks: um diálogo com um [data-child], um <button> "Opções" com o menu dele (um item com
 // um [data-child]) e abas `editor` com uma aba fechável "t1" (com um [data-child]); ao lado, uma gaveta e uma paleta,
-// cada uma com um [data-child]. Os handlers escrevem `<tag>:open` e `<tag>:close` no log; o das abas,
+// cada uma com um [data-child], e um ark-popover (gatilho fora dele) com um [data-child]. Os handlers escrevem `<tag>:open` e `<tag>:close` no log; o das abas,
 // `ark-tabs:close:<value>`.
 
 type Overlay = HTMLElement & { show(): void; close(): void };
 
-const OWN_EVENT_TAGS = ["ark-dialog", "ark-drawer", "ark-command-palette", "ark-menu", "ark-tabs"];
+const OWN_EVENT_TAGS = ["ark-dialog", "ark-drawer", "ark-command-palette", "ark-menu", "ark-tabs", "ark-popover"];
 
 function fire(el: Element, type: string): void {
   el.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail: { value: "t1" } }));

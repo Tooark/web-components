@@ -1424,6 +1424,26 @@ export type ArkTabStyleOptions = {
   testid?: string;
 };
 
+/** Lado preferido do ark-popover em relação ao gatilho. */
+export type ArkPopoverSide = "top" | "bottom" | "left" | "right";
+
+/** Como o ark-popover abre: só pelo clique, ou também pelo ponteiro sobre o gatilho. */
+export type ArkPopoverTrigger = "click" | "hover";
+
+/** Props de estilo e comportamento do ark-popover. */
+export type ArkPopoverStyleOptions = {
+  /** Propagado como data-testid ao host. */
+  testid?: string;
+  /** Lado preferido; troca para o oposto quando não cabe. Padrão: "bottom". */
+  side?: ArkPopoverSide;
+  /** `hover` abre também com o ponteiro sobre o gatilho. Padrão: "click". */
+  trigger?: ArkPopoverTrigger;
+  /** Nome do painel (`role="dialog"`). Padrão: o texto do gatilho. */
+  label?: string;
+  /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
+  theme?: ArkTheme;
+};
+
 /** Props de estilo do ark-tab-panel, o painel opt-in de uma faixa de abas. */
 export type ArkTabPanelStyleOptions = {
   /** Propagado como data-testid ao host. */

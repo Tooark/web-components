@@ -38,6 +38,7 @@ import {
   ArkNavComponent,
   ArkNavGroupComponent,
   ArkPaginationComponent,
+  ArkPopoverComponent,
   ArkProgressComponent,
   ArkRadioComponent,
   ArkRadioGroupComponent,
@@ -632,7 +633,8 @@ export const OverlayEventsAreItsOwn = {
         ArkMenuComponent,
         ArkMenuItemComponent,
         ArkTabsComponent,
-        ArkTabComponent
+        ArkTabComponent,
+        ArkPopoverComponent
       ],
       template: `
         <ark-dialog-wrapper label="Editar"
@@ -655,7 +657,12 @@ export const OverlayEventsAreItsOwn = {
         <ark-command-palette-wrapper label="Comandos"
           (arkOpen)="log.push('ark-command-palette:open')" (arkClose)="log.push('ark-command-palette:close')">
           <ark-command-item-wrapper value="a"><span data-child>Alpha</span></ark-command-item-wrapper>
-        </ark-command-palette-wrapper>`
+        </ark-command-palette-wrapper>
+        <button type="button" id="angular-events-popover">NAT</button>
+        <ark-popover-wrapper for="angular-events-popover"
+          (arkOpen)="log.push('ark-popover:open')" (arkClose)="log.push('ark-popover:close')">
+          <span data-child>Verbete</span>
+        </ark-popover-wrapper>`
     })(OverlayEventsHost);
 
     const { app, ref, host } = await mount(canvasElement, Host, errors);
