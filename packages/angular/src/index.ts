@@ -40,6 +40,7 @@ export { ArkSchedulerComponent } from "./ark-scheduler.component";
 export { ArkSelectComponent } from "./ark-select.component";
 export { ArkShapePickerComponent } from "./ark-shape-picker.component";
 export { ArkSkeletonComponent } from "./ark-skeleton.component";
+export { ArkSliderComponent } from "./ark-slider.component";
 export { ArkSpinnerComponent } from "./ark-spinner.component";
 export { ArkSplitPaneComponent } from "./ark-split-pane.component";
 export { ArkStatusDotComponent } from "./ark-status-dot.component";

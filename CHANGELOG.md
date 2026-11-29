@@ -11,6 +11,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `ark-slider`, new element: a slider on the WAI-ARIA pattern, with one `role="slider"` thumb or two (`range`, "low,high",
+  the thumbs never cross), arrows, PageUp/PageDown, Home/End and drag with pointer capture. `min`/`max`/`step`, `label`,
+  `show-value`, `marks` and a `format` JS property for the shown and read value (`aria-valuetext`); hidden inputs carry
+  `name` to the form, and a form reset goes back to the HTML value. Emits `input` and `change` with `{ value }` or
+  `{ values }`. New strings `rangeMinimum`/`rangeMaximum` in en/pt/es. Wrappers `ArkSlider` (React `onInput`/`onChange`,
+  Vue) and `ark-slider-wrapper` (Angular). Stories in `Core/ArkSlider`, `Slider` in the three wrapper stories.
 - `ark-stepper` and `ark-step`, new elements: a step indicator with navigation (`role="group"`). `value` is the
   current index; click, arrows, Home and End select with one tab stop, each step is named "Step 3 of 7: VPC" (plus its
   status) and the change is announced. `variant="dots"`, `orientation="vertical"` (with each step's children as a

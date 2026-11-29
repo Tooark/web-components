@@ -54,6 +54,8 @@ export const pt: ArkLocale = {
   nextStep: "Próximo passo",
   play: "Reproduzir",
   pause: "Pausar",
+  rangeMinimum: "{label}, mínimo",
+  rangeMaximum: "{label}, máximo",
   search: "Buscar",
   searching: "Buscando…",
   chooseFile: "Escolher arquivo",

@@ -21,6 +21,7 @@ import {
   ArkProgress,
   ArkRadio,
   ArkSelect,
+  ArkSlider,
   ArkStep,
   ArkStepper,
   ArkSwitch,
@@ -80,6 +81,15 @@ export const accepted: ReactNode[] = [
       Seis lições
     </ArkTimelineItem>
   </ArkTimeline>,
+  <ArkSlider
+    key="slider"
+    label="Volume"
+    value={30}
+    marks={[0, 50, { value: 100, label: "máx." }]}
+    format={(value) => `${value}%`}
+    onBlur={() => {}}
+    onChange={(event) => event.detail.value}
+  />,
   <ArkStepper key="stepper" value={1} controls onFocus={() => {}} onChange={(event) => event.detail.previous}>
     <ArkStep label="Região" status="complete" onMouseEnter={() => {}} />
     <ArkStep label="AZs" />

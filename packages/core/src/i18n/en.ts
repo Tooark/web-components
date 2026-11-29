@@ -54,6 +54,8 @@ export const en: ArkLocale = {
   nextStep: "Next step",
   play: "Play",
   pause: "Pause",
+  rangeMinimum: "{label}, minimum",
+  rangeMaximum: "{label}, maximum",
   search: "Search",
   searching: "Searching…",
   chooseFile: "Choose file",

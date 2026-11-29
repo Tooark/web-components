@@ -69,6 +69,8 @@ export type { ArkShapePickerProps } from "./ark-shape-picker.js";
 export { ArkShapePicker } from "./ark-shape-picker.js";
 export type { ArkSkeletonProps } from "./ark-skeleton.js";
 export { ArkSkeleton } from "./ark-skeleton.js";
+export type { ArkSliderChangeDetail, ArkSliderProps } from "./ark-slider.js";
+export { ArkSlider } from "./ark-slider.js";
 export type { ArkSpinnerProps } from "./ark-spinner.js";
 export { ArkSpinner } from "./ark-spinner.js";
 export type { ArkSplitPaneProps } from "./ark-split-pane.js";

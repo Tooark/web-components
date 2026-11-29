@@ -36,6 +36,7 @@ export { ArkScheduler } from "./ark-scheduler.js";
 export { ArkSelect } from "./ark-select.js";
 export { ArkShapePicker } from "./ark-shape-picker.js";
 export { ArkSkeleton } from "./ark-skeleton.js";
+export { ArkSlider } from "./ark-slider.js";
 export { ArkSpinner } from "./ark-spinner.js";
 export { ArkSplitPane } from "./ark-split-pane.js";
 export { ArkStatusDot } from "./ark-status-dot.js";

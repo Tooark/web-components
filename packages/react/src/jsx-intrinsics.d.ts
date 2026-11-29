@@ -766,6 +766,24 @@ interface ArkIntrinsicElements {
     intent?: ArkIntent;
     lang?: ArkLang;
   };
+  "ark-slider": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+    testid?: string;
+    value?: number | string;
+    min?: number | string;
+    max?: number | string;
+    step?: number | string;
+    range?: boolean;
+    label?: string;
+    name?: string;
+    "show-value"?: boolean;
+    disabled?: boolean;
+    marks?: string;
+    size?: ArkSize;
+    intent?: ArkIntent;
+    theme?: ArkTheme;
+    lang?: ArkLang;
+    "locale-json"?: string;
+  };
   "ark-stepper": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
     value?: number | string;

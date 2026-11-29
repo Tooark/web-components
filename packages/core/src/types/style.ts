@@ -1424,6 +1424,40 @@ export type ArkTabStyleOptions = {
   testid?: string;
 };
 
+/** Marca embaixo da faixa do ark-slider: o valor e, opcional, o texto (sem ele, o valor formatado). */
+export type ArkSliderMark = {
+  /** Posição da marca, entre `min` e `max`. */
+  value: number;
+  /** Texto da marca. Padrão: o valor formatado. */
+  label?: string;
+};
+
+/** Props de estilo e comportamento do ark-slider. */
+export type ArkSliderStyleOptions = {
+  /** Propagado como data-testid ao host e sufixado nas partes (label, track, fill, thumb, marks). */
+  testid?: string;
+  /** Mínimo. Padrão: 0. */
+  min?: number;
+  /** Máximo. Padrão: 100. */
+  max?: number;
+  /** Passo. Padrão: 1. */
+  step?: number;
+  /** Duas alças, um intervalo; `value` fica "baixo,alto". */
+  range?: boolean;
+  /** Mostra o valor ao lado do rótulo. */
+  showValue?: boolean;
+  /** Tamanho da faixa, das alças e do texto. Padrão: "md". */
+  size?: ArkSize;
+  /** Cor do preenchimento e da borda das alças. Padrão: "primary". */
+  intent?: ArkIntent;
+  /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
+  theme?: ArkTheme;
+  /** Idioma dos números e dos nomes das alças de um intervalo. Padrão: o de setArkLocale(), ou "en". */
+  lang?: ArkLang;
+  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  localeJson?: string;
+};
+
 /** Aparência do ark-stepper: números e rótulos, ou só pontos. */
 export type ArkStepperVariant = "numbers" | "dots";
 
