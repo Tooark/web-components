@@ -8,6 +8,9 @@ import {
   coerceBooleanAttr,
   resolveLocale
 } from "@tooark/core";
+import type { ArkElementClass } from "../register-elements";
+import { ArkNavGroup } from "./ark-nav-group";
+import { ArkNavItem } from "./ark-nav-item";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
@@ -42,6 +45,8 @@ const CHEVRON_SVG = `
  */
 export class ArkNav extends HTMLElementBase {
   static readonly tagName = "ark-nav";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [ArkNavItem, ArkNavGroup];
 
   private observer: MutationObserver | null = null;
   private toggleEl: HTMLButtonElement | null = null;

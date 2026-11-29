@@ -7,8 +7,9 @@ import {
   trapFocus,
   unlockScroll
 } from "@tooark/core";
+import type { ArkElementClass } from "../register-elements";
 import { ArkCommandItem } from "./ark-command-item";
-import type { ArkInput } from "./ark-input";
+import { ArkInput } from "./ark-input";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
@@ -41,6 +42,8 @@ function normalize(text: string): string {
  */
 export class ArkCommandPalette extends HTMLElementBase {
   static readonly tagName = "ark-command-palette";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [ArkInput, ArkCommandItem];
 
   private inputEl: ArkInput | null = null;
   private listEl: HTMLDivElement | null = null;

@@ -1,5 +1,6 @@
 import { type ArkLocale, type ArkMarkShape, type ArkSize, coerceBooleanAttr, resolveLocale } from "@tooark/core";
-import { ARK_MARK_SHAPES, type ArkMark, normalizeMarkShape } from "./ark-mark";
+import type { ArkElementClass } from "../register-elements";
+import { ARK_MARK_SHAPES, ArkMark, normalizeMarkShape } from "./ark-mark";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
@@ -30,6 +31,8 @@ const SHAPE_LABEL: Record<ArkMarkShape, keyof ArkLocale> = {
  */
 export class ArkShapePicker extends HTMLElementBase {
   static readonly tagName = "ark-shape-picker";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [ArkMark];
 
   private ownClasses: string[] = [];
   private syncingClass = false;

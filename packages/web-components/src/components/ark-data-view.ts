@@ -20,14 +20,18 @@ import {
   coerceBooleanAttr,
   resolveLocale
 } from "@tooark/core";
-import type { ArkButton } from "./ark-button";
-import type { ArkCheckbox } from "./ark-checkbox";
-import type { ArkInput } from "./ark-input";
-import type { ArkMenu } from "./ark-menu";
-import type { ArkPagination } from "./ark-pagination";
-import type { ArkSelect } from "./ark-select";
-import type { ArkToggle } from "./ark-toggle";
-import type { ArkToggleGroup } from "./ark-toggle-group";
+import type { ArkElementClass } from "../register-elements";
+import { ArkButton } from "./ark-button";
+import { ArkCheckbox } from "./ark-checkbox";
+import { ArkEmpty } from "./ark-empty";
+import { ArkInput } from "./ark-input";
+import { ArkMenu } from "./ark-menu";
+import { ArkMenuItem } from "./ark-menu-item";
+import { ArkPagination } from "./ark-pagination";
+import { ArkSelect } from "./ark-select";
+import { ArkSkeleton } from "./ark-skeleton";
+import { ArkToggle } from "./ark-toggle";
+import { ArkToggleGroup } from "./ark-toggle-group";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
@@ -306,6 +310,20 @@ function parseList(raw: string | null): ArkDataViewRow[] {
  */
 export class ArkDataView extends HTMLElementBase {
   static readonly tagName = "ark-data-view";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [
+    ArkButton,
+    ArkCheckbox,
+    ArkEmpty,
+    ArkInput,
+    ArkMenu,
+    ArkMenuItem,
+    ArkPagination,
+    ArkSelect,
+    ArkSkeleton,
+    ArkToggle,
+    ArkToggleGroup
+  ];
 
   private rowsModel: ArkDataViewRow[] = [];
   private columnsModel: ArkDataViewColumn[] = [];

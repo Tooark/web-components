@@ -1,5 +1,6 @@
 import type { ArkOrientation } from "@tooark/core";
-import type { ArkToggle } from "./ark-toggle";
+import type { ArkElementClass } from "../register-elements";
+import { ArkToggle } from "./ark-toggle";
 import { HTMLElementBase } from "./html-element-base";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -12,6 +13,8 @@ import { upgradeProperties } from "./upgrade-properties";
  */
 export class ArkToggleGroup extends HTMLElementBase {
   static readonly tagName = "ark-toggle-group";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [ArkToggle];
 
   private observer: MutationObserver | null = null;
   private syncingValue = false;

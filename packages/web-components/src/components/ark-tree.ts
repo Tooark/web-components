@@ -1,5 +1,6 @@
 import { type ArkTreeIcons, type ArkTreeSelection, coerceBooleanAttr } from "@tooark/core";
-import type { ArkTreeItem } from "./ark-tree-item";
+import type { ArkElementClass } from "../register-elements";
+import { ArkTreeItem } from "./ark-tree-item";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { reflectAttr } from "./reflect-attr";
@@ -27,6 +28,8 @@ const OWN_CONTROLS = "a[href], button, input, select, textarea, [contenteditable
  */
 export class ArkTree extends HTMLElementBase {
   static readonly tagName = "ark-tree";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [ArkTreeItem];
 
   private ownClasses: string[] = [];
   private syncingClass = false;

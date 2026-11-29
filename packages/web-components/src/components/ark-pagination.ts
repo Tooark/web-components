@@ -7,7 +7,8 @@ import {
   coerceBooleanAttr,
   resolveLocale
 } from "@tooark/core";
-import type { ArkSelect } from "./ark-select";
+import type { ArkElementClass } from "../register-elements";
+import { ArkSelect } from "./ark-select";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
@@ -60,6 +61,8 @@ function pageItems(page: number, count: number, siblings: number): PageItem[] {
  */
 export class ArkPagination extends HTMLElementBase {
   static readonly tagName = "ark-pagination";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [ArkSelect];
 
   private summaryEl: HTMLSpanElement | null = null;
   private sizeWrapEl: HTMLDivElement | null = null;

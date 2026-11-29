@@ -1,5 +1,7 @@
 import { type ArkAnchorRect, coerceBooleanAttr, positionAnchored } from "@tooark/core";
-import type { ArkMenuItem } from "./ark-menu-item";
+import type { ArkElementClass } from "../register-elements";
+import { ArkMenuGroup } from "./ark-menu-group";
+import { ArkMenuItem } from "./ark-menu-item";
 import { HTMLElementBase } from "./html-element-base";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -26,6 +28,8 @@ let menuSeq = 0;
  */
 export class ArkMenu extends HTMLElementBase {
   static readonly tagName = "ark-menu";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [ArkMenuItem, ArkMenuGroup];
 
   private ownClasses: string[] = [];
   private syncingClass = false;

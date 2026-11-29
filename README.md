@@ -391,16 +391,14 @@ All `@tooark/*` packages are published together, with one version and TypeScript
 
 Two things every setup needs, whatever the framework: **import the stylesheet once** (`@tooark/web-components/styles.css`, the only CSS you need — tokens, motion presets and component styles) and **register the elements** (`registerTooarkComponents()`; the React, Vue and Angular wrappers do this for you on first render). The side packages register their own elements (`registerTooarkChart()`, `registerTooarkWysiwyg()`, `registerTooarkCode()`).
 
-**Bundle size.** The registration is one call for every element and the wrappers make that call, so a bundle with a wrapper or with `registerTooarkComponents()` carries all of them, whichever ones the page uses: about 427 kB minified and before compression (95 kB gzip), React and `@tooark/core` not counted. Since 1.10.0 the package ships one file per module, so a page that imports only some classes and defines them by hand carries only those: about 5 kB for `ArkBadge`, 9 kB for `ArkInput` or `ArkDialog` and 15 kB for `ArkButton`, with esbuild and Rolldown alike (on 1.9.4 a single class still carried about 389 kB). A component that creates others inside needs them defined as well: `ark-datepicker` (`ark-input`, `ark-calendar`, `ark-clock`), `ark-pagination` (`ark-select`), `ark-command-palette` (`ark-input`), `ark-scheduler` (`ark-toggle`, `ark-toggle-group`), `ark-shape-picker` (`ark-mark`), `ark-timeline-item` (`ark-time`), `ark-kv-editor` (`ark-button`, `ark-checkbox`, `ark-input`, `ark-select`, `ark-textarea`) and `ark-data-view` (`ark-button`, `ark-checkbox`, `ark-empty`, `ark-input`, `ark-menu`, `ark-menu-item`, `ark-pagination`, `ark-select`, `ark-skeleton`, `ark-toggle`, `ark-toggle-group`); the items of a group (`ark-tab`, `ark-menu-item`, `ark-radio`...) are elements of their own. Wrappers that register only their own element are a planned improvement: they will be opt-in, and the imports shown here keep working. Until then, load the library in a lazy chunk if the first screen does not need it, keeping the `styles.css` import in your entry (see below).
+**Bundle size.** The registration is one call for every element and the wrappers make that call, so a bundle with a wrapper or with `registerTooarkComponents()` carries all of them, whichever ones the page uses: about 427 kB minified and before compression (95 kB gzip), React and `@tooark/core` not counted. Since 1.10.0 the package ships one file per module, so a page that imports only some classes and defines them by hand carries only those: about 5 kB for `ArkBadge`, 9 kB for `ArkInput` or `ArkDialog` and 15 kB for `ArkButton`, with esbuild and Rolldown alike (on 1.9.4 a single class still carried about 389 kB). `registerTooarkElements(...classes)` defines the classes you pass and, before each one, what it creates inside or coordinates, which every class lists in its static `dependencies` (the input, calendar and clock of `ark-datepicker`, the select of `ark-pagination`, the tab of `ark-tabs`, the items of `ark-menu`, `ark-nav`, `ark-tree`, `ark-accordion`, `ark-breadcrumb`, `ark-stepper` and `ark-timeline`, the radios of `ark-radio-group`...), so you name only the elements your page writes; it skips a tag already defined, and does nothing without `customElements`. Wrappers that register only their own element are a planned improvement: they will be opt-in, and the imports shown here keep working. Until then, load the library in a lazy chunk if the first screen does not need it, keeping the `styles.css` import in your entry (see below).
 
 ```ts
-import { ArkButton, ArkDialog } from "@tooark/web-components";
+import { ArkButton, ArkDialog, registerTooarkElements } from "@tooark/web-components";
 import "@tooark/web-components/styles.css";
 
-// Only these two classes go into the bundle.
-for (const element of [ArkButton, ArkDialog]) {
-  if (!customElements.get(element.tagName)) customElements.define(element.tagName, element);
-}
+// Only these two classes (and what they create inside) go into the bundle.
+registerTooarkElements(ArkButton, ArkDialog);
 ```
 
 ### Vanilla / any framework
