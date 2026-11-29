@@ -3,6 +3,7 @@ import type { ArkToggle as ArkToggleElement, ArkToggleGroup as ArkToggleGroupEle
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkToggleProps = PropsWithChildren<
@@ -42,7 +43,7 @@ export const ArkToggle = forwardRef<ArkToggleElement, ArkToggleProps>(
       disabled: disabled ? "" : undefined
     };
 
-    return createElement("ark-toggle", attrs, children);
+    return createElement("ark-toggle", attrs, textChild(children));
   }
 );
 
@@ -83,6 +84,6 @@ export const ArkToggleGroup = forwardRef<ArkToggleGroupElement, ArkToggleGroupPr
       disabled: disabled ? "" : undefined
     };
 
-    return createElement("ark-toggle-group", attrs, children);
+    return createElement("ark-toggle-group", attrs, textChild(children));
   }
 );

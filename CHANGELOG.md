@@ -128,6 +128,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   `checked` and `ark-tab` with `dirty`: replacing their text label after mount removed the stretched link (the button
   stopped navigating), the spinner, the status icon, the nav label, the check mark or the unsaved dot. They come back
   now, and a focused link keeps the focus. `LinkButtonKeepsFocusAndHref` story.
+- `@tooark/react`: every wrapper passes a lone string (or number) child to the element as a one-item list, so React
+  updates the text node in place instead of replacing all the children through `textContent`; the own nodes of the
+  element no longer leave the host at all (no popover closing, no nested element reconnecting). The README notes for
+  framework integrations say which elements take loose text. `ReactLoneTextUpdatesInPlace` story.
 - `ark-file-input`: a `reset` of the form (`form.reset()` or a `type="reset"` button) emptied the hidden input, which
   fires no event, so the list kept showing the files of before and the form submitted none. The list now follows,
   without `change`, as with `clear()`; a reset cancelled by the app changes nothing. `FormReset` story.

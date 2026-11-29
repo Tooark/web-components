@@ -4,6 +4,7 @@ import type React from "react";
 import { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkSplitPaneProps = PropsWithChildren<
@@ -48,6 +49,6 @@ export const ArkSplitPane = forwardRef<ArkSplitPaneElement, ArkSplitPaneProps>(
       "locale-json": localeJson
     };
 
-    return createElement("ark-split-pane", attrs, children);
+    return createElement("ark-split-pane", attrs, textChild(children));
   }
 );

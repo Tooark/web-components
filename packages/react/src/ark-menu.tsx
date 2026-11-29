@@ -13,6 +13,7 @@ import type {
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
@@ -77,7 +78,7 @@ export const ArkMenu = forwardRef<ArkMenuElement, ArkMenuProps>(
       open: open ? "" : undefined
     };
 
-    return createElement("ark-menu", attrs, children);
+    return createElement("ark-menu", attrs, textChild(children));
   }
 );
 
@@ -115,7 +116,7 @@ export const ArkMenuItem = forwardRef<ArkMenuItemElement, ArkMenuItemProps>(
       static: isStatic ? "" : undefined
     };
 
-    return createElement("ark-menu-item", attrs, children);
+    return createElement("ark-menu-item", attrs, textChild(children));
   }
 );
 
@@ -139,6 +140,6 @@ export const ArkMenuGroup = forwardRef<ArkMenuGroupElement, ArkMenuGroupProps>(
 
     const attrs: Record<string, unknown> = { ...domAttrs(rest), ref: forwardedRef, class: className };
 
-    return createElement("ark-menu-group", attrs, children);
+    return createElement("ark-menu-group", attrs, textChild(children));
   }
 );

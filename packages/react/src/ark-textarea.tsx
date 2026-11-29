@@ -3,6 +3,7 @@ import type { ArkTextarea as ArkTextareaElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkTextareaProps = PropsWithChildren<
@@ -111,6 +112,6 @@ export const ArkTextarea = forwardRef<ArkTextareaElement, ArkTextareaProps>(
       spellcheck
     };
 
-    return createElement("ark-textarea", attrs, children);
+    return createElement("ark-textarea", attrs, textChild(children));
   }
 );

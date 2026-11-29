@@ -3,6 +3,7 @@ import type { ArkAlert as ArkAlertElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkAlertProps = PropsWithChildren<
@@ -45,6 +46,6 @@ export const ArkAlert = forwardRef<ArkAlertElement, ArkAlertProps>(
       "locale-json": localeJson
     };
 
-    return createElement("ark-alert", attrs, children);
+    return createElement("ark-alert", attrs, textChild(children));
   }
 );

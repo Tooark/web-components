@@ -4,6 +4,7 @@ import type React from "react";
 import { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
@@ -85,6 +86,6 @@ export const ArkDrawer = forwardRef<ArkDrawerElement, ArkDrawerProps>(
       "heading-level": headingLevel
     };
 
-    return createElement("ark-drawer", attrs, children);
+    return createElement("ark-drawer", attrs, textChild(children));
   }
 );

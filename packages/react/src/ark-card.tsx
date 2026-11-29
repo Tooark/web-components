@@ -3,6 +3,7 @@ import type { ArkCard as ArkCardElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 
 export type ArkCardProps = PropsWithChildren<
   ArkDomProps<
@@ -30,6 +31,6 @@ export const ArkCard = forwardRef<ArkCardElement, ArkCardProps>(
       "wrap-actions": wrapActions ? "" : undefined
     };
 
-    return createElement("ark-card", attrs, children);
+    return createElement("ark-card", attrs, textChild(children));
   }
 );

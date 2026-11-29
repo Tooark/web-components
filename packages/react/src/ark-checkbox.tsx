@@ -3,6 +3,7 @@ import type { ArkCheckbox as ArkCheckboxElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkCheckboxProps = PropsWithChildren<
@@ -50,6 +51,6 @@ export const ArkCheckbox = forwardRef<ArkCheckboxElement, ArkCheckboxProps>(
       disabled: disabled ? "" : undefined
     };
 
-    return createElement("ark-checkbox", attrs, children);
+    return createElement("ark-checkbox", attrs, textChild(children));
   }
 );

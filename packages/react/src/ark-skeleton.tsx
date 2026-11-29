@@ -3,6 +3,7 @@ import type { ArkSkeleton as ArkSkeletonElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 
 export type ArkSkeletonProps = PropsWithChildren<
   ArkDomProps<
@@ -33,6 +34,6 @@ export const ArkSkeleton = forwardRef<ArkSkeletonElement, ArkSkeletonProps>(
       animated: animated ? "" : undefined
     };
 
-    return createElement("ark-skeleton", attrs, children);
+    return createElement("ark-skeleton", attrs, textChild(children));
   }
 );

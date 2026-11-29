@@ -3,6 +3,7 @@ import type { ArkTree as ArkTreeElement, ArkTreeItem as ArkTreeItemElement } fro
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
@@ -88,7 +89,7 @@ export const ArkTree = forwardRef<ArkTreeElement, ArkTreeProps>(
       value: Array.isArray(value) ? (value.length ? JSON.stringify(value) : undefined) : value || undefined
     };
 
-    return createElement("ark-tree", attrs, children);
+    return createElement("ark-tree", attrs, textChild(children));
   }
 );
 
@@ -132,6 +133,6 @@ export const ArkTreeItem = forwardRef<ArkTreeItemElement, ArkTreeItemProps>(
       disabled: disabled ? "" : undefined
     };
 
-    return createElement("ark-tree-item", attrs, children);
+    return createElement("ark-tree-item", attrs, textChild(children));
   }
 );

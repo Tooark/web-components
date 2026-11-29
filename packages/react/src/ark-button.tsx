@@ -9,6 +9,7 @@ import type React from "react";
 import { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 /** Props do ArkButton: opções de estilo mais os atributos e handlers DOM do React (onClick, onFocus, id, style...). */
@@ -74,7 +75,7 @@ export const ArkButton = forwardRef<ArkButtonElement, ArkButtonProps>(
       download: download === true ? "" : download || undefined
     };
 
-    return createElement("ark-button", attrs, children);
+    return createElement("ark-button", attrs, textChild(children));
   }
 );
 
@@ -108,6 +109,6 @@ export const ArkButtonGroup = forwardRef<ArkButtonGroupElement, ArkButtonGroupPr
       disabled: disabled ? "" : undefined
     };
 
-    return createElement("ark-button-group", attrs, children);
+    return createElement("ark-button-group", attrs, textChild(children));
   }
 );

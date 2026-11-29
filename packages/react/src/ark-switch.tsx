@@ -4,6 +4,7 @@ import type React from "react";
 import { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkSwitchProps = PropsWithChildren<
@@ -64,6 +65,6 @@ export const ArkSwitch = forwardRef<ArkSwitchElement, ArkSwitchProps>(
     };
 
     // Filhos viram o rótulo visível do switch (o host inteiro alterna ao clique).
-    return createElement("ark-switch", attrs, children);
+    return createElement("ark-switch", attrs, textChild(children));
   }
 );

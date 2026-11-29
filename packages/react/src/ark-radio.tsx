@@ -3,6 +3,7 @@ import type { ArkRadio as ArkRadioElement, ArkRadioGroup as ArkRadioGroupElement
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkRadioProps = PropsWithChildren<
@@ -50,7 +51,7 @@ export const ArkRadio = forwardRef<ArkRadioElement, ArkRadioProps>(
       disabled: disabled ? "" : undefined
     };
 
-    return createElement("ark-radio", attrs, children);
+    return createElement("ark-radio", attrs, textChild(children));
   }
 );
 
@@ -113,6 +114,6 @@ export const ArkRadioGroup = forwardRef<ArkRadioGroupElement, ArkRadioGroupProps
       disabled: disabled ? "" : undefined
     };
 
-    return createElement("ark-radio-group", attrs, children);
+    return createElement("ark-radio-group", attrs, textChild(children));
   }
 );

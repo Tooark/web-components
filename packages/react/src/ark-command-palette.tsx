@@ -7,6 +7,7 @@ import type React from "react";
 import { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
@@ -102,7 +103,7 @@ export const ArkCommandPalette = forwardRef<ArkCommandPaletteElement, ArkCommand
       "locale-json": localeJson
     };
 
-    return createElement("ark-command-palette", attrs, children);
+    return createElement("ark-command-palette", attrs, textChild(children));
   }
 );
 
@@ -135,6 +136,6 @@ export const ArkCommandItem = forwardRef<ArkCommandItemElement, ArkCommandItemPr
       disabled: disabled ? "" : undefined
     };
 
-    return createElement("ark-command-item", attrs, children);
+    return createElement("ark-command-item", attrs, textChild(children));
   }
 );

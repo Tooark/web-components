@@ -3,6 +3,7 @@ import type { ArkDialog as ArkDialogElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
+import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
@@ -86,6 +87,6 @@ export const ArkDialog = forwardRef<ArkDialogElement, ArkDialogProps>(
       "heading-level": headingLevel
     };
 
-    return createElement("ark-dialog", attrs, children);
+    return createElement("ark-dialog", attrs, textChild(children));
   }
 );
