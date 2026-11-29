@@ -1,5 +1,6 @@
 import type { ArkIntent, ArkRounded, ArkSelectOption, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const LANGUAGES: ArkSelectOption[] = [
   { value: "pt", label: "Português" },
@@ -26,7 +27,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-select", {
     label: { control: "text", description: "Rótulo acessível; vazio esconde o label" },
     placeholder: { control: "text", description: "Opção vazia desabilitada mostrada enquanto nada foi escolhido" },
     value: { control: "text", description: "Valor selecionado (também disponível como propriedade JS)" },
@@ -46,9 +47,9 @@ const meta = {
     rounded: { control: "inline-radio", options: ["none", "xs", "sm", "md", "lg", "xl", "full"] },
     testid: {
       control: "text",
-      description: "Propaga data-testid para o select e suas partes (<testid>-label, -chevron, -helper/-error)"
+      description: "Propaga data-testid para o select e suas partes (`<testid>`-label, -chevron, -helper/-error)"
     }
-  },
+  }),
   args: {
     label: "Idioma",
     placeholder: "Escolha um idioma",

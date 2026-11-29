@@ -1,16 +1,25 @@
 import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkRadio",
-  argTypes: {
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Opção de rádio desenhada: um `<button role="radio">` e um `<input type="radio">` oculto que agrupa por `name` no formulário (ou pelo `ark-radio-group` em volta). Marcar uma desmarca as outras em silêncio; `change` sai só na que ganhou a marca, com `{ value }`. Uma parada de Tab por grupo, setas movem e marcam. `label`, `helper`, `variant="card"`, `size`, `intent`; com `name`, um `reset` do formulário volta ao `checked` do HTML.'
+      }
+    }
+  },
+  argTypes: withDocs("ark-radio", {
     checked: { control: "text", description: "value da opção marcada" },
     disabled: { control: "boolean" },
     intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] },
     theme: { control: "select", options: ["auto", "light", "dark"] },
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
     testid: { control: "text" }
-  },
+  }),
   args: {
     checked: "get",
     disabled: false,

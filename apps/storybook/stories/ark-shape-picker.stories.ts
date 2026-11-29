@@ -1,9 +1,18 @@
 import type { ArkMarkShape, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkShapePicker",
-  argTypes: {
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Seletor de forma: o host é o `role="radiogroup"` (nomeado por `label` ou `aria-label`) com uma opção `role="radio"` por forma do `ark-mark`, desenhada em `color`; `shapes` escolhe quais e em que ordem. Mesmo teclado do `ark-color-swatches` (uma parada de Tab, setas, Home/End, Espaço ou Enter). Emite `change` com `{ value }`.'
+      }
+    }
+  },
+  argTypes: withDocs("ark-shape-picker", {
     value: {
       control: "select",
       options: ["circle", "square", "triangle", "diamond", "star", "hexagon", "cross", "pentagon", "moon", "asterisk"]
@@ -14,7 +23,7 @@ const meta = {
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
     lang: { control: "inline-radio", options: ["en", "pt", "es"] },
     theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  }),
   args: {
     value: "hexagon",
     shapes: "",

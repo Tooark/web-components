@@ -1,11 +1,35 @@
 import type { ArkButtonStyleOptions, ArkButtonType, ArkRounded, ArkSize } from "@tooark/core";
 import type { ArkButton } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkButton",
-  argTypes: {
-    variant: { control: "select", options: ["solid", "outline", "ghost", "soft"] },
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Botão: o PRÓPRIO host é o controle (`role="button"`, foco, teclado, participação no formulário por ElementInternals) e os filhos ficam onde estão. `variant` (`solid`, `outline`, `ghost`, `soft` ou um intent), `intent`, `size`, `rounded`, `loading`, `icon-only`, `full-width`, `disabled` e `soft-disabled`, `type` (`submit` é o botão padrão do formulário no Enter), `href`/`target`/`download` (vira um link com `ark-navigate` cancelável), `status` com `status-label` anunciado.'
+      }
+    }
+  },
+  argTypes: withDocs("ark-button", {
+    variant: {
+      control: "select",
+      options: [
+        "solid",
+        "outline",
+        "ghost",
+        "soft",
+        "primary",
+        "secondary",
+        "success",
+        "warning",
+        "danger",
+        "info",
+        "neutral"
+      ]
+    },
     intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] },
     theme: { control: "select", options: ["auto", "light", "dark"] },
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
@@ -19,9 +43,9 @@ const meta = {
     color: { control: "color" },
     textColor: { control: "color" },
     label: { control: "text" }
-  },
+  }),
   args: {
-    variant: "primary",
+    variant: "solid",
     intent: "primary",
     theme: "auto",
     size: "md",
@@ -614,6 +638,8 @@ export const EnterSubmitsForm = {
 };
 
 export const EnterSubmitRules = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   parameters: {
     docs: {
       description: {

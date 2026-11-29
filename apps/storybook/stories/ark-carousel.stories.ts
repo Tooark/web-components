@@ -1,5 +1,6 @@
 import type { ArkCarouselSnap, ArkCarouselStyleOptions } from "@tooark/core";
 import { expect, userEvent, waitFor } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkCarousel",
@@ -11,7 +12,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-carousel", {
     theme: { control: "select", options: ["auto", "light", "dark"] },
     intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] },
     accentColor: { control: "color" },
@@ -25,7 +26,7 @@ const meta = {
     showArrows: { control: "boolean" },
     dragFree: { control: "boolean" },
     snap: { control: "radio", options: ["mandatory", "proximity"] }
-  },
+  }),
   args: {
     theme: "light",
     intent: "primary",
@@ -209,6 +210,8 @@ export const ArrowsNavigate = {
 };
 
 export const NextBeforeFirstFrame = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   parameters: {
     docs: {
       description: {

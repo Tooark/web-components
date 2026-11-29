@@ -1,6 +1,7 @@
 import type { ArkPopoverSide, ArkPopoverTrigger, ArkTheme } from "@tooark/core";
 import type { ArkPopover } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkPopover",
@@ -12,11 +13,11 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-popover", {
     side: { control: "inline-radio", options: ["bottom", "top", "left", "right"] },
     trigger: { control: "inline-radio", options: ["click", "hover"] },
     theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  }),
   args: { side: "bottom", trigger: "click", theme: "auto" }
 };
 
@@ -24,13 +25,16 @@ export default meta;
 
 type StoryArgs = { side: ArkPopoverSide; trigger: ArkPopoverTrigger; theme: ArkTheme };
 
+// Um sufixo por chamada: na Docs todas as stories vivem na mesma página e `for` resolve pelo id do documento.
+let glossarySeq = 0;
+
 const createGlossary = (args: Partial<StoryArgs> = {}, id = "nat"): HTMLElement => {
   const wrap = document.createElement("p");
   wrap.className = "max-w-md text-sm";
   wrap.append("A sub-rede privada sai para a internet por um ");
   const term = document.createElement("button");
   term.type = "button";
-  term.id = `termo-${id}`;
+  term.id = `termo-${id}-${++glossarySeq}`;
   term.className = "underline decoration-dotted";
   term.textContent = "NAT gateway";
   wrap.appendChild(term);
@@ -140,6 +144,8 @@ export const Hover = {
 
 // label dá o nome do painel no lugar do gatilho; o painel começa aberto com `open` no HTML.
 export const LabelAndOpenAttribute = {
+  // Fora da Docs: aberto pelo atributo, o painel ficaria flutuando sobre a página inteira ao rolar.
+  tags: ["!autodocs"],
   render: () => {
     const wrap = createGlossary();
     const popover = wrap.querySelector("ark-popover")!;

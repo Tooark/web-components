@@ -1,6 +1,7 @@
 import type { ArkTimeFormat } from "@tooark/core";
 import type { ArkTime } from "@tooark/web-components";
 import { expect, waitFor } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkTime",
@@ -13,11 +14,11 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-time", {
     offsetMinutes: { control: { type: "number" }, description: "Minutos em relação a agora (negativo é passado)." },
     format: { control: "inline-radio", options: ["relative", "date", "time", "datetime"] },
     lang: { control: "select", options: ["en", "pt-BR", "es", "fr", "ja"] }
-  },
+  }),
   args: { offsetMinutes: -180, format: "relative", lang: "pt-BR" }
 };
 

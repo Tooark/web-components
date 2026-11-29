@@ -1,5 +1,6 @@
 import type { ArkColorSwatch, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const PALETTE: ArkColorSwatch[] = [
   { name: "Vermelho", value: "#dc2626" },
@@ -22,13 +23,13 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-color-swatches", {
     colors: { control: "object", description: "Amostras { name, value }[] (atributo JSON ou propriedade)" },
     value: { control: "text", description: "value da amostra selecionada" },
     disabled: { control: "boolean" },
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
     theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  }),
   args: {
     colors: PALETTE,
     value: "#2563eb",

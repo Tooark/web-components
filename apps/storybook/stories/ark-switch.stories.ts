@@ -1,10 +1,19 @@
 import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 import { textContrast } from "./contrast";
 
 const meta = {
   title: "Core/ArkSwitch",
-  argTypes: {
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Interruptor (`role="switch"`): o trilho é um botão desenhado e um `<input type="checkbox">` oculto leva `name`/`value` ao formulário. `checked`, `disabled`, `size`, `intent`, `color`, `labels` (ON/OFF no trilho, `label-on`/`label-off`), `icons`; `label` é o nome acessível e os filhos viram um rótulo visível clicável (`label-position` o põe antes do trilho); `helper` acrescenta uma dica. Emite `change` com `{ checked }`; com `name`, um `reset` volta ao `checked` do HTML.'
+      }
+    }
+  },
+  argTypes: withDocs("ark-switch", {
     checked: { control: "boolean" },
     disabled: { control: "boolean" },
     intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] },
@@ -15,7 +24,7 @@ const meta = {
     labelOff: { control: "text" },
     icons: { control: "boolean" },
     color: { control: "color" }
-  },
+  }),
   args: {
     checked: false,
     disabled: false,

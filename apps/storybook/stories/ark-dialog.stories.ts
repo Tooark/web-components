@@ -1,5 +1,6 @@
 import { type ArkDialogSize, type ArkTheme, isScrollLocked, toast } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkDialog",
@@ -12,7 +13,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-dialog", {
     size: { control: "inline-radio", options: ["sm", "md", "lg", "xl", "full"] },
     width: { control: "text", description: "Largura própria (comprimento CSS; número vira px), acima do preset" },
     height: {
@@ -24,7 +25,7 @@ const meta = {
     noCloseButton: { control: "boolean", description: "Sem o botão de fechar do cabeçalho" },
     theme: { control: "select", options: ["auto", "light", "dark"] },
     lang: { control: "select", options: ["en", "pt", "es"] }
-  },
+  }),
   args: {
     size: "md",
     width: "",
@@ -281,6 +282,8 @@ export const OpensClosesAndRestoresFocus = {
 };
 
 export const FocusTrapCycles = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => createScene({ label: "Editar", lang: "pt" }),
   // Tab e Shift+Tab ciclam entre os focáveis do painel; foco levado para fora volta.
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
@@ -323,6 +326,8 @@ export const FocusTrapCycles = {
 // nenhum dos dois, o primeiro focável. É o que mantém o campo focado quando um framework devolve o foco ao opener
 // depois de abrir o diálogo (o React refoca, ao fim do commit, o elemento que tinha o foco antes dele).
 export const EscapedFocusReturnsWhereItWas = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => createScene({ label: "Editar", lang: "pt" }),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement);
@@ -360,6 +365,8 @@ export const EscapedFocusReturnsWhereItWas = {
 // no top layer durante a animação de saída, mas já não é um popover "por cima" do novo: foco que volte para dentro
 // dele (o React refoca o botão que disparou a troca) vai para o diálogo aberto, em vez de ficar num painel que some.
 export const FocusLeavesTheClosingDialog = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => {
     const wrap = document.createElement("div");
     const first = createDialog({ label: "Passo 1", lang: "pt" }, { footer: false, body: [] });
@@ -400,6 +407,8 @@ export const FocusLeavesTheClosingDialog = {
 };
 
 export const BackdropClosesAndPersistentBlocks = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => {
     const wrap = document.createElement("div");
     wrap.className = "flex flex-wrap items-center gap-3";
@@ -449,6 +458,8 @@ export const BackdropClosesAndPersistentBlocks = {
 };
 
 export const CloseButtonAndReopen = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => createScene({ label: "Editar", lang: "pt" }),
   // Botão de fechar localizado e com motivo próprio; reabrir durante a saída a abandona; no-close-button.
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
@@ -481,6 +492,8 @@ export const CloseButtonAndReopen = {
 };
 
 export const LocksPageScroll = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   parameters: {
     docs: {
       description: {
@@ -531,6 +544,8 @@ export const LocksPageScroll = {
 };
 
 export const WarnsOnceWithoutName = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => {
     const wrap = document.createElement("div");
     wrap.className = "flex flex-wrap items-center gap-3";
@@ -578,6 +593,8 @@ export const WarnsOnceWithoutName = {
 // os cliques durante a animação de saída: o segundo clique de um duplo clique no "Cancelar" de uma confirmação não
 // pode contar como clique no scrim do diálogo de baixo e fechá-lo.
 export const ClosingDialogOnTopKeepsThePointer = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => {
     const wrap = document.createElement("div");
     const form = createDialog({ label: "Formulário", lang: "pt" }, { footer: false });
@@ -623,6 +640,8 @@ export const ClosingDialogOnTopKeepsThePointer = {
 // cima: foco levado a ele volta, e um clique nele não chega ao alvo e conta como clique no scrim do de cima. Antes o
 // trap tratava qualquer popover aberto como "por cima", e o botão do diálogo de baixo fechava-o com o de cima aberto.
 export const DialogBelowIsNotOnTop = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => {
     const wrap = document.createElement("div");
     const form = createDialog({ label: "Formulário", width: "640", height: "480", lang: "pt" });
@@ -673,6 +692,8 @@ export const DialogBelowIsNotOnTop = {
 // modal aberto, e o teclado ficava sem dono: o Esc não chegava ao diálogo. Sem overlay embaixo o foco termina no
 // body, como no <dialog> nativo, e o app escolhe o destino no próprio handler.
 export const OpenerGoneFocusGoesToTheDialogBelow = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => {
     const wrap = document.createElement("div");
     const list = createDialog({ label: "Itens", width: "640", height: "480", lang: "pt" });
@@ -726,6 +747,8 @@ export const OpenerGoneFocusGoesToTheDialogBelow = {
 // estava num popover por cima (um toast), o foco volta ao campo onde estava. Um blur() do app, com o elemento ainda
 // focável, é escolha dele e fica como está.
 export const FocusedElementRemovedStaysInTheDialog = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => {
     const wrap = document.createElement("div");
     const dialog = createDialog({ label: "Itens", lang: "pt" });
@@ -791,6 +814,8 @@ export const FocusedElementRemovedStaysInTheDialog = {
 // abrir). Ao fechar B, o foco volta a quem abriu A: a cadeia de retorno começa no próprio `returnTo`, e o body não
 // conta como quem abriu.
 export const SwappedDialogReturnsFocusToTheOpener = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => {
     const wrap = document.createElement("div");
     const first = createDialog({ label: "Passo 1", lang: "pt" }, { footer: false, body: [] });
@@ -848,6 +873,8 @@ export const SwappedDialogReturnsFocusToTheOpener = {
 // barra o focusout antes do trap, como no Firefox e no WebKit, que não o disparam quando o elemento focado sai da
 // página: ali quem avisa é a remoção observada no DOM.
 export const LostFocusGoesToThePanel = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => createScene({ label: "Editar", lang: "pt" }, { footer: false, body: [] }),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement);
@@ -909,6 +936,8 @@ export const LostFocusGoesToThePanel = {
 // Esc não chega ao diálogo. O trap leva o foco ao painel, e não a outro controle: no botão de fechar, o Enter que o
 // usuário repete durante o envio fechava o diálogo; num campo, enviava de novo.
 export const DisabledFocusedFieldKeepsTheDialogUsable = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => {
     const wrap = document.createElement("div");
     const dialog = createDialog({ label: "Editar", lang: "pt" }, { footer: false, body: [] });
@@ -970,6 +999,8 @@ export const DisabledFocusedFieldKeepsTheDialogUsable = {
 // Uma confirmação aberta pelo campo que ficou `disabled` fecha com ele ainda assim: o foco não tem a quem voltar, e ia
 // ao botão de fechar do diálogo de baixo, onde o Enter seguinte o fechava. Fica no painel.
 export const ConfirmationOverADisabledFieldKeepsTheDialogOpen = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => {
     const wrap = document.createElement("div");
     const form = createDialog({ label: "Editar", width: "640", height: "480", lang: "pt" }, { footer: false });
@@ -1013,6 +1044,8 @@ export const ConfirmationOverADisabledFieldKeepsTheDialogOpen = {
 // overlay. Ficam de fora o Esc que o app já cancelou, o de um diálogo `persistent` (entregue, mas ele não fecha) e o de
 // um popover `auto` aberto (um menu), que é do navegador.
 export const EscapeReachesTheOverlayWithFocusOnBody = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => {
     const wrap = createScene({ label: "Editar", lang: "pt" });
     const dialog = wrap.querySelector("ark-dialog") as DialogEl;
@@ -1125,6 +1158,8 @@ export const EscapeReachesTheOverlayWithFocusOnBody = {
 // elemento focado antes de abrir (e não esse campo), e abrir e fechar no mesmo passo ainda publica o par de eventos
 // inteiro e em ordem.
 export const OpenSettlesAfterTheCurrentStep = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => createScene({ label: "Editar", lang: "pt" }),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement);
@@ -1171,6 +1206,8 @@ export const OpenSettlesAfterTheCurrentStep = {
 // filhos conectarem. Antes ele era escolhido no connectedCallback do diálogo, quando o ark-input do corpo ainda não
 // tinha montado o <input>, e caía no botão de fechar.
 export const OpenOnInsertFocusesField = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => document.createElement("div"),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const dialog = document.createElement("ark-dialog") as DialogEl;
@@ -1198,6 +1235,8 @@ export const OpenOnInsertFocusesField = {
 // deles, marcado `data-ark-chrome` como o cabeçalho: descartar tudo o que tinha essa marca fazia o foco pular o
 // primeiro controle do corpo e cair no rodapé (ou no botão de fechar, sem rodapé).
 export const InitialFocusOnDrawnControls = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => document.createElement("div"),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     for (const tag of ["ark-checkbox", "ark-radio", "ark-file-input", "ark-kv-editor"]) {

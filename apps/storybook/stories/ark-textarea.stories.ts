@@ -1,5 +1,6 @@
 import type { ArkIntent, ArkRounded, ArkSize, ArkTextareaResize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkTextarea",
@@ -11,7 +12,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-textarea", {
     label: { control: "text", description: "Rótulo acessível; vazio esconde o label" },
     placeholder: { control: "text" },
     value: { control: "text", description: "Valor inicial (também disponível como propriedade JS)" },
@@ -35,7 +36,7 @@ const meta = {
     theme: { control: "select", options: ["auto", "light", "dark"] },
     rounded: { control: "inline-radio", options: ["none", "xs", "sm", "md", "lg", "xl", "full"] },
     testid: { control: "text" }
-  },
+  }),
   args: {
     label: "Descrição",
     placeholder: "Escreva aqui",

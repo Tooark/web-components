@@ -1,5 +1,6 @@
 import type { ArkIntent, ArkRounded, ArkSize, ArkTabsFill, ArkTabsVariant, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkTabs",
@@ -11,25 +12,32 @@ const meta = {
       }
     }
   },
-  argTypes: {
-    variant: { control: "inline-radio", options: ["underline", "chips", "editor"] },
-    value: { control: "text", description: "Value da aba ativa; sem ele a primeira habilitada assume" },
-    size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
-    intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] },
-    rounded: {
-      control: "select",
-      options: ["", "none", "xs", "sm", "md", "lg", "xl", "full"],
-      description: "Cantos das abas (só o topo em editor). Padrão: full em chips, none nas outras"
+  argTypes: withDocs(
+    "ark-tabs",
+    {
+      variant: { control: "inline-radio", options: ["underline", "chips", "editor"] },
+      value: { control: "text", description: "Value da aba ativa; sem ele a primeira habilitada assume" },
+      size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
+      intent: {
+        control: "select",
+        options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"]
+      },
+      rounded: {
+        control: "select",
+        options: ["", "none", "xs", "sm", "md", "lg", "xl", "full"],
+        description: "Cantos das abas (só o topo em editor). Padrão: full em chips, none nas outras"
+      },
+      fill: {
+        control: "inline-radio",
+        options: ["", "none", "soft", "solid"],
+        description: "Pintura da aba ativa. Padrão: soft em chips, none nas outras"
+      },
+      theme: { control: "select", options: ["auto", "light", "dark"] },
+      lang: { control: "select", options: ["en", "pt", "es"] },
+      label: { control: "text", description: "aria-label da faixa" }
     },
-    fill: {
-      control: "inline-radio",
-      options: ["", "none", "soft", "solid"],
-      description: "Pintura da aba ativa. Padrão: soft em chips, none nas outras"
-    },
-    theme: { control: "select", options: ["auto", "light", "dark"] },
-    lang: { control: "select", options: ["en", "pt", "es"] },
-    label: { control: "text", description: "aria-label da faixa" }
-  },
+    { children: ["ark-tab", "ark-tab-panel"] }
+  ),
   args: {
     variant: "underline",
     value: "headers",

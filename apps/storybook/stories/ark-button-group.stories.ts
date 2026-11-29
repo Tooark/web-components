@@ -1,6 +1,7 @@
 import type { ArkButtonVariant, ArkIntent, ArkOrientation, ArkRounded, ArkSize } from "@tooark/core";
 import type { ArkButton, ArkButtonGroup } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkButtonGroup",
@@ -14,7 +15,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-button-group", {
     orientation: { control: "inline-radio", options: ["horizontal", "vertical"] },
     spaced: { control: "boolean" },
     fullWidth: { control: "boolean" },
@@ -26,7 +27,7 @@ const meta = {
     },
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
     rounded: { control: "inline-radio", options: ["none", "xs", "sm", "md", "lg", "xl", "full"] }
-  },
+  }),
   args: {
     orientation: "horizontal",
     spaced: false,

@@ -1,6 +1,7 @@
 import type { ArkOrientation, ArkStepperVariant } from "@tooark/core";
 import type { ArkStepper } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkStepper",
@@ -12,11 +13,15 @@ const meta = {
       }
     }
   },
-  argTypes: {
-    variant: { control: "inline-radio", options: ["numbers", "dots"] },
-    orientation: { control: "inline-radio", options: ["horizontal", "vertical"] },
-    value: { control: { type: "number", min: 0, max: 4 } }
-  },
+  argTypes: withDocs(
+    "ark-stepper",
+    {
+      variant: { control: "inline-radio", options: ["numbers", "dots"] },
+      orientation: { control: "inline-radio", options: ["horizontal", "vertical"] },
+      value: { control: { type: "number", min: 0, max: 4 } }
+    },
+    { children: ["ark-step"] }
+  ),
   args: { variant: "numbers", orientation: "horizontal", value: 1 }
 };
 

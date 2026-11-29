@@ -1,6 +1,7 @@
 import type { ArkSize, ArkTreeIcons, ArkTreeSelection } from "@tooark/core";
 import type { ArkTree, ArkTreeItem } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkTree",
@@ -15,14 +16,18 @@ const meta = {
       }
     }
   },
-  argTypes: {
-    selection: { control: "inline-radio", options: ["none", "single", "multiple"] },
-    checkboxes: { control: "boolean" },
-    propagate: { control: "boolean" },
-    icons: { control: "inline-radio", options: ["slot", "files", "none"] },
-    iconColor: { control: "text" },
-    size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] }
-  },
+  argTypes: withDocs(
+    "ark-tree",
+    {
+      selection: { control: "inline-radio", options: ["none", "single", "multiple"] },
+      checkboxes: { control: "boolean" },
+      propagate: { control: "boolean" },
+      icons: { control: "inline-radio", options: ["slot", "files", "none"] },
+      iconColor: { control: "text" },
+      size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] }
+    },
+    { children: ["ark-tree-item"] }
+  ),
   args: { selection: "none", checkboxes: false, propagate: false, icons: "files", iconColor: "", size: "md" }
 };
 

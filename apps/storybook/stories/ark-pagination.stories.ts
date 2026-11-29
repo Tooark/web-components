@@ -1,5 +1,6 @@
 import type { ArkIntent, ArkPageChangeDetail, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkPagination",
@@ -12,7 +13,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-pagination", {
     page: { control: "number" },
     pageSize: { control: "number" },
     total: { control: "number" },
@@ -26,7 +27,7 @@ const meta = {
     },
     lang: { control: "inline-radio", options: ["en", "pt", "es"] },
     theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  }),
   args: {
     page: 1,
     pageSize: 10,

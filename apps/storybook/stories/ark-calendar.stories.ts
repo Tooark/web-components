@@ -1,5 +1,6 @@
 import type { ArkCalendarStyleOptions, ArkDatepickerLang } from "@tooark/core";
 import { expect, userEvent, waitFor } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkCalendar",
@@ -11,7 +12,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-calendar", {
     lang: {
       control: "select",
       options: ["en", "pt", "es", "custom"],
@@ -40,7 +41,7 @@ const meta = {
       description: "Como os eventos do dia são exibidos"
     },
     testid: { control: "text", description: "Propaga data-testid para o calendário e suas partes" }
-  },
+  }),
   args: {
     lang: "en",
     localeJson: "",

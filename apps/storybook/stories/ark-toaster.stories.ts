@@ -2,6 +2,7 @@ import type { ArkTheme, ArkToastPosition } from "@tooark/core";
 import { toast } from "@tooark/core";
 import type { ArkToaster } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkToaster",
@@ -14,7 +15,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-toaster", {
     theme: { control: "select", options: ["auto", "light", "dark"] },
     lang: { control: "select", options: ["en", "pt", "es"] },
     position: {
@@ -25,7 +26,7 @@ const meta = {
     closeButton: { control: "boolean" },
     maxVisible: { control: { type: "number", min: 1, max: 8, step: 1 } },
     duration: { control: { type: "number", min: 0, max: 12000, step: 200 } }
-  },
+  }),
   args: {
     theme: "light",
     lang: "en",
@@ -208,6 +209,8 @@ export const Playground = {
 };
 
 export const DarkTopCenter = {
+  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
+  tags: ["!autodocs"],
   args: {
     theme: "dark",
     position: "top-center",
@@ -217,6 +220,8 @@ export const DarkTopCenter = {
 };
 
 export const BottomLeftPersistent = {
+  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
+  tags: ["!autodocs"],
   args: {
     position: "bottom-left",
     duration: 0,
@@ -226,6 +231,8 @@ export const BottomLeftPersistent = {
 };
 
 export const FluxoDeDismiss = {
+  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
+  tags: ["!autodocs"],
   parameters: {
     docs: {
       description: {
@@ -254,6 +261,8 @@ export const FluxoDeDismiss = {
 };
 
 export const TopLayer = {
+  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
+  tags: ["!autodocs"],
   parameters: {
     docs: {
       description: {
@@ -319,6 +328,8 @@ export const TopLayer = {
 };
 
 export const TiposAcoesERichColors = {
+  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
+  tags: ["!autodocs"],
   parameters: {
     docs: {
       description: {
@@ -406,6 +417,8 @@ export const TiposAcoesERichColors = {
 };
 
 export const Posicoes = {
+  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
+  tags: ["!autodocs"],
   parameters: {
     docs: {
       description: {
@@ -450,6 +463,8 @@ export const Posicoes = {
 };
 
 export const AutoDismissEFila = {
+  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
+  tags: ["!autodocs"],
   parameters: {
     docs: {
       description: {
@@ -512,6 +527,8 @@ export const AutoDismissEFila = {
 };
 
 export const FocoNoTeclado = {
+  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
+  tags: ["!autodocs"],
   parameters: {
     docs: {
       description: {
@@ -554,6 +571,8 @@ export const FocoNoTeclado = {
 };
 
 export const TestHooks = {
+  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
+  tags: ["!autodocs"],
   args: {
     duration: 0,
     testid: "avisos"

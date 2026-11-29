@@ -1,5 +1,6 @@
 import type { ArkSplitPaneDirection, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkSplitPane",
@@ -12,12 +13,12 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-split-pane", {
     direction: { control: "inline-radio", options: ["horizontal", "vertical"] },
     sizes: { control: "text" },
     lang: { control: "inline-radio", options: ["en", "pt", "es"] },
     theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  }),
   args: {
     direction: "horizontal",
     sizes: "30,70",

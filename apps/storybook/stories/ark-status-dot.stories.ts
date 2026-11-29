@@ -1,14 +1,23 @@
 import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkStatusDot",
-  argTypes: {
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Ponto de status: o host é o ponto na cor do `intent` (padrão `neutral`). `label` o torna um `role="img"` com esse nome; sem `label` é decorativo, para quando o texto ao lado já diz o estado. `size` de 0,375 a 1 rem. Estático por desenho: nunca pulsa (WCAG 2.2.2).'
+      }
+    }
+  },
+  argTypes: withDocs("ark-status-dot", {
     intent: { control: "select", options: ["neutral", "success", "warning", "danger", "info", "primary", "secondary"] },
     label: { control: "text" },
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
     theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  }),
   args: {
     intent: "success",
     label: "Conectado",

@@ -1,10 +1,19 @@
 import type { ArkButtonVariant, ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkCopyButton",
-  parameters: { layout: "padded" },
-  argTypes: {
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Botão de copiar: um `ark-button` com ícone próprio que escreve `value` (ou o valor do elemento `for`) na área de transferência, troca o ícone pelo check, anuncia "copiado" e volta depois de `feedback-ms`. Aceita os atributos do `ark-button` que fazem sentido (`variant`, `intent`, `size`, `icon-only`...). Emite `ark-copy` com `{ value }`.'
+      }
+    },
+    layout: "padded"
+  },
+  argTypes: withDocs("ark-copy-button", {
     value: { control: "text" },
     label: { control: "text", description: "Filhos do usuário; vazio usa o rótulo próprio (copy/copied)" },
     feedbackMs: { control: "number" },
@@ -15,7 +24,7 @@ const meta = {
     disabled: { control: "boolean" },
     lang: { control: "inline-radio", options: ["en", "pt", "es"] },
     theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  }),
   args: {
     value: "https://api.arkuest.dev/v1/requests/42",
     label: "",
