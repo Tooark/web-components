@@ -145,6 +145,7 @@ Pitfalls when writing `play` functions (each one cost a failing run):
 - JS-side `prefersReducedMotion()` reads `matchMedia`; stub `window.matchMedia` in a `try/finally` (an own `matches` via `Object.defineProperty` over `Object.create(list)`, the prototype getter has no setter). CSS-side reduced motion is forced by rewriting the `@media` rules' `mediaText`, as `ark-motion.stories.ts` does.
 - `toHaveAccessibleDescription` (dom-accessibility-api) ignores the `aria-label` of a node that `aria-describedby` references, although Chromium reads it: a description a story has to prove points at a node with text content, as the hidden copy of the generated description on `ark-chart` does.
 - ECharts' `isDisposed()` returns `undefined`, not `false`, before `dispose()`: compare `Boolean(chart.isDisposed())`.
+- The headless Chromium of CI (Linux) keeps the real mouse at (0, 0) of the story iframe, so whatever renders in that corner gets a trusted `pointerenter`/`mouseover` and matches `:hover`; on Windows the mouse has no position until a real event, and the same story passes locally. A story whose element reacts to the pointer (the `ark-stepper` autoplay holds while it is inside) renders it clear of the corner, as `Autoplay` does. Chromium sends that `pointerenter` a moment after layout, so a `matches(":hover")` check at the start of the `play` still reads `false`: put the hover state in the message of the `waitFor` that would time out instead.
 
 ### Dependency policy
 
