@@ -365,3 +365,52 @@ export const GroupVertical = {
     await expect(group.orientation).toBe("horizontal");
   }
 };
+
+// Dentro de um <fieldset disabled> o clique e as teclas não alternam e o host esmaece, sozinho ou num grupo; ligado de
+// novo, volta a responder (antes o toggle só olhava o próprio atributo `disabled`).
+export const FieldsetDisabled = {
+  render: () => {
+    const form = document.createElement("form");
+    const fieldset = document.createElement("fieldset");
+    fieldset.disabled = true;
+    const group = document.createElement("ark-toggle-group");
+    group.setAttribute("value", "lista");
+    const lista = document.createElement("ark-toggle");
+    lista.setAttribute("value", "lista");
+    lista.textContent = "Lista";
+    const grade = document.createElement("ark-toggle");
+    grade.setAttribute("value", "grade");
+    grade.textContent = "Grade";
+    group.append(lista, grade);
+    const alone = document.createElement("ark-toggle");
+    alone.textContent = "Negrito";
+    fieldset.append(group, alone);
+    form.append(fieldset);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const fieldset = canvasElement.querySelector("fieldset") as HTMLFieldSetElement;
+    const group = canvasElement.querySelector("ark-toggle-group") as HTMLElement & { value: string };
+    const grade = group.querySelector('ark-toggle[value="grade"]') as HTMLElement & { pressed: boolean };
+    const alone = canvasElement.querySelectorAll("ark-toggle")[2] as HTMLElement & { pressed: boolean };
+    let changes = 0;
+    fieldset.addEventListener("change", () => changes++);
+    await expect(alone).toHaveAttribute("aria-disabled", "true");
+    await expect(getComputedStyle(alone).opacity).toBe("0.5");
+
+    grade.click();
+    alone.click();
+    alone.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    await expect(group.value).toBe("lista");
+    await expect(alone.pressed).toBe(false);
+    await expect(changes).toBe(0);
+
+    fieldset.disabled = false;
+    await waitFor(() => expect(getComputedStyle(alone).opacity).toBe("1"));
+    grade.click();
+    alone.click();
+    await expect(group.value).toBe("grade");
+    await expect(alone.pressed).toBe(true);
+    await expect(changes).toBe(2);
+  }
+};

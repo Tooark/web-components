@@ -165,6 +165,12 @@ export class ArkSlider extends HTMLElementBase {
     this.toggleAttribute("disabled", coerceBooleanAttr(value));
   }
 
+  // Cobre o atributo e o <fieldset disabled>, que desabilita os inputs ocultos nativamente (um `type="hidden"` também
+  // casa `:disabled` dentro dele).
+  private isDisabled(): boolean {
+    return this.disabled || Boolean(this.inputEls[0]?.matches(":disabled"));
+  }
+
   get showValue(): boolean {
     return this.hasAttribute("show-value");
   }
@@ -388,7 +394,7 @@ export class ArkSlider extends HTMLElementBase {
   }
 
   private readonly handlePointerDown = (event: PointerEvent): void => {
-    if (this.disabled || event.button !== 0 || !this.trackEl) return;
+    if (this.isDisabled() || event.button !== 0 || !this.trackEl) return;
     const value = this.valueAt(event.clientX);
     const values = this.values;
     // A alça mais perto do ponto (no empate, a que ainda pode ir para lá).
@@ -423,7 +429,7 @@ export class ArkSlider extends HTMLElementBase {
 
   // Setas mudam um passo, PageUp/PageDown dez, Home/End vão às pontas (ou até a outra alça).
   private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (this.disabled) return;
+    if (this.isDisabled()) return;
     const index = this.thumbEls.indexOf(event.currentTarget as HTMLDivElement);
     if (index < 0) return;
     const step = this.step;
@@ -478,7 +484,7 @@ export class ArkSlider extends HTMLElementBase {
     const palette = PALETTE[normalizeIntent(this.getAttribute("intent"), "primary")];
     const values = this.values;
     const locale = this.getLocale();
-    const disabled = this.disabled;
+    const disabled = this.isDisabled();
     this.ensureThumbs(values.length);
 
     this.applyOwnClasses([
@@ -487,6 +493,8 @@ export class ArkSlider extends HTMLElementBase {
       "ark:flex-col",
       "ark:gap-2",
       "ark:select-none",
+      // Dentro de um <fieldset disabled> os inputs ocultos ficam :disabled e o host esmaece por CSS, sem redesenhar.
+      "ark:has-disabled:opacity-50",
       ...(disabled ? ["ark:opacity-50"] : [])
     ]);
 
