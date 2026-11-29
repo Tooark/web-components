@@ -33,6 +33,7 @@ export { ArkMenuComponent, ArkMenuGroupComponent, ArkMenuItemComponent } from ".
 export type { ArkNavNavigateDetail } from "./ark-nav.component";
 export { ArkNavComponent, ArkNavGroupComponent, ArkNavItemComponent } from "./ark-nav.component";
 export { ArkPaginationComponent } from "./ark-pagination.component";
+export { ArkPopoverComponent } from "./ark-popover.component";
 export { ArkProgressComponent } from "./ark-progress.component";
 export { ArkRadioComponent, ArkRadioGroupComponent } from "./ark-radio.component";
 export { ArkSchedulerComponent } from "./ark-scheduler.component";

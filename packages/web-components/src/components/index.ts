@@ -34,6 +34,7 @@ export * from "./ark-nav";
 export * from "./ark-nav-group";
 export * from "./ark-nav-item";
 export * from "./ark-pagination";
+export * from "./ark-popover";
 export * from "./ark-progress";
 export * from "./ark-radio";
 export * from "./ark-radio-group";

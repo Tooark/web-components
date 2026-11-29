@@ -30,6 +30,8 @@ import type {
   ArkNavSide,
   ArkNavVariant,
   ArkOrientation,
+  ArkPopoverSide,
+  ArkPopoverTrigger,
   ArkProgressVariant,
   ArkRounded,
   ArkSize,
@@ -740,6 +742,15 @@ interface ArkIntrinsicElements {
     controls?: string;
     closable?: boolean;
     dirty?: boolean;
+  };
+  "ark-popover": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+    testid?: string;
+    for?: string;
+    open?: boolean;
+    side?: ArkPopoverSide;
+    trigger?: ArkPopoverTrigger;
+    label?: string;
+    theme?: ArkTheme;
   };
   "ark-tab-panel": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;

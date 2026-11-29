@@ -44,6 +44,7 @@ import {
   ArkNavGroup as ReactArkNavGroup,
   ArkNavItem as ReactArkNavItem,
   ArkPagination as ReactArkPagination,
+  ArkPopover as ReactArkPopover,
   ArkProgress as ReactArkProgress,
   ArkRadio as ReactArkRadio,
   ArkRadioGroup as ReactArkRadioGroup,
@@ -98,6 +99,7 @@ import {
   ArkNavGroup as VueArkNavGroup,
   ArkNavItem as VueArkNavItem,
   ArkPagination as VueArkPagination,
+  ArkPopover as VueArkPopover,
   ArkProgress as VueArkProgress,
   ArkRadio as VueArkRadio,
   ArkRadioGroup as VueArkRadioGroup,
@@ -2410,6 +2412,12 @@ export const ReactOverlayEventsAreItsOwn = {
         ReactArkCommandPalette,
         { key: "palette", label: "Comandos", ...on("ark-command-palette") },
         createElement(ReactArkCommandItem, { value: "a" }, child("Alpha"))
+      ),
+      createElement("button", { key: "popover-trigger", type: "button", id: "react-events-popover" }, "NAT"),
+      createElement(
+        ReactArkPopover,
+        { key: "popover", htmlFor: "react-events-popover", ...on("ark-popover") },
+        child("Verbete")
       )
     ]);
     await expect(errors).toEqual([]);
@@ -2451,7 +2459,9 @@ export const VueOverlayEventsAreItsOwn = {
           h(VueArkDrawer, { label: "Filtros", ...on("ark-drawer") }, () => child("Corpo")),
           h(VueArkCommandPalette, { label: "Comandos", ...on("ark-command-palette") }, () => [
             h(VueArkCommandItem, { value: "a" }, () => child("Alpha"))
-          ])
+          ]),
+          h("button", { type: "button", id: "vue-events-popover" }, "NAT"),
+          h(VueArkPopover, { for: "vue-events-popover", ...on("ark-popover") }, () => child("Verbete"))
         ])
     });
     app.config.warnHandler = (message) => problems.push(message);

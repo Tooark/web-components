@@ -36,6 +36,7 @@ import type {
   ArkNavGroup,
   ArkNavItem,
   ArkPagination,
+  ArkPopover,
   ArkProgress,
   ArkRadio,
   ArkRadioGroup,
@@ -98,6 +99,7 @@ declare global {
     "ark-nav-group": ArkNavGroup;
     "ark-nav-item": ArkNavItem;
     "ark-pagination": ArkPagination;
+    "ark-popover": ArkPopover;
     "ark-progress": ArkProgress;
     "ark-radio": ArkRadio;
     "ark-radio-group": ArkRadioGroup;

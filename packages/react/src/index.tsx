@@ -55,6 +55,8 @@ export type { ArkNavGroupProps, ArkNavItemProps, ArkNavNavigateDetail, ArkNavPro
 export { ArkNav, ArkNavGroup, ArkNavItem } from "./ark-nav.js";
 export type { ArkPaginationProps } from "./ark-pagination.js";
 export { ArkPagination } from "./ark-pagination.js";
+export type { ArkPopoverProps } from "./ark-popover.js";
+export { ArkPopover } from "./ark-popover.js";
 export type { ArkProgressProps } from "./ark-progress.js";
 export { ArkProgress } from "./ark-progress.js";
 export type { ArkRadioGroupProps, ArkRadioProps } from "./ark-radio.js";

@@ -29,6 +29,7 @@ export { ArkMenu, ArkMenuGroup, ArkMenuItem } from "./ark-menu.js";
 export type { ArkNavNavigateDetail } from "./ark-nav.js";
 export { ArkNav, ArkNavGroup, ArkNavItem } from "./ark-nav.js";
 export { ArkPagination } from "./ark-pagination.js";
+export { ArkPopover } from "./ark-popover.js";
 export { ArkProgress } from "./ark-progress.js";
 export { ArkRadio, ArkRadioGroup } from "./ark-radio.js";
 export { ArkScheduler } from "./ark-scheduler.js";

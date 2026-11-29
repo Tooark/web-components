@@ -11,6 +11,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `ark-popover`, new element: an anchored panel of free content (a glossary entry with a link) on the Popover API
+  (`popover="auto"`). The trigger of id `for` gets `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls` and
+  toggles it; the panel is a non-modal `role="dialog"` named by `label` or the trigger, the focus goes to its first
+  focusable child when it opens by a click and back to the trigger on close, and Esc is consumed so a dialog around stays open. `side`
+  flips when there is no room; `trigger="hover"` also opens it with the pointer, without moving the focus. Emits `ark-open`/`ark-close`. Wrappers
+  `ArkPopover` (React `htmlFor`, Vue) and `ark-popover-wrapper` (Angular), which deliver only the element's own events.
+  Stories in `Core/ArkPopover`, and the popover joins the overlay events scene of the three wrappers.
 - `ark-tab-panel`, new element, opt-in: the panel of a tab strip, placed after the `ark-tabs` in the same container
   (or linked by `for` with the id of the strip). The strip shows the panel of the active tab and gives the others
   `hidden` (a `display` of the app on the panel does not show it), makes each one a `role="tabpanel"` named by its tab,
