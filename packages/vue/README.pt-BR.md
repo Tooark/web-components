@@ -132,6 +132,52 @@ function publicar() {
 </template>
 ```
 
+### Rotear o `ark-navigate` pelo seu router
+
+O `ark-navigate` borbulha de todo link `ark-*` (`ArkNavItem`, `ArkButton`, `ArkCard` e `ArkBreadcrumbItem` com `href`), então um listener na raiz roteia todos eles, tags cruas incluídas. Ele só dispara num clique simples: um clique com modificador, `target="_blank"` ou `download` nunca o emite e fica com o navegador, como os links do próprio router. Links para outro site também ficam com o navegador.
+
+Vue Router, no `main.ts`, junto do `app.use(router)`:
+
+```ts
+import { createApp } from "vue";
+import App from "./App.vue";
+import { router } from "./router";
+
+createApp(App).use(router).mount("#app");
+
+// Roteia os cliques simples de todo link ark-* pelo Vue Router.
+document.addEventListener("ark-navigate", (event) => {
+  if (event.defaultPrevented) return; // um handler próprio do app já roteou
+  const { href } = (event as CustomEvent<{ href: string | null }>).detail;
+  if (!href) return; // um item de nav sem href: roteie pelo `event.detail.value` no handler do próprio nav
+  const url = new URL(href, window.location.href);
+  if (url.origin !== window.location.origin) return; // outro site: o navegador segue o link
+  event.preventDefault();
+  void router.push(url.pathname + url.search + url.hash);
+});
+```
+
+No layout, o `value` do nav segue a rota, então o item atual segue junto.
+
+```vue
+<script setup lang="ts">
+import { ArkNav, ArkNavItem } from "@tooark/vue";
+import { useRoute } from "vue-router";
+
+const route = useRoute();
+</script>
+
+<template>
+  <ArkNav :value="route.path">
+    <ArkNavItem href="/courses">Cursos</ArkNavItem>
+    <ArkNavItem href="/settings">Configurações</ArkNavItem>
+  </ArkNav>
+  <RouterView />
+</template>
+```
+
+No Nuxt, o mesmo listener vai num plugin de cliente (`plugins/ark-navigate.client.ts`, `defineNuxtPlugin`) e roteia com `navigateTo(path)`. Com um caminho base (`basename`, `basepath`, `createWebHistory("/app/")`, `<base href>`), o `href` da página o inclui, e o router espera o caminho sem ele: tire-o antes de rotear.
+
 ### Um elemento cru de um pacote lateral
 
 ```vue

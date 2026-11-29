@@ -11,6 +11,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Documentation: routing `ark-navigate` through the app's router, in the wrapper READMEs: one `document` listener
+  for every `ark-*` link (nav items, buttons, cards and breadcrumb items with `href`), with React Router and TanStack
+  Router, Vue Router and Nuxt, and the Angular Router, plus the nav's `value` following the route. The root README
+  points to them.
 - `elements` entry in the wrapper packages (`@tooark/react/elements`, `@tooark/vue/elements`, the
   `@tooark/angular/elements` secondary entry): the same wrappers, each registering only its own element and its
   `dependencies`, so an app that imports every wrapper from it bundles only the elements it uses (about 22 kB for

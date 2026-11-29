@@ -148,6 +148,56 @@ export class FormularioPerfilComponent {
 }
 ```
 
+### Rotear o `ark-navigate` pelo seu router
+
+O `ark-navigate` borbulha de todo link `ark-*` (`ark-nav-item-wrapper`, `ark-button-wrapper`, `ark-card-wrapper` e `ark-breadcrumb-item-wrapper` com `href`), então um listener na raiz roteia todos eles, tags cruas incluídas. Ele só dispara num clique simples: um clique com modificador, `target="_blank"` ou `download` nunca o emite e fica com o navegador, como os links do próprio router. Links para outro site também ficam com o navegador.
+
+O Router do Angular, no componente raiz, ouvindo o `document` pelo `host`. O `value` do nav segue a rota, então o item atual segue junto.
+
+```ts
+import { Component, inject } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { NavigationEnd, Router, RouterOutlet } from "@angular/router";
+import { ArkNavComponent, ArkNavItemComponent } from "@tooark/angular";
+import { filter, map } from "rxjs";
+
+@Component({
+  selector: "app-root",
+  imports: [RouterOutlet, ArkNavComponent, ArkNavItemComponent],
+  host: { "(document:ark-navigate)": "route($event)" },
+  template: `
+    <ark-nav-wrapper [value]="path()">
+      <ark-nav-item-wrapper href="/courses">Cursos</ark-nav-item-wrapper>
+      <ark-nav-item-wrapper href="/settings">Configurações</ark-nav-item-wrapper>
+    </ark-nav-wrapper>
+    <router-outlet />
+  `
+})
+export class AppComponent {
+  private readonly router = inject(Router);
+  protected readonly path = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => this.router.url.split(/[?#]/)[0])
+    ),
+    { initialValue: "" }
+  );
+
+  // Roteia os cliques simples de todo link ark-* pelo Router do Angular.
+  protected route(event: Event): void {
+    if (event.defaultPrevented) return; // um handler próprio do app já roteou
+    const { href } = (event as CustomEvent<{ href: string | null }>).detail;
+    if (!href) return; // um item de nav sem href: roteie pelo `event.detail.value` no handler do próprio nav
+    const url = new URL(href, window.location.href);
+    if (url.origin !== window.location.origin) return; // outro site: o navegador segue o link
+    event.preventDefault();
+    void this.router.navigateByUrl(url.pathname + url.search + url.hash);
+  }
+}
+```
+
+Com um caminho base (`basename`, `basepath`, `createWebHistory("/app/")`, `<base href>`), o `href` da página o inclui, e o router espera o caminho sem ele: tire-o antes de rotear.
+
 ### Um elemento cru de um pacote lateral
 
 ```ts

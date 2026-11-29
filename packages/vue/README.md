@@ -132,6 +132,52 @@ function publish() {
 </template>
 ```
 
+### Routing `ark-navigate` through your router
+
+`ark-navigate` bubbles from every `ark-*` link (`ArkNavItem`, `ArkButton`, `ArkCard` and `ArkBreadcrumbItem` with `href`), so one listener at the root routes all of them, raw tags included. It only fires for a plain click: a click with a modifier, `target="_blank"` or `download` never emits it and stays with the browser, as with your router's own links. Links to another site are left to the browser too.
+
+Vue Router, in `main.ts`, next to `app.use(router)`:
+
+```ts
+import { createApp } from "vue";
+import App from "./App.vue";
+import { router } from "./router";
+
+createApp(App).use(router).mount("#app");
+
+// Routes the plain clicks of every ark-* link through Vue Router.
+document.addEventListener("ark-navigate", (event) => {
+  if (event.defaultPrevented) return; // already routed by a handler of the app's own
+  const { href } = (event as CustomEvent<{ href: string | null }>).detail;
+  if (!href) return; // a nav item without href: route by `event.detail.value` in the nav's own handler
+  const url = new URL(href, window.location.href);
+  if (url.origin !== window.location.origin) return; // another site: the browser follows the link
+  event.preventDefault();
+  void router.push(url.pathname + url.search + url.hash);
+});
+```
+
+In the layout, the nav's `value` follows the route, so the current item follows it too.
+
+```vue
+<script setup lang="ts">
+import { ArkNav, ArkNavItem } from "@tooark/vue";
+import { useRoute } from "vue-router";
+
+const route = useRoute();
+</script>
+
+<template>
+  <ArkNav :value="route.path">
+    <ArkNavItem href="/courses">Courses</ArkNavItem>
+    <ArkNavItem href="/settings">Settings</ArkNavItem>
+  </ArkNav>
+  <RouterView />
+</template>
+```
+
+In Nuxt, the same listener goes in a client plugin (`plugins/ark-navigate.client.ts`, `defineNuxtPlugin`) and routes with `navigateTo(path)`. With a base path (`basename`, `basepath`, `createWebHistory("/app/")`, `<base href>`), the `href` in the page includes it, and the router expects the path without it: strip it before routing.
+
 ### A raw element from a side package
 
 ```vue
