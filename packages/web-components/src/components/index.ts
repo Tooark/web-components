@@ -42,6 +42,7 @@ export * from "./ark-scheduler";
 export * from "./ark-select";
 export * from "./ark-shape-picker";
 export * from "./ark-skeleton";
+export * from "./ark-slider";
 export * from "./ark-spinner";
 export * from "./ark-split-pane";
 export * from "./ark-status-dot";

@@ -78,6 +78,10 @@ export interface ArkLocale {
   play: string;
   /** Botão de pausar a sequência (ark-stepper com `autoplay-ms`). */
   pause: string;
+  /** Nome da alça de baixo de um ark-slider com `range`; `{label}` é o rótulo do slider. */
+  rangeMinimum: string;
+  /** Nome da alça de cima de um ark-slider com `range`; `{label}` é o rótulo do slider. */
+  rangeMaximum: string;
   /** Placeholder e rótulo do campo de busca. */
   search: string;
   /** Texto exibido enquanto uma busca assíncrona está em andamento. */

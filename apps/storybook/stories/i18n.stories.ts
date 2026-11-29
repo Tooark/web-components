@@ -81,6 +81,8 @@ const SETUP: Record<string, { attrs?: Record<string, string>; children?: () => N
   "ark-badge": { attrs: { removable: "" }, children: () => [document.createTextNode("Tag")] },
   "ark-combobox": { attrs: { clearable: "", value: "a", options: '[{"value":"a","label":"A"}]' } },
   "ark-datepicker": { attrs: { input: "", value: "2026-09-15" } },
+  // Os nomes das alças de um intervalo e os números (1,500 / 1.500) mudam de idioma.
+  "ark-slider": { attrs: { range: "", label: "Preço", min: "0", max: "5000", value: "1500,3000", "show-value": "" } },
   // O item não tem strings: a data relativa do ark-time dele é que muda de idioma.
   "ark-timeline-item": { attrs: { heading: "Evento", datetime: "2026-01-15", "time-format": "relative" } },
   "ark-dialog": { attrs: { label: "Título" } },

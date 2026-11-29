@@ -145,6 +145,8 @@ export type {
   ArkShapePickerStyleOptions,
   ArkSize,
   ArkSkeletonStyleOptions,
+  ArkSliderMark,
+  ArkSliderStyleOptions,
   ArkSpinnerStyleOptions,
   ArkSplitPaneDirection,
   ArkSplitPaneStyleOptions,

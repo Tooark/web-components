@@ -58,6 +58,7 @@ const TAGS = [
   "ark-select",
   "ark-shape-picker",
   "ark-skeleton",
+  "ark-slider",
   "ark-spinner",
   "ark-split-pane",
   "ark-status-dot",

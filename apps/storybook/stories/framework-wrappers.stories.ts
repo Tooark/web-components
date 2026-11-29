@@ -50,6 +50,7 @@ import {
   ArkRadioGroup as ReactArkRadioGroup,
   ArkScheduler as ReactArkScheduler,
   ArkShapePicker as ReactArkShapePicker,
+  ArkSlider as ReactArkSlider,
   ArkSplitPane as ReactArkSplitPane,
   ArkStep as ReactArkStep,
   ArkStepper as ReactArkStepper,
@@ -110,6 +111,7 @@ import {
   ArkScheduler as VueArkScheduler,
   ArkSelect as VueArkSelect,
   ArkShapePicker as VueArkShapePicker,
+  ArkSlider as VueArkSlider,
   ArkSplitPane as VueArkSplitPane,
   ArkStep as VueArkStep,
   ArkStepper as VueArkStepper,
@@ -149,6 +151,7 @@ import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
+import { expectSliderWrapper, formatPercent } from "./slider-wrapper";
 import { expectStepperWrapper } from "./stepper-wrapper";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
 import { expectTimelineWrapper } from "./timeline-wrapper";
@@ -2876,6 +2879,57 @@ export const VueStepper = {
     await nextTick();
     await expect(problems).toEqual([]);
     await expectStepperWrapper(host, log);
+    app.unmount();
+  }
+};
+
+// ark-slider pelos wrappers: nome, marcas, format pela propriedade e o change (slider-wrapper.ts).
+export const ReactSlider = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const log: string[] = [];
+    const root = reactRoot(
+      canvasElement,
+      errors
+    )([
+      createElement(ReactArkSlider, {
+        key: "slider",
+        label: "Volume",
+        value: 30,
+        marks: [0, 50, 100],
+        format: formatPercent,
+        onChange: (event: CustomEvent<{ value?: number }>) => log.push(`change:${event.detail.value}`)
+      })
+    ]);
+    await expect(errors).toEqual([]);
+    await expectSliderWrapper(canvasElement.lastElementChild as HTMLElement, log);
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueSlider = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const log: string[] = [];
+    const app = createApp({
+      render: () =>
+        h(VueArkSlider, {
+          label: "Volume",
+          value: 30,
+          marks: [0, 50, 100],
+          format: formatPercent,
+          onChange: (event: CustomEvent<{ value?: number }>) => log.push(`change:${event.detail.value}`)
+        })
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expect(problems).toEqual([]);
+    await expectSliderWrapper(host, log);
     app.unmount();
   }
 };

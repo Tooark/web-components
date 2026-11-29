@@ -44,6 +44,7 @@ import type {
   ArkSelect,
   ArkShapePicker,
   ArkSkeleton,
+  ArkSlider,
   ArkSpinner,
   ArkSplitPane,
   ArkStatusDot,
@@ -111,6 +112,7 @@ declare global {
     "ark-select": ArkSelect;
     "ark-shape-picker": ArkShapePicker;
     "ark-skeleton": ArkSkeleton;
+    "ark-slider": ArkSlider;
     "ark-spinner": ArkSpinner;
     "ark-split-pane": ArkSplitPane;
     "ark-status-dot": ArkStatusDot;
