@@ -555,8 +555,11 @@ export const TargetsAndOptions = {
       distance: "2em",
       ease: [0.2, 0, 0, 1],
       from: "last",
-      duration: 150,
-      interval: 20
+      // Longa o bastante para o waitFor abaixo (a cada 50 ms, sem mutação de DOM que o acorde) ver o cartão no meio
+      // do caminho também com a suíte inteira e a cobertura rodando; com 150 ms a janela passava inteira entre duas
+      // conferências.
+      duration: 400,
+      interval: 40
     });
     await waitFor(() => expect(offset(cards[2]).x).toBeGreaterThan(0));
     await run;
@@ -567,7 +570,7 @@ export const TargetsAndOptions = {
       preset: "slide-down",
       distance: "24px",
       ease: "easeInOut",
-      duration: 150
+      duration: 400
     });
     await waitFor(() => expect(offset(cards[1]).y).toBeLessThan(0));
     await down;
