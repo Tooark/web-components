@@ -770,7 +770,7 @@
   /* Esticado numa linha mais alta (grade de cards, altura no host), o host repartia a sobra entre as linhas: o
      título descia e a linha do rodapé inchava. Com cabeçalho, ações ou rodapé as linhas ficam na altura do conteúdo
      e a sobra vai para baixo; um card só de corpo segue como sempre foi, com o conteúdo ocupando a altura toda. */
-  ark-card:has(> :is([data-ark-chrome="heading"], [slot="header"], [slot="actions"], [slot="footer"])) {
+  ark-card:has(> :is([data-ark-chrome="heading"], [slot="header"], [slot="actions"], [slot="footer"], [slot="media"])) {
     align-content: start;
   }
 
@@ -778,37 +778,71 @@
      preenche o card esticado e o rodapé encosta no fundo. A linha do corpo é a primeira depois das do cabeçalho
      (nenhuma, uma, ou duas quando há heading e slot="header"); com mais de um filho de corpo não há como apontar a
      última linha pelo CSS, e vale a regra acima. Sem sobra, 1fr mede o conteúdo e nada muda. */
-  ark-card:has(> [slot="footer"]):has(
-    > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([data-ark-chrome])
+  ark-card:not(:has(> [slot="media"])):has(> [slot="footer"]):has(
+    > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
   ):not(
     :has(
-      > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([data-ark-chrome])
-        ~ :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([data-ark-chrome])
+      > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
+        ~ :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
     )
   ) {
     grid-template-rows: 1fr;
   }
 
-  ark-card:has(> :is([data-ark-chrome="heading"], [slot="header"], [slot="actions"])):has(
-    > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([data-ark-chrome])
+  ark-card:not(:has(> [slot="media"])):has(> :is([data-ark-chrome="heading"], [slot="header"], [slot="actions"])):has(
+    > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
   ):not(
     :has(
-      > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([data-ark-chrome])
-        ~ :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([data-ark-chrome])
+      > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
+        ~ :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
     )
   ) {
     grid-template-rows: auto 1fr;
   }
 
-  ark-card:has(> [data-ark-chrome="heading"]):has(> [slot="header"]):has(
-    > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([data-ark-chrome])
+  ark-card:not(:has(> [slot="media"])):has(> [data-ark-chrome="heading"]):has(> [slot="header"]):has(
+    > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
   ):not(
     :has(
-      > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([data-ark-chrome])
-        ~ :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([data-ark-chrome])
+      > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
+        ~ :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
     )
   ) {
     grid-template-rows: auto auto 1fr;
+  }
+
+  /* Com slot="media" a mídia ocupa a primeira linha, e as mesmas regras valem uma linha abaixo. */
+  ark-card:has(> [slot="media"]):has(> [slot="footer"]):has(
+    > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
+  ):not(
+    :has(
+      > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
+        ~ :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
+    )
+  ) {
+    grid-template-rows: auto 1fr;
+  }
+
+  ark-card:has(> [slot="media"]):has(> :is([data-ark-chrome="heading"], [slot="header"], [slot="actions"])):has(
+    > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
+  ):not(
+    :has(
+      > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
+        ~ :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
+    )
+  ) {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  ark-card:has(> [slot="media"]):has(> [data-ark-chrome="heading"]):has(> [slot="header"]):has(
+    > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
+  ):not(
+    :has(
+      > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
+        ~ :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome])
+    )
+  ) {
+    grid-template-rows: auto auto auto 1fr;
   }
 
   ark-card[data-ark-padding="none"] {
@@ -873,8 +907,33 @@
     order: -1;
   }
 
+  /* slot="media" (opt-in): uma imagem ou um vídeo no topo, sem o espaçamento do card (margem negativa do tamanho dele)
+     e com os cantos de cima do card. O título, o cabeçalho e as ações descem uma linha. */
+  ark-card > [slot="media"] {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    min-width: 0;
+    margin: calc(var(--ark-card-gap) * -1) calc(var(--ark-card-gap) * -1) 0;
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+    overflow: hidden;
+  }
+
+  ark-card:has(> [slot="media"]) > :is([data-ark-chrome="heading"], [slot="header"], [slot="actions"]) {
+    grid-row: 2;
+  }
+
+  /* Com href, o link próprio cobre o card inteiro; o cabeçalho, as ações e o rodapé do usuário ficam por cima dele
+     (z local, dentro do card), então um botão neles continua clicável. Um controle no corpo precisa do mesmo
+     position: relative para ficar acima do link (o README diz). */
+  ark-card[href] > :is([slot="header"], [slot="actions"], [slot="footer"]) {
+    position: relative;
+    z-index: 1;
+  }
+
   /* Corpo: todo filho sem slot conhecido, na largura toda e na ordem do DOM. */
-  ark-card > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([data-ark-chrome]) {
+  ark-card
+    > :not([slot="header"]):not([slot="actions"]):not([slot="footer"]):not([slot="media"]):not([data-ark-chrome]) {
     grid-column: 1 / -1;
     min-width: 0;
   }

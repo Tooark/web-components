@@ -1,5 +1,5 @@
 import type { ArkCardPadding, ArkRounded, ArkTheme } from "@tooark/core";
-import { expect, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 const meta = {
   title: "Core/ArkCard",
@@ -519,5 +519,88 @@ export const TestHooks = {
     );
     // O corpo não é marcado: é conteúdo livre, que pode ser outro ark-* com os próprios hooks.
     await expect(canvasElement.querySelector('[data-ark="card-body"]')).toBeNull();
+  }
+};
+
+// slot="media", opt-in: a imagem fica no topo, sem o espaçamento do card, e o título desce para baixo dela.
+export const Media = {
+  render: () => {
+    const card = document.createElement("ark-card");
+    card.setAttribute("heading", "Lição 3: VPC");
+    card.style.width = "20rem";
+    const media = document.createElement("div");
+    media.setAttribute("slot", "media");
+    media.style.height = "6rem";
+    media.style.background = "linear-gradient(135deg, #6366f1, #22d3ee)";
+    const body = document.createElement("p");
+    body.textContent = "Sub-redes, rotas e o gateway de internet.";
+    card.append(media, body);
+    return card;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const card = canvasElement.querySelector<HTMLElement>("ark-card")!;
+    const media = card.querySelector<HTMLElement>('[slot="media"]')!;
+    const heading = card.querySelector<HTMLElement>('[data-ark-chrome="heading"]')!;
+    await waitFor(() => expect(media).toHaveAttribute("data-ark", "card-media"));
+    const box = card.getBoundingClientRect();
+    const image = media.getBoundingClientRect();
+    // Encosta nas bordas do card (só a borda de 1px entre eles) e o título fica embaixo.
+    await expect(Math.round(image.left - box.left)).toBe(1);
+    await expect(Math.round(image.top - box.top)).toBe(1);
+    await expect(Math.round(box.right - image.right)).toBe(1);
+    await expect(heading.getBoundingClientRect().top).toBeGreaterThan(image.bottom);
+  }
+};
+
+// href, opt-in: o card inteiro é um link nomeado pelo título, que emite ark-navigate; as ações continuam clicáveis.
+export const Linked = {
+  render: () => {
+    const card = document.createElement("ark-card");
+    card.setAttribute("heading", "Relatório mensal");
+    card.setAttribute("href", "#relatorio");
+    card.style.width = "20rem";
+    const body = document.createElement("p");
+    body.textContent = "Receitas e despesas de novembro.";
+    const action = document.createElement("button");
+    action.setAttribute("slot", "actions");
+    action.type = "button";
+    action.textContent = "Baixar";
+    card.append(body, action);
+    return card;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const card = canvasElement.querySelector<HTMLElement>("ark-card")!;
+    const navigations: string[] = [];
+    card.addEventListener("ark-navigate", (event) => {
+      event.preventDefault();
+      navigations.push((event as CustomEvent<{ href: string }>).detail.href);
+    });
+    const link = await within(card).findByRole("link", { name: "Relatório mensal" });
+    await expect(link).toHaveAttribute("href", "#relatorio");
+    await expect(link).toHaveAttribute("data-ark", "card-link");
+
+    // O texto do corpo fica embaixo do link: o ponteiro sobre ele acerta o link, e o clique navega.
+    const center = (el: Element): [number, number] => {
+      const rect = el.getBoundingClientRect();
+      return [rect.left + rect.width / 2, rect.top + rect.height / 2];
+    };
+    await expect(document.elementFromPoint(...center(within(card).getByText("Receitas e despesas de novembro.")))).toBe(
+      link
+    );
+    await userEvent.click(link);
+    await expect(navigations).toEqual(["#relatorio"]);
+
+    // A ação fica acima do link: o clique nela não navega.
+    let downloads = 0;
+    const action = within(card).getByRole("button", { name: "Baixar" });
+    await expect(document.elementFromPoint(...center(action))).toBe(action);
+    action.addEventListener("click", () => downloads++);
+    await userEvent.click(action);
+    await expect(downloads).toBe(1);
+    await expect(navigations).toEqual(["#relatorio"]);
+
+    // Sem href, o link sai e o card volta a não ser interativo.
+    card.removeAttribute("href");
+    await waitFor(() => expect(within(card).queryByRole("link")).toBeNull());
   }
 };

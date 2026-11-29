@@ -21,6 +21,7 @@ const CASES: Case[] = [
   { tag: "ark-alert", attrs: { heading: "Título" } },
   { tag: "ark-alert", attrs: { dismissible: "" } },
   { tag: "ark-card", attrs: { heading: "Título" } },
+  { tag: "ark-card", attrs: { heading: "Título", href: "#destino" } },
   { tag: "ark-empty", attrs: { heading: "Título" } },
   { tag: "ark-empty", attrs: { description: "Descrição" } },
   { tag: "ark-empty", attrs: { heading: "Título", description: "Descrição" } },

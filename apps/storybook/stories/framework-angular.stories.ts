@@ -906,6 +906,14 @@ export const OptInAttributes = {
   }
 };
 
+class MoreOptInAttributesHost {
+  log: string[] = [];
+  onNavigate(event: Event): void {
+    event.preventDefault();
+    this.log.push(`card:${(event as CustomEvent<{ href: string }>).detail.href}`);
+  }
+}
+
 // Recursos opt-in da 1.10.0 em elementos existentes, pelos wrappers (conferência comum em more-opt-in-attributes.ts).
 export const MoreOptInAttributes = {
   render: () => document.createElement("div"),
@@ -918,7 +926,9 @@ export const MoreOptInAttributes = {
         ArkToggleComponent,
         ArkRadioGroupComponent,
         ArkRadioComponent,
-        ArkCheckboxComponent
+        ArkCheckboxComponent,
+        ArkCardComponent,
+        ArkButtonComponent
       ],
       template: `
         <ark-toggle-group-wrapper orientation="vertical">
@@ -930,12 +940,17 @@ export const MoreOptInAttributes = {
           <ark-radio-wrapper value="basico" helper="Um projeto.">Básico</ark-radio-wrapper>
           <ark-radio-wrapper value="time" helper="Até 10 pessoas.">Time</ark-radio-wrapper>
         </ark-radio-group-wrapper>
-        <ark-checkbox-wrapper variant="card" helper="Toda segunda-feira.">Resumo</ark-checkbox-wrapper>`
-    })(class {});
+        <ark-checkbox-wrapper variant="card" helper="Toda segunda-feira.">Resumo</ark-checkbox-wrapper>
+        <ark-card-wrapper heading="Detalhe" href="#detalhe" (arkNavigate)="onNavigate($event)">
+          <div slot="media" style="height: 2rem"></div>
+          Corpo
+          <ark-button-wrapper slot="actions" href="#interno">Abrir</ark-button-wrapper>
+        </ark-card-wrapper>`
+    })(MoreOptInAttributesHost);
 
-    const { app, ref } = await mount(canvasElement, Host, errors);
+    const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
-    await expectMoreOptInAttributes(canvasElement);
+    await expectMoreOptInAttributes(canvasElement, host.log);
     ref.destroy();
     app.destroy();
   }

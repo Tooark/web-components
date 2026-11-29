@@ -1,5 +1,5 @@
 import type { ArkCardPadding, ArkHeadingLevel, ArkRounded, ArkTheme } from "@tooark/core";
-import { defineComponent, h, type PropType } from "vue";
+import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
 import { ensureTooarkComponentsRegistered } from "./register.js";
 
 export const ArkCard = defineComponent({
@@ -15,17 +15,34 @@ export const ArkCard = defineComponent({
     /** Nível do título próprio (h1 a h6). Padrão: 2. */
     headingLevel: { type: Number as PropType<ArkHeadingLevel>, default: undefined },
     /** Ações que não cabem quebram em mais linhas, sem esmagar o título. */
-    wrapActions: { type: Boolean, default: false }
+    wrapActions: { type: Boolean, default: false },
+    /** Endereço de um link próprio esticado sobre o card inteiro; emite `ark-navigate`. */
+    href: { type: String, default: undefined },
+    /** `target` do link. */
+    target: { type: String, default: undefined }
   },
-  setup(props, { attrs, slots }) {
+  emits: ["ark-navigate"],
+  setup(props, { attrs, slots, emit }) {
     ensureTooarkComponentsRegistered();
+    const elRef = ref<HTMLElement | null>(null);
+
+    // Só o do próprio card: o ark-navigate borbulha e vem também de um ark-button ou ark-nav-item dentro dele.
+    const navigateHandler = (event: Event) => {
+      if (event.target === event.currentTarget) emit("ark-navigate", event as CustomEvent<{ href: string }>);
+    };
+    onMounted(() => elRef.value?.addEventListener("ark-navigate", navigateHandler));
+    onBeforeUnmount(() => elRef.value?.removeEventListener("ark-navigate", navigateHandler));
+
     return () =>
       h(
         "ark-card",
         {
           ...attrs,
+          ref: elRef,
           testid: props.testid,
           heading: props.heading,
+          href: props.href,
+          target: props.target,
           padding: props.padding,
           rounded: props.rounded,
           theme: props.theme,
