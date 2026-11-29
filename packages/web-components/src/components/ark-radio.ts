@@ -1,4 +1,5 @@
-import { type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
+import { type ArkChoiceVariant, type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
+import { choiceCardClasses, choiceVariant } from "./choice-card";
 import { HTMLElementBase } from "./html-element-base";
 import { OwnNodes } from "./own-nodes";
 import { applyTestHooks } from "./test-hooks";
@@ -59,6 +60,7 @@ export class ArkRadio extends HTMLElementBase {
       "value",
       "label",
       "helper",
+      "variant",
       "aria-label",
       "size",
       "intent",
@@ -231,6 +233,19 @@ export class ArkRadio extends HTMLElementBase {
   }
 
   // --- Interação ---
+
+  /** Aparência: `default` (o controle e o rótulo) ou `card` (um cartão com borda; o `helper` vira a descrição). */
+  get variant(): ArkChoiceVariant {
+    return choiceVariant(this);
+  }
+
+  set variant(value: string | null | undefined) {
+    if (value) {
+      this.setAttribute("variant", value);
+    } else {
+      this.removeAttribute("variant");
+    }
+  }
 
   private readonly handleHostClick = (event: MouseEvent): void => {
     if (!this.boxEl) return;
@@ -477,14 +492,12 @@ export class ArkRadio extends HTMLElementBase {
     const layout = this.hasAttribute("helper")
       ? "ark:inline-grid ark:grid-cols-[auto_minmax(0,1fr)] ark:content-start ark:gap-x-2 ark:gap-y-0.5"
       : "ark:inline-flex ark:gap-2";
-    this.applyOwnClasses(
-      [
-        layout,
-        "ark:cursor-pointer ark:items-center ark:align-middle ark:has-disabled:cursor-not-allowed ark:has-disabled:opacity-50"
-      ]
-        .join(" ")
-        .split(" ")
-    );
+    // `variant="card"`: um cartão com borda, marcado pelo intent; o `helper` é a descrição na segunda linha.
+    const host =
+      choiceVariant(this) === "card"
+        ? choiceCardClasses(this.getIntent(), checked, this.hasAttribute("helper"))
+        : `${layout} ark:cursor-pointer ark:items-center ark:align-middle ark:has-disabled:cursor-not-allowed ark:has-disabled:opacity-50`;
+    this.applyOwnClasses(host.split(" "));
 
     this.boxEl.className = [
       "ark:col-start-1 ark:row-start-1 ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:items-center ark:justify-center ark:rounded-full ark:border ark:outline-none ark:transition-colors ark:duration-(--ark-duration-quick) ark:ease-(--ark-ease-out) ark:focus-visible:ring-2 ark:focus-visible:ring-offset-2 ark:ring-offset-surface ark:disabled:cursor-not-allowed",

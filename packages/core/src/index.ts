@@ -59,6 +59,7 @@ export type {
   ArkCarouselSnap,
   ArkCarouselStyleOptions,
   ArkCheckboxStyleOptions,
+  ArkChoiceVariant,
   ArkClockStyleOptions,
   ArkColorSwatch,
   ArkColorSwatchesStyleOptions,

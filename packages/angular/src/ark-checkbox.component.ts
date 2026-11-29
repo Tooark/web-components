@@ -1,5 +1,5 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, inject, Output } from "@angular/core";
-import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
+import type { ArkChoiceVariant, ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
 import type { ArkCheckbox as ArkCheckboxElement } from "@tooark/web-components";
 import { ensureTooarkComponentsRegistered } from "./register";
 
@@ -17,6 +17,7 @@ import { ensureTooarkComponentsRegistered } from "./register";
     [attr.intent]="intent"
     [attr.theme]="theme"
     [attr.size]="size"
+    [attr.variant]="variant"
     [attr.name]="name"
     [attr.value]="value"
     [attr.label]="label"
@@ -47,6 +48,8 @@ export class ArkCheckboxComponent {
   @Input() intent: ArkIntent = "primary";
   @Input() theme: ArkTheme = "auto";
   @Input() size: ArkSize = "md";
+  /** `card`: um cartão com borda, marcado pelo intent, com o `helper` como descrição. */
+  @Input() variant: ArkChoiceVariant | undefined;
   /** Nome no formulário (submete `value` quando marcado). */
   @Input() name: string | undefined;
   /** Valor submetido quando marcado. Padrão: "on". */

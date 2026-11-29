@@ -21,6 +21,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `ark-toggle-group`: `orientation="vertical"` stacks the items in a column as wide as the widest, a vertical list of
   options; the group stays a `role="group"`. Without it the strip renders as before. `orientation` prop in the React,
   Vue and Angular wrappers. `GroupVertical` story, and `MoreOptInAttributes` in the three wrapper stories.
+- `ark-checkbox` and `ark-radio`: `variant="card"` makes the host a card with a border and padding, painted with the
+  intent's border and soft background while checked; `helper` reads as the description under the label and a click
+  anywhere on the card toggles. `ark-radio-group` writes its `variant` on every radio, like `size` and `intent`. Without
+  it nothing changes. Type `ArkChoiceVariant`, `variant` prop in the React, Vue and Angular wrappers. `Card` and `Cards`
+  stories.
 - `ark-select`: `lang` on an option (`ArkSelectOption`) is written on its `<option>`, so a label in another language
   than the page (the list of a language picker) is read with its own pronunciation (WCAG 3.1.2). Options without it
   render as before. `OptionLang` story.

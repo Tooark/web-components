@@ -11,6 +11,7 @@ import type {
   ArkButtonVariant,
   ArkCardPadding,
   ArkCarouselSnap,
+  ArkChoiceVariant,
   ArkComboboxMode,
   ArkDataViewMode,
   ArkDataViewView,
@@ -99,6 +100,7 @@ interface ArkIntrinsicElements {
   };
   "ark-checkbox": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
+    variant?: ArkChoiceVariant;
     checked?: boolean;
     indeterminate?: boolean;
     disabled?: boolean;
@@ -136,6 +138,7 @@ interface ArkIntrinsicElements {
   };
   "ark-radio-group": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
+    variant?: ArkChoiceVariant;
     value?: string;
     name?: string;
     label?: string;
@@ -151,6 +154,7 @@ interface ArkIntrinsicElements {
   };
   "ark-radio": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
+    variant?: ArkChoiceVariant;
     checked?: boolean;
     disabled?: boolean;
     intent?: ArkIntent;

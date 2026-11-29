@@ -1,4 +1,4 @@
-import type { ArkIntent, ArkOrientation, ArkSize, ArkTheme } from "@tooark/core";
+import type { ArkChoiceVariant, ArkIntent, ArkOrientation, ArkSize, ArkTheme } from "@tooark/core";
 import { defineComponent, h, type PropType } from "vue";
 import { ensureTooarkComponentsRegistered } from "./register.js";
 import { valueProp } from "./value-prop.js";
@@ -15,6 +15,8 @@ export const ArkRadio = defineComponent({
     intent: { type: String as PropType<ArkIntent>, default: "primary" },
     theme: { type: String as PropType<ArkTheme>, default: "auto" },
     size: { type: String as PropType<ArkSize>, default: "md" },
+    /** `card`: um cartão com borda, marcado pelo intent, com o `helper` como descrição. */
+    variant: { type: String as PropType<ArkChoiceVariant>, default: undefined },
     name: { type: String, default: undefined },
     value: { type: String, default: undefined },
     label: { type: String, default: undefined },
@@ -31,6 +33,7 @@ export const ArkRadio = defineComponent({
           intent: props.intent,
           theme: props.theme,
           size: props.size,
+          variant: props.variant,
           name: props.name,
           ...valueProp(props.value),
           label: props.label,
@@ -66,6 +69,8 @@ export const ArkRadioGroup = defineComponent({
     // Sem padrão: só o que o app der ao grupo é gravado nos rádios.
     intent: { type: String as PropType<ArkIntent>, default: undefined },
     size: { type: String as PropType<ArkSize>, default: undefined },
+    /** `card`: um cartão com borda, marcado pelo intent, com o `helper` como descrição. */
+    variant: { type: String as PropType<ArkChoiceVariant>, default: undefined },
     theme: { type: String as PropType<ArkTheme>, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
@@ -83,6 +88,7 @@ export const ArkRadioGroup = defineComponent({
           orientation: props.orientation,
           intent: props.intent,
           size: props.size,
+          variant: props.variant,
           theme: props.theme,
           "error-message": props.errorMessage,
           error: props.error ? "" : undefined,

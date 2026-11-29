@@ -434,3 +434,52 @@ export const TestHooks = {
     await expect(group.querySelector('[data-ark="radio-group-helper"]')).toHaveAttribute("data-testid", "plano-helper");
   }
 };
+
+// variant="card" no grupo, opt-in: cada rádio vira um cartão com borda, o rótulo em cima e o helper como descrição;
+// a área inteira marca, e as setas continuam andando pelo grupo.
+export const Cards = {
+  render: () => {
+    const group = document.createElement("ark-radio-group");
+    group.setAttribute("label", "Plano");
+    group.setAttribute("variant", "card");
+    for (const [value, title, description] of [
+      ["basico", "Básico", "Um projeto, sem colaboradores."],
+      ["time", "Time", "Projetos ilimitados e até 10 pessoas."],
+      ["empresa", "Empresa", "SSO, auditoria e suporte dedicado."]
+    ]) {
+      const radio = document.createElement("ark-radio");
+      radio.setAttribute("value", value);
+      radio.setAttribute("helper", description);
+      radio.textContent = title;
+      group.appendChild(radio);
+    }
+    return group;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const group = canvasElement.querySelector<ArkRadioGroup>("ark-radio-group")!;
+    const radios = Array.from(group.querySelectorAll<ArkRadio>("ark-radio"));
+    await waitFor(() => expect(radios.every((radio) => radio.getAttribute("variant") === "card")).toBe(true));
+    const style = getComputedStyle(radios[1]);
+    await expect(style.borderTopWidth).toBe("1px");
+    await expect(style.paddingTop).toBe("12px");
+    const before = style.backgroundColor;
+
+    // Um clique no espaço do cartão, fora do botão e do texto, marca a opção.
+    const rect = radios[1].getBoundingClientRect();
+    radios[1].dispatchEvent(
+      new MouseEvent("click", { bubbles: true, clientX: rect.right - 4, clientY: rect.bottom - 4 })
+    );
+    await waitFor(() => expect(group.value).toBe("time"));
+    await waitFor(() => expect(getComputedStyle(radios[1]).backgroundColor).not.toBe(before));
+    await expect(within(radios[1]).getByRole("radio")).toHaveAccessibleDescription(
+      "Projetos ilimitados e até 10 pessoas."
+    );
+
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(group.value).toBe("empresa");
+
+    // Sem o variant no grupo, os rádios voltam ao que tinham.
+    group.removeAttribute("variant");
+    await waitFor(() => expect(radios[0]).not.toHaveAttribute("variant"));
+  }
+};

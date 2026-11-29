@@ -7,7 +7,7 @@ import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
 /** Atributos do grupo gravados em cada rádio enquanto o grupo os tem. */
-const PROPAGATED_ATTRS = ["name", "size", "intent", "theme"];
+const PROPAGATED_ATTRS = ["name", "size", "intent", "theme", "variant"];
 
 let groupSeq = 0;
 
@@ -53,6 +53,7 @@ export class ArkRadioGroup extends HTMLElementBase {
       "size",
       "intent",
       "theme",
+      "variant",
       "aria-label",
       "class",
       "testid"
