@@ -161,6 +161,8 @@ export type {
   ArkTheme,
   ArkThemeSelected,
   ArkTimeFormat,
+  ArkTimelineItemStyleOptions,
+  ArkTimelineStyleOptions,
   ArkTimeStyleOptions,
   ArkToasterStyleOptions,
   ArkToastOptions,

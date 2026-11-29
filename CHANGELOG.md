@@ -11,6 +11,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `ark-timeline` and `ark-timeline-item`, new elements: a list of events (`role="list"`/`role="listitem"`), each
+  with a marker in the `intent` color (or a `slot="icon"` child), a `heading`, a `datetime` shown by an `ark-time`
+  (`time-format`) and the children as the description; the line between the markers stops at the last item. Wrappers
+  `ArkTimeline`/`ArkTimelineItem` (React, Vue) and `ark-timeline-wrapper`/`ark-timeline-item-wrapper` (Angular).
+  Stories in `Core/ArkTimeline`, `Timeline` in the three wrapper stories.
 - `ark-popover`, new element: an anchored panel of free content (a glossary entry with a link) on the Popover API
   (`popover="auto"`). The trigger of id `for` gets `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls` and
   toggles it; the panel is a non-modal `role="dialog"` named by `label` or the trigger, the focus goes to its first

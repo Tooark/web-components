@@ -1,0 +1,80 @@
+import { HTMLElementBase } from "./html-element-base";
+import { applyTestHooks } from "./test-hooks";
+import { upgradeProperties } from "./upgrade-properties";
+
+/**
+ * Linha do tempo: o PRÓPRIO host é a lista (`role="list"`) e os `ark-timeline-item` do usuário ficam onde estão, na
+ * ordem do DOM (achados por descendência, também atrás de um wrapper de framework). O componente marca o último item
+ * (`data-ark-last`), para a linha que liga os marcadores (components.css) parar nele.
+ */
+export class ArkTimeline extends HTMLElementBase {
+  static readonly tagName = "ark-timeline";
+
+  private ownClasses: string[] = [];
+  private syncingClass = false;
+  private observer: MutationObserver | null = null;
+
+  static get observedAttributes(): string[] {
+    return ["theme", "class", "testid"];
+  }
+
+  connectedCallback(): void {
+    upgradeProperties(this);
+    if (!this.observer) {
+      // Itens que entram ou saem (frameworks) mudam qual é o último.
+      this.observer = new MutationObserver(() => this.syncItems());
+      this.observer.observe(this, { childList: true, subtree: true });
+    }
+    this.updateAppearance();
+    this.syncItems();
+  }
+
+  disconnectedCallback(): void {
+    this.observer?.disconnect();
+    this.observer = null;
+  }
+
+  attributeChangedCallback(name: string): void {
+    if (name === "class") {
+      if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
+      return;
+    }
+    if (!this.isConnected) return;
+    this.updateAppearance();
+  }
+
+  /** Os itens desta linha do tempo, na ordem do documento (os de uma linha do tempo aninhada ficam com ela). */
+  get items(): HTMLElement[] {
+    return Array.from(this.querySelectorAll<HTMLElement>("ark-timeline-item")).filter(
+      (item) => item.closest("ark-timeline") === this
+    );
+  }
+
+  private syncItems(): void {
+    const items = this.items;
+    items.forEach((item, index) => {
+      const last = index === items.length - 1;
+      if (item.hasAttribute("data-ark-last") !== last) item.toggleAttribute("data-ark-last", last);
+    });
+  }
+
+  private applyOwnClasses(next: string[]): void {
+    this.syncingClass = true;
+    for (const cls of this.ownClasses) {
+      if (!next.includes(cls)) this.classList.remove(cls);
+    }
+    for (const cls of next) {
+      if (!this.classList.contains(cls)) this.classList.add(cls);
+    }
+    this.ownClasses = next;
+    this.syncingClass = false;
+  }
+
+  private updateAppearance(): void {
+    if (this.getAttribute("role") !== "list") this.setAttribute("role", "list");
+    this.applyOwnClasses(["ark:flex", "ark:flex-col"]);
+    applyTestHooks(this, "timeline", this);
+  }
+}
+
+export default ArkTimeline;

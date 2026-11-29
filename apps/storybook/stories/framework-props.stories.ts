@@ -67,6 +67,8 @@ const TAGS = [
   "ark-tabs",
   "ark-textarea",
   "ark-time",
+  "ark-timeline",
+  "ark-timeline-item",
   "ark-toaster",
   "ark-toggle",
   "ark-toggle-group",

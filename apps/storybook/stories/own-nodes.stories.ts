@@ -42,7 +42,8 @@ const CASES: Case[] = [
   { tag: "ark-nav-item", attrs: { label: "Início" } },
   { tag: "ark-nav-item", attrs: { href: "#destino" } },
   { tag: "ark-menu-item", attrs: { checked: "true" } },
-  { tag: "ark-tab", attrs: { dirty: "" } }
+  { tag: "ark-tab", attrs: { dirty: "" } },
+  { tag: "ark-timeline-item", attrs: { heading: "Título", datetime: "2026-11-20" } }
 ];
 
 // Todos os atributos que algum elemento usa para criar nós próprios, de uma vez, na varredura de laços.

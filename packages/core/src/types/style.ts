@@ -1424,6 +1424,24 @@ export type ArkTabStyleOptions = {
   testid?: string;
 };
 
+/** Props de estilo do ark-timeline. */
+export type ArkTimelineStyleOptions = {
+  /** Propagado como data-testid ao host. */
+  testid?: string;
+  /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
+  theme?: ArkTheme;
+};
+
+/** Props de estilo e comportamento do ark-timeline-item. */
+export type ArkTimelineItemStyleOptions = {
+  /** Propagado como data-testid ao host e sufixado nas partes (marker, heading, time). */
+  testid?: string;
+  /** Cor do marcador. Padrão: "neutral". */
+  intent?: ArkIntent;
+  /** Formato da data, como no ark-time. Padrão: "date". */
+  timeFormat?: ArkTimeFormat;
+};
+
 /** Lado preferido do ark-popover em relação ao gatilho. */
 export type ArkPopoverSide = "top" | "bottom" | "left" | "right";
 

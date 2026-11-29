@@ -51,6 +51,8 @@ export * from "./ark-tab-panel";
 export * from "./ark-tabs";
 export * from "./ark-textarea";
 export * from "./ark-time";
+export * from "./ark-timeline";
+export * from "./ark-timeline-item";
 export * from "./ark-toaster";
 export * from "./ark-toggle";
 export * from "./ark-toggle-group";

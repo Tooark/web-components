@@ -769,6 +769,49 @@
     display: none !important;
   }
 
+  /* ---------- ark-timeline-item: grid marcador | conteúdo, e a linha até o próximo item ---------- */
+
+  /* A primeira coluna tem a largura do marcador (o ponto, ou um slot="icon" de até 1.25rem), e a linha passa no meio
+     dela, do marcador até o próximo item; o ark-timeline marca o último, onde a linha para. */
+  ark-timeline-item {
+    --ark-timeline-marker: 0.625rem;
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--ark-timeline-marker) minmax(0, 1fr);
+    column-gap: 0.75rem;
+    row-gap: 0.125rem;
+    padding-bottom: 1.25rem;
+  }
+
+  ark-timeline-item:has(> [slot="icon"]) {
+    --ark-timeline-marker: 1.25rem;
+  }
+
+  ark-timeline-item[data-ark-last] {
+    padding-bottom: 0;
+  }
+
+  ark-timeline-item > :is([data-ark-chrome="marker"], [slot="icon"]) {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    justify-self: center;
+  }
+
+  ark-timeline-item > :not([data-ark-chrome="marker"]):not([slot="icon"]) {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  ark-timeline-item:not([data-ark-last])::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: calc(var(--ark-timeline-marker) / 2 - 1px);
+    top: calc(var(--ark-timeline-marker) + 0.5rem);
+    bottom: 0.25rem;
+    width: 2px;
+    background: var(--ark-color-border);
+  }
+
   /* ---------- ark-tab-panel: bloco; o inativo sai do layout, da leitura e do Tab ---------- */
   ark-tab-panel {
     display: block;

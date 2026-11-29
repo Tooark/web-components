@@ -25,6 +25,8 @@ import {
   ArkTab,
   ArkTabPanel,
   ArkTabs,
+  ArkTimeline,
+  ArkTimelineItem,
   ArkToggle
 } from "../src/index.js";
 
@@ -71,6 +73,11 @@ export const accepted: ReactNode[] = [
   <ArkPopover key="popover" htmlFor="termo" side="top" onKeyDown={() => {}} onOpen={(event) => event.type}>
     Verbete
   </ArkPopover>,
+  <ArkTimeline key="timeline" id="historico" onClick={() => {}}>
+    <ArkTimelineItem heading="Concluiu" datetime="2026-11-20" timeFormat="relative" onMouseEnter={() => {}}>
+      Seis lições
+    </ArkTimelineItem>
+  </ArkTimeline>,
   <ArkTabPanel key="tab-panel" value="a" htmlFor="tabs" id="panel-a" onFocus={() => {}}>
     Painel
   </ArkTabPanel>,
