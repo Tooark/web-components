@@ -5,14 +5,14 @@ import type {
   ArkMenuItemStyleOptions,
   ArkMenuStyleOptions
 } from "@tooark/core";
-import type {
+import {
   ArkMenu as ArkMenuElement,
   ArkMenuGroup as ArkMenuGroupElement,
   ArkMenuItem as ArkMenuItemElement
 } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
@@ -44,7 +44,7 @@ export const ArkMenu = forwardRef<ArkMenuElement, ArkMenuProps>(
     const [ref, setRef] = useForwardedRef<ArkMenuElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkMenuElement);
     }, []);
 
     useIsomorphicLayoutEffect(() => {
@@ -103,7 +103,7 @@ export const ArkMenuItem = forwardRef<ArkMenuItemElement, ArkMenuItemProps>(
     const { children, className, disabled, checked, divider, static: isStatic, ...rest } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkMenuItemElement);
     }, []);
 
     const attrs: Record<string, unknown> = {
@@ -135,7 +135,7 @@ export const ArkMenuGroup = forwardRef<ArkMenuGroupElement, ArkMenuGroupProps>(
     const { children, className, ...rest } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkMenuGroupElement);
     }, []);
 
     const attrs: Record<string, unknown> = { ...domAttrs(rest), ref: forwardedRef, class: className };

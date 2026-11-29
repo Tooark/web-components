@@ -1,9 +1,9 @@
 import type { ArkSwitchStyleOptions } from "@tooark/core";
-import type { ArkSwitch as ArkSwitchElement } from "@tooark/web-components";
+import { ArkSwitch as ArkSwitchElement } from "@tooark/web-components";
 import type React from "react";
 import { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
@@ -37,7 +37,7 @@ export const ArkSwitch = forwardRef<ArkSwitchElement, ArkSwitchProps>(
     } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkSwitchElement);
     }, []);
 
     const [ref, setRef] = useForwardedRef<ArkSwitchElement>(forwardedRef);

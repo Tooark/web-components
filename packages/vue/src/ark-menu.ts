@@ -1,6 +1,11 @@
 import type { ArkIntent, ArkMenuAlign, ArkMenuDirection, ArkSize, ArkTheme } from "@tooark/core";
+import {
+  ArkMenu as ArkMenuElement,
+  ArkMenuGroup as ArkMenuGroupElement,
+  ArkMenuItem as ArkMenuItemElement
+} from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkMenu = defineComponent({
@@ -18,7 +23,7 @@ export const ArkMenu = defineComponent({
     theme: { type: String as PropType<ArkTheme>, default: "auto" }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkMenuElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // Eventos customizados do DOM: ouvidos no elemento, não pelo h(), que não mapeia nomes com hífen.
@@ -76,7 +81,7 @@ export const ArkMenuItem = defineComponent({
     static: { type: Boolean, default: false }
   },
   setup(props, { attrs, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkMenuItemElement);
     return () =>
       h(
         "ark-menu-item",
@@ -111,7 +116,7 @@ export const ArkMenuGroup = defineComponent({
     label: { type: String, default: undefined }
   },
   setup(props, { attrs, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkMenuGroupElement);
     return () =>
       h("ark-menu-group", { ...attrs, testid: props.testid, label: props.label }, slots.default ? slots.default() : []);
   }

@@ -7,8 +7,9 @@ import type {
   ArkSize,
   ArkTheme
 } from "@tooark/core";
+import { ArkCombobox as ArkComboboxElement } from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkCombobox = defineComponent({
@@ -44,7 +45,7 @@ export const ArkCombobox = defineComponent({
     localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkComboboxElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // Evento com hífen: ouvido no elemento, porque o h() não mapeia o nome. ark-query borbulha e sai também do

@@ -1,8 +1,8 @@
 import type { ArkStepperStyleOptions, ArkStepStyleOptions } from "@tooark/core";
-import type { ArkStep as ArkStepElement, ArkStepper as ArkStepperElement } from "@tooark/web-components";
+import { ArkStep as ArkStepElement, ArkStepper as ArkStepperElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
@@ -28,7 +28,7 @@ export const ArkStepper = forwardRef<ArkStepperElement, ArkStepperProps>(
     const [ref, setRef] = useForwardedRef<ArkStepperElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkStepperElement);
     }, []);
 
     useEffect(() => {
@@ -84,7 +84,7 @@ export const ArkStep = forwardRef<ArkStepElement, ArkStepProps>(
     const { children, className, disabled, ...rest } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkStepElement);
     }, []);
 
     const attrs: Record<string, unknown> = {

@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkProgressVariant, ArkSize, ArkTheme } from "@tooark/core";
+import { ArkProgress as ArkProgressElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkProgress = defineComponent({
@@ -23,7 +24,7 @@ export const ArkProgress = defineComponent({
     theme: { type: String as PropType<ArkTheme>, default: "auto" }
   },
   setup(props, { attrs }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkProgressElement);
     return () =>
       h("ark-progress", {
         ...attrs,

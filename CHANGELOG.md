@@ -11,6 +11,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `elements` entry in the wrapper packages (`@tooark/react/elements`, `@tooark/vue/elements`, the
+  `@tooark/angular/elements` secondary entry): the same wrappers, each registering only its own element and its
+  `dependencies`, so an app that imports every wrapper from it bundles only the elements it uses (about 22 kB for
+  `ArkButton` against 481 kB from the main entry, with esbuild; 28 kB against 507 kB in a production `ng build`). The
+  main entries keep registering every element on the first wrapper. The wrappers declare `sideEffects` (only the main
+  entry file, which injects that registration); the Angular wrappers moved to `packages/angular/elements`, and the
+  main entry re-exports them. `check-treeshake` runs on both entries of each wrapper package, `check:ssr` renders the
+  `elements` entries, and `Integration/ElementsEntry` counts what each framework's wrapper registers from each entry.
 - `registerTooarkElements(...classes)` in `@tooark/web-components`: defines the classes passed and, before each one, the
   elements it creates inside or coordinates, listed in a new static `dependencies` of the class (the datepicker's input,
   calendar and clock, the data view's controls, a container's items), so a page that defines elements by hand names only
@@ -168,9 +176,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `@tooark/web-components`, `@tooark/chart`, `@tooark/code` and `@tooark/wysiwyg` ship one file per module instead
   of a single `index.js`/`index.cjs`. In a single file every `static readonly tagName`, which the build writes as an
   assignment after the class, kept every element in an app bundle that imported one class: defining `ArkBadge` by
-  hand carried about 389 kB minified, now about 5 kB (esbuild and Rolldown alike). Imports, exports, types and
-  `registerTooarkComponents()` are unchanged, and the wrappers still register every element; the README lists the
-  elements each composed component needs when they are defined by hand. A check in each package's build
+  hand carried about 389 kB minified, now about 8 kB (esbuild and Rolldown alike). Imports, exports, types and
+  `registerTooarkComponents()` are unchanged, and the main entries of the wrappers still register every element (the
+  `elements` entry, under Added, registers only the wrapper's own). A check in each package's build
   (`scripts/check-treeshake.mjs`) keeps a single export from pulling in the rest.
 - Focus rings on the light side: `--ark-color-<intent>-ring` of `secondary`, `success`, `warning`, `danger`, `info`
   and `neutral`, and the generic `--ark-color-ring` (the focus of `ark-calendar`, `ark-clock`, `ark-scheduler` and

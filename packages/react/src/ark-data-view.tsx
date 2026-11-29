@@ -13,12 +13,12 @@ import type {
   ArkDataViewStyleOptions,
   ArkDataViewViewChangeDetail
 } from "@tooark/core";
-import type { ArkDataView as ArkDataViewElement } from "@tooark/web-components";
+import { ArkDataView as ArkDataViewElement } from "@tooark/web-components";
 import type React from "react";
 import { createElement, Fragment, forwardRef, type PropsWithChildren, useEffect, useReducer, useRef } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
@@ -190,7 +190,7 @@ const ArkDataViewBase = forwardRef<ArkDataViewElement, ArkDataViewProps>(
     }
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkDataViewElement);
     }, []);
 
     useIsomorphicLayoutEffect(() => {

@@ -6,8 +6,9 @@ import type {
   ArkLang,
   ArkTheme
 } from "@tooark/core";
+import { ArkDrawer as ArkDrawerElement } from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkDrawer = defineComponent({
   name: "ArkDrawer",
@@ -31,7 +32,7 @@ export const ArkDrawer = defineComponent({
     localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkDrawerElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // Eventos customizados do DOM: ouvidos no elemento, não pelo h(), que não mapeia nomes com hífen.

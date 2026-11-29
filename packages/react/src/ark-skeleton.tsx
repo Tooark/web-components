@@ -1,8 +1,8 @@
 import type { ArkSkeletonStyleOptions } from "@tooark/core";
-import type { ArkSkeleton as ArkSkeletonElement } from "@tooark/web-components";
+import { ArkSkeleton as ArkSkeletonElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 
 export type ArkSkeletonProps = PropsWithChildren<
@@ -23,7 +23,7 @@ export const ArkSkeleton = forwardRef<ArkSkeletonElement, ArkSkeletonProps>(
     const { children, className, rows, animated, ...rest } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkSkeletonElement);
     }, []);
 
     const attrs: Record<string, unknown> = {

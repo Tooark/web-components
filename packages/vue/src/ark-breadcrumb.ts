@@ -1,6 +1,10 @@
 import type { ArkBreadcrumbSeparator, ArkIntent, ArkLang, ArkSize, ArkTheme } from "@tooark/core";
+import {
+  ArkBreadcrumb as ArkBreadcrumbElement,
+  ArkBreadcrumbItem as ArkBreadcrumbItemElement
+} from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkBreadcrumb = defineComponent({
   name: "ArkBreadcrumb",
@@ -21,7 +25,7 @@ export const ArkBreadcrumb = defineComponent({
     localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkBreadcrumbElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // Só os itens deste breadcrumb: o ark-navigate borbulha e vem também de ark-button e ark-nav-item.
@@ -68,7 +72,7 @@ export const ArkBreadcrumbItem = defineComponent({
     intent: { type: String as PropType<ArkIntent>, default: undefined }
   },
   setup(props, { attrs, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkBreadcrumbItemElement);
     return () =>
       h(
         "ark-breadcrumb-item",

@@ -1,9 +1,9 @@
 import type { ArkTimeFormat, ArkTimeStyleOptions } from "@tooark/core";
-import type { ArkTime as ArkTimeElement } from "@tooark/web-components";
+import { ArkTime as ArkTimeElement } from "@tooark/web-components";
 import type React from "react";
 import { createElement, forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export type ArkTimeProps = ArkDomProps<
   ArkTimeStyleOptions & {
@@ -27,7 +27,7 @@ export const ArkTime = forwardRef<ArkTimeElement, ArkTimeProps>(
     const { className, datetime, ...rest } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkTimeElement);
     }, []);
 
     const attrs: Record<string, unknown> = {

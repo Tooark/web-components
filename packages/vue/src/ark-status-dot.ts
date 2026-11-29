@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
+import { ArkStatusDot as ArkStatusDotElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkStatusDot = defineComponent({
   name: "ArkStatusDot",
@@ -14,7 +15,7 @@ export const ArkStatusDot = defineComponent({
     theme: { type: String as PropType<ArkTheme>, default: "auto" }
   },
   setup(props, { attrs }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkStatusDotElement);
     return () =>
       h("ark-status-dot", {
         ...attrs,

@@ -1,9 +1,9 @@
 import type { ArkSliderMark, ArkSliderStyleOptions } from "@tooark/core";
-import type { ArkSlider as ArkSliderElement } from "@tooark/web-components";
+import { ArkSlider as ArkSliderElement } from "@tooark/web-components";
 import type React from "react";
 import { createElement, forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 /** `detail` do `input` e do `change` do ark-slider: `value` com uma alça, `values` com `range`. */
@@ -37,7 +37,7 @@ export const ArkSlider = forwardRef<ArkSliderElement, ArkSliderProps>(
     const [ref, setRef] = useForwardedRef<ArkSliderElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkSliderElement);
     }, []);
 
     // Função vai pela propriedade, e só quando a referência muda.

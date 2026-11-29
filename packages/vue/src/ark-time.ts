@@ -1,6 +1,7 @@
 import type { ArkTimeFormat } from "@tooark/core";
+import { ArkTime as ArkTimeElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 /** `Date` e número viram ISO: o atributo é texto. */
 function isoOf(value: string | number | Date | undefined): string | undefined {
@@ -23,7 +24,7 @@ export const ArkTime = defineComponent({
     lang: { type: String, default: undefined }
   },
   setup(props, { attrs }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkTimeElement);
     return () =>
       h("ark-time", {
         ...attrs,

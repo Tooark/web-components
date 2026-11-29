@@ -1,8 +1,8 @@
 import type { ArkDatepickerLang, ArkDatepickerStyleOptions, ArkLocale } from "@tooark/core";
-import type { ArkDatepicker as ArkDatepickerElement } from "@tooark/web-components";
+import { ArkDatepicker as ArkDatepickerElement } from "@tooark/web-components";
 import React, { forwardRef, useCallback, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkDatepickerProps = ArkDomProps<
@@ -52,7 +52,7 @@ export const ArkDatepicker = forwardRef<ArkDatepickerElement, ArkDatepickerProps
     const [ref, setRef] = useForwardedRef<ArkDatepickerElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkDatepickerElement);
     }, []);
 
     const handleChange = useCallback(

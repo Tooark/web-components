@@ -1,9 +1,9 @@
 import type { ArkOtpInputStyleOptions } from "@tooark/core";
-import type { ArkOtpInput as ArkOtpInputElement } from "@tooark/web-components";
+import { ArkOtpInput as ArkOtpInputElement } from "@tooark/web-components";
 import type React from "react";
 import { createElement, forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkOtpInputProps = ArkDomProps<
@@ -31,7 +31,7 @@ export const ArkOtpInput = forwardRef<ArkOtpInputElement, ArkOtpInputProps>(
     const [ref, setRef] = useForwardedRef<ArkOtpInputElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkOtpInputElement);
     }, []);
 
     useEffect(() => {

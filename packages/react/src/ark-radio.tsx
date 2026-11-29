@@ -1,8 +1,8 @@
 import type { ArkRadioGroupStyleOptions, ArkRadioStyleOptions } from "@tooark/core";
-import type { ArkRadio as ArkRadioElement, ArkRadioGroup as ArkRadioGroupElement } from "@tooark/web-components";
+import { ArkRadio as ArkRadioElement, ArkRadioGroup as ArkRadioGroupElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
@@ -31,7 +31,7 @@ export const ArkRadio = forwardRef<ArkRadioElement, ArkRadioProps>(
     const [ref, setRef] = useForwardedRef<ArkRadioElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkRadioElement);
     }, []);
 
     useEffect(() => {
@@ -87,7 +87,7 @@ export const ArkRadioGroup = forwardRef<ArkRadioGroupElement, ArkRadioGroupProps
     const { children, className, error, errorMessage, required, disabled, onChange, ...rest } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkRadioGroupElement);
     }, []);
 
     const [ref, setRef] = useForwardedRef<ArkRadioGroupElement>(forwardedRef);

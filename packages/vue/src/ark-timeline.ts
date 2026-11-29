@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkLang, ArkTheme, ArkTimeFormat } from "@tooark/core";
+import { ArkTimeline as ArkTimelineElement, ArkTimelineItem as ArkTimelineItemElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkTimeline = defineComponent({
   name: "ArkTimeline",
@@ -11,7 +12,7 @@ export const ArkTimeline = defineComponent({
     theme: { type: String as PropType<ArkTheme>, default: undefined }
   },
   setup(props, { attrs, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkTimelineElement);
     return () =>
       h("ark-timeline", { ...attrs, testid: props.testid, theme: props.theme }, slots.default ? slots.default() : []);
   }
@@ -34,7 +35,7 @@ export const ArkTimelineItem = defineComponent({
     lang: { type: String as PropType<ArkLang>, default: undefined }
   },
   setup(props, { attrs, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkTimelineItemElement);
     return () =>
       h(
         "ark-timeline-item",

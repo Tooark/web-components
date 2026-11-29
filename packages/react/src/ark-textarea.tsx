@@ -1,8 +1,8 @@
 import type { ArkTextareaResize, ArkTextareaStyleOptions } from "@tooark/core";
-import type { ArkTextarea as ArkTextareaElement } from "@tooark/web-components";
+import { ArkTextarea as ArkTextareaElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
@@ -74,7 +74,7 @@ export const ArkTextarea = forwardRef<ArkTextareaElement, ArkTextareaProps>(
     const [ref, setRef] = useForwardedRef<ArkTextareaElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkTextareaElement);
     }, []);
 
     useEffect(() => {

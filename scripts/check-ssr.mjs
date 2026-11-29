@@ -193,6 +193,24 @@ await check("angular (element de cada wrapper)", async () => {
   }
 });
 
+// Entrada `elements` dos wrappers: o registro de cada wrapper (só o próprio elemento) também é no-op no servidor.
+await check("entrada elements dos wrappers", async () => {
+  const react = await importFrom("react", "react");
+  const { renderToString: reactToString } = await importFrom("react", "react-dom/server");
+  const { ArkButton: ReactButton } = await import(distUrl("react", "elements.js"));
+  const reactHtml = reactToString(react.createElement(ReactButton, { type: "submit" }, "Salvar"));
+  if (!reactHtml.includes('<ark-button type="submit"')) throw new Error(`React: ${reactHtml.slice(0, 160)}`);
+  const { createSSRApp, h } = await importFrom("vue", "vue");
+  const { renderToString: vueToString } = await importFrom("vue", "vue/server-renderer");
+  const { ArkButton: VueButton } = await import(distUrl("vue", "elements.js"));
+  const vueHtml = await vueToString(createSSRApp({ render: () => h(VueButton, { type: "submit" }, () => "Salvar") }));
+  if (!vueHtml.includes("<ark-button")) throw new Error(`Vue: ${vueHtml.slice(0, 160)}`);
+  const { ElementRef, Injector, runInInjectionContext } = await importFrom("angular", "@angular/core");
+  const elements = await import(distUrl("angular", "fesm2022/tooark-angular-elements.mjs"));
+  const injector = Injector.create({ providers: [{ provide: ElementRef, useValue: new ElementRef(null) }] });
+  runInInjectionContext(injector, () => new elements.ArkButtonComponent());
+});
+
 // Isolamento: só os arquivos de uma subpath (o nome tem chart, code ou wysiwyg) podem citar o pacote lateral ou os
 // peers dele; a entrada principal dos wrappers continua sem ECharts, CodeMirror e Tiptap para quem não os usa.
 const SIDE_PACKAGES = {

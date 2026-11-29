@@ -1,6 +1,7 @@
 import type { ArkDatepickerLang, ArkIntent, ArkSchedulerEvent, ArkSchedulerView, ArkTheme } from "@tooark/core";
+import { ArkScheduler as ArkSchedulerElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkScheduler = defineComponent({
   name: "ArkScheduler",
@@ -24,7 +25,7 @@ export const ArkScheduler = defineComponent({
     localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkSchedulerElement);
     return () =>
       h("ark-scheduler", {
         ...attrs,

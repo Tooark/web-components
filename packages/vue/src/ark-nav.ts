@@ -1,6 +1,11 @@
 import type { ArkIntent, ArkLang, ArkNavCollapsible, ArkNavSide, ArkNavVariant, ArkSize, ArkTheme } from "@tooark/core";
+import {
+  ArkNav as ArkNavElement,
+  ArkNavGroup as ArkNavGroupElement,
+  ArkNavItem as ArkNavItemElement
+} from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 /** `detail` de `ark-navigate`: o destino do item e o seu identificador (`value`, ou o `href`). */
@@ -29,7 +34,7 @@ export const ArkNav = defineComponent({
     localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkNavElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // Eventos customizados do DOM: ouvidos no elemento, não pelo h(), que não mapeia nomes com hífen. O emit é
@@ -91,7 +96,7 @@ export const ArkNavItem = defineComponent({
     divider: { type: Boolean, default: false }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkNavItemElement);
     const elRef = ref<HTMLElement | null>(null);
 
     const navigateHandler = (event: Event) => emit("ark-navigate", event as CustomEvent<ArkNavNavigateDetail>);
@@ -133,7 +138,7 @@ export const ArkNavGroup = defineComponent({
     open: { type: Boolean, default: false }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkNavGroupElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // Só o evento deste elemento: os ark-* borbulham, e o ark-toggle de um ark-tree dentro do grupo chegava aqui.

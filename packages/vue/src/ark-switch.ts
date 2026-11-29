@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
+import { ArkSwitch as ArkSwitchElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkSwitch = defineComponent({
@@ -29,7 +30,7 @@ export const ArkSwitch = defineComponent({
     helper: { type: String, default: undefined }
   },
   setup(props, { attrs, emit, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkSwitchElement);
     return () =>
       h(
         "ark-switch",

@@ -1,8 +1,8 @@
 import type { ArkToggleGroupStyleOptions, ArkToggleStyleOptions } from "@tooark/core";
-import type { ArkToggle as ArkToggleElement, ArkToggleGroup as ArkToggleGroupElement } from "@tooark/web-components";
+import { ArkToggle as ArkToggleElement, ArkToggleGroup as ArkToggleGroupElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
@@ -21,7 +21,7 @@ export const ArkToggle = forwardRef<ArkToggleElement, ArkToggleProps>(
     const { children, className, pressed, disabled, onChange, ...rest } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkToggleElement);
     }, []);
 
     const [ref, setRef] = useForwardedRef<ArkToggleElement>(forwardedRef);
@@ -62,7 +62,7 @@ export const ArkToggleGroup = forwardRef<ArkToggleGroupElement, ArkToggleGroupPr
     const { children, className, multiple, disabled, onChange, ...rest } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkToggleGroupElement);
     }, []);
 
     const [ref, setRef] = useForwardedRef<ArkToggleGroupElement>(forwardedRef);

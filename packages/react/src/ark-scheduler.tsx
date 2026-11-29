@@ -1,9 +1,9 @@
 import type { ArkDatepickerLang, ArkSchedulerEvent, ArkSchedulerStyleOptions } from "@tooark/core";
-import type { ArkScheduler as ArkSchedulerElement } from "@tooark/web-components";
+import { ArkScheduler as ArkSchedulerElement } from "@tooark/web-components";
 import type React from "react";
 import { createElement, forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkSchedulerProps = ArkDomProps<
@@ -38,7 +38,7 @@ export const ArkScheduler = forwardRef<ArkSchedulerElement, ArkSchedulerProps>(
     const [ref, setRef] = useForwardedRef<ArkSchedulerElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkSchedulerElement);
     }, []);
 
     useEffect(() => {

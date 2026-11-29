@@ -1,6 +1,10 @@
 import type { ArkLang, ArkTheme } from "@tooark/core";
+import {
+  ArkCommandItem as ArkCommandItemElement,
+  ArkCommandPalette as ArkCommandPaletteElement
+} from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkCommandPalette = defineComponent({
   name: "ArkCommandPalette",
@@ -23,7 +27,7 @@ export const ArkCommandPalette = defineComponent({
     localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkCommandPaletteElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // Eventos customizados do DOM: ouvidos no elemento, não pelo h(), que não mapeia nomes com hífen.
@@ -95,7 +99,7 @@ export const ArkCommandItem = defineComponent({
     disabled: { type: Boolean, default: false }
   },
   setup(props, { attrs, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkCommandItemElement);
     return () =>
       h(
         "ark-command-item",

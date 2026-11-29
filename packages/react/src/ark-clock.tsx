@@ -1,9 +1,9 @@
 import type { ArkClockStyleOptions, ArkDatepickerLang } from "@tooark/core";
-import type { ArkClock as ArkClockElement } from "@tooark/web-components";
+import { ArkClock as ArkClockElement } from "@tooark/web-components";
 import type React from "react";
 import { createElement, forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkClockProps = ArkDomProps<
@@ -23,7 +23,7 @@ export const ArkClock = forwardRef<ArkClockElement, ArkClockProps>(
     const [ref, setRef] = useForwardedRef<ArkClockElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkClockElement);
     }, []);
 
     useEffect(() => {

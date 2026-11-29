@@ -1,9 +1,9 @@
 import type { ArkSpinnerStyleOptions } from "@tooark/core";
-import type { ArkSpinner as ArkSpinnerElement } from "@tooark/web-components";
+import { ArkSpinner as ArkSpinnerElement } from "@tooark/web-components";
 import type React from "react";
 import { createElement, forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export type ArkSpinnerProps = ArkDomProps<
   ArkSpinnerStyleOptions & {
@@ -18,7 +18,7 @@ export const ArkSpinner = forwardRef<ArkSpinnerElement, ArkSpinnerProps>(
     const { className, localeJson, ...rest } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkSpinnerElement);
     }, []);
 
     const attrs: Record<string, unknown> = {

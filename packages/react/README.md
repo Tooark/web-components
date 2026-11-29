@@ -28,10 +28,10 @@ Typed React wrappers for the Tooark Web Components: camelCase props, custom even
 
 The `@tooark/react` package provides:
 
-- one component per element (50 wrappers: `ArkAlert`, `ArkAvatar`, `ArkBadge`, `ArkButton`, `ArkCalendar`, `ArkCard`, …) with typed props that extend the `Ark*StyleOptions` from `@tooark/core`;
+- one component per element (66 wrappers: `ArkAlert`, `ArkAvatar`, `ArkBadge`, `ArkButton`, `ArkCalendar`, `ArkCard`, …) with typed props that extend the `Ark*StyleOptions` from `@tooark/core`;
 - camelCase props map to attributes; booleans are passed as present/absent; object props (`events`, `rows`, `options`, and `localeJson` on `ArkCalendar`/`ArkDatepicker`) are serialized or assigned as properties for you (on the other wrappers `localeJson` is a JSON string);
 - custom events become handlers receiving the `CustomEvent` (`onChange`, `onClose`, `onSelect`, …) or, on the calendar, datepicker, clock, carousel and scheduler, its `detail`; every props type also takes React's DOM attributes and handlers (`id`, `style`, `title`, `tabIndex`, `aria-*`, `data-*`, `onClick`, `onKeyDown`, `onFocus`, …), typed and forwarded to the element; what the wrapper defines wins over the React prop of the same name (`onChange` is the element's `CustomEvent`), and a `disabled` or `loading` button never fires `onClick`;
-- the elements register themselves on first render (`ensureTooarkComponentsRegistered`), browser only, so SSR frameworks are fine;
+- the elements register themselves on first render, browser only, so SSR frameworks are fine: every element from `@tooark/react`, only the wrapper's own from `@tooark/react/elements` (see [Configuration](#️-configuration));
 - `IntrinsicElements` typings for every `ark-*` tag, for the side packages or when you prefer the raw element;
 - `toast`, `showToast`, `dismissToast` and `setArkLocale`, `getArkLocale`, `observeArkLocale` (the app-wide default language) re-exported from `@tooark/core`.
 
@@ -55,6 +55,12 @@ Import the stylesheet once, in `main.tsx` or your root layout; nothing else to c
 
 ```tsx
 import "@tooark/web-components/styles.css";
+```
+
+**Smaller bundles: `@tooark/react/elements`.** The main entry registers every element on the first wrapper, so a raw `ark-*` tag next to a wrapper just works, and the bundle carries all of them: about 481 kB minified and before compression, React and `@tooark/core` not counted. `@tooark/react/elements` exports the same wrappers and types, and each one registers only its own element and what it creates inside or coordinates (the items of a menu, the input and calendar of a datepicker): about 22 kB for `ArkButton`, 39 kB for `ArkButton`, `ArkDialog` and `ArkInput`. Import every wrapper from it: one import from `@tooark/react` anywhere in the app, yours or a dependency's, brings back the registration of every element. A raw `ark-*` tag you write without its wrapper is then yours to define, with `registerTooarkElements` from `@tooark/web-components`.
+
+```tsx
+import { ArkButton, ArkDialog } from "@tooark/react/elements";
 ```
 
 ---

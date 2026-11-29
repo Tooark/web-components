@@ -1,6 +1,7 @@
 import type { ArkTheme, ArkTooltipSide } from "@tooark/core";
+import { ArkTooltip as ArkTooltipElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkTooltip = defineComponent({
   name: "ArkTooltip",
@@ -15,7 +16,7 @@ export const ArkTooltip = defineComponent({
     theme: { type: String as PropType<ArkTheme>, default: "auto" }
   },
   setup(props, { attrs, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkTooltipElement);
     return () =>
       h(
         "ark-tooltip",

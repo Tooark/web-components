@@ -1,6 +1,11 @@
 import type { ArkIntent, ArkLang, ArkRounded, ArkSize, ArkTabsFill, ArkTabsVariant, ArkTheme } from "@tooark/core";
+import {
+  ArkTab as ArkTabElement,
+  ArkTabPanel as ArkTabPanelElement,
+  ArkTabs as ArkTabsElement
+} from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkTabs = defineComponent({
@@ -22,7 +27,7 @@ export const ArkTabs = defineComponent({
     localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkTabsElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // Evento customizado do DOM: ouvido no elemento, não pelo h(), que não mapeia nomes com hífen.
@@ -71,7 +76,7 @@ export const ArkTab = defineComponent({
     dirty: { type: Boolean, default: false }
   },
   setup(props, { attrs, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkTabElement);
     return () =>
       h(
         "ark-tab",
@@ -101,7 +106,7 @@ export const ArkTabPanel = defineComponent({
     for: { type: String, default: undefined }
   },
   setup(props, { attrs, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkTabPanelElement);
     return () =>
       h(
         "ark-tab-panel",

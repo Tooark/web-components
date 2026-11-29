@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkRounded, ArkSize, ArkTextareaResize, ArkTheme } from "@tooark/core";
+import { ArkTextarea as ArkTextareaElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkTextarea = defineComponent({
@@ -38,7 +39,7 @@ export const ArkTextarea = defineComponent({
     wrap: { type: String as PropType<"soft" | "hard" | "off">, default: undefined }
   },
   setup(props, { attrs, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkTextareaElement);
     return () =>
       h(
         "ark-textarea",

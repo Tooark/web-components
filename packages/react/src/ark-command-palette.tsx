@@ -1,12 +1,12 @@
 import type { ArkCommandItemStyleOptions, ArkCommandPaletteStyleOptions } from "@tooark/core";
-import type {
+import {
   ArkCommandItem as ArkCommandItemElement,
   ArkCommandPalette as ArkCommandPaletteElement
 } from "@tooark/web-components";
 import type React from "react";
 import { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
@@ -62,7 +62,7 @@ export const ArkCommandPalette = forwardRef<ArkCommandPaletteElement, ArkCommand
     const [ref, setRef] = useForwardedRef<ArkCommandPaletteElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkCommandPaletteElement);
     }, []);
 
     useIsomorphicLayoutEffect(() => {
@@ -129,7 +129,7 @@ export const ArkCommandItem = forwardRef<ArkCommandItemElement, ArkCommandItemPr
     const { children, className, disabled, ...rest } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkCommandItemElement);
     }, []);
 
     const attrs: Record<string, unknown> = {

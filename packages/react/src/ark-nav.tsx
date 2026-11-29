@@ -4,14 +4,14 @@ import type {
   ArkNavItemStyleOptions,
   ArkNavStyleOptions
 } from "@tooark/core";
-import type {
+import {
   ArkNav as ArkNavElement,
   ArkNavGroup as ArkNavGroupElement,
   ArkNavItem as ArkNavItemElement
 } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
@@ -43,7 +43,7 @@ export const ArkNav = forwardRef<ArkNavElement, ArkNavProps>(function ArkNav(pro
   const [ref, setRef] = useForwardedRef<ArkNavElement>(forwardedRef);
 
   useEffect(() => {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkNavElement);
   }, []);
 
   useEffect(() => {
@@ -104,7 +104,7 @@ export const ArkNavItem = forwardRef<ArkNavItemElement, ArkNavItemProps>(
     const [ref, setRef] = useForwardedRef<ArkNavItemElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkNavItemElement);
     }, []);
 
     useEffect(() => {
@@ -151,7 +151,7 @@ export const ArkNavGroup = forwardRef<ArkNavGroupElement, ArkNavGroupProps>(
     const [ref, setRef] = useForwardedRef<ArkNavGroupElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkNavGroupElement);
     }, []);
 
     useEffect(() => {

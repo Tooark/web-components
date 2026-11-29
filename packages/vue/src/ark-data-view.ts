@@ -12,6 +12,7 @@ import type {
   ArkSize,
   ArkTheme
 } from "@tooark/core";
+import { ArkDataView as ArkDataViewElement } from "@tooark/web-components";
 import {
   defineComponent,
   h,
@@ -26,7 +27,7 @@ import {
   type VNodeChild,
   watch
 } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 const EVENTS = ["ark-query-change", "ark-view-change", "ark-row-click", "ark-selection-change", "ark-reorder"] as const;
 
@@ -108,7 +109,7 @@ export const ArkDataView = defineComponent({
     localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkDataViewElement);
     const elRef = ref<DataViewElement | null>(null);
     // Nós de célula entregues ao elemento, onde os Teleports desenham; quem cria e quem descarta é o elemento, fora
     // da reatividade, então `version` avisa o render deste componente.

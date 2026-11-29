@@ -7,8 +7,9 @@ import type {
   ArkStepStatus,
   ArkTheme
 } from "@tooark/core";
+import { ArkStep as ArkStepElement, ArkStepper as ArkStepperElement } from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkStepper = defineComponent({
@@ -37,7 +38,7 @@ export const ArkStepper = defineComponent({
     localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkStepperElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // Só os do próprio indicador: o `change` de um campo dentro da descrição de um passo também sobe até aqui.
@@ -93,7 +94,7 @@ export const ArkStep = defineComponent({
     disabled: { type: Boolean, default: false }
   },
   setup(props, { attrs, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkStepElement);
     return () =>
       h(
         "ark-step",

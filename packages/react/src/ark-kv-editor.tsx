@@ -1,9 +1,9 @@
 import type { ArkKvEditorStyleOptions, ArkKvRow, ArkKvValueField } from "@tooark/core";
-import type { ArkKvEditor as ArkKvEditorElement } from "@tooark/web-components";
+import { ArkKvEditor as ArkKvEditorElement } from "@tooark/web-components";
 import type React from "react";
 import { createElement, forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkKvEditorProps = ArkDomProps<
@@ -59,7 +59,7 @@ export const ArkKvEditor = forwardRef<ArkKvEditorElement, ArkKvEditorProps>(
     const [ref, setRef] = useForwardedRef<ArkKvEditorElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkKvEditorElement);
     }, []);
 
     // `rows` é propriedade (objetos), não atributo.

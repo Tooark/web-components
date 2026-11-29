@@ -1,6 +1,7 @@
 import type { ArkLang, ArkSplitPaneDirection, ArkTheme } from "@tooark/core";
+import { ArkSplitPane as ArkSplitPaneElement } from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkSplitPane = defineComponent({
   name: "ArkSplitPane",
@@ -16,7 +17,7 @@ export const ArkSplitPane = defineComponent({
     localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkSplitPaneElement);
     const elRef = ref<HTMLElement | null>(null);
 
     // Evento customizado do DOM: ouvido no elemento, não pelo h(), que não mapeia nomes com hífen.

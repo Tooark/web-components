@@ -1,8 +1,8 @@
 import type { ArkCheckboxStyleOptions } from "@tooark/core";
-import type { ArkCheckbox as ArkCheckboxElement } from "@tooark/web-components";
+import { ArkCheckbox as ArkCheckboxElement } from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
@@ -30,7 +30,7 @@ export const ArkCheckbox = forwardRef<ArkCheckboxElement, ArkCheckboxProps>(
     const [ref, setRef] = useForwardedRef<ArkCheckboxElement>(forwardedRef);
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkCheckboxElement);
     }, []);
 
     useEffect(() => {

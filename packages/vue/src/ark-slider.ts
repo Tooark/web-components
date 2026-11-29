@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkLang, ArkSize, ArkSliderMark, ArkTheme } from "@tooark/core";
+import { ArkSlider as ArkSliderElement } from "@tooark/web-components";
 import { defineComponent, h, onMounted, type PropType, ref, watch } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 // `@input` e `@change` (CustomEvent com `{ value }` ou `{ values }`) chegam como listeners nativos no elemento, pelos
@@ -34,7 +35,7 @@ export const ArkSlider = defineComponent({
     localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkSliderElement);
     const elRef = ref<(HTMLElement & { format: ((value: number) => string) | null }) | null>(null);
     // Função vai pela propriedade, e só quando a referência muda.
     const syncFormat = () => {

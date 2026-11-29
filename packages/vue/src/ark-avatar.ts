@@ -1,6 +1,7 @@
 import type { ArkAvatarShape, ArkAvatarVariant, ArkSize, ArkTheme } from "@tooark/core";
+import { ArkAvatar as ArkAvatarElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkAvatar = defineComponent({
   name: "ArkAvatar",
@@ -17,7 +18,7 @@ export const ArkAvatar = defineComponent({
     theme: { type: String as PropType<ArkTheme>, default: "auto" }
   },
   setup(props, { attrs }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkAvatarElement);
     return () =>
       h("ark-avatar", {
         ...attrs,

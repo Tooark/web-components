@@ -1,6 +1,7 @@
 import type { ArkChoiceVariant, ArkIntent, ArkOrientation, ArkSize, ArkTheme } from "@tooark/core";
+import { ArkRadio as ArkRadioElement, ArkRadioGroup as ArkRadioGroupElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkRadio = defineComponent({
@@ -23,7 +24,7 @@ export const ArkRadio = defineComponent({
     helper: { type: String, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkRadioElement);
     return () =>
       h(
         "ark-radio",
@@ -74,7 +75,7 @@ export const ArkRadioGroup = defineComponent({
     theme: { type: String as PropType<ArkTheme>, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkRadioGroupElement);
     return () =>
       h(
         "ark-radio-group",

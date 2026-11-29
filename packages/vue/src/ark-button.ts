@@ -9,8 +9,9 @@ import type {
   ArkSize,
   ArkTheme
 } from "@tooark/core";
+import { ArkButton as ArkButtonElement, ArkButtonGroup as ArkButtonGroupElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkButton = defineComponent({
   name: "ArkButton",
@@ -49,7 +50,7 @@ export const ArkButton = defineComponent({
     textColor: { type: String, default: undefined }
   },
   setup(props, { attrs, emit, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkButtonElement);
     return () =>
       h(
         "ark-button",
@@ -107,7 +108,7 @@ export const ArkButtonGroup = defineComponent({
     theme: { type: String as PropType<ArkTheme>, default: undefined }
   },
   setup(props, { attrs, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkButtonGroupElement);
     return () =>
       h(
         "ark-button-group",

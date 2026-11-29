@@ -1,6 +1,7 @@
 import type { ArkCalendarEvent, ArkDatepickerLang, ArkIntent, ArkTheme } from "@tooark/core";
+import { ArkCalendar as ArkCalendarElement } from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkCalendar = defineComponent({
@@ -23,7 +24,7 @@ export const ArkCalendar = defineComponent({
   },
   emits: ["ark-change"],
   setup(props, { attrs, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkCalendarElement);
     const elRef = ref<HTMLElement | null>(null);
 
     const handler = (e: Event) => {

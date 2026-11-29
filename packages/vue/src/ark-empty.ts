@@ -1,6 +1,7 @@
 import type { ArkHeadingLevel, ArkTheme } from "@tooark/core";
+import { ArkEmpty as ArkEmptyElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 
 export const ArkEmpty = defineComponent({
   name: "ArkEmpty",
@@ -15,7 +16,7 @@ export const ArkEmpty = defineComponent({
     headingLevel: { type: Number as PropType<ArkHeadingLevel>, default: undefined }
   },
   setup(props, { attrs, slots }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkEmptyElement);
     return () =>
       h(
         "ark-empty",

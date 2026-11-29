@@ -1,6 +1,7 @@
 import type { ArkDatepickerLang, ArkIntent, ArkTheme } from "@tooark/core";
+import { ArkClock as ArkClockElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
 export const ArkClock = defineComponent({
@@ -22,7 +23,7 @@ export const ArkClock = defineComponent({
     hoursFormat: { type: String as PropType<"24" | "12">, default: "24" }
   },
   setup(props, { attrs, emit }) {
-    ensureTooarkComponentsRegistered();
+    ensureTooarkElementsRegistered(ArkClockElement);
     return () =>
       h("ark-clock", {
         ...attrs,

@@ -4,11 +4,11 @@ import type {
   ArkButtonStyleOptions,
   ArkButtonType
 } from "@tooark/core";
-import type { ArkButton as ArkButtonElement, ArkButtonGroup as ArkButtonGroupElement } from "@tooark/web-components";
+import { ArkButton as ArkButtonElement, ArkButtonGroup as ArkButtonGroupElement } from "@tooark/web-components";
 import type React from "react";
 import { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
-import { ensureTooarkComponentsRegistered } from "./register.js";
+import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
@@ -46,7 +46,7 @@ export const ArkButton = forwardRef<ArkButtonElement, ArkButtonProps>(
     } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkButtonElement);
     }, []);
 
     const [ref, setRef] = useForwardedRef<ArkButtonElement>(forwardedRef);
@@ -97,7 +97,7 @@ export const ArkButtonGroup = forwardRef<ArkButtonGroupElement, ArkButtonGroupPr
     const { children, className, spaced, fullWidth, disabled, ...rest } = props;
 
     useEffect(() => {
-      ensureTooarkComponentsRegistered();
+      ensureTooarkElementsRegistered(ArkButtonGroupElement);
     }, []);
 
     const attrs: Record<string, unknown> = {
