@@ -9,6 +9,7 @@ import {
   coerceBooleanAttr
 } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -92,6 +93,11 @@ export class ArkButton extends HTMLElementBase {
 
   /** Listener único de Enter no documento, instalado pelo primeiro botão conectado. */
   private static implicitSubmitInstalled = false;
+  /** Spinner, ícone de status e link esticado voltam ao lugar quando um texto trocado pelo framework os apaga. */
+  private readonly ownNodes = new OwnNodes(this, () => ({
+    start: [this.spinnerEl, this.statusEl],
+    end: [this.anchorEl]
+  }));
 
   /**
    * Atributos observados pelo componente, a que ele reage em attributeChangedCallback.
@@ -154,8 +160,13 @@ export class ArkButton extends HTMLElementBase {
    */
   connectedCallback(): void {
     upgradeProperties(this);
+    this.ownNodes.connect();
     ArkButton.installImplicitSubmit();
     this.updateAppearance();
+  }
+
+  disconnectedCallback(): void {
+    this.ownNodes.disconnect();
   }
 
   /**

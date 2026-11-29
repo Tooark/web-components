@@ -58,6 +58,7 @@ export class ArkCopyButton extends ArkButton {
   }
 
   disconnectedCallback(): void {
+    super.disconnectedCallback();
     unfollowArkLocale(this);
     this.childObserver?.disconnect();
     this.childObserver = null;

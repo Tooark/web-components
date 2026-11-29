@@ -1,6 +1,7 @@
 import { type ArkIntent, type ArkNavVariant, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
+import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -33,6 +34,8 @@ export class ArkNavItem extends HTMLElementBase {
   private labelEl: HTMLSpanElement | null = null;
   /** `title` que o próprio componente escreveu no trilho, para não apagar um do usuário. */
   private appliedTitle: string | null = null;
+  /** Rótulo e link esticado voltam ao lugar quando um texto trocado pelo framework os apaga. */
+  private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.labelEl], end: [this.anchorEl] }));
 
   static get observedAttributes(): string[] {
     return [
@@ -61,7 +64,12 @@ export class ArkNavItem extends HTMLElementBase {
 
   connectedCallback(): void {
     upgradeProperties(this);
+    this.ownNodes.connect();
     this.updateAppearance();
+  }
+
+  disconnectedCallback(): void {
+    this.ownNodes.disconnect();
   }
 
   attributeChangedCallback(name: string): void {
