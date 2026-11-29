@@ -22,6 +22,7 @@ import {
   ArkSelect,
   ArkSwitch,
   ArkTab,
+  ArkTabPanel,
   ArkTabs,
   ArkToggle
 } from "../src/index.js";
@@ -66,6 +67,9 @@ export const accepted: ReactNode[] = [
       A
     </ArkTab>
   </ArkTabs>,
+  <ArkTabPanel key="tab-panel" value="a" htmlFor="tabs" id="panel-a" onFocus={() => {}}>
+    Painel
+  </ArkTabPanel>,
   <ArkCommandItem key="item" value="abrir" onMouseDown={() => {}}>
     Abrir
   </ArkCommandItem>,

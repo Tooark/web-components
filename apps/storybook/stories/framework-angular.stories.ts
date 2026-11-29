@@ -41,6 +41,7 @@ import {
   ArkSplitPaneComponent,
   ArkSwitchComponent,
   ArkTabComponent,
+  ArkTabPanelComponent,
   ArkTabsComponent,
   ArkTextareaComponent,
   ArkTimeComponent,
@@ -66,6 +67,7 @@ import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
+import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
 
 // Os wrappers Angular de verdade, compilados em JIT a partir do src (o Vite transforma os decorators legados, ver
 // main.ts) e montados numa aplicação sem zone.js, como o padrão do Angular 21. O preview já registrou os elementos.
@@ -758,6 +760,32 @@ export const AccordionEventsAreItsOwn = {
     const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectOwnAccordionEvents(canvasElement.lastElementChild as HTMLElement, host.log);
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+// ark-tab-panel pelo wrapper: painéis depois da faixa, ligados e trocados pela aba (tab-panels-wrapper.ts).
+export const TabPanels = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkTabsComponent, ArkTabComponent, ArkTabPanelComponent],
+      template: `
+        <ark-tabs-wrapper label="Seções">
+          <ark-tab-wrapper value="t1">Um</ark-tab-wrapper>
+          <ark-tab-wrapper value="t2">Dois</ark-tab-wrapper>
+        </ark-tabs-wrapper>
+        <ark-tab-panel-wrapper value="t1">Painel um</ark-tab-panel-wrapper>
+        <ark-tab-panel-wrapper value="t2"><button type="button">Ação</button></ark-tab-panel-wrapper>`
+    })(class {});
+
+    const { app, ref } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectTabPanelsWrapper(canvasElement.lastElementChild as HTMLElement);
     await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();

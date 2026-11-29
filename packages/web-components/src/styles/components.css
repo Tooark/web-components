@@ -742,6 +742,18 @@
     display: none !important;
   }
 
+  /* ---------- ark-tab-panel: bloco; o inativo sai do layout, da leitura e do Tab ---------- */
+  ark-tab-panel {
+    display: block;
+  }
+
+  /* O ark-tabs grava `hidden` nos painéis inativos. Com !important porque um utilitário de display do app no painel
+     (`flex`, `grid`) venceria o `hidden` e esta camada, e mostraria o painel de outra aba. */
+  ark-tab-panel[hidden] {
+    /* biome-ignore lint/complexity/noImportantStyles: vence o display que o app der ao painel */
+    display: none !important;
+  }
+
   /* ---------- ark-card: grid cabeçalho (título | ações) / corpo / rodapé ---------- */
 
   /* Espaçamento interno numa custom property (padding do host e gap entre as linhas, iguais), escalada pelo

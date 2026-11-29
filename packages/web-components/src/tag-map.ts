@@ -48,6 +48,7 @@ import type {
   ArkStatusDot,
   ArkSwitch,
   ArkTab,
+  ArkTabPanel,
   ArkTabs,
   ArkTextarea,
   ArkTime,
@@ -109,6 +110,7 @@ declare global {
     "ark-status-dot": ArkStatusDot;
     "ark-switch": ArkSwitch;
     "ark-tab": ArkTab;
+    "ark-tab-panel": ArkTabPanel;
     "ark-tabs": ArkTabs;
     "ark-textarea": ArkTextarea;
     "ark-time": ArkTime;

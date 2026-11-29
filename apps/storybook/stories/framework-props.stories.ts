@@ -62,6 +62,7 @@ const TAGS = [
   "ark-status-dot",
   "ark-switch",
   "ark-tab",
+  "ark-tab-panel",
   "ark-tabs",
   "ark-textarea",
   "ark-time",

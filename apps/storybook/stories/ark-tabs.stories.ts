@@ -7,7 +7,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Faixa de abas: o host `ark-tabs` é o `role="tablist"` e cada `ark-tab` é o próprio `role="tab"` (ícone, texto e badge como filhos livres). Três variantes: `underline` (padrão), `chips` (filtros) e `editor` (abas fecháveis com `closable`, ponto de não salvo com `dirty`, clique do meio e Delete fecham). Setas, Home e End movem e selecionam; um filho `slot="actions"` vai para o fim da faixa. Os painéis são do app: o grupo emite `change` com `detail: { value }` e a aba emite `ark-close`. Sem motion na troca.'
+          'Faixa de abas: o host `ark-tabs` é o `role="tablist"` e cada `ark-tab` é o próprio `role="tab"` (ícone, texto e badge como filhos livres). Três variantes: `underline` (padrão), `chips` (filtros) e `editor` (abas fecháveis com `closable`, ponto de não salvo com `dirty`, clique do meio e Delete fecham). Setas, Home e End movem e selecionam; um filho `slot="actions"` vai para o fim da faixa. Os painéis são do app (o grupo emite `change` com `detail: { value }` e a aba emite `ark-close`) ou, opt-in, elementos `ark-tab-panel` depois da faixa, que ela mostra e liga às abas. Sem motion na troca.'
       }
     }
   },
@@ -344,6 +344,93 @@ export const RemovingSelectedTabPicksNeighbour = {
   }
 };
 
+// Painéis opt-in: ark-tab-panel depois da faixa, no mesmo contêiner, com o value da aba. A faixa mostra o da aba ativa,
+// esconde os outros e liga os nomes; sem painéis, nada muda.
+const createPanels = (): HTMLElement => {
+  const wrap = document.createElement("div");
+  wrap.className = "flex flex-col gap-3";
+  const tabs = createTabs({ value: "params", label: "Requisição" });
+  wrap.appendChild(tabs);
+  for (const [value, text] of [
+    ["params", "Parâmetros da URL."],
+    ["headers", "Cabeçalhos enviados."],
+    ["body", "Corpo da requisição."]
+  ]) {
+    const panel = document.createElement("ark-tab-panel");
+    panel.setAttribute("value", value);
+    const p = document.createElement("p");
+    p.textContent = text;
+    panel.appendChild(p);
+    wrap.appendChild(panel);
+  }
+  const button = document.createElement("button");
+  button.textContent = "Enviar";
+  wrap.querySelector('ark-tab-panel[value="body"]')!.appendChild(button);
+  return wrap;
+};
+
+export const Panels = {
+  render: () => createPanels(),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const params = canvas.getByRole("tab", { name: "Params" });
+    const panel = (value: string) => canvasElement.querySelector<HTMLElement>(`ark-tab-panel[value="${value}"]`)!;
+
+    // Ligação: role, nome pela aba, aria-controls na aba e só o painel ativo visível.
+    await waitFor(() => expect(panel("params")).toBeVisible());
+    await expect(panel("params")).toHaveAttribute("role", "tabpanel");
+    await expect(panel("params")).toHaveAccessibleName("Params");
+    await expect(params).toHaveAttribute("aria-controls", panel("params").id);
+    await expect(panel("headers")).not.toBeVisible();
+    await expect(panel("body")).not.toBeVisible();
+    // Sem nada focável dentro, o painel ativo entra no Tab.
+    await expect(panel("params")).toHaveAttribute("tabindex", "0");
+
+    // A seta troca a aba e o painel junto.
+    params.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(panel("headers")).toBeVisible();
+    await expect(panel("params")).not.toBeVisible();
+    await expect(panel("params")).not.toHaveAttribute("tabindex");
+
+    // Com um botão dentro, o painel não entra no Tab: o botão já entra.
+    await userEvent.click(canvas.getByRole("tab", { name: "Body" }));
+    await expect(panel("body")).toBeVisible();
+    await expect(panel("body")).not.toHaveAttribute("tabindex");
+
+    // Um display dado pelo app ao painel não mostra um painel inativo.
+    panel("params").className = "flex";
+    await expect(panel("params")).not.toBeVisible();
+  }
+};
+
+// Painel longe da faixa, ligado pelo `for` com o id dela; um painel que sai devolve à aba o `controls` dela.
+export const PanelLinkedByFor = {
+  render: () => {
+    const wrap = document.createElement("div");
+    const tabs = createTabs({ value: "params", label: "Requisição" });
+    tabs.id = "requisicao";
+    // O app já apontava a aba para um painel dele: esse valor volta quando o ark-tab-panel sai.
+    tabs.querySelector('ark-tab[value="params"]')?.setAttribute("controls", "do-app");
+    const elsewhere = document.createElement("section");
+    const panel = document.createElement("ark-tab-panel");
+    panel.setAttribute("for", "requisicao");
+    panel.setAttribute("value", "params");
+    panel.textContent = "Parâmetros";
+    elsewhere.appendChild(panel);
+    wrap.append(elsewhere, tabs);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const tab = within(canvasElement).getByRole("tab", { name: "Params" });
+    const panel = canvasElement.querySelector<HTMLElement>("ark-tab-panel")!;
+    await waitFor(() => expect(tab).toHaveAttribute("aria-controls", panel.id));
+    await expect(panel).toHaveAccessibleName("Params");
+    panel.remove();
+    await waitFor(() => expect(tab).toHaveAttribute("controls", "do-app"));
+  }
+};
+
 export const TestHooks = {
   render: () => {
     const tabs = createTabs({ variant: "editor", value: "req-2", label: "Requisições" }, REQUESTS, "requests");
@@ -364,5 +451,13 @@ export const TestHooks = {
     await expect(tab).toHaveAttribute("data-ark", "tab");
     await expect(tab.querySelector('[data-ark="tab-close"]')).not.toBeNull();
     await expect(tab.querySelector('[data-ark="tab-dirty"]')).not.toBeNull();
+
+    const panel = document.createElement("ark-tab-panel");
+    panel.setAttribute("value", "req-2");
+    panel.setAttribute("testid", "request-panel");
+    tabs.after(panel);
+    await waitFor(() => expect(panel).toHaveAttribute("data-ark", "tab-panel"));
+    await expect(panel).toHaveAttribute("data-testid", "request-panel");
+    panel.remove();
   }
 };

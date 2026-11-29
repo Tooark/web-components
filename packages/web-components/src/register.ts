@@ -47,6 +47,7 @@ import {
   ArkStatusDot,
   ArkSwitch,
   ArkTab,
+  ArkTabPanel,
   ArkTabs,
   ArkTextarea,
   ArkTime,
@@ -191,6 +192,11 @@ export function registerTooarkComponents(): void {
 
   if (!customElements.get(ArkTabs.tagName)) {
     customElements.define(ArkTabs.tagName, ArkTabs);
+  }
+
+  // O painel depois da faixa: ao conectar, ele pede à faixa (já definida) para ligar os painéis.
+  if (!customElements.get(ArkTabPanel.tagName)) {
+    customElements.define(ArkTabPanel.tagName, ArkTabPanel);
   }
 
   if (!customElements.get(ArkCalendar.tagName)) {

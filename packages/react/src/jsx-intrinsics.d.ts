@@ -726,6 +726,11 @@ interface ArkIntrinsicElements {
     closable?: boolean;
     dirty?: boolean;
   };
+  "ark-tab-panel": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+    testid?: string;
+    value?: string;
+    for?: string;
+  };
   "ark-textarea": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
     label?: string;

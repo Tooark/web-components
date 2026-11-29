@@ -1,5 +1,9 @@
-import type { ArkTabStyleOptions, ArkTabsStyleOptions } from "@tooark/core";
-import type { ArkTab as ArkTabElement, ArkTabs as ArkTabsElement } from "@tooark/web-components";
+import type { ArkTabPanelStyleOptions, ArkTabStyleOptions, ArkTabsStyleOptions } from "@tooark/core";
+import type {
+  ArkTab as ArkTabElement,
+  ArkTabPanel as ArkTabPanelElement,
+  ArkTabs as ArkTabsElement
+} from "@tooark/web-components";
 import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkComponentsRegistered } from "./register.js";
@@ -93,3 +97,34 @@ export const ArkTab = forwardRef<ArkTabElement, ArkTabProps>(function ArkTab(pro
 
   return createElement("ark-tab", attrs, textChild(children));
 });
+
+export type ArkTabPanelProps = PropsWithChildren<
+  ArkDomProps<
+    ArkTabPanelStyleOptions & {
+      /** Valor da aba deste painel. */
+      value: string;
+      /** id do ark-tabs (vira o atributo for), quando o painel não fica depois da faixa no mesmo contêiner. */
+      htmlFor?: string;
+      className?: string;
+    }
+  >
+>;
+
+export const ArkTabPanel = forwardRef<ArkTabPanelElement, ArkTabPanelProps>(
+  function ArkTabPanel(props, forwardedRef): React.JSX.Element {
+    const { children, className, htmlFor, ...rest } = props;
+
+    useEffect(() => {
+      ensureTooarkComponentsRegistered();
+    }, []);
+
+    const attrs: Record<string, unknown> = {
+      ...domAttrs(rest),
+      ref: forwardedRef,
+      class: className,
+      for: htmlFor
+    };
+
+    return createElement("ark-tab-panel", attrs, textChild(children));
+  }
+);

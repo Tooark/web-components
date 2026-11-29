@@ -39,7 +39,7 @@ export { ArkSpinner } from "./ark-spinner.js";
 export { ArkSplitPane } from "./ark-split-pane.js";
 export { ArkStatusDot } from "./ark-status-dot.js";
 export { ArkSwitch } from "./ark-switch.js";
-export { ArkTab, ArkTabs } from "./ark-tabs.js";
+export { ArkTab, ArkTabPanel, ArkTabs } from "./ark-tabs.js";
 export { ArkTextarea } from "./ark-textarea.js";
 export { ArkTime } from "./ark-time.js";
 export { ArkToaster } from "./ark-toaster.js";

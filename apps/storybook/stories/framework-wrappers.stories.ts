@@ -50,6 +50,7 @@ import {
   ArkSplitPane as ReactArkSplitPane,
   ArkSwitch as ReactArkSwitch,
   ArkTab as ReactArkTab,
+  ArkTabPanel as ReactArkTabPanel,
   ArkTabs as ReactArkTabs,
   ArkTextarea as ReactArkTextarea,
   ArkTime as ReactArkTime,
@@ -100,6 +101,7 @@ import {
   ArkSplitPane as VueArkSplitPane,
   ArkSwitch as VueArkSwitch,
   ArkTab as VueArkTab,
+  ArkTabPanel as VueArkTabPanel,
   ArkTabs as VueArkTabs,
   ArkTextarea as VueArkTextarea,
   ArkTime as VueArkTime,
@@ -128,6 +130,7 @@ import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
+import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
 
 // Os wrappers com react-dom e vue de verdade. O preview já registrou os elementos, então cada ark-* nasce "upgraded"
 // e os frameworks gravam as props como propriedade: o caminho que o React 19 e o Vue seguem num app real a partir do
@@ -2676,6 +2679,55 @@ export const VueAccordionEventsAreItsOwn = {
     await nextTick();
     await expect(problems).toEqual([]);
     await expectOwnAccordionEvents(host, log);
+    app.unmount();
+  }
+};
+
+// ark-tab-panel pelos wrappers: painéis depois da faixa, ligados e trocados pela aba (tab-panels-wrapper.ts).
+export const ReactTabPanels = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const root = reactRoot(
+      canvasElement,
+      errors
+    )([
+      createElement(
+        ReactArkTabs,
+        { key: "tabs", label: "Seções" },
+        createElement(ReactArkTab, { key: "t1", value: "t1" }, "Um"),
+        createElement(ReactArkTab, { key: "t2", value: "t2" }, "Dois")
+      ),
+      createElement(ReactArkTabPanel, { key: "p1", value: "t1" }, "Painel um"),
+      createElement(ReactArkTabPanel, { key: "p2", value: "t2" }, createElement("button", { type: "button" }, "Ação"))
+    ]);
+    await expect(errors).toEqual([]);
+    await expectTabPanelsWrapper(canvasElement.lastElementChild as HTMLElement);
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueTabPanels = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const app = createApp({
+      render: () => [
+        h(VueArkTabs, { label: "Seções" }, () => [
+          h(VueArkTab, { value: "t1" }, () => "Um"),
+          h(VueArkTab, { value: "t2" }, () => "Dois")
+        ]),
+        h(VueArkTabPanel, { value: "t1" }, () => "Painel um"),
+        h(VueArkTabPanel, { value: "t2" }, () => h("button", { type: "button" }, "Ação"))
+      ]
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expect(problems).toEqual([]);
+    await expectTabPanelsWrapper(host);
     app.unmount();
   }
 };
