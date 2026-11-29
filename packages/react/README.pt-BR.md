@@ -153,6 +153,65 @@ export function FormularioPerfil() {
 }
 ```
 
+### Rotear o `ark-navigate` pelo seu router
+
+O `ark-navigate` borbulha de todo link `ark-*` (`ArkNavItem`, `ArkButton`, `ArkCard` e `ArkBreadcrumbItem` com `href`), então um listener na raiz roteia todos eles, tags cruas incluídas. Ele só dispara num clique simples: um clique com modificador, `target="_blank"` ou `download` nunca o emite e fica com o navegador, como os links do próprio router. Links para outro site também ficam com o navegador.
+
+```tsx
+import { useEffect } from "react";
+
+// Roteia os cliques simples de todo link ark-* pelo router do app.
+export function useArkNavigate(go: (path: string) => void): void {
+  useEffect(() => {
+    const handler = (event: Event): void => {
+      if (event.defaultPrevented) return; // um handler próprio do app já roteou
+      const { href } = (event as CustomEvent<{ href: string | null }>).detail;
+      if (!href) return; // um item de nav sem href: roteie pelo `event.detail.value` no handler do próprio nav
+      const url = new URL(href, window.location.href);
+      if (url.origin !== window.location.origin) return; // outro site: o navegador segue o link
+      event.preventDefault();
+      go(url.pathname + url.search + url.hash);
+    };
+    document.addEventListener("ark-navigate", handler);
+    return () => document.removeEventListener("ark-navigate", handler);
+  }, [go]);
+}
+```
+
+React Router (`react-router` 7; `react-router-dom` na 6), no layout raiz, dentro do router. O `value` do nav segue a rota, então o item atual segue junto.
+
+```tsx
+import { ArkNav, ArkNavItem } from "@tooark/react";
+import { Outlet, useLocation, useNavigate } from "react-router";
+
+export function Layout() {
+  const navigate = useNavigate();
+  useArkNavigate((path) => navigate(path));
+  const { pathname } = useLocation();
+  return (
+    <>
+      <ArkNav value={pathname}>
+        <ArkNavItem href="/courses">Cursos</ArkNavItem>
+        <ArkNavItem href="/settings">Configurações</ArkNavItem>
+      </ArkNav>
+      <Outlet />
+    </>
+  );
+}
+```
+
+O TanStack Router recebe o caminho já montado em `href`:
+
+```tsx
+import { useLocation, useNavigate } from "@tanstack/react-router";
+
+const navigate = useNavigate();
+useArkNavigate((path) => navigate({ href: path }));
+const pathname = useLocation({ select: (location) => location.pathname });
+```
+
+Com um caminho base (`basename`, `basepath`, `createWebHistory("/app/")`, `<base href>`), o `href` da página o inclui, e o router espera o caminho sem ele: tire-o antes de rotear.
+
 ### Um elemento cru de um pacote lateral
 
 ```tsx

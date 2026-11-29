@@ -148,6 +148,56 @@ export class ProfileFormComponent {
 }
 ```
 
+### Routing `ark-navigate` through your router
+
+`ark-navigate` bubbles from every `ark-*` link (`ark-nav-item-wrapper`, `ark-button-wrapper`, `ark-card-wrapper` and `ark-breadcrumb-item-wrapper` with `href`), so one listener at the root routes all of them, raw tags included. It only fires for a plain click: a click with a modifier, `target="_blank"` or `download` never emits it and stays with the browser, as with your router's own links. Links to another site are left to the browser too.
+
+The Angular Router, in the root component, listening on `document` through `host`. The nav's `value` follows the route, so the current item follows it too.
+
+```ts
+import { Component, inject } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { NavigationEnd, Router, RouterOutlet } from "@angular/router";
+import { ArkNavComponent, ArkNavItemComponent } from "@tooark/angular";
+import { filter, map } from "rxjs";
+
+@Component({
+  selector: "app-root",
+  imports: [RouterOutlet, ArkNavComponent, ArkNavItemComponent],
+  host: { "(document:ark-navigate)": "route($event)" },
+  template: `
+    <ark-nav-wrapper [value]="path()">
+      <ark-nav-item-wrapper href="/courses">Courses</ark-nav-item-wrapper>
+      <ark-nav-item-wrapper href="/settings">Settings</ark-nav-item-wrapper>
+    </ark-nav-wrapper>
+    <router-outlet />
+  `
+})
+export class AppComponent {
+  private readonly router = inject(Router);
+  protected readonly path = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => this.router.url.split(/[?#]/)[0])
+    ),
+    { initialValue: "" }
+  );
+
+  // Routes the plain clicks of every ark-* link through the Angular Router.
+  protected route(event: Event): void {
+    if (event.defaultPrevented) return; // already routed by a handler of the app's own
+    const { href } = (event as CustomEvent<{ href: string | null }>).detail;
+    if (!href) return; // a nav item without href: route by `event.detail.value` in the nav's own handler
+    const url = new URL(href, window.location.href);
+    if (url.origin !== window.location.origin) return; // another site: the browser follows the link
+    event.preventDefault();
+    void this.router.navigateByUrl(url.pathname + url.search + url.hash);
+  }
+}
+```
+
+With a base path (`basename`, `basepath`, `createWebHistory("/app/")`, `<base href>`), the `href` in the page includes it, and the router expects the path without it: strip it before routing.
+
 ### A raw element from a side package
 
 ```ts
