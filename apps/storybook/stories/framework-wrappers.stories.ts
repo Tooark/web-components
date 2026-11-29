@@ -3067,7 +3067,13 @@ export const ReactMoreOptInAttributes = {
         ),
         createElement(ReactArkProgress, { variant: "ring", value: 40, showValue: true, label: "Anel" }),
         createElement(ReactArkProgress, { segments: 4, value: 2, max: 4, label: "Etapas" }),
-        createElement(ReactArkBadge, { removable: true, onRemove: () => log.push("remove") }, "Tag")
+        createElement(ReactArkBadge, { removable: true, onRemove: () => log.push("remove") }, "Tag"),
+        createElement(
+          ReactArkBreadcrumb,
+          { separator: "slash" },
+          createElement(ReactArkBreadcrumbItem, { href: "#a" }, "A"),
+          createElement(ReactArkBreadcrumbItem, null, "B")
+        )
       )
     );
     await expect(errors).toEqual([]);
@@ -3111,7 +3117,11 @@ export const VueMoreOptInAttributes = {
           ),
           h(VueArkProgress, { variant: "ring", value: 40, showValue: true, label: "Anel" }),
           h(VueArkProgress, { segments: 4, value: 2, max: 4, label: "Etapas" }),
-          h(VueArkBadge, { removable: true, onArkRemove: () => log.push("remove") }, () => "Tag")
+          h(VueArkBadge, { removable: true, onArkRemove: () => log.push("remove") }, () => "Tag"),
+          h(VueArkBreadcrumb, { separator: "slash" }, () => [
+            h(VueArkBreadcrumbItem, { href: "#a" }, () => "A"),
+            h(VueArkBreadcrumbItem, null, () => "B")
+          ])
         ])
     });
     app.config.warnHandler = (message) => problems.push(message);

@@ -8,7 +8,7 @@ import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
 /** Atributos do breadcrumb gravados em cada item enquanto ele os tem. */
-const PROPAGATED_ATTRS = ["size", "intent"];
+const PROPAGATED_ATTRS = ["size", "intent", "separator"];
 
 /**
  * Trilha de navegação. O PRÓPRIO host é o landmark (`role="navigation"`,
@@ -31,7 +31,7 @@ export class ArkBreadcrumb extends HTMLElementBase {
 
   static get observedAttributes(): string[] {
     // aria-label observado: um framework que o tira (o [attr.aria-label] vazio do Angular) recebe o nome de volta.
-    return ["label", "aria-label", "size", "intent", "theme", "lang", "locale-json", "class", "testid"];
+    return ["label", "aria-label", "size", "intent", "separator", "theme", "lang", "locale-json", "class", "testid"];
   }
 
   connectedCallback(): void {

@@ -1,4 +1,4 @@
-import type { ArkIntent, ArkLang, ArkSize, ArkTheme } from "@tooark/core";
+import type { ArkBreadcrumbSeparator, ArkIntent, ArkLang, ArkSize, ArkTheme } from "@tooark/core";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
 import { ensureTooarkComponentsRegistered } from "./register.js";
 
@@ -13,6 +13,8 @@ export const ArkBreadcrumb = defineComponent({
     label: { type: String, default: undefined },
     size: { type: String as PropType<ArkSize>, default: undefined },
     intent: { type: String as PropType<ArkIntent>, default: undefined },
+    /** Glifo entre os itens: `chevron`, `slash` ou `dot`. Padrão: "chevron". */
+    separator: { type: String as PropType<ArkBreadcrumbSeparator>, default: undefined },
     theme: { type: String as PropType<ArkTheme>, default: undefined },
     lang: { type: String as PropType<ArkLang>, default: undefined },
     /** Strings customizadas (JSON) quando lang é "custom". */
@@ -42,6 +44,7 @@ export const ArkBreadcrumb = defineComponent({
           label: props.label,
           size: props.size,
           intent: props.intent,
+          separator: props.separator,
           theme: props.theme,
           lang: props.lang,
           "locale-json": props.localeJson

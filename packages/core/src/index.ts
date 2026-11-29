@@ -44,6 +44,7 @@ export type {
   ArkBadgeVariant,
   ArkBreadcrumbItemStyleOptions,
   ArkBreadcrumbNavigateDetail,
+  ArkBreadcrumbSeparator,
   ArkBreadcrumbStyleOptions,
   ArkButtonGroupStyleOptions,
   ArkButtonNavigateDetail,

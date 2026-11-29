@@ -1311,6 +1311,9 @@ export type ArkBreadcrumbNavigateDetail = {
 };
 
 /** Props de estilo do ark-breadcrumb; size e intent valem para todos os itens. */
+/** Glifo entre os itens do ark-breadcrumb. */
+export type ArkBreadcrumbSeparator = "chevron" | "slash" | "dot";
+
 export type ArkBreadcrumbStyleOptions = {
   /** Propagado como data-testid ao host. */
   testid?: string;
@@ -1318,6 +1321,8 @@ export type ArkBreadcrumbStyleOptions = {
   size?: ArkSize;
   /** Intenção de cor do anel de foco dos links. Padrão: "primary". */
   intent?: ArkIntent;
+  /** Glifo entre os itens: `chevron`, `slash` (/) ou `dot` (·). Padrão: "chevron". */
+  separator?: ArkBreadcrumbSeparator;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
   theme?: ArkTheme;
   /** Idioma do nome padrão do landmark. Padrão: o de `setArkLocale()`, senão "en". */

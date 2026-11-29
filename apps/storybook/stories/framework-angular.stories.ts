@@ -935,7 +935,9 @@ export const MoreOptInAttributes = {
         ArkCardComponent,
         ArkButtonComponent,
         ArkProgressComponent,
-        ArkBadgeComponent
+        ArkBadgeComponent,
+        ArkBreadcrumbComponent,
+        ArkBreadcrumbItemComponent
       ],
       template: `
         <ark-toggle-group-wrapper orientation="vertical">
@@ -955,7 +957,11 @@ export const MoreOptInAttributes = {
         </ark-card-wrapper>
         <ark-progress-wrapper variant="ring" [value]="40" [showValue]="true" label="Anel"></ark-progress-wrapper>
         <ark-progress-wrapper [segments]="4" [value]="2" [max]="4" label="Etapas"></ark-progress-wrapper>
-        <ark-badge-wrapper [removable]="true" (arkRemove)="onRemove()">Tag</ark-badge-wrapper>`
+        <ark-badge-wrapper [removable]="true" (arkRemove)="onRemove()">Tag</ark-badge-wrapper>
+        <ark-breadcrumb-wrapper separator="slash">
+          <ark-breadcrumb-item-wrapper href="#a">A</ark-breadcrumb-item-wrapper>
+          <ark-breadcrumb-item-wrapper>B</ark-breadcrumb-item-wrapper>
+        </ark-breadcrumb-wrapper>`
     })(MoreOptInAttributesHost);
 
     const { app, ref, host } = await mount(canvasElement, Host, errors);

@@ -39,6 +39,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   en/pt/es), that emits `ark-remove`; removing the badge is up to the app. The badge now takes `lang`/`locale-json`.
   Without it nothing changes. `removable` and `onRemove`/`@ark-remove`/`(arkRemove)` in the wrappers, hook
   `badge-remove`. `Removable` story.
+- `ark-breadcrumb`: `separator` (`slash` or `dot`) changes the glyph between the items, written on each item like
+  `size`; without it the chevron stays. Type `ArkBreadcrumbSeparator`, `separator` prop in the wrappers. `Separators`
+  story.
 - `ark-select`: `lang` on an option (`ArkSelectOption`) is written on its `<option>`, so a label in another language
   than the page (the list of a language picker) is read with its own pronunciation (WCAG 3.1.2). Options without it
   render as before. `OptionLang` story.
