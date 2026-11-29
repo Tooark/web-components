@@ -1,4 +1,6 @@
 import type { ArkIntent, ArkTimeFormat } from "@tooark/core";
+import type { ArkElementClass } from "../register-elements";
+import { ArkTime } from "./ark-time";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { OwnNodes } from "./own-nodes";
@@ -24,6 +26,8 @@ const MARKER: Record<ArkIntent, string> = {
  */
 export class ArkTimelineItem extends HTMLElementBase {
   static readonly tagName = "ark-timeline-item";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [ArkTime];
 
   private ownClasses: string[] = [];
   private syncingClass = false;

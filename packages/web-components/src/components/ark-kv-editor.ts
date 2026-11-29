@@ -8,11 +8,12 @@ import {
   coerceBooleanAttr,
   resolveLocale
 } from "@tooark/core";
-import type { ArkButton } from "./ark-button";
-import type { ArkCheckbox } from "./ark-checkbox";
-import type { ArkInput } from "./ark-input";
-import type { ArkSelect } from "./ark-select";
-import type { ArkTextarea } from "./ark-textarea";
+import type { ArkElementClass } from "../register-elements";
+import { ArkButton } from "./ark-button";
+import { ArkCheckbox } from "./ark-checkbox";
+import { ArkInput } from "./ark-input";
+import { ArkSelect } from "./ark-select";
+import { ArkTextarea } from "./ark-textarea";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
@@ -103,6 +104,8 @@ type RowParts = {
  */
 export class ArkKvEditor extends HTMLElementBase {
   static readonly tagName = "ark-kv-editor";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [ArkButton, ArkCheckbox, ArkInput, ArkSelect, ArkTextarea];
 
   private model: ArkKvRow[] = [];
   private toolbarEl: HTMLDivElement | null = null;

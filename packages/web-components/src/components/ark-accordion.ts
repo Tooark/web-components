@@ -1,5 +1,6 @@
 import { type ArkAccordionVariant, type ArkRounded, coerceBooleanAttr } from "@tooark/core";
-import type { ArkAccordionItem } from "./ark-accordion-item";
+import type { ArkElementClass } from "../register-elements";
+import { ArkAccordionItem } from "./ark-accordion-item";
 import { releaseGroupAttrs, stampGroupAttr } from "./group-attrs";
 import { HTMLElementBase } from "./html-element-base";
 import { reflectAttr } from "./reflect-attr";
@@ -32,6 +33,8 @@ const ROUNDED: Record<ArkRounded, string> = {
  */
 export class ArkAccordion extends HTMLElementBase {
   static readonly tagName = "ark-accordion";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [ArkAccordionItem];
 
   private observer: MutationObserver | null = null;
   private ownClasses: string[] = [];

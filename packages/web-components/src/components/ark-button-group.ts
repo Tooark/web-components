@@ -1,5 +1,6 @@
 import { type ArkOrientation, coerceBooleanAttr } from "@tooark/core";
-import type { ArkButton } from "./ark-button";
+import type { ArkElementClass } from "../register-elements";
+import { ArkButton } from "./ark-button";
 import { releaseGroupAttrs, stampGroupAttr } from "./group-attrs";
 import { HTMLElementBase } from "./html-element-base";
 import { reflectAttr } from "./reflect-attr";
@@ -24,6 +25,8 @@ const BUTTONS = "ark-button, ark-copy-button";
  */
 export class ArkButtonGroup extends HTMLElementBase {
   static readonly tagName = "ark-button-group";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [ArkButton];
 
   private observer: MutationObserver | null = null;
   private ownClasses: string[] = [];

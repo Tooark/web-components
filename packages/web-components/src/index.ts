@@ -6,3 +6,4 @@ export * from "./components";
 
 // Registro de Componentes
 export { registerTooarkComponents } from "./register";
+export { type ArkElementClass, registerTooarkElements } from "./register-elements";

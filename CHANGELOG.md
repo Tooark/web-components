@@ -11,6 +11,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `registerTooarkElements(...classes)` in `@tooark/web-components`: defines the classes passed and, before each one, the
+  elements it creates inside or coordinates, listed in a new static `dependencies` of the class (the datepicker's input,
+  calendar and clock, the data view's controls, a container's items), so a page that defines elements by hand names only
+  the ones it writes. Type `ArkElementClass`. `registerTooarkComponents()` is unchanged. `Core/RegisterElements`
+  stories, one of them failing when a composite creates an element its `dependencies` do not list.
 - `ark-otp-input`, new element: a one-time code field built on a single `<input autocomplete="one-time-code">` laid over
   `length` boxes (default 6), so pasting the whole code, the SMS suggestion of the phone keyboard and a screen reader
   all deal with one field. `type` (`numeric` or `alphanumeric`) filters what is typed (a pasted "123-456" becomes

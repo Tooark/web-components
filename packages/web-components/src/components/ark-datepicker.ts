@@ -1,8 +1,9 @@
 import type { ArkDatepickerMode } from "@tooark/core";
 import { type ArkLocale, closePopover, getArkLocale, openPopover, positionAnchored, resolveLocale } from "@tooark/core";
-import type { ArkCalendar } from "./ark-calendar";
-import type { ArkClock } from "./ark-clock";
-import type { ArkInput } from "./ark-input";
+import type { ArkElementClass } from "../register-elements";
+import { ArkCalendar } from "./ark-calendar";
+import { ArkClock } from "./ark-clock";
+import { ArkInput } from "./ark-input";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
@@ -62,6 +63,8 @@ const CLOCK_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="16" heigh
  */
 export class ArkDatepicker extends HTMLElementBase {
   static readonly tagName = "ark-datepicker";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [ArkInput, ArkCalendar, ArkClock];
 
   private calendarEl: ArkCalendar | null = null;
   private clockEl: ArkClock | null = null;

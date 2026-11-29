@@ -1,5 +1,6 @@
 import type { ArkTabsVariant } from "@tooark/core";
-import type { ArkTab } from "./ark-tab";
+import type { ArkElementClass } from "../register-elements";
+import { ArkTab } from "./ark-tab";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { syncTabPanels } from "./tab-panels";
@@ -23,6 +24,8 @@ const PROPAGATED_ATTRS = ["variant", "size", "intent", "rounded", "fill", "theme
  */
 export class ArkTabs extends HTMLElementBase {
   static readonly tagName = "ark-tabs";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [ArkTab];
 
   private observer: MutationObserver | null = null;
   private syncingValue = false;

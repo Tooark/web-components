@@ -1,5 +1,8 @@
 import type { ArkIntent, ArkSchedulerEvent, ArkSchedulerView } from "@tooark/core";
 import { type ArkLocale, announce, arkEnter, resolveLocale } from "@tooark/core";
+import type { ArkElementClass } from "../register-elements";
+import { ArkToggle } from "./ark-toggle";
+import { ArkToggleGroup } from "./ark-toggle-group";
 import {
   addDays,
   addMonths,
@@ -56,6 +59,8 @@ const DEFAULT_EVENT_MINUTES = 60;
  */
 export class ArkScheduler extends HTMLElementBase {
   static readonly tagName = "ark-scheduler";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [ArkToggle, ArkToggleGroup];
 
   private root: HTMLDivElement | null = null;
   private locale: ArkLocale | null = null;

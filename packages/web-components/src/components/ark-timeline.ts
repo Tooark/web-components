@@ -1,3 +1,5 @@
+import type { ArkElementClass } from "../register-elements";
+import { ArkTimelineItem } from "./ark-timeline-item";
 import { HTMLElementBase } from "./html-element-base";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -9,6 +11,8 @@ import { upgradeProperties } from "./upgrade-properties";
  */
 export class ArkTimeline extends HTMLElementBase {
   static readonly tagName = "ark-timeline";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [ArkTimelineItem];
 
   private ownClasses: string[] = [];
   private syncingClass = false;

@@ -7,6 +7,8 @@ import {
   prefersReducedMotion,
   resolveLocale
 } from "@tooark/core";
+import type { ArkElementClass } from "../register-elements";
+import { ArkStep } from "./ark-step";
 import { releaseGroupAttrs, stampGroupAttr } from "./group-attrs";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
@@ -34,6 +36,8 @@ const CONTROL =
  */
 export class ArkStepper extends HTMLElementBase {
   static readonly tagName = "ark-stepper";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [ArkStep];
 
   private ownClasses: string[] = [];
   private syncingClass = false;

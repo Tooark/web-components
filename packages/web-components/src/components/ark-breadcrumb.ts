@@ -1,5 +1,6 @@
 import { resolveLocale } from "@tooark/core";
-import type { ArkBreadcrumbItem } from "./ark-breadcrumb-item";
+import type { ArkElementClass } from "../register-elements";
+import { ArkBreadcrumbItem } from "./ark-breadcrumb-item";
 import { releaseGroupAttrs, stampGroupAttr } from "./group-attrs";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
@@ -21,6 +22,8 @@ const PROPAGATED_ATTRS = ["size", "intent", "separator"];
  */
 export class ArkBreadcrumb extends HTMLElementBase {
   static readonly tagName = "ark-breadcrumb";
+  /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
+  static readonly dependencies: readonly ArkElementClass[] = [ArkBreadcrumbItem];
 
   private observer: MutationObserver | null = null;
   private ownClasses: string[] = [];
