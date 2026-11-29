@@ -11,6 +11,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `ark-stepper` and `ark-step`, new elements: a step indicator with navigation (`role="group"`). `value` is the
+  current index; click, arrows, Home and End select with one tab stop, each step is named "Step 3 of 7: VPC" (plus its
+  status) and the change is announced. `variant="dots"`, `orientation="vertical"` (with each step's children as a
+  description), and opt-in `linear`, `controls` and `autoplay-ms` (play/pause, holds with the focus or the pointer
+  inside, no autostart under reduced motion). Emits `change` with `{ value, previous }`, `ark-play` and `ark-pause`. New
+  strings `steps`, `stepOf`, `stepCompleted`, `stepError`, `previousStep`, `nextStep`, `play`, `pause` in en/pt/es.
+  Wrappers `ArkStepper`/`ArkStep` (React, Vue) and `ark-stepper-wrapper`/`ark-step-wrapper` (Angular, `(changed)`), which
+  deliver only the element's own events. Stories in `Core/ArkStepper`, `Stepper` in the three wrapper stories.
 - `ark-timeline` and `ark-timeline-item`, new elements: a list of events (`role="list"`/`role="listitem"`), each
   with a marker in the `intent` color (or a `slot="icon"` child), a `heading`, a `datetime` shown by an `ark-time`
   (`time-format`) and the children as the description; the line between the markers stops at the last item. Wrappers

@@ -1424,6 +1424,46 @@ export type ArkTabStyleOptions = {
   testid?: string;
 };
 
+/** Aparência do ark-stepper: números e rótulos, ou só pontos. */
+export type ArkStepperVariant = "numbers" | "dots";
+
+/** Estado de um ark-step. */
+export type ArkStepStatus = "incomplete" | "complete" | "error";
+
+/** Props de estilo e comportamento do ark-stepper. */
+export type ArkStepperStyleOptions = {
+  /** Propagado como data-testid ao host e sufixado nas partes (controls, previous, play, next). */
+  testid?: string;
+  /** `dots` mostra só pontos (os rótulos ficam para o leitor de tela). Padrão: "numbers". */
+  variant?: ArkStepperVariant;
+  /** Direção dos passos. Padrão: "horizontal". */
+  orientation?: ArkOrientation;
+  /** Só os passos concluídos e o seguinte ao atual respondem. */
+  linear?: boolean;
+  /** Botões de anterior e próximo no fim. */
+  controls?: boolean;
+  /** Intervalo do avanço automático em ms, com reproduzir e pausar. Padrão: sem avanço automático. */
+  autoplayMs?: number;
+  /** Tamanho dos indicadores, gravado em cada passo. Padrão: "md". */
+  size?: ArkSize;
+  /** Cor do passo atual e dos concluídos, gravada em cada passo. Padrão: "primary". */
+  intent?: ArkIntent;
+  /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
+  theme?: ArkTheme;
+  /** Idioma dos nomes ("Passo 3 de 7") e dos controles. Padrão: o de setArkLocale(), ou "en". */
+  lang?: ArkLang;
+  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  localeJson?: string;
+};
+
+/** Props de estilo e comportamento do ark-step. */
+export type ArkStepStyleOptions = {
+  /** Propagado como data-testid ao host e sufixado nas partes (button, indicator). */
+  testid?: string;
+  /** Estado: concluído (check) ou com erro ("!"). Padrão: "incomplete". */
+  status?: ArkStepStatus;
+};
+
 /** Props de estilo do ark-timeline. */
 export type ArkTimelineStyleOptions = {
   /** Propagado como data-testid ao host. */

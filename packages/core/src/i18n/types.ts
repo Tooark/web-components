@@ -62,6 +62,22 @@ export interface ArkLocale {
   breadcrumb: string;
   /** Rótulo do botão de remover de um ark-badge com `removable`; `{label}` é o texto do badge. */
   removeItem: string;
+  /** Nome padrão do grupo do ark-stepper. */
+  steps: string;
+  /** Nome de um passo do ark-stepper; `{current}`, `{total}` e `{label}`. */
+  stepOf: string;
+  /** Estado de um passo concluído, depois do nome. */
+  stepCompleted: string;
+  /** Estado de um passo com erro, depois do nome. */
+  stepError: string;
+  /** Botão de voltar um passo (ark-stepper com `controls`). */
+  previousStep: string;
+  /** Botão de avançar um passo (ark-stepper com `controls`). */
+  nextStep: string;
+  /** Botão de reproduzir a sequência (ark-stepper com `autoplay-ms`). */
+  play: string;
+  /** Botão de pausar a sequência (ark-stepper com `autoplay-ms`). */
+  pause: string;
   /** Placeholder e rótulo do campo de busca. */
   search: string;
   /** Texto exibido enquanto uma busca assíncrona está em andamento. */

@@ -39,6 +39,7 @@ export { ArkSkeleton } from "./ark-skeleton.js";
 export { ArkSpinner } from "./ark-spinner.js";
 export { ArkSplitPane } from "./ark-split-pane.js";
 export { ArkStatusDot } from "./ark-status-dot.js";
+export { ArkStep, ArkStepper } from "./ark-stepper.js";
 export { ArkSwitch } from "./ark-switch.js";
 export { ArkTab, ArkTabPanel, ArkTabs } from "./ark-tabs.js";
 export { ArkTextarea } from "./ark-textarea.js";
