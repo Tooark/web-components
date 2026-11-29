@@ -1,5 +1,6 @@
 import { type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { OwnNodes } from "./own-nodes";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -45,6 +46,10 @@ export class ArkRadio extends HTMLElementBase {
   private groupRoot: ParentNode | null = null;
   /** Se o ponto já apareceu; a marcação depois do primeiro render entra com scale-in. */
   private dotShown: boolean | null = null;
+  /** Botão, input oculto, rótulo e texto de apoio voltam ao início quando um texto trocado pelo framework os apaga. */
+  private readonly ownNodes = new OwnNodes(this, () => ({
+    start: [this.boxEl, this.inputEl, this.labelEl, this.helperEl]
+  }));
 
   static get observedAttributes(): string[] {
     return [
@@ -70,6 +75,7 @@ export class ArkRadio extends HTMLElementBase {
 
   connectedCallback(): void {
     upgradeProperties(this);
+    this.ownNodes.connect();
     if (!this.boxEl) this.render();
     if (!this.observer) {
       this.observer = new MutationObserver(() => this.syncName());
@@ -82,6 +88,7 @@ export class ArkRadio extends HTMLElementBase {
   }
 
   disconnectedCallback(): void {
+    this.ownNodes.disconnect();
     this.observer?.disconnect();
     this.observer = null;
     // Quem fica precisa de um novo tab stop se este era o marcado.

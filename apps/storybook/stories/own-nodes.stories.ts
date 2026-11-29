@@ -23,7 +23,17 @@ const CASES: Case[] = [
   { tag: "ark-card", attrs: { heading: "Título" } },
   { tag: "ark-empty", attrs: { heading: "Título" } },
   { tag: "ark-empty", attrs: { description: "Descrição" } },
-  { tag: "ark-empty", attrs: { heading: "Título", description: "Descrição" } }
+  { tag: "ark-empty", attrs: { heading: "Título", description: "Descrição" } },
+  { tag: "ark-checkbox" },
+  { tag: "ark-checkbox", attrs: { label: "Rótulo", helper: "Ajuda" } },
+  { tag: "ark-radio" },
+  { tag: "ark-radio", attrs: { label: "Rótulo", helper: "Ajuda" } },
+  { tag: "ark-switch" },
+  { tag: "ark-switch", attrs: { helper: "Ajuda" } },
+  { tag: "ark-dialog" },
+  { tag: "ark-dialog", attrs: { label: "Título" } },
+  { tag: "ark-drawer" },
+  { tag: "ark-drawer", attrs: { label: "Título" } }
 ];
 
 // Todos os atributos que algum elemento usa para criar nós próprios, de uma vez, na varredura de laços.
@@ -150,5 +160,43 @@ export const FocusThatLeftIsNotPulledBack = {
     await settle();
     expect(dismiss.parentNode).toBe(alert);
     expect(document.activeElement).toBe(document.body);
+  }
+};
+
+// O rótulo de um switch que muda no clique que o focou (Ligado/Desligado): o trilho volta e continua focado, e o
+// estado escolhido fica.
+export const SwitchLabelChangeKeepsFocusAndState = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const toggle = await mount(canvasElement, { tag: "ark-switch" });
+    toggle.addEventListener("change", () => {
+      toggle.textContent = (toggle as HTMLElement & { checked: boolean }).checked ? "Ligado" : "Desligado";
+    });
+    const track = toggle.querySelector<HTMLButtonElement>('[role="switch"]')!;
+    track.focus();
+    track.click();
+    await waitFor(() => expect(document.activeElement).toBe(track));
+    expect(track.parentNode).toBe(toggle);
+    expect(track).toHaveAttribute("aria-checked", "true");
+    expect(toggle.textContent).toContain("Ligado");
+  }
+};
+
+// Num dialog aberto, o botão de fechar focado volta com o cabeçalho e continua com o foco; a armadilha de foco não o
+// troca pelo painel depois.
+export const DialogCloseButtonKeepsFocus = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const dialog = await mount(canvasElement, { tag: "ark-dialog", attrs: { label: "Título" } });
+    (dialog as HTMLElement & { show(): void }).show();
+    const close = dialog.querySelector<HTMLButtonElement>('[data-ark="dialog-close"]')!;
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    close.focus();
+    dialog.textContent = "Novo";
+    await waitFor(() => expect(document.activeElement).toBe(close));
+    await settle();
+    expect(document.activeElement).toBe(close);
+    expect(close.isConnected).toBe(true);
+    (dialog as HTMLElement & { close(): void }).close();
   }
 };

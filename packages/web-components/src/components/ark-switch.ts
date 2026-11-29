@@ -1,5 +1,6 @@
 import { type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { OwnNodes } from "./own-nodes";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -54,6 +55,8 @@ export class ArkSwitch extends HTMLElementBase {
   private observer: MutationObserver | null = null;
   private ownClasses: string[] = [];
   private syncingClass = false;
+  /** Trilho, input oculto e texto de apoio voltam ao fim quando um texto trocado pelo framework os apaga. */
+  private readonly ownNodes = new OwnNodes(this, () => ({ end: [this.trackEl, this.inputEl, this.helperEl] }));
 
   static get observedAttributes(): string[] {
     return [
@@ -85,6 +88,7 @@ export class ArkSwitch extends HTMLElementBase {
 
   connectedCallback(): void {
     upgradeProperties(this);
+    this.ownNodes.connect();
     if (!this.trackEl) {
       this.render();
     }
@@ -98,6 +102,7 @@ export class ArkSwitch extends HTMLElementBase {
   }
 
   disconnectedCallback(): void {
+    this.ownNodes.disconnect();
     this.observer?.disconnect();
     this.observer = null;
   }
