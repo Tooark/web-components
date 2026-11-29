@@ -1,5 +1,6 @@
 import type { ArkCardPadding, ArkRounded, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkCard",
@@ -12,14 +13,14 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-card", {
     heading: { control: "text" },
     padding: { control: "inline-radio", options: ["none", "sm", "md", "lg"] },
     rounded: { control: "select", options: ["none", "xs", "sm", "md", "lg", "xl", "full"] },
     theme: { control: "select", options: ["auto", "light", "dark"] },
     withActions: { control: "boolean" },
     withFooter: { control: "boolean" }
-  },
+  }),
   args: {
     heading: "Ambiente de producao",
     padding: "md",

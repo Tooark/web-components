@@ -1,5 +1,6 @@
 import type { ArkMarkShape, ArkTheme } from "@tooark/core";
 import { expect, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const SHAPES: ArkMarkShape[] = [
   "circle",
@@ -16,13 +17,21 @@ const SHAPES: ArkMarkShape[] = [
 
 const meta = {
   title: "Core/ArkMark",
-  argTypes: {
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Marca: um SVG inline com uma de dez formas (`shape`) na cor `color`, para distinguir um workspace ou ambiente por cor e forma ao mesmo tempo. `size` em px ou qualquer comprimento CSS; `label` torna a marca um `role="img"`, sem ele é decorativa. `ark-color-swatches` e `ark-shape-picker` são os seletores correspondentes.'
+      }
+    }
+  },
+  argTypes: withDocs("ark-mark", {
     shape: { control: "select", options: SHAPES },
     color: { control: "color" },
     size: { control: "number" },
     label: { control: "text" },
     theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  }),
   args: {
     shape: "hexagon",
     color: "#2563eb",

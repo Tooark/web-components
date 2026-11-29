@@ -1,5 +1,6 @@
 import type { ArkIntent, ArkMenuAlign, ArkMenuDirection, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkMenu",
@@ -12,12 +13,16 @@ const meta = {
       }
     }
   },
-  argTypes: {
-    align: { control: "inline-radio", options: ["start", "end"] },
-    direction: { control: "inline-radio", options: ["down", "up"] },
-    size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
-    theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  argTypes: withDocs(
+    "ark-menu",
+    {
+      align: { control: "inline-radio", options: ["start", "end"] },
+      direction: { control: "inline-radio", options: ["down", "up"] },
+      size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
+      theme: { control: "select", options: ["auto", "light", "dark"] }
+    },
+    { children: ["ark-menu-item", "ark-menu-group"] }
+  ),
   args: {
     align: "start",
     direction: "down",
@@ -399,6 +404,8 @@ export const LateTriggerAndNativeClose = {
 };
 
 export const FlipsWhenThereIsNoRoom = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => {
     const wrap = document.createElement("div");
     wrap.className = "flex items-center gap-3";

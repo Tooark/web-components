@@ -1,5 +1,6 @@
 import type { ArkIntent, ArkSchedulerEvent, ArkSchedulerView, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor } from "storybook/test";
+import { withDocs } from "./arg-docs";
 import { textContrast } from "./contrast";
 
 const meta = {
@@ -12,7 +13,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-scheduler", {
     view: {
       control: "inline-radio",
       options: ["day", "week", "month", "agenda"],
@@ -50,7 +51,7 @@ const meta = {
     },
     hoursFormat: { control: "inline-radio", options: ["24", "12"], description: "12 exibe as horas com AM/PM" },
     testid: { control: "text", description: "Propaga data-testid para a agenda e suas partes" }
-  },
+  }),
   args: {
     view: "week",
     date: "",

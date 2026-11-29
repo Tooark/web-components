@@ -1,5 +1,6 @@
 import type { ArkIntent, ArkNavCollapsible, ArkNavSide, ArkNavVariant, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 // Os itens têm `href` de verdade: um clique sem `preventDefault()` no `ark-navigate` navega o iframe do Storybook e
 // derruba a execução. Toda `play` que clica num item cancela o evento (como um app SPA faz) ou usa um item sem `href`.
@@ -13,22 +14,29 @@ const meta = {
       }
     }
   },
-  argTypes: {
-    variant: { control: "inline-radio", options: ["sidebar", "navbar", "tabbar"] },
-    side: { control: "inline-radio", options: ["left", "right"], description: "Borda da sidebar" },
-    collapsed: { control: "boolean" },
-    collapsible: {
-      control: "inline-radio",
-      options: ["", "rail", "hidden"],
-      description: "Botão de recolher; o que resta recolhida: só ícones (rail) ou só o logo (hidden)"
+  argTypes: withDocs(
+    "ark-nav",
+    {
+      variant: { control: "inline-radio", options: ["sidebar", "navbar", "tabbar"] },
+      side: { control: "inline-radio", options: ["left", "right"], description: "Borda da sidebar" },
+      collapsed: { control: "boolean" },
+      collapsible: {
+        control: "inline-radio",
+        options: ["", "rail", "hidden"],
+        description: "Botão de recolher; o que resta recolhida: só ícones (rail) ou só o logo (hidden)"
+      },
+      value: { control: "text", description: "value (ou href) do item atual" },
+      size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
+      intent: {
+        control: "select",
+        options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"]
+      },
+      theme: { control: "select", options: ["auto", "light", "dark"] },
+      lang: { control: "select", options: ["en", "pt", "es"] },
+      label: { control: "text", description: "aria-label da navegação" }
     },
-    value: { control: "text", description: "value (ou href) do item atual" },
-    size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
-    intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] },
-    theme: { control: "select", options: ["auto", "light", "dark"] },
-    lang: { control: "select", options: ["en", "pt", "es"] },
-    label: { control: "text", description: "aria-label da navegação" }
-  },
+    { children: ["ark-nav-item", "ark-nav-group"] }
+  ),
   args: {
     variant: "sidebar",
     side: "left",

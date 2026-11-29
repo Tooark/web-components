@@ -1,5 +1,6 @@
 import type { ArkIntent, ArkTheme } from "@tooark/core";
 import { expect, userEvent } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkClock",
@@ -11,7 +12,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-clock", {
     value: { control: "text", description: "Hora em HH:mm ou HH:mm:ss (24h). Valor inválido é ignorado" },
     seconds: { control: "boolean", description: "Exibe a coluna de segundos" },
     stepMinutes: {
@@ -26,8 +27,8 @@ const meta = {
     },
     intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] },
     theme: { control: "select", options: ["auto", "light", "dark"] },
-    testid: { control: "text", description: "Propaga data-testid para o relógio e cada coluna (<testid>-hours etc.)" }
-  },
+    testid: { control: "text", description: "Propaga data-testid para o relógio e cada coluna (`<testid>`-hours etc.)" }
+  }),
   args: {
     value: "09:30",
     seconds: false,

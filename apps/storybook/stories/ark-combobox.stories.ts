@@ -1,5 +1,6 @@
 import type { ArkComboboxOption, ArkIntent, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkCombobox",
@@ -12,7 +13,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-combobox", {
     label: { control: "text" },
     placeholder: { control: "text" },
     helper: { control: "text" },
@@ -25,7 +26,7 @@ const meta = {
     rounded: { control: "select", options: ["none", "xs", "sm", "md", "lg", "xl", "full"] },
     lang: { control: "inline-radio", options: ["en", "pt", "es"] },
     theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  }),
   args: {
     label: "Responsável",
     placeholder: "Busque por nome ou e-mail",
@@ -237,6 +238,8 @@ export const RestrictsToOptions = {
 // Esc fecha a lista e volta ao rótulo sem chegar ao diálogo em volta; ponteiro: o chevron abre, a opção escolhe, o X
 // limpa e um clique fora fecha.
 export const EscapeAndPointer = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => {
     const wrap = document.createElement("div");
     wrap.append(createCombobox({ label: "Responsável", value: "ana", clearable: true, lang: "pt" }));

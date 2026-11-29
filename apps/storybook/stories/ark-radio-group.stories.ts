@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkOrientation, ArkSize } from "@tooark/core";
 import type { ArkRadio, ArkRadioGroup } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkRadioGroup",
@@ -14,7 +15,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-radio-group", {
     orientation: { control: "inline-radio", options: ["vertical", "horizontal"] },
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
     intent: {
@@ -26,7 +27,7 @@ const meta = {
     label: { control: "text" },
     helper: { control: "text" },
     errorMessage: { control: "text" }
-  },
+  }),
   args: {
     orientation: "vertical",
     size: "md",

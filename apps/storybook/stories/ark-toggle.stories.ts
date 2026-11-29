@@ -1,16 +1,32 @@
 import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkToggle",
-  argTypes: {
-    pressed: { control: "boolean" },
-    disabled: { control: "boolean" },
-    intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] },
-    theme: { control: "select", options: ["auto", "light", "dark"] },
-    size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
-    label: { control: "text" }
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Botão de estado (`aria-pressed`): o PRÓPRIO host é o controle e os filhos ficam onde estão. `pressed`, `value`, `disabled` (também dentro de um `<fieldset disabled>`), `size`, `intent`, `theme`. Emite `change` com `{ pressed, value }`. Dentro de um `ark-toggle-group` vira item de um controle segmentado, exclusivo ou `multiple`, em linha ou `orientation="vertical"`.'
+      }
+    }
   },
+  argTypes: withDocs(
+    "ark-toggle",
+    {
+      pressed: { control: "boolean" },
+      disabled: { control: "boolean" },
+      intent: {
+        control: "select",
+        options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"]
+      },
+      theme: { control: "select", options: ["auto", "light", "dark"] },
+      size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
+      label: { control: "text" }
+    },
+    { children: ["ark-toggle-group"] }
+  ),
   args: {
     pressed: false,
     disabled: false,

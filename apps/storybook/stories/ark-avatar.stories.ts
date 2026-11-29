@@ -1,10 +1,19 @@
 import type { ArkAvatarShape, ArkAvatarVariant, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, waitFor } from "storybook/test";
+import { withDocs } from "./arg-docs";
 import { textContrast } from "./contrast";
 
 const meta = {
   title: "Core/ArkAvatar",
-  argTypes: {
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Avatar: o host é o `role="img"` nomeado por `name`, que vira as iniciais (`"Ana Lima"` → `AL`); `src` mostra a foto e cai nas iniciais se falhar. `size`, `shape` (círculo ou quadrado), `color` (cor própria, suave ou sólida com `variant`) e `theme`. Sem `name` nem `aria-label` é decorativo.'
+      }
+    }
+  },
+  argTypes: withDocs("ark-avatar", {
     name: { control: "text" },
     src: { control: "text" },
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
@@ -12,7 +21,7 @@ const meta = {
     color: { control: "color" },
     variant: { control: "inline-radio", options: ["soft", "solid"] },
     theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  }),
   args: {
     name: "Ana Lima",
     src: "",

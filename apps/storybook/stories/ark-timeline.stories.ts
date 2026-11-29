@@ -1,8 +1,17 @@
 import type { ArkIntent } from "@tooark/core";
 import { expect, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkTimeline",
+  argTypes: withDocs(
+    "ark-timeline",
+    { theme: { control: "inline-radio", options: ["auto", "light", "dark"] } },
+    {
+      children: ["ark-timeline-item"]
+    }
+  ),
+  args: { theme: "auto" },
   parameters: {
     docs: {
       description: {
@@ -44,7 +53,11 @@ const createTimeline = (events: Event[] = EVENTS, testid?: string): HTMLElement 
 };
 
 export const Playground = {
-  render: () => createTimeline()
+  render: (args: { theme: string }) => {
+    const timeline = createTimeline();
+    if (args.theme && args.theme !== "auto") timeline.setAttribute("theme", args.theme);
+    return timeline;
+  }
 };
 
 // Lista e itens com os papéis certos, a data num <time datetime> legível por máquina, e a linha até o penúltimo.

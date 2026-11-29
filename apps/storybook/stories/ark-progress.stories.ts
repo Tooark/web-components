@@ -1,10 +1,19 @@
 import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, waitFor } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkProgress",
-  parameters: { layout: "padded" },
-  argTypes: {
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Barra de progresso: o host é o `role="progressbar"` com `value`/`max` em `aria-valuenow`/`aria-valuemax`, nomeado por `label`. `show-value` mostra a porcentagem, `indeterminate` varre a faixa em laço (continua sob movimento reduzido, por ser o único sinal), `intent` colore a barra, `size` dá a altura. Opt-in: `segments` divide a faixa em blocos e `variant="ring"` desenha um anel com o valor (ou um `slot="center"`) no centro.'
+      }
+    },
+    layout: "padded"
+  },
+  argTypes: withDocs("ark-progress", {
     value: { control: { type: "range", min: 0, max: 100, step: 1 } },
     max: { control: "number" },
     indeterminate: { control: "boolean" },
@@ -13,7 +22,7 @@ const meta = {
     intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] },
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
     theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  }),
   args: {
     value: 42,
     max: 100,

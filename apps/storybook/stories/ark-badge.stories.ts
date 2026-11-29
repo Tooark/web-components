@@ -1,5 +1,6 @@
 import type { ArkBadgeSize, ArkBadgeVariant, ArkIntent, ArkRounded, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const INTENTS: ArkIntent[] = ["primary", "secondary", "success", "warning", "danger", "info", "neutral"];
 const VARIANTS: ArkBadgeVariant[] = ["soft", "solid", "outline"];
@@ -15,7 +16,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-badge", {
     intent: { control: "select", options: INTENTS },
     variant: { control: "inline-radio", options: VARIANTS },
     size: { control: "inline-radio", options: SIZES },
@@ -23,7 +24,7 @@ const meta = {
     color: { control: "color", description: "Cor própria; vence o intent" },
     theme: { control: "select", options: ["auto", "light", "dark"] },
     label: { control: "text" }
-  },
+  }),
   args: {
     intent: "neutral",
     variant: "soft",

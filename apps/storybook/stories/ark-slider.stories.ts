@@ -1,8 +1,35 @@
 import type { ArkSlider } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkSlider",
+  argTypes: withDocs("ark-slider", {
+    value: { control: "text" },
+    min: { control: "number" },
+    max: { control: "number" },
+    step: { control: "number" },
+    range: { control: "boolean" },
+    showValue: { control: "boolean" },
+    marks: { control: "text" },
+    label: { control: "text" },
+    disabled: { control: "boolean" },
+    size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
+    intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] }
+  }),
+  args: {
+    value: "3",
+    min: 1,
+    max: 10,
+    step: 1,
+    range: false,
+    showValue: true,
+    marks: "",
+    label: "Tarefas simultâneas",
+    disabled: false,
+    size: "md",
+    intent: "primary"
+  },
   parameters: {
     docs: {
       description: {
@@ -22,8 +49,37 @@ const createSlider = (attrs: Record<string, string>): ArkSlider => {
   return slider;
 };
 
+type StoryArgs = {
+  value: string;
+  min: number;
+  max: number;
+  step: number;
+  range: boolean;
+  showValue: boolean;
+  marks: string;
+  label: string;
+  disabled: boolean;
+  size: string;
+  intent: string;
+};
+
 export const Playground = {
-  render: () => createSlider({ label: "Tarefas simultâneas", value: "3", min: "1", max: "10", "show-value": "" })
+  render: (args: StoryArgs) => {
+    const attrs: Record<string, string> = {
+      label: args.label,
+      value: args.range && !args.value.includes(",") ? `${args.min},${args.max}` : args.value,
+      min: String(args.min),
+      max: String(args.max),
+      step: String(args.step),
+      size: args.size,
+      intent: args.intent
+    };
+    if (args.range) attrs.range = "";
+    if (args.showValue) attrs["show-value"] = "";
+    if (args.marks) attrs.marks = args.marks;
+    if (args.disabled) attrs.disabled = "";
+    return createSlider(attrs);
+  }
 };
 
 // Teclado: um passo nas setas, dez em PageUp/PageDown, pontas em Home/End; input e change a cada tecla.

@@ -1,5 +1,6 @@
 import type { ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkCommandPalette",
@@ -12,14 +13,18 @@ const meta = {
       }
     }
   },
-  argTypes: {
-    placeholder: { control: "text" },
-    hotkey: { control: "text" },
-    filter: { control: "boolean" },
-    queryDelay: { control: "number" },
-    lang: { control: "inline-radio", options: ["en", "pt", "es"] },
-    theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  argTypes: withDocs(
+    "ark-command-palette",
+    {
+      placeholder: { control: "text" },
+      hotkey: { control: "text" },
+      filter: { control: "boolean" },
+      queryDelay: { control: "number" },
+      lang: { control: "inline-radio", options: ["en", "pt", "es"] },
+      theme: { control: "select", options: ["auto", "light", "dark"] }
+    },
+    { children: ["ark-command-item"] }
+  ),
   args: {
     placeholder: "",
     hotkey: "mod+k",
@@ -391,6 +396,8 @@ export const WrappedItems = {
 // Como no ark-dialog: o foco no campo de busca e o `ark-open` saem num microtask depois de `open` mudar, o foco volta
 // a quem o tinha antes de abrir, e abrir e fechar no mesmo passo publica o par de eventos inteiro e em ordem.
 export const OpenSettlesAfterTheCurrentStep = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => createScene(createPalette({ lang: "pt" }), "Abre e fecha pela API."),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement);

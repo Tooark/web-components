@@ -15,6 +15,7 @@ import type {
   ArkTheme
 } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 // Linha de documentação (sem controle) da tabela de argumentos: colunas, propriedades JS, eventos e slots.
 function doc(category: string, description: string, type: string, defaultValue?: string) {
@@ -56,7 +57,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-data-view", {
     records: {
       control: "inline-radio",
       options: [0, 3, 12, 60],
@@ -117,7 +118,7 @@ const meta = {
     testid: {
       control: "text",
       description:
-        "Vira `data-testid` no host e, com sufixo, nas partes internas (`<testid>-row`, `<testid>-search`...)",
+        "Vira `data-testid` no host e, com sufixo, nas partes internas (``<testid>`-row`, ``<testid>`-search`...)",
       table: { category: VIEW }
     },
 
@@ -294,7 +295,7 @@ const meta = {
     "ark-selection-change": doc(EVENTS, "A seleção mudou por ação do usuário", "{ selected, rows }"),
     "ark-reorder": doc(EVENTS, "Um registro foi movido; as posições são em `rows`", "{ key, from, to, rows }"),
     "ark-render": doc(EVENTS, "Depois de cada redesenho do conteúdo; não sobe (para integrações)", "-")
-  },
+  }),
   args: {
     records: 12,
     cells: "componentes",

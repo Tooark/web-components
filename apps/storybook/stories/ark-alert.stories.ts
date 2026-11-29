@@ -1,5 +1,6 @@
 import type { ArkAlertLive, ArkAlertVariant, ArkIntent, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkAlert",
@@ -12,7 +13,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-alert", {
     intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] },
     variant: { control: "inline-radio", options: ["box", "banner"] },
     heading: { control: "text" },
@@ -23,7 +24,7 @@ const meta = {
     theme: { control: "select", options: ["auto", "light", "dark"] },
     withIcon: { control: "boolean" },
     withAction: { control: "boolean" }
-  },
+  }),
   args: {
     intent: "info",
     variant: "box",

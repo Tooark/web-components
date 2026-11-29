@@ -1,9 +1,18 @@
 import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkSpinner",
-  argTypes: {
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Indicador de carregamento: o host é o `role="status"` com o mesmo SVG do spinner do `ark-button`, girando em `.ark-animate-spin` (continua sob movimento reduzido, por ser o único sinal). `size`, `intent` (sem ele herda a cor do texto), `label` só para leitor de tela (padrão a string `loading`) e `theme`.'
+      }
+    }
+  },
+  argTypes: withDocs("ark-spinner", {
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
     intent: {
       control: "select",
@@ -12,7 +21,7 @@ const meta = {
     label: { control: "text" },
     lang: { control: "inline-radio", options: ["en", "pt", "es"] },
     theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  }),
   args: {
     size: "md",
     intent: "primary",

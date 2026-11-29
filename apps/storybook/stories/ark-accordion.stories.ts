@@ -1,5 +1,6 @@
 import type { ArkAccordionVariant, ArkIntent, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkAccordion",
@@ -12,15 +13,22 @@ const meta = {
       }
     }
   },
-  argTypes: {
-    multiple: { control: "boolean" },
-    variant: { control: "inline-radio", options: ["outline", "ghost"] },
-    rounded: { control: "select", options: ["none", "xs", "sm", "md", "lg", "xl"] },
-    size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
-    intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] },
-    headingLevel: { control: "select", options: [2, 3, 4, 5, 6] },
-    theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  argTypes: withDocs(
+    "ark-accordion",
+    {
+      multiple: { control: "boolean" },
+      variant: { control: "inline-radio", options: ["outline", "ghost"] },
+      rounded: { control: "select", options: ["none", "xs", "sm", "md", "lg", "xl"] },
+      size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
+      intent: {
+        control: "select",
+        options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"]
+      },
+      headingLevel: { control: "select", options: [2, 3, 4, 5, 6] },
+      theme: { control: "select", options: ["auto", "light", "dark"] }
+    },
+    { children: ["ark-accordion-item"] }
+  ),
   args: {
     multiple: false,
     variant: "outline",

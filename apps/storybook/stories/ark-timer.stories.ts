@@ -1,8 +1,18 @@
 import type { ArkTimer } from "@tooark/web-components";
 import { expect, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkTimer",
+  argTypes: withDocs("ark-timer", {
+    duration: { control: "text" },
+    running: { control: "boolean" },
+    warnAt: { control: "number" },
+    label: { control: "text" },
+    size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
+    lang: { control: "inline-radio", options: ["en", "pt", "es"] }
+  }),
+  args: { duration: "5:00", running: true, warnAt: 60, label: "Simulado", size: "md", lang: "pt" },
   parameters: {
     docs: {
       description: {
@@ -24,8 +34,16 @@ const createTimer = (attrs: Record<string, string>): ArkTimer => {
 
 const text = (timer: HTMLElement): string => timer.querySelector('[data-ark="timer-time"]')?.textContent ?? "";
 
+type StoryArgs = { duration: string; running: boolean; warnAt: number; label: string; size: string; lang: string };
+
 export const Playground = {
-  render: () => createTimer({ duration: "5:00", running: "", "warn-at": "60", label: "Simulado" })
+  render: (args: StoryArgs) => {
+    const attrs: Record<string, string> = { label: args.label, size: args.size, lang: args.lang };
+    if (args.duration) attrs.duration = args.duration;
+    if (args.running) attrs.running = "";
+    if (args.warnAt) attrs["warn-at"] = String(args.warnAt);
+    return createTimer(attrs);
+  }
 };
 
 // Regressiva curta: mostra a duração, entra no aviso em warn-at, anuncia o marco, para em zero com ark-expire.

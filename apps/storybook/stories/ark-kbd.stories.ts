@@ -1,13 +1,22 @@
 import type { ArkSize, ArkTheme } from "@tooark/core";
 import { expect } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkKbd",
-  argTypes: {
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "Tecla: o host é a tecla (monoespaçada, borda, fundo `surface-muted`) e os filhos são o texto (`Ctrl`, `K`, `⌘`); componha atalhos com várias. `size` e `theme`. Sem papel: o leitor de tela lê como texto, como um `<kbd>`."
+      }
+    }
+  },
+  argTypes: withDocs("ark-kbd", {
     text: { control: "text" },
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
     theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  }),
   args: {
     text: "Ctrl",
     size: "md",

@@ -1,5 +1,6 @@
 import type { ArkDrawerMode, ArkDrawerSide, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkDrawer",
@@ -12,7 +13,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-drawer", {
     side: { control: "inline-radio", options: ["left", "right", "top", "bottom"] },
     mode: { control: "inline-radio", options: ["overlay", "inline"] },
     size: { control: "text", description: "sm | md | lg ou comprimento CSS" },
@@ -21,7 +22,7 @@ const meta = {
     noCloseButton: { control: "boolean" },
     lang: { control: "inline-radio", options: ["en", "pt", "es"] },
     theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  }),
   args: {
     side: "right",
     mode: "overlay",
@@ -409,6 +410,8 @@ export const InlineBehavior = {
 // Como no ark-dialog: inserida já aberta, a gaveta escolhe o foco inicial depois de os filhos conectarem, e o
 // ark-input do corpo recebe o foco no lugar do botão de fechar.
 export const OpenOnInsertFocusesField = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => document.createElement("div"),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const drawer = document.createElement("ark-drawer") as DrawerEl;
@@ -431,6 +434,8 @@ export const OpenOnInsertFocusesField = {
 // O trap é o mesmo do ark-dialog: foco levado para fora volta para onde estava na gaveta, não para o botão de fechar
 // do cabeçalho (o primeiro focável do painel).
 export const EscapedFocusReturnsWhereItWas = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => {
     const wrap = document.createElement("div");
     const drawer = createDrawer({ label: "Filtros", lang: "pt" });
@@ -462,6 +467,8 @@ export const EscapedFocusReturnsWhereItWas = {
 // Como no ark-dialog: o foco inicial só deixa de fora o cabeçalho da própria gaveta. A caixa de um ark-checkbox no
 // começo do corpo é chrome do checkbox, e era pulada em favor do rodapé.
 export const InitialFocusOnDrawnControl = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => document.createElement("div"),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const drawer = createDrawer({ label: "Filtros", lang: "pt" });
@@ -482,6 +489,8 @@ export const InitialFocusOnDrawnControl = {
 // logo depois de abrir fica com o foco, o foco volta a quem o tinha antes de abrir, e abrir e fechar no mesmo passo
 // publica o par de eventos inteiro, também no modo inline (que não tem trap).
 export const OpenSettlesAfterTheCurrentStep = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => {
     const wrap = document.createElement("div");
     const drawer = createDrawer({ label: "Filtros", lang: "pt" });

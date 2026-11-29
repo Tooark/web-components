@@ -1,5 +1,6 @@
 import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkBreadcrumb",
@@ -12,13 +13,20 @@ const meta = {
       }
     }
   },
-  argTypes: {
-    label: { control: "text" },
-    size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
-    intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] },
-    lang: { control: "inline-radio", options: ["en", "pt", "es"] },
-    theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  argTypes: withDocs(
+    "ark-breadcrumb",
+    {
+      label: { control: "text" },
+      size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
+      intent: {
+        control: "select",
+        options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"]
+      },
+      lang: { control: "inline-radio", options: ["en", "pt", "es"] },
+      theme: { control: "select", options: ["auto", "light", "dark"] }
+    },
+    { children: ["ark-breadcrumb-item"] }
+  ),
   args: { label: "", size: "md", intent: "primary", lang: "pt", theme: "auto" }
 };
 

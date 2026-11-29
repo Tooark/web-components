@@ -1,5 +1,6 @@
 import type { ArkTheme, ArkTooltipSide } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkTooltip",
@@ -12,12 +13,12 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-tooltip", {
     content: { control: "text" },
     side: { control: "inline-radio", options: ["top", "bottom", "left", "right"] },
     delay: { control: "number", description: "ms antes de abrir no hover; o foco abre na hora" },
     theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  }),
   args: {
     content: "Enviar a requisição (Ctrl+Enter)",
     side: "top",
@@ -164,6 +165,8 @@ export const HoverOpensAfterDelay = {
 
 // O ponteiro sai do gatilho, cruza o espaço até o balão e para sobre ele: a dica fica aberta (WCAG 1.4.13).
 export const HoverReachesTheBubble = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => createScene({ content: "Atalho: Ctrl+Enter", delay: 0 }),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const tooltip = canvasElement.querySelector("ark-tooltip") as TooltipEl;
@@ -250,6 +253,8 @@ export const RichContentIsTheBubble = {
 };
 
 export const FlipsWhenThereIsNoRoom = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
   render: () => {
     const wrap = document.createElement("div");
     wrap.className = "flex items-center gap-3";

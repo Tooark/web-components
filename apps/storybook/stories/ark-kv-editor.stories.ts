@@ -1,6 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import type { ArkKvBulkFormat, ArkKvRow, ArkKvValueField, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkKvEditor",
@@ -13,7 +14,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-kv-editor", {
     keyPlaceholder: { control: "text" },
     valuePlaceholder: { control: "text" },
     descriptionPlaceholder: { control: "text" },
@@ -26,7 +27,7 @@ const meta = {
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
     lang: { control: "inline-radio", options: ["en", "pt", "es"] },
     theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  }),
   args: {
     keyPlaceholder: "Chave",
     valuePlaceholder: "Valor",

@@ -1,10 +1,19 @@
 import type { ArkIntent, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, spyOn, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkFileInput",
-  parameters: { layout: "padded" },
-  argTypes: {
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Campo de arquivo: a grade do `ark-input` (rótulo, dica, erro) em volta de uma zona de soltar com o botão próprio de escolher e a lista dos nomes; um `<input type="file">` oculto leva `name`, `accept`, `multiple` e `required` ao formulário. Opt-in: `directory`, `strict-accept` e `max-size` (recusas em `ark-reject`), `transient` (envio ao escolher). Emite `change` com `{ files }`; um `reset` esvazia a lista.'
+      }
+    },
+    layout: "padded"
+  },
+  argTypes: withDocs("ark-file-input", {
     label: { control: "text" },
     helper: { control: "text" },
     errorMessage: { control: "text" },
@@ -18,7 +27,7 @@ const meta = {
     rounded: { control: "select", options: ["none", "xs", "sm", "md", "lg", "xl"] },
     lang: { control: "inline-radio", options: ["en", "pt", "es"] },
     theme: { control: "select", options: ["auto", "light", "dark"] }
-  },
+  }),
   args: {
     label: "Certificado",
     helper: "PEM ou PFX de até 2 MB.",

@@ -1,8 +1,27 @@
 import type { ArkOtpInput } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkOtpInput",
+  argTypes: withDocs("ark-otp-input", {
+    length: { control: "number" },
+    type: { control: "inline-radio", options: ["numeric", "alphanumeric"] },
+    value: { control: "text" },
+    label: { control: "text" },
+    disabled: { control: "boolean" },
+    size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
+    intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] }
+  }),
+  args: {
+    length: 6,
+    type: "numeric",
+    value: "",
+    label: "Código de verificação",
+    disabled: false,
+    size: "md",
+    intent: "primary"
+  },
   parameters: {
     docs: {
       description: {
@@ -25,8 +44,29 @@ const createOtp = (attrs: Record<string, string> = {}): ArkOtpInput => {
 const boxes = (otp: HTMLElement): string[] =>
   Array.from(otp.querySelectorAll('[data-ark="otp-input-boxes"] > span')).map((box) => box.textContent ?? "");
 
+type StoryArgs = {
+  length: number;
+  type: string;
+  value: string;
+  label: string;
+  disabled: boolean;
+  size: string;
+  intent: string;
+};
+
 export const Playground = {
-  render: () => createOtp()
+  render: (args: StoryArgs) => {
+    const attrs: Record<string, string> = {
+      length: String(args.length),
+      type: args.type,
+      label: args.label,
+      size: args.size,
+      intent: args.intent
+    };
+    if (args.value) attrs.value = args.value;
+    if (args.disabled) attrs.disabled = "";
+    return createOtp(attrs);
+  }
 };
 
 // Digitar filtra o que não é dígito, preenche as caixas e, completo, emite ark-complete uma vez.

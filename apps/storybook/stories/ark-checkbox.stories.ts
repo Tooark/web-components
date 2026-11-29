@@ -1,9 +1,18 @@
 import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkCheckbox",
-  argTypes: {
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Caixa de seleção desenhada: um `<button role="checkbox">` e um `<input type="checkbox">` oculto que leva `name`/`value` ao formulário (um `<fieldset disabled>` desabilita os dois). `checked`, `indeterminate`, `label` (ou `aria-label`, ou os filhos como rótulo clicável), `helper`, `variant="card"`, `size`, `intent`. Emite `change` com `{ checked }`; com `name`, um `reset` do formulário volta ao `checked` do HTML.'
+      }
+    }
+  },
+  argTypes: withDocs("ark-checkbox", {
     label: { control: "text" },
     helper: { control: "text" },
     checked: { control: "boolean" },
@@ -15,7 +24,7 @@ const meta = {
     name: { control: "text" },
     value: { control: "text" },
     testid: { control: "text" }
-  },
+  }),
   args: {
     label: "Aceito os termos",
     helper: "",

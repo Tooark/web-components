@@ -1,6 +1,7 @@
 import type { ArkChart, EChartsOption } from "@tooark/chart";
 import { createChart, resolveTokenColors } from "@tooark/chart";
 import { expect, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Chart/ArkChart",
@@ -12,14 +13,14 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-chart", {
     type: { control: "select", options: ["bar", "line", "pie", "scatter"] },
     theme: { control: "select", options: ["auto", "light", "dark"] },
     palette: { control: "radio", options: ["default", "tokens"] },
     renderer: { control: "radio", options: ["canvas", "svg"] },
     height: { control: "text" },
     autoResize: { control: "boolean" }
-  },
+  }),
   args: {
     type: "bar",
     theme: "light",

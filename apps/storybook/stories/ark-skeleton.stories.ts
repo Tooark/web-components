@@ -1,5 +1,6 @@
 import type { ArkRounded, ArkTheme } from "@tooark/core";
 import { expect, userEvent, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkSkeleton",
@@ -12,7 +13,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-skeleton", {
     rows: { control: { type: "number", min: 1, max: 8 } },
     animated: { control: "boolean" },
     rounded: { control: "select", options: ["", "none", "xs", "sm", "md", "lg", "xl", "full"] },
@@ -21,7 +22,7 @@ const meta = {
     ratio: { control: "text", description: "Proporção do bloco (16/9, 9/16, 1/1); a altura vem da largura" },
     width: { control: "text", description: "style.width do host" },
     height: { control: "text", description: "style.height do host (só no bloco único)" }
-  },
+  }),
   args: {
     rows: 1,
     animated: false,

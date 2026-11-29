@@ -1,5 +1,6 @@
 import type { ArkDatepickerLang, ArkDatepickerStyleOptions } from "@tooark/core";
 import { expect, userEvent, waitFor } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkDatepicker",
@@ -11,7 +12,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-datepicker", {
     mode: {
       control: "inline-radio",
       options: ["datetime", "date", "time"],
@@ -86,9 +87,9 @@ const meta = {
     },
     testid: {
       control: "text",
-      description: "Propaga data-testid: <testid> no campo, <testid>-calendar e <testid>-clock nos painéis"
+      description: "Propaga data-testid: `<testid>` no campo, `<testid>`-calendar e `<testid>`-clock nos painéis"
     }
-  },
+  }),
   args: {
     mode: "datetime",
     input: false,

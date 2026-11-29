@@ -6,6 +6,7 @@ import type {
   ArkWysiwygViewer
 } from "@tooark/wysiwyg";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Wysiwyg/ArkWysiwyg",
@@ -18,16 +19,20 @@ const meta = {
       }
     }
   },
-  argTypes: {
-    theme: { control: "select", options: ["auto", "light", "dark"] },
-    lang: { control: "select", options: ["en", "pt", "es"] },
-    toolbar: {
-      control: "text",
-      description:
-        "Grupos e/ou itens separados por vírgula, `all`, ou `none`. Padrão: style,marks,lists,link,blocks,clear,history"
+  argTypes: withDocs(
+    "ark-wysiwyg-editor",
+    {
+      theme: { control: "select", options: ["auto", "light", "dark"] },
+      lang: { control: "select", options: ["en", "pt", "es"] },
+      toolbar: {
+        control: "text",
+        description:
+          "Grupos e/ou itens separados por vírgula, `all`, ou `none`. Padrão: style,marks,lists,link,blocks,clear,history"
+      },
+      placeholder: { control: "text" }
     },
-    placeholder: { control: "text" }
-  },
+    { children: ["ark-wysiwyg-viewer"] }
+  ),
   args: {
     theme: "light",
     lang: "pt",

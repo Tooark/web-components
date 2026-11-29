@@ -24,6 +24,7 @@ import type {
 } from "@tooark/code";
 import type { ArkSize } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 type StoryArgs = {
   value?: string;
@@ -420,7 +421,7 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-code-editor", {
     value: {
       control: "text",
       description:
@@ -624,7 +625,7 @@ const meta = {
       description: "Leitura: o `EditorView` do CodeMirror (uso avançado); `null` antes de montar.",
       table: row(READ, "EditorView | null")
     }
-  },
+  }),
   // A ordem dos args é a ordem das linhas na tabela; `value` sem valor usa o exemplo da linguagem.
   args: {
     value: undefined,

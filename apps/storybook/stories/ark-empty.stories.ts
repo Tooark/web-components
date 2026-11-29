@@ -1,5 +1,6 @@
 import type { ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withDocs } from "./arg-docs";
 
 const meta = {
   title: "Core/ArkEmpty",
@@ -12,13 +13,13 @@ const meta = {
       }
     }
   },
-  argTypes: {
+  argTypes: withDocs("ark-empty", {
     heading: { control: "text" },
     description: { control: "text" },
     theme: { control: "select", options: ["auto", "light", "dark"] },
     withIcon: { control: "boolean" },
     withAction: { control: "boolean" }
-  },
+  }),
   args: {
     heading: "Nenhuma requisição",
     description: "Crie a primeira requisição desta coleção ou importe de um arquivo.",
