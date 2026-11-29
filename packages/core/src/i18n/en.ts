@@ -45,6 +45,7 @@ export const en: ArkLocale = {
   noResults: "No results",
   resultCount: "Results: {count}",
   breadcrumb: "Breadcrumb",
+  removeItem: "Remove {label}",
   search: "Search",
   searching: "Searching…",
   chooseFile: "Choose file",

@@ -1,5 +1,5 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, Input, inject } from "@angular/core";
-import type { ArkBadgeSize, ArkBadgeVariant, ArkIntent, ArkRounded, ArkTheme } from "@tooark/core";
+import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, inject, Output } from "@angular/core";
+import type { ArkBadgeSize, ArkBadgeVariant, ArkIntent, ArkLang, ArkRounded, ArkTheme } from "@tooark/core";
 import type { ArkBadge as ArkBadgeElement } from "@tooark/web-components";
 import { ensureTooarkComponentsRegistered } from "./register";
 
@@ -15,7 +15,11 @@ import { ensureTooarkComponentsRegistered } from "./register";
     [attr.size]="size"
     [attr.rounded]="rounded"
     [attr.color]="color"
-    [attr.theme]="theme">
+    [attr.theme]="theme"
+    [attr.removable]="removable ? '' : null"
+    [attr.lang]="lang"
+    [attr.locale-json]="localeJson"
+    (ark-remove)="removeHandler($event)">
     <ng-content></ng-content>
   </ark-badge>`
 })
@@ -38,4 +42,13 @@ export class ArkBadgeComponent {
   @Input() rounded: ArkRounded = "full";
   @Input() color: string | undefined;
   @Input() theme: ArkTheme = "auto";
+  /** Botão de remover no fim, que emite `(arkRemove)`; tirar o badge é do app. */
+  @Input() removable = false;
+  @Input() lang: ArkLang | undefined;
+  @Input() localeJson: string | undefined;
+  @Output() arkRemove = new EventEmitter<CustomEvent>();
+
+  protected removeHandler = (event: Event) => {
+    if (event.target === event.currentTarget) this.arkRemove.emit(event as CustomEvent);
+  };
 }

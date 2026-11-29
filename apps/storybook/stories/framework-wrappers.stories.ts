@@ -16,6 +16,7 @@ import {
 import {
   ArkAccordion as ReactArkAccordion,
   ArkAccordionItem as ReactArkAccordionItem,
+  ArkBadge as ReactArkBadge,
   ArkBreadcrumb as ReactArkBreadcrumb,
   ArkBreadcrumbItem as ReactArkBreadcrumbItem,
   ArkButton as ReactArkButton,
@@ -69,6 +70,7 @@ import {
   type ArkDataViewVueColumn,
   ArkAccordion as VueArkAccordion,
   ArkAccordionItem as VueArkAccordionItem,
+  ArkBadge as VueArkBadge,
   ArkBreadcrumb as VueArkBreadcrumb,
   ArkBreadcrumbItem as VueArkBreadcrumbItem,
   ArkButton as VueArkButton,
@@ -3064,7 +3066,8 @@ export const ReactMoreOptInAttributes = {
           createElement(ReactArkButton, { slot: "actions", href: "#interno" }, "Abrir")
         ),
         createElement(ReactArkProgress, { variant: "ring", value: 40, showValue: true, label: "Anel" }),
-        createElement(ReactArkProgress, { segments: 4, value: 2, max: 4, label: "Etapas" })
+        createElement(ReactArkProgress, { segments: 4, value: 2, max: 4, label: "Etapas" }),
+        createElement(ReactArkBadge, { removable: true, onRemove: () => log.push("remove") }, "Tag")
       )
     );
     await expect(errors).toEqual([]);
@@ -3107,7 +3110,8 @@ export const VueMoreOptInAttributes = {
             ]
           ),
           h(VueArkProgress, { variant: "ring", value: 40, showValue: true, label: "Anel" }),
-          h(VueArkProgress, { segments: 4, value: 2, max: 4, label: "Etapas" })
+          h(VueArkProgress, { segments: 4, value: 2, max: 4, label: "Etapas" }),
+          h(VueArkBadge, { removable: true, onArkRemove: () => log.push("remove") }, () => "Tag")
         ])
     });
     app.config.warnHandler = (message) => problems.push(message);

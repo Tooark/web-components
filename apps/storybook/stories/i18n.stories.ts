@@ -78,6 +78,7 @@ export const RegionTags = {
 /** Atributos e filhos que fazem cada elemento mostrar strings do idioma (sem eles alguns não mostram nenhuma). */
 const SETUP: Record<string, { attrs?: Record<string, string>; children?: () => Node[] }> = {
   "ark-alert": { attrs: { dismissible: "", heading: "Aviso" } },
+  "ark-badge": { attrs: { removable: "" }, children: () => [document.createTextNode("Tag")] },
   "ark-combobox": { attrs: { clearable: "", value: "a", options: '[{"value":"a","label":"A"}]' } },
   "ark-datepicker": { attrs: { input: "", value: "2026-09-15" } },
   "ark-dialog": { attrs: { label: "Título" } },

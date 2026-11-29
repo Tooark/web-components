@@ -1,5 +1,5 @@
-import type { ArkBadgeSize, ArkBadgeVariant, ArkIntent, ArkRounded, ArkTheme } from "@tooark/core";
-import { defineComponent, h, type PropType } from "vue";
+import type { ArkBadgeSize, ArkBadgeVariant, ArkIntent, ArkLang, ArkRounded, ArkTheme } from "@tooark/core";
+import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
 import { ensureTooarkComponentsRegistered } from "./register.js";
 
 export const ArkBadge = defineComponent({
@@ -13,22 +13,40 @@ export const ArkBadge = defineComponent({
     size: { type: String as PropType<ArkBadgeSize>, default: "md" },
     rounded: { type: String as PropType<ArkRounded>, default: "full" },
     color: { type: String, default: undefined },
-    theme: { type: String as PropType<ArkTheme>, default: "auto" }
+    theme: { type: String as PropType<ArkTheme>, default: "auto" },
+    /** Botão de remover no fim, que emite `ark-remove`; tirar o badge é do app. */
+    removable: { type: Boolean, default: false },
+    lang: { type: String as PropType<ArkLang>, default: undefined },
+    localeJson: { type: String, default: undefined }
   },
-  setup(props, { attrs, slots }) {
+  emits: ["ark-remove"],
+  setup(props, { attrs, slots, emit }) {
     ensureTooarkComponentsRegistered();
+    const elRef = ref<HTMLElement | null>(null);
+
+    // Evento com hífen: ouvido no elemento, porque o h() não mapeia o nome.
+    const removeHandler = (event: Event) => {
+      if (event.target === event.currentTarget) emit("ark-remove", event as CustomEvent);
+    };
+    onMounted(() => elRef.value?.addEventListener("ark-remove", removeHandler));
+    onBeforeUnmount(() => elRef.value?.removeEventListener("ark-remove", removeHandler));
+
     return () =>
       h(
         "ark-badge",
         {
           ...attrs,
+          ref: elRef,
           testid: props.testid,
           intent: props.intent,
           variant: props.variant,
           size: props.size,
           rounded: props.rounded,
           color: props.color,
-          theme: props.theme
+          theme: props.theme,
+          removable: props.removable ? "" : undefined,
+          lang: props.lang,
+          "locale-json": props.localeJson
         },
         slots.default ? slots.default() : []
       );

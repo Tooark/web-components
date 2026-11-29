@@ -97,6 +97,12 @@ export type ArkBadgeStyleOptions = {
   color?: string;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
   theme?: ArkTheme;
+  /** Botão de remover no fim ("Remover {texto}"), que emite `ark-remove`; tirar o badge é do app. */
+  removable?: boolean;
+  /** Idioma do rótulo do botão de remover. Padrão: o de setArkLocale(), ou "en". */
+  lang?: ArkLang;
+  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  localeJson?: string;
 };
 
 // Exports types específicos de estilo do componente button

@@ -1,29 +1,79 @@
-import type { ArkBadgeSize, ArkBadgeVariant, ArkIntent, ArkRounded } from "@tooark/core";
+import {
+  type ArkBadgeSize,
+  type ArkBadgeVariant,
+  type ArkIntent,
+  type ArkLocale,
+  type ArkRounded,
+  coerceBooleanAttr,
+  resolveLocale
+} from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
+import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { OwnNodes } from "./own-nodes";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+
+const REMOVE_SVG = `<svg class="ark:size-3" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8"></path></svg>`;
 
 type ArkBadgePalette = Record<ArkBadgeVariant, string>;
 
 /**
  * Rótulo curto de status ou categoria. O PRÓPRIO host é o badge (classes e
  * hooks): os filhos do usuário, ícone e texto, ficam onde estão. Não é
- * interativo; um badge clicável é um ark-button pequeno.
+ * interativo; um badge clicável é um ark-button pequeno. Opt-in: `removable`
+ * acrescenta um botão próprio de remover no fim ("Remover {texto}"), que emite
+ * `ark-remove`; tirar o badge da tela é do app.
  */
 export class ArkBadge extends HTMLElementBase {
   static readonly tagName = "ark-badge";
 
   private ownClasses: string[] = [];
   private syncingClass = false;
+  /** Botão de remover, só com `removable`. */
+  private removeEl: HTMLButtonElement | null = null;
+  /** Observa o texto do badge enquanto ele tem o botão, para o nome do botão citar o texto atual. */
+  private textObserver: MutationObserver | null = null;
+  /** Botão de remover volta ao fim quando um texto trocado pelo framework o apaga. */
+  private readonly ownNodes = new OwnNodes(this, () => ({ end: [this.removeEl] }));
 
   static get observedAttributes(): string[] {
-    return ["intent", "variant", "size", "rounded", "color", "theme", "class", "testid"];
+    return [
+      "intent",
+      "variant",
+      "size",
+      "rounded",
+      "color",
+      "removable",
+      "theme",
+      "lang",
+      "locale-json",
+      "class",
+      "testid"
+    ];
   }
 
   connectedCallback(): void {
     upgradeProperties(this);
+    followArkLocale(this);
+    this.ownNodes.connect();
     this.updateAppearance();
+  }
+
+  disconnectedCallback(): void {
+    unfollowArkLocale(this);
+    this.ownNodes.disconnect();
+    this.textObserver?.disconnect();
+    this.textObserver = null;
+  }
+
+  /** Mostra o botão de remover, que emite `ark-remove`. */
+  get removable(): boolean {
+    return this.hasAttribute("removable");
+  }
+
+  set removable(value: boolean | string | null | undefined) {
+    this.toggleAttribute("removable", coerceBooleanAttr(value));
   }
 
   attributeChangedCallback(name: string): void {
@@ -149,9 +199,51 @@ export class ArkBadge extends HTMLElementBase {
     this.syncingClass = false;
   }
 
+  private getLocale(): ArkLocale {
+    return resolveLocale(this.getAttribute("lang"), this.getAttribute("locale-json") || undefined);
+  }
+
+  // Botão próprio no fim do host, nomeado com o texto do badge ("Remover TypeScript"). O clique só avisa o app pelo
+  // `ark-remove`: o badge é do app (de uma lista do React, do Vue...), e é ele que o tira.
+  private syncRemove(): void {
+    if (!this.removable) {
+      this.removeEl?.remove();
+      this.removeEl = null;
+      this.textObserver?.disconnect();
+      this.textObserver = null;
+      return;
+    }
+    if (!this.removeEl) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("data-ark-chrome", "remove");
+      button.innerHTML = REMOVE_SVG;
+      button.className =
+        "ark:-me-1 ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:items-center ark:justify-center ark:rounded-full ark:p-0.5 ark:opacity-70 ark:outline-none ark:transition-opacity ark:hover:opacity-100 ark:focus-visible:opacity-100 ark:focus-visible:ring-2 ark:focus-visible:ring-ring";
+      button.addEventListener("click", () => {
+        this.dispatchEvent(new CustomEvent("ark-remove", { bubbles: true, composed: true }));
+      });
+      this.append(button);
+      this.removeEl = button;
+    }
+    if (!this.textObserver) {
+      this.textObserver = new MutationObserver(() => this.syncRemoveLabel());
+      this.textObserver.observe(this, { childList: true, characterData: true, subtree: true });
+    }
+    this.syncRemoveLabel();
+    applyTestHooks(this, "badge", this.removeEl, "remove");
+  }
+
+  private syncRemoveLabel(): void {
+    if (!this.removeEl) return;
+    const label = this.getLocale().removeItem.replace("{label}", (this.textContent || "").trim());
+    if (this.removeEl.getAttribute("aria-label") !== label) this.removeEl.setAttribute("aria-label", label);
+  }
+
   private updateAppearance(): void {
     this.applyCustomColor();
     this.applyOwnClasses(this.computeClasses());
+    this.syncRemove();
     applyTestHooks(this, "badge", this);
   }
 }

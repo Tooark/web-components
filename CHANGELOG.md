@@ -35,6 +35,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   value (or a `slot="center"` child) in the center; same role and ARIA, and an indeterminate ring turns like the
   spinner. Without them the bar renders as before. Type `ArkProgressVariant`, `variant` and `segments` props in the
   wrappers, hook `progress-ring`. `Ring` and `Segments` stories.
+- `ark-badge`: `removable` adds a remove button at the end, named with the badge text (new string `removeItem` in
+  en/pt/es), that emits `ark-remove`; removing the badge is up to the app. The badge now takes `lang`/`locale-json`.
+  Without it nothing changes. `removable` and `onRemove`/`@ark-remove`/`(arkRemove)` in the wrappers, hook
+  `badge-remove`. `Removable` story.
 - `ark-select`: `lang` on an option (`ArkSelectOption`) is written on its `<option>`, so a label in another language
   than the page (the list of a language picker) is read with its own pronunciation (WCAG 3.1.2). Options without it
   render as before. `OptionLang` story.

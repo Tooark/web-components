@@ -60,6 +60,8 @@ export interface ArkLocale {
   resultCount: string;
   /** Nome do landmark do ark-breadcrumb quando ele não tem `label`. */
   breadcrumb: string;
+  /** Rótulo do botão de remover de um ark-badge com `removable`; `{label}` é o texto do badge. */
+  removeItem: string;
   /** Placeholder e rótulo do campo de busca. */
   search: string;
   /** Texto exibido enquanto uma busca assíncrona está em andamento. */
