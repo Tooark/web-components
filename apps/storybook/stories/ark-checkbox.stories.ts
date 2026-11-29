@@ -438,3 +438,51 @@ export const Card = {
     );
   }
 };
+
+// Um reset do formulário devolve o `checked` do HTML, na caixa e no input oculto, sem `change` (antes a caixa ficava
+// desenhada marcada enquanto o formulário não enviava nada). Só com `name`: sem ele a caixa não é do formulário.
+export const FormReset = {
+  render: () => {
+    const form = document.createElement("form");
+    const off = createCheckbox({ label: "Avisos por e-mail" });
+    off.setAttribute("name", "avisos");
+    const on = createCheckbox({ label: "Manter conectado", checked: true });
+    on.setAttribute("name", "manter");
+    const unnamed = createCheckbox({ label: "Sem name" });
+    form.append(off, on, unnamed);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const [off, on, unnamed] = Array.from(canvasElement.querySelectorAll("ark-checkbox")) as CheckboxEl[];
+    const box = (host: HTMLElement) => host.querySelector('[role="checkbox"]') as HTMLButtonElement;
+    const changes: string[] = [];
+    form.addEventListener("change", (event) => changes.push((event.target as HTMLElement).getAttribute("label") || ""));
+
+    await userEvent.click(box(off));
+    await userEvent.click(box(on));
+    await userEvent.click(box(unnamed));
+    await expect(new FormData(form).get("avisos")).toBe("on");
+    await expect(new FormData(form).get("manter")).toBeNull();
+    await expect(changes).toHaveLength(3);
+
+    form.reset();
+    // Cada caixa volta no seu próprio timeout: espera as duas, não só a primeira.
+    await waitFor(() => {
+      expect(off.checked).toBe(false);
+      expect(on.checked).toBe(true);
+    });
+    await expect(box(off)).toHaveAttribute("aria-checked", "false");
+    await expect(box(on)).toHaveAttribute("aria-checked", "true");
+    await expect(new FormData(form).get("avisos")).toBeNull();
+    await expect(new FormData(form).get("manter")).toBe("on");
+    await expect(unnamed.checked).toBe(true);
+    await expect(changes).toHaveLength(3);
+
+    await userEvent.click(box(off));
+    form.addEventListener("reset", (event) => event.preventDefault(), { once: true });
+    form.reset();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    await expect(off.checked).toBe(true);
+  }
+};

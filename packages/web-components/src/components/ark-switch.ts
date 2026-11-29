@@ -55,6 +55,9 @@ export class ArkSwitch extends HTMLElementBase {
   private observer: MutationObserver | null = null;
   private ownClasses: string[] = [];
   private syncingClass = false;
+  /** `checked` do HTML ao conectar pela primeira vez: o estado a que um `reset` do formulário volta. */
+  private defaultChecked: boolean | null = null;
+  private resetForm: HTMLFormElement | null = null;
   /** Trilho, input oculto e texto de apoio voltam ao fim quando um texto trocado pelo framework os apaga. */
   private readonly ownNodes = new OwnNodes(this, () => ({ end: [this.trackEl, this.inputEl, this.helperEl] }));
 
@@ -98,14 +101,28 @@ export class ArkSwitch extends HTMLElementBase {
       this.observer.observe(this, { childList: true });
     }
 
+    if (this.defaultChecked === null) this.defaultChecked = this.checked;
     this.updateAppearance();
+    this.resetForm = this.inputEl?.form ?? null;
+    this.resetForm?.addEventListener("reset", this.handleFormReset);
   }
 
   disconnectedCallback(): void {
     this.ownNodes.disconnect();
     this.observer?.disconnect();
     this.observer = null;
+    this.resetForm?.removeEventListener("reset", this.handleFormReset);
+    this.resetForm = null;
   }
+
+  // O navegador devolve o input oculto ao `defaultChecked` depois do evento `reset`, sem avisar; o trilho segue
+  // junto, sem `change`. Só um controle com `name` participa do formulário; um reset cancelado não muda nada.
+  private readonly handleFormReset = (event: Event): void => {
+    setTimeout(() => {
+      if (event.defaultPrevented || !this.getAttribute("name") || this.defaultChecked === null) return;
+      this.checked = this.defaultChecked;
+    }, 0);
+  };
 
   attributeChangedCallback(name: string): void {
     if (name === "class") {
@@ -474,6 +491,7 @@ export class ArkSwitch extends HTMLElementBase {
     this.labelOnEl.textContent = this.getAttribute("label-on") || "ON";
     this.labelOffEl.textContent = this.getAttribute("label-off") || "OFF";
 
+    this.inputEl.defaultChecked = this.defaultChecked ?? checked;
     this.inputEl.checked = checked;
     this.inputEl.disabled = disabled;
     this.inputEl.name = this.getAttribute("name") || "";

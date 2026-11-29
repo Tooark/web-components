@@ -45,6 +45,9 @@ export class ArkRadio extends HTMLElementBase {
   private observer: MutationObserver | null = null;
   /** Raiz do grupo no último connect (o ark-radio-group, o form ou o documento), para ressincronizar os que ficam. */
   private groupRoot: ParentNode | null = null;
+  /** `checked` do HTML ao conectar pela primeira vez: o estado a que um `reset` do formulário volta. */
+  private defaultChecked: boolean | null = null;
+  private resetForm: HTMLFormElement | null = null;
   /** Se o ponto já apareceu; a marcação depois do primeiro render entra com scale-in. */
   private dotShown: boolean | null = null;
   /** Botão, input oculto, rótulo e texto de apoio voltam ao início quando um texto trocado pelo framework os apaga. */
@@ -83,16 +86,21 @@ export class ArkRadio extends HTMLElementBase {
       this.observer = new MutationObserver(() => this.syncName());
       this.observer.observe(this, { childList: true });
     }
+    if (this.defaultChecked === null) this.defaultChecked = this.checked;
     this.updateAppearance();
     this.groupRoot = this.resolveGroupRoot();
     if (this.checked) this.uncheckSiblings();
     this.syncTabStops();
+    this.resetForm = this.inputEl?.form ?? null;
+    this.resetForm?.addEventListener("reset", this.handleFormReset);
   }
 
   disconnectedCallback(): void {
     this.ownNodes.disconnect();
     this.observer?.disconnect();
     this.observer = null;
+    this.resetForm?.removeEventListener("reset", this.handleFormReset);
+    this.resetForm = null;
     // Quem fica precisa de um novo tab stop se este era o marcado.
     const root = this.groupRoot;
     this.groupRoot = null;
@@ -206,6 +214,26 @@ export class ArkRadio extends HTMLElementBase {
     for (const radio of this.members()) {
       if (radio !== this && radio.checked) radio.checked = false;
     }
+  }
+
+  // O navegador devolve o input oculto ao `defaultChecked` depois do evento `reset`, sem avisar; o rádio desenhado
+  // segue junto, sem `change`. Só um rádio com `name` participa do formulário, e dentro de um ark-radio-group quem
+  // devolve o estado é o grupo (um dono só, senão a ordem dos dois decidiria). Um reset cancelado não muda nada.
+  private readonly handleFormReset = (event: Event): void => {
+    setTimeout(() => {
+      if (event.defaultPrevented || !this.getAttribute("name") || this.closest("ark-radio-group")) return;
+      this.restoreDefault();
+    }, 0);
+  };
+
+  /** Volta ao `checked` do HTML (o do primeiro connect), sem `change`; nada antes de conectar. */
+  private restoreDefault(): void {
+    if (this.defaultChecked !== null) this.checked = this.defaultChecked;
+  }
+
+  /** O ark-radio-group devolve cada rádio ao estado do HTML num `reset` sem `value` próprio para restaurar. */
+  static restoreDefault(radio: ArkRadio): void {
+    radio.restoreDefault();
   }
 
   // Um único tab stop por grupo: o marcado, ou o primeiro habilitado quando nenhum está.
@@ -513,6 +541,7 @@ export class ArkRadio extends HTMLElementBase {
     this.syncHelper(sizing);
     this.syncName();
 
+    this.inputEl.defaultChecked = this.defaultChecked ?? checked;
     this.inputEl.checked = checked;
     this.inputEl.disabled = disabled;
     this.inputEl.name = this.name;

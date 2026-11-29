@@ -483,3 +483,51 @@ export const Cards = {
     await waitFor(() => expect(radios[0]).not.toHaveAttribute("variant"));
   }
 };
+
+// Um reset do formulário volta ao `value` do HTML do grupo (ou, sem um, ao `checked` que os rádios tinham), sem
+// `change`; o grupo é o único dono disso, os rádios de dentro não se restauram sozinhos.
+export const FormReset = {
+  render: () => {
+    const form = document.createElement("form");
+    const byValue = createGroup({ label: "Plano" });
+    byValue.setAttribute("name", "plano");
+    byValue.setAttribute("value", "pro");
+    const byChecked = createGroup({ label: "Ciclo" }, [
+      ["mensal", "Mensal"],
+      ["anual", "Anual"]
+    ]);
+    byChecked.setAttribute("name", "ciclo");
+    (byChecked.querySelector('ark-radio[value="anual"]') as ArkRadio).setAttribute("checked", "");
+    form.append(byValue, byChecked);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const [byValue, byChecked] = Array.from(canvasElement.querySelectorAll("ark-radio-group")) as ArkRadioGroup[];
+    const radio = (group: HTMLElement, value: string) =>
+      group.querySelector(`ark-radio[value="${value}"] [role="radio"]`) as HTMLButtonElement;
+    let changes = 0;
+    form.addEventListener("change", () => changes++);
+    await waitFor(() => expect(new FormData(form).get("plano")).toBe("pro"));
+    await expect(new FormData(form).get("ciclo")).toBe("anual");
+
+    await userEvent.click(radio(byValue, "free"));
+    await userEvent.click(radio(byChecked, "mensal"));
+    await expect(byValue.value).toBe("free");
+    await expect(byChecked.value).toBe("mensal");
+    await expect(changes).toBe(2);
+
+    form.reset();
+    await waitFor(() => expect(byValue.value).toBe("pro"));
+    await waitFor(() => expect(byChecked.value).toBe("anual"));
+    await expect(new FormData(form).get("plano")).toBe("pro");
+    await expect(new FormData(form).get("ciclo")).toBe("anual");
+    const checked = (group: HTMLElement) =>
+      Array.from(group.querySelectorAll("ark-radio"))
+        .filter((r) => (r as ArkRadio).checked)
+        .map((r) => r.getAttribute("value"));
+    await expect(checked(byValue)).toEqual(["pro"]);
+    await expect(checked(byChecked)).toEqual(["anual"]);
+    await expect(changes).toBe(2);
+  }
+};

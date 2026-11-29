@@ -26,6 +26,8 @@ export class ArkTextarea extends HTMLElementBase {
   private messageEl: HTMLParagraphElement | null = null;
   /** Autosize por JS quando o navegador não tem field-sizing: a altura é medida a cada input. */
   private autosizeByJs = false;
+  /** Formulário cujo `reset` devolve o texto padrão: a altura do autosize precisa acompanhar. */
+  private resetForm: HTMLFormElement | null = null;
 
   static get observedAttributes(): string[] {
     return [
@@ -60,12 +62,21 @@ export class ArkTextarea extends HTMLElementBase {
     }
     this.updateAppearance();
     if (this.hasAttribute("autofocus")) this.textareaEl?.focus();
+    this.resetForm = this.textareaEl?.form ?? null;
+    this.resetForm?.addEventListener("reset", this.handleFormReset);
+  }
+
+  disconnectedCallback(): void {
+    this.resetForm?.removeEventListener("reset", this.handleFormReset);
+    this.resetForm = null;
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
     if (oldValue === newValue || !this.textareaEl) return;
 
     if (name === "value") {
+      // O atributo é o valor padrão do campo, como no <textarea> nativo: um reset do formulário volta a ele.
+      this.textareaEl.defaultValue = newValue ?? "";
       this.textareaEl.value = newValue ?? "";
       this.fitHeight();
       return;
@@ -106,7 +117,8 @@ export class ArkTextarea extends HTMLElementBase {
 
     const textarea = document.createElement("textarea");
     textarea.id = id;
-    textarea.value = this.getAttribute("value") ?? "";
+    textarea.defaultValue = this.getAttribute("value") ?? "";
+    textarea.value = textarea.defaultValue;
     textarea.addEventListener("input", () => this.fitHeight());
 
     const message = document.createElement("p");
@@ -124,6 +136,14 @@ export class ArkTextarea extends HTMLElementBase {
   private supportsFieldSizing(): boolean {
     return typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("field-sizing", "content");
   }
+
+  // O navegador devolve o texto padrão depois do evento `reset` (e só se ninguém o cancelou); a altura do autosize
+  // por JS é medida de novo nessa hora.
+  private readonly handleFormReset = (event: Event): void => {
+    setTimeout(() => {
+      if (!event.defaultPrevented) this.fitHeight();
+    }, 0);
+  };
 
   // Fallback do autosize: mede o conteúdo e fixa a altura. Com field-sizing nativo não faz nada.
   private fitHeight(): void {

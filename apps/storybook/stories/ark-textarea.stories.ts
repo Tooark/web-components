@@ -333,3 +333,33 @@ export const TestHooks = {
     await expect(textarea).toHaveAttribute("aria-invalid", "true");
   }
 };
+
+// Um reset do formulário devolve o `value` do HTML (o atributo é o padrão, como no <textarea> nativo) e o autosize por
+// JS mede a altura de novo.
+export const FormReset = {
+  render: () => {
+    const form = document.createElement("form");
+    const field = document.createElement("ark-textarea");
+    field.setAttribute("label", "Notas");
+    field.setAttribute("name", "notas");
+    field.setAttribute("value", "Uma linha");
+    field.setAttribute("autosize", "");
+    field.setAttribute("rows", "2");
+    form.append(field);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const host = canvasElement.querySelector("ark-textarea") as HTMLElement & { value: string };
+    const textarea = host.querySelector("textarea") as HTMLTextAreaElement;
+    const before = textarea.getBoundingClientRect().height;
+    host.value = "1\n2\n3\n4\n5\n6";
+    await waitFor(() => expect(textarea.getBoundingClientRect().height).toBeGreaterThan(before));
+    await expect(new FormData(form).get("notas")).toBe("1\n2\n3\n4\n5\n6");
+
+    form.reset();
+    await waitFor(() => expect(textarea).toHaveValue("Uma linha"));
+    await expect(host.value).toBe("Uma linha");
+    await waitFor(() => expect(textarea.getBoundingClientRect().height).toBeLessThanOrEqual(before + 1));
+  }
+};

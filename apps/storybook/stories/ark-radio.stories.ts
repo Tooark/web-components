@@ -381,3 +381,32 @@ export const TestHooks = {
     await expect(input).toHaveAttribute("data-testid", "meu-radio-input");
   }
 };
+
+// Um reset do formulário devolve o `checked` do HTML em cada rádio do grupo (por `name`), sem `change`.
+export const FormReset = {
+  render: () => {
+    const form = document.createElement("form");
+    const card = createRadio({ name: "pagamento", value: "cartao", label: "Cartão" });
+    card.setAttribute("checked", "");
+    const pix = createRadio({ name: "pagamento", value: "pix", label: "Pix" });
+    form.append(card, pix);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const [card, pix] = Array.from(canvasElement.querySelectorAll("ark-radio")) as RadioEl[];
+    let changes = 0;
+    form.addEventListener("change", () => changes++);
+
+    await userEvent.click(pix.querySelector('[role="radio"]') as HTMLButtonElement);
+    await expect(new FormData(form).get("pagamento")).toBe("pix");
+    await expect(card.checked).toBe(false);
+
+    form.reset();
+    await waitFor(() => expect(card.checked).toBe(true));
+    await expect(pix.checked).toBe(false);
+    await expect(pix.querySelector('[role="radio"]')).toHaveAttribute("aria-checked", "false");
+    await expect(new FormData(form).get("pagamento")).toBe("cartao");
+    await expect(changes).toBe(1);
+  }
+};

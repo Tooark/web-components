@@ -9,6 +9,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- Form `reset` on `ark-input`, `ark-textarea` and `ark-select` emptied the field (or went to the first option)
+  while the host's `value` attribute still said otherwise: the inner control had no default value. The attribute is
+  now its `defaultValue`/`defaultSelected`, so the browser's own reset restores it, `FormData` is right at once
+  and `autosize` refits. `FormReset` stories.
+- Form `reset` on `ark-checkbox`, `ark-switch`, `ark-radio` and `ark-radio-group` reset the hidden input and
+  left the drawn control as the user had set it (a box drawn checked while the form sent nothing). With `name` they
+  now go back to the `checked` (the group to the `value`) they connected with, drawn and hidden input alike,
+  without `change`, as the native controls do; the group is the one owner of the reset of its radios, and a
+  control without `name` (the boxes inside `ark-data-view` or `ark-kv-editor`) is left to its component. A
+  cancelled reset changes nothing. `FormReset` stories.
+- `ark-datepicker` with `input`: a form `reset` emptied the text field while the value and the hidden input
+  kept the date. It now goes back to the `value` of the HTML, field and panels included, without `ark-change`.
+  `FormReset` story.
+
 ## [1.10.0] - 2026-11-28
 
 ### Added

@@ -396,3 +396,46 @@ export const TestingQueries = {
     await expect(searchInput).toHaveValue("123");
   }
 };
+
+// Um reset do formulário devolve o `value` do HTML: o atributo é o valor padrão do campo, como no <input> nativo (antes o
+// campo ficava vazio com o atributo ainda lá). Um reset cancelado não muda nada.
+export const FormReset = {
+  render: () => {
+    const form = document.createElement("form");
+    const field = document.createElement("ark-input");
+    field.setAttribute("label", "Cidade");
+    field.setAttribute("name", "cidade");
+    field.setAttribute("value", "Recife");
+    const reset = document.createElement("button");
+    reset.type = "reset";
+    reset.textContent = "Limpar";
+    form.append(field, reset);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const host = canvasElement.querySelector("ark-input") as HTMLElement & { value: string };
+    const input = host.querySelector("input") as HTMLInputElement;
+    await userEvent.clear(input);
+    await userEvent.type(input, "Olinda");
+    await expect(new FormData(form).get("cidade")).toBe("Olinda");
+
+    form.reset();
+    await waitFor(() => expect(input).toHaveValue("Recife"));
+    await expect(host.value).toBe("Recife");
+    await expect(new FormData(form).get("cidade")).toBe("Recife");
+
+    host.setAttribute("value", "Caruaru");
+    await userEvent.clear(input);
+    await userEvent.type(input, "Garanhuns");
+    form.reset();
+    await waitFor(() => expect(input).toHaveValue("Caruaru"));
+
+    await userEvent.clear(input);
+    await userEvent.type(input, "Petrolina");
+    form.addEventListener("reset", (event) => event.preventDefault(), { once: true });
+    form.reset();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    await expect(input).toHaveValue("Petrolina");
+  }
+};

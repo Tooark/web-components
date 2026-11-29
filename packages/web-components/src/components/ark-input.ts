@@ -113,6 +113,8 @@ export class ArkInput extends HTMLElementBase {
     if (oldValue === newValue || !this.inputEl) return;
 
     if (name === "value") {
+      // O atributo é o valor padrão do campo, como no <input> nativo: um reset do formulário volta a ele.
+      this.inputEl.defaultValue = newValue ?? "";
       this.inputEl.value = newValue ?? "";
       return;
     }
@@ -173,7 +175,8 @@ export class ArkInput extends HTMLElementBase {
 
     const input = document.createElement("input");
     input.id = id;
-    input.value = this.getAttribute("value") ?? "";
+    input.defaultValue = this.getAttribute("value") ?? "";
+    input.value = input.defaultValue;
 
     const message = document.createElement("p");
 

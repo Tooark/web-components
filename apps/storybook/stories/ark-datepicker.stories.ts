@@ -665,3 +665,35 @@ export const InputFieldAttributes = {
     await expect(input("full").getBoundingClientRect().width).toBeLessThan(300);
   }
 };
+
+// Um reset do formulário volta ao `value` do HTML, campo e painéis incluídos, sem `ark-change` (antes só o texto do
+// campo sumia e o valor ficava).
+export const FormReset = {
+  render: () => {
+    const form = document.createElement("form");
+    const el = createDatepicker({ mode: "date", input: true, lang: "pt" });
+    el.setAttribute("label", "Data");
+    el.setAttribute("name", "data");
+    el.setAttribute("value", "2026-01-15");
+    form.append(el);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const el = canvasElement.querySelector("ark-datepicker") as HTMLElement & { value: string };
+    const field = el.querySelector('input[type="text"]') as HTMLInputElement;
+    let changes = 0;
+    el.addEventListener("ark-change", () => changes++);
+    await expect(field).toHaveValue("15/01/2026");
+
+    el.value = "2026-02-20";
+    await waitFor(() => expect(field).toHaveValue("20/02/2026"));
+    await expect(new FormData(form).get("data")).toBe("2026-02-20");
+
+    form.reset();
+    await waitFor(() => expect(el.value).toBe("2026-01-15"));
+    await expect(field).toHaveValue("15/01/2026");
+    await expect(new FormData(form).get("data")).toBe("2026-01-15");
+    await expect(changes).toBe(0);
+  }
+};
