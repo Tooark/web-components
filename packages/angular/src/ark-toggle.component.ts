@@ -1,5 +1,5 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, inject, Output } from "@angular/core";
-import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
+import type { ArkIntent, ArkOrientation, ArkSize, ArkTheme } from "@tooark/core";
 import type { ArkToggle as ArkToggleElement, ArkToggleGroup as ArkToggleGroupElement } from "@tooark/web-components";
 import { ensureTooarkComponentsRegistered } from "./register";
 
@@ -59,6 +59,7 @@ export class ArkToggleComponent {
     [attr.value]="value"
     [attr.multiple]="multiple ? '' : null"
     [attr.disabled]="disabled ? '' : null"
+    [attr.orientation]="orientation"
     [attr.intent]="intent"
     [attr.theme]="theme"
     [attr.size]="size"
@@ -81,6 +82,8 @@ export class ArkToggleGroupComponent {
   @Input() testid: string | undefined;
   @Input() value: string | undefined;
   @Input() multiple = false;
+  /** `vertical` empilha os itens numa coluna. Padrão: "horizontal". */
+  @Input() orientation: ArkOrientation | undefined;
   @Input() disabled = false;
   @Input() intent: ArkIntent | undefined;
   @Input() theme: ArkTheme | undefined;

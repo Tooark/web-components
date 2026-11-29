@@ -18,6 +18,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   active panel `tabindex="0"` when nothing inside takes the focus. Without panels the strip behaves as before.
   Wrappers `ArkTabPanel` (React `htmlFor`, Vue) and `ark-tab-panel-wrapper` (Angular, `display: contents`). `Panels`
   and `PanelLinkedByFor` stories, `TabPanels` in the three wrapper stories.
+- `ark-toggle-group`: `orientation="vertical"` stacks the items in a column as wide as the widest, a vertical list of
+  options; the group stays a `role="group"`. Without it the strip renders as before. `orientation` prop in the React,
+  Vue and Angular wrappers. `GroupVertical` story, and `MoreOptInAttributes` in the three wrapper stories.
 - `ark-select`: `lang` on an option (`ArkSelectOption`) is written on its `<option>`, so a label in another language
   than the page (the list of a language picker) is read with its own pronunciation (WCAG 3.1.2). Options without it
   render as before. `OptionLang` story.

@@ -1,3 +1,4 @@
+import type { ArkOrientation } from "@tooark/core";
 import type { ArkToggle } from "./ark-toggle";
 import { HTMLElementBase } from "./html-element-base";
 import { applyTestHooks } from "./test-hooks";
@@ -6,7 +7,8 @@ import { upgradeProperties } from "./upgrade-properties";
 /**
  * Segmented control de ark-toggle. O PRÓPRIO host é o container
  * (`role="group"` + classes): os itens do usuário ficam onde estão, então
- * frameworks podem adicionar/remover toggles livremente.
+ * frameworks podem adicionar/remover toggles livremente. `orientation="vertical"`
+ * empilha os itens numa coluna da largura do maior (uma lista de opções).
  */
 export class ArkToggleGroup extends HTMLElementBase {
   static readonly tagName = "ark-toggle-group";
@@ -17,7 +19,7 @@ export class ArkToggleGroup extends HTMLElementBase {
   private syncingClass = false;
 
   static get observedAttributes(): string[] {
-    return ["value", "multiple", "disabled", "size", "intent", "theme", "class", "testid"];
+    return ["value", "multiple", "disabled", "orientation", "size", "intent", "theme", "class", "testid"];
   }
 
   constructor() {
@@ -161,6 +163,19 @@ export class ArkToggleGroup extends HTMLElementBase {
     }
   }
 
+  /** Direção dos itens: `horizontal` (padrão, uma faixa) ou `vertical` (uma coluna). */
+  get orientation(): ArkOrientation {
+    return (this.getAttribute("orientation") || "").toLowerCase() === "vertical" ? "vertical" : "horizontal";
+  }
+
+  set orientation(value: string | null | undefined) {
+    if (value) {
+      this.setAttribute("orientation", value);
+    } else {
+      this.removeAttribute("orientation");
+    }
+  }
+
   private applyOwnClasses(next: string[]): void {
     this.syncingClass = true;
     for (const cls of this.ownClasses) {
@@ -175,9 +190,13 @@ export class ArkToggleGroup extends HTMLElementBase {
 
   private updateAppearance(): void {
     this.setAttribute("role", "group");
-    this.applyOwnClasses(
-      "ark:inline-flex ark:items-center ark:gap-1 ark:rounded-lg ark:bg-surface-muted ark:p-1".split(/\s+/)
-    );
+    // Vertical: uma coluna com os itens esticados à largura do maior. O role continua group, que não aceita
+    // aria-orientation; a ordem de leitura e de Tab já é a de cima para baixo.
+    const direction =
+      this.orientation === "vertical"
+        ? "ark:inline-flex ark:flex-col ark:items-stretch"
+        : "ark:inline-flex ark:items-center";
+    this.applyOwnClasses(`${direction} ark:gap-1 ark:rounded-lg ark:bg-surface-muted ark:p-1`.split(/\s+/));
 
     applyTestHooks(this, "toggle-group", this);
   }
