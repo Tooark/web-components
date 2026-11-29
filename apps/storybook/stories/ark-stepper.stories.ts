@@ -128,15 +128,26 @@ export const Controls = {
 };
 
 // autoplay-ms: avança sozinho até o último passo e pausa; reproduzir recomeça e avança mesmo com o ponteiro e o foco
-// no botão; o foco num passo segura a sequência.
+// no botão; o foco num passo segura a sequência. O ponteiro em cima também segura, e o Chromium sem tela do Linux (o
+// do CI) deixa o mouse parado em (0, 0) do iframe e manda um pointerenter confiável a quem aparece ali: o indicador
+// fica abaixo desse canto, senão a sequência nem começa.
 export const Autoplay = {
-  render: () => createStepper({ value: "0", "autoplay-ms": "150" }, ["Um", "Dois", "Três"]),
+  render: () => {
+    const box = document.createElement("div");
+    box.style.paddingTop = "3rem";
+    box.appendChild(createStepper({ value: "0", "autoplay-ms": "150" }, ["Um", "Dois", "Três"]));
+    return box;
+  },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const stepper = canvasElement.querySelector<ArkStepper>("ark-stepper")!;
     const events: string[] = [];
     stepper.addEventListener("ark-pause", () => events.push("pause"));
     stepper.addEventListener("ark-play", () => events.push("play"));
-    await waitFor(() => expect(stepper.value).toBe(2), { timeout: 3000 });
+    // O pointerenter do Chromium chega um pouco depois do layout, então a causa vai na mensagem de cada tentativa:
+    // com o ponteiro em cima, a falha diz por quê em vez de só esgotar o tempo.
+    const hovered = () =>
+      stepper.matches(":hover") ? "o ponteiro está em cima do indicador e segura a sequência" : "";
+    await waitFor(() => expect(stepper.value, hovered()).toBe(2), { timeout: 3000 });
     await waitFor(() => expect(stepper.isPlaying).toBe(false));
     await expect(events).toContain("pause");
     const play = within(stepper).getByRole("button", { name: "Reproduzir" });
