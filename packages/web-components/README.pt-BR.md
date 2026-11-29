@@ -206,11 +206,11 @@ menu.addEventListener("ark-select", (event) => executar((event as CustomEvent<{ 
 
 Instaladas automaticamente, salvo as marcadas como peer, que ficam por sua conta (os ranges são os que o pacote declara).
 
-| Pacote                                                           | Versão | Descrição                                                            |
-| ---------------------------------------------------------------- | ------ | -------------------------------------------------------------------- |
-| [`@tooark/core`](https://www.npmjs.com/package/@tooark/core)     | ^1.9.4 | Tipos, i18n, serviços de toast/announce, motion e helpers de overlay |
-| [`@tooark/tokens`](https://www.npmjs.com/package/@tooark/tokens) | ^1.9.4 | Design tokens (cores, tamanhos, motion) e tipos primitivos           |
-| [`tslib`](https://www.npmjs.com/package/tslib)                   | ^2.9.1 | Helpers de runtime do TypeScript                                     |
+| Pacote                                                           | Versão  | Descrição                                                            |
+| ---------------------------------------------------------------- | ------- | -------------------------------------------------------------------- |
+| [`@tooark/core`](https://www.npmjs.com/package/@tooark/core)     | ^1.10.0 | Tipos, i18n, serviços de toast/announce, motion e helpers de overlay |
+| [`@tooark/tokens`](https://www.npmjs.com/package/@tooark/tokens) | ^1.10.0 | Design tokens (cores, tamanhos, motion) e tipos primitivos           |
+| [`tslib`](https://www.npmjs.com/package/tslib)                   | ^2.9.1  | Helpers de runtime do TypeScript                                     |
 
 ---
 

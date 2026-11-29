@@ -134,10 +134,10 @@ async function fechar() {
 
 Instaladas automaticamente, salvo as marcadas como peer, que ficam por sua conta (os ranges são os que o pacote declara).
 
-| Pacote                                                           | Versão | Descrição                                                  |
-| ---------------------------------------------------------------- | ------ | ---------------------------------------------------------- |
-| [`@tooark/tokens`](https://www.npmjs.com/package/@tooark/tokens) | ^1.9.4 | Design tokens (cores, tamanhos, motion) e tipos primitivos |
-| [`tslib`](https://www.npmjs.com/package/tslib)                   | ^2.9.1 | Helpers de runtime do TypeScript                           |
+| Pacote                                                           | Versão  | Descrição                                                  |
+| ---------------------------------------------------------------- | ------- | ---------------------------------------------------------- |
+| [`@tooark/tokens`](https://www.npmjs.com/package/@tooark/tokens) | ^1.10.0 | Design tokens (cores, tamanhos, motion) e tipos primitivos |
+| [`tslib`](https://www.npmjs.com/package/tslib)                   | ^2.9.1  | Helpers de runtime do TypeScript                           |
 
 ---
 
