@@ -2783,7 +2783,7 @@ export const ReactTimeline = {
     )([
       createElement(
         ReactArkTimeline,
-        { key: "timeline" },
+        { key: "timeline", orientation: "horizontal" },
         createElement(
           ReactArkTimelineItem,
           { key: "a", heading: "Concluiu", datetime: "2026-11-20", intent: "success" },
@@ -2805,7 +2805,7 @@ export const VueTimeline = {
     const problems: string[] = [];
     const app = createApp({
       render: () =>
-        h(VueArkTimeline, null, () => [
+        h(VueArkTimeline, { orientation: "horizontal" }, () => [
           h(
             VueArkTimelineItem,
             { heading: "Concluiu", datetime: "2026-11-20", intent: "success" },

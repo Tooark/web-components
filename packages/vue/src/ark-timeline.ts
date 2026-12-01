@@ -1,4 +1,4 @@
-import type { ArkIntent, ArkLang, ArkTheme, ArkTimeFormat } from "@tooark/core";
+import type { ArkIntent, ArkLang, ArkOrientation, ArkTheme, ArkTimeFormat } from "@tooark/core";
 import { ArkTimeline as ArkTimelineElement, ArkTimelineItem as ArkTimelineItemElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
@@ -9,12 +9,18 @@ export const ArkTimeline = defineComponent({
   props: {
     /** Propagado como data-testid ao host. */
     testid: { type: String, default: undefined },
+    /** `horizontal` põe os itens lado a lado, com a linha entre os marcadores. Padrão: "vertical". */
+    orientation: { type: String as PropType<ArkOrientation>, default: undefined },
     theme: { type: String as PropType<ArkTheme>, default: undefined }
   },
   setup(props, { attrs, slots }) {
     ensureTooarkElementsRegistered(ArkTimelineElement);
     return () =>
-      h("ark-timeline", { ...attrs, testid: props.testid, theme: props.theme }, slots.default ? slots.default() : []);
+      h(
+        "ark-timeline",
+        { ...attrs, testid: props.testid, orientation: props.orientation, theme: props.theme },
+        slots.default ? slots.default() : []
+      );
   }
 });
 

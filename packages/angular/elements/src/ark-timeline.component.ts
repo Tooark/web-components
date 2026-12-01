@@ -1,5 +1,5 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, Input, inject } from "@angular/core";
-import type { ArkIntent, ArkLang, ArkTheme, ArkTimeFormat } from "@tooark/core";
+import type { ArkIntent, ArkLang, ArkOrientation, ArkTheme, ArkTimeFormat } from "@tooark/core";
 import { ArkTimeline as ArkTimelineElement, ArkTimelineItem as ArkTimelineItemElement } from "@tooark/web-components";
 import { ensureTooarkElementsRegistered } from "./register";
 
@@ -8,7 +8,7 @@ import { ensureTooarkElementsRegistered } from "./register";
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
-  <ark-timeline [attr.testid]="testid" [attr.theme]="theme">
+  <ark-timeline [attr.testid]="testid" [attr.orientation]="orientation" [attr.theme]="theme">
     <ng-content></ng-content>
   </ark-timeline>`
 })
@@ -25,6 +25,8 @@ export class ArkTimelineComponent {
   }
 
   @Input() testid: string | undefined;
+  /** `horizontal` põe os itens lado a lado, com a linha entre os marcadores. Padrão: "vertical". */
+  @Input() orientation: ArkOrientation | undefined;
   @Input() theme: ArkTheme | undefined;
 }
 

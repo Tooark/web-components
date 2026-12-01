@@ -1,3 +1,4 @@
+import type { ArkOrientation } from "@tooark/core";
 import type { ArkElementClass } from "../register-elements";
 import { ArkTimelineItem } from "./ark-timeline-item";
 import { HTMLElementBase } from "./html-element-base";
@@ -7,7 +8,9 @@ import { upgradeProperties } from "./upgrade-properties";
 /**
  * Linha do tempo: o PRÓPRIO host é a lista (`role="list"`) e os `ark-timeline-item` do usuário ficam onde estão, na
  * ordem do DOM (achados por descendência, também atrás de um wrapper de framework). O componente marca o último item
- * (`data-ark-last`), para a linha que liga os marcadores (components.css) parar nele.
+ * (`data-ark-last`), para a linha que liga os marcadores (components.css) parar nele. Com `orientation="horizontal"`
+ * os itens ficam lado a lado, o marcador em cima do conteúdo e a linha entre os marcadores; o host rola na horizontal
+ * quando eles não cabem. A direção vai gravada nos itens (`data-ark-orientation`), que desenham o próprio marcador.
  */
 export class ArkTimeline extends HTMLElementBase {
   static readonly tagName = "ark-timeline";
@@ -19,7 +22,7 @@ export class ArkTimeline extends HTMLElementBase {
   private observer: MutationObserver | null = null;
 
   static get observedAttributes(): string[] {
-    return ["theme", "class", "testid"];
+    return ["orientation", "theme", "class", "testid"];
   }
 
   connectedCallback(): void {
@@ -45,6 +48,17 @@ export class ArkTimeline extends HTMLElementBase {
     }
     if (!this.isConnected) return;
     this.updateAppearance();
+    if (name === "orientation") this.syncItems();
+  }
+
+  /** Direção da linha: `vertical` (padrão) ou `horizontal`, com os itens lado a lado. */
+  get orientation(): ArkOrientation {
+    return (this.getAttribute("orientation") || "").toLowerCase() === "horizontal" ? "horizontal" : "vertical";
+  }
+
+  set orientation(value: ArkOrientation | null | undefined) {
+    if (value === null || value === undefined || value === ("" as ArkOrientation)) this.removeAttribute("orientation");
+    else this.setAttribute("orientation", String(value));
   }
 
   /** Os itens desta linha do tempo, na ordem do documento (os de uma linha do tempo aninhada ficam com ela). */
@@ -56,9 +70,18 @@ export class ArkTimeline extends HTMLElementBase {
 
   private syncItems(): void {
     const items = this.items;
+    const horizontal = this.orientation === "horizontal";
     items.forEach((item, index) => {
       const last = index === items.length - 1;
       if (item.hasAttribute("data-ark-last") !== last) item.toggleAttribute("data-ark-last", last);
+      // A direção vai nos itens, que desenham o marcador e a linha: só grava quando muda.
+      if (horizontal) {
+        if (item.getAttribute("data-ark-orientation") !== "horizontal") {
+          item.setAttribute("data-ark-orientation", "horizontal");
+        }
+      } else if (item.hasAttribute("data-ark-orientation")) {
+        item.removeAttribute("data-ark-orientation");
+      }
     });
   }
 
@@ -76,7 +99,11 @@ export class ArkTimeline extends HTMLElementBase {
 
   private updateAppearance(): void {
     if (this.getAttribute("role") !== "list") this.setAttribute("role", "list");
-    this.applyOwnClasses(["ark:flex", "ark:flex-col"]);
+    this.applyOwnClasses(
+      this.orientation === "horizontal"
+        ? ["ark:flex", "ark:flex-row", "ark:overflow-x-auto"]
+        : ["ark:flex", "ark:flex-col"]
+    );
     applyTestHooks(this, "timeline", this);
   }
 }

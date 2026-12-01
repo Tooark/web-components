@@ -39,7 +39,7 @@ export class ArkTimelineItem extends HTMLElementBase {
   private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.markerEl, this.headingEl, this.timeEl] }));
 
   static get observedAttributes(): string[] {
-    return ["heading", "datetime", "time-format", "intent", "lang", "class", "testid"];
+    return ["heading", "datetime", "time-format", "intent", "lang", "data-ark-orientation", "class", "testid"];
   }
 
   connectedCallback(): void {
@@ -99,9 +99,13 @@ export class ArkTimelineItem extends HTMLElementBase {
     }
     const icon = this.querySelector<HTMLElement>(':scope > [slot="icon"]');
     const intent = normalizeIntent(this.getAttribute("intent"), "neutral");
+    // Na vertical o ponto desce até a primeira linha do título; na horizontal ele tem a própria linha, em cima.
+    const horizontal = this.getAttribute("data-ark-orientation") === "horizontal";
     const classes = icon
       ? "ark:hidden"
-      : `ark:mt-1.5 ark:inline-block ark:size-2.5 ark:shrink-0 ark:rounded-full ark:ring-4 ark:ring-surface ${MARKER[intent]}`;
+      : horizontal
+        ? `ark:inline-block ark:size-2.5 ark:shrink-0 ark:rounded-full ark:ring-4 ark:ring-surface ${MARKER[intent]}`
+        : `ark:mt-1.5 ark:inline-block ark:size-2.5 ark:shrink-0 ark:rounded-full ark:ring-4 ark:ring-surface ${MARKER[intent]}`;
     if (this.markerEl.className !== classes) this.markerEl.className = classes;
     if (icon) applyTestHooks(this, "timeline-item", icon, "icon");
   }

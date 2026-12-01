@@ -9,6 +9,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- `ark-timeline`: `orientation="horizontal"` puts the items side by side, each marker above its content and the
+  line running from one marker to the next; the host scrolls sideways when the items do not fit. Without the
+  attribute the timeline is the column it was. `orientation` prop in the three wrappers. `Horizontal` story.
+
 ### Documentation
 
 - Recipes in the READMEs (English and Portuguese) for three things that are compositions and not components: a

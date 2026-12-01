@@ -833,6 +833,46 @@
     background: var(--ark-color-border);
   }
 
+  /* orientation="horizontal": os itens lado a lado (o host é a linha flex e rola quando não cabem), o marcador numa
+     linha própria em cima do conteúdo e a linha do marcador até o fim do item, onde começa o seguinte. O ark-timeline
+     grava a direção em cada item (um item de uma linha do tempo aninhada fica com a dele). */
+  ark-timeline-item[data-ark-orientation="horizontal"] {
+    flex: 1 0 10rem;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    column-gap: 0;
+    row-gap: 0.25rem;
+    padding-bottom: 0;
+    padding-inline-end: 1.25rem;
+  }
+
+  ark-timeline-item[data-ark-orientation="horizontal"][data-ark-last] {
+    padding-inline-end: 0;
+  }
+
+  ark-timeline-item[data-ark-orientation="horizontal"] > :is([data-ark-chrome="marker"], [slot="icon"]) {
+    grid-row: 1;
+    justify-self: start;
+  }
+
+  ark-timeline-item[data-ark-orientation="horizontal"] > :not([data-ark-chrome="marker"]):not([slot="icon"]) {
+    grid-column: 1;
+  }
+
+  ark-timeline-item[data-ark-orientation="horizontal"]:not([data-ark-last])::before {
+    inset-inline-start: calc(var(--ark-timeline-marker) + 0.5rem);
+    inset-inline-end: 0.25rem;
+    top: calc(var(--ark-timeline-marker) / 2 - 1px);
+    bottom: auto;
+    width: auto;
+    height: 2px;
+  }
+
+  /* O wrapper Angular fica entre a linha do tempo e o item: sem caixa própria, o item volta a ser filho da linha flex. */
+  ark-timeline[orientation="horizontal"] ark-timeline-item-wrapper {
+    display: contents;
+  }
+
   /* ---------- ark-tab-panel: bloco; o inativo sai do layout, da leitura e do Tab ---------- */
   ark-tab-panel {
     display: block;
