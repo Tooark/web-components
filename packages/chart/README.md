@@ -65,6 +65,7 @@ In React, Vue or Angular use the tag directly (the framework READMEs show how); 
 - Properties: `option` (the `EChartsOption`; assigning re-renders with `notMerge`), `resolvedTheme`, `resolvedPalette` (`tokens` only when the tokens were found), `chart` (read-only: the ECharts instance, for exporting with `getDataURL()` or `renderToSVGString()` under `renderer="svg"`, `dispatchAction` and events other than the click; `null` before the first render and while disconnected, and a new instance whenever `theme`, `palette` or `renderer` rebuild the chart, so read it when you need it instead of keeping it).
 - Events: `ark-chart-click` with the ECharts params in `detail`.
 - Hooks: the chart container (`[part="canvas"]`) carries `data-ark="chart"` and the `testid` as `data-testid`; the hidden description copy, only with a name and `option.aria`, carries `data-ark="chart-description"` and `<testid>-description`.
+- Size: the chart takes the width of its container and the height of the `height` attribute. In a container that shrinks to its content (a flex item, a centered layout) a block with no width of its own collapses to a few pixels, so give the host a `width` there. When the chart renders inside a parent that is `display: none` (a closed tab, a collapsed section), ECharts cannot measure it and logs `Can't get DOM width or height` once; with `auto-resize` (the default) it redraws at the right size as soon as the parent shows.
 
 ### Engine
 

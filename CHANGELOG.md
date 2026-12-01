@@ -9,6 +9,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Documentation
+
+- Recipes in the READMEs (English and Portuguese) for three things that are compositions and not components: a
+  "was this helpful?" pair of thumbs with `ark-toggle-group`, a stat tile with `ark-card` and `ark-badge`, and a
+  "skip to content" link before `ark-nav`.
+- Notes that were missing: the query attributes of `ark-data-view` (`page`, `page-size`, `sort`, `search`,
+  `view`), `aria-label` on an `ark-slider` without a visible label, an `aria-label` for each of two
+  `ark-pagination` on the same page, and the size of `ark-chart` (it needs a width in a container that shrinks to
+  its content, and logs one ECharts warning when it renders inside a `display: none` parent).
+- The Storybook Docs tables are now checked by the suite: every observed attribute of every element needs a
+  description, type and default (`Core/Docs`).
+
 ### Fixed
 
 - A closed overlay showed up in the page when its host carried a `display` utility of the app
