@@ -1,4 +1,4 @@
-import { type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
+import { type ArkIntent, type ArkSize, type ArkToggleVariant, coerceBooleanAttr } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
@@ -10,10 +10,14 @@ type ArkTogglePalette = {
   pressed: string;
 };
 
+/** Chip em repouso: superfície com borda, igual em todo intent (a cor só entra quando pressionado). */
+const CHIP_BASE = "ark:border-border-strong ark:bg-surface ark:text-fg-soft ark:hover:bg-surface-muted";
+
 /**
  * Botão de estado pressionado (`aria-pressed`). O PRÓPRIO host é o controle
  * (classes, role, foco, teclado): os filhos do usuário ficam onde estão.
- * Dentro de um ark-toggle-group vira item de segmented control.
+ * Dentro de um ark-toggle-group vira item de segmented control. `variant="chip"` (no toggle, ou no grupo, que o grava
+ * nos itens) desenha uma pílula que ganha a cor do `intent` quando pressionada: o chip de filtro.
  */
 export class ArkToggle extends HTMLElementBase {
   static readonly tagName = "ark-toggle";
@@ -24,7 +28,7 @@ export class ArkToggle extends HTMLElementBase {
   private fieldsetObserver: MutationObserver | null = null;
 
   static get observedAttributes(): string[] {
-    return ["pressed", "disabled", "size", "intent", "theme", "value", "class", "testid"];
+    return ["pressed", "disabled", "variant", "size", "intent", "theme", "value", "class", "testid"];
   }
 
   constructor() {
@@ -90,6 +94,16 @@ export class ArkToggle extends HTMLElementBase {
     reflectAttr(this, "value", value);
   }
 
+  /** Aparência: `default` (um botão, ou um segmento dentro do grupo) ou `chip` (uma pílula que colore ao pressionar). */
+  get variant(): ArkToggleVariant {
+    return (this.getAttribute("variant") || "").toLowerCase() === "chip" ? "chip" : "default";
+  }
+
+  set variant(value: ArkToggleVariant | null | undefined) {
+    if (value === null || value === undefined || value === ("" as ArkToggleVariant)) this.removeAttribute("variant");
+    else this.setAttribute("variant", String(value));
+  }
+
   toggle(): void {
     if (this.isDisabled()) return;
 
@@ -151,6 +165,48 @@ export class ArkToggle extends HTMLElementBase {
   }
 
   private getPalette(intent: ArkIntent): ArkTogglePalette {
+    // Chip: neutro em repouso e na cor suave do intent quando pressionado, dentro ou fora de um grupo.
+    if (this.variant === "chip") {
+      const chips: Record<ArkIntent, ArkTogglePalette> = {
+        primary: {
+          focusRing: "ark:ring-primary-ring",
+          base: CHIP_BASE,
+          pressed: "ark:border-primary-border ark:bg-primary-soft ark:text-primary-soft-fg"
+        },
+        secondary: {
+          focusRing: "ark:ring-secondary-ring",
+          base: CHIP_BASE,
+          pressed: "ark:border-secondary-border ark:bg-secondary-soft ark:text-secondary-soft-fg"
+        },
+        success: {
+          focusRing: "ark:ring-success-ring",
+          base: CHIP_BASE,
+          pressed: "ark:border-success-border ark:bg-success-soft ark:text-success-soft-fg"
+        },
+        warning: {
+          focusRing: "ark:ring-warning-ring",
+          base: CHIP_BASE,
+          pressed: "ark:border-warning-border ark:bg-warning-soft ark:text-warning-soft-fg"
+        },
+        danger: {
+          focusRing: "ark:ring-danger-ring",
+          base: CHIP_BASE,
+          pressed: "ark:border-danger-border ark:bg-danger-soft ark:text-danger-soft-fg"
+        },
+        info: {
+          focusRing: "ark:ring-info-ring",
+          base: CHIP_BASE,
+          pressed: "ark:border-info-border ark:bg-info-soft ark:text-info-soft-fg"
+        },
+        neutral: {
+          focusRing: "ark:ring-neutral-ring",
+          base: CHIP_BASE,
+          pressed: "ark:border-neutral-border ark:bg-neutral-soft ark:text-neutral-soft-fg"
+        }
+      };
+      return chips[intent];
+    }
+
     // Dentro de um ark-toggle-group o visual é de segmented control:
     // fundo transparente e o item ativo "elevado" na superfície.
     if (this.isInGroup()) {
@@ -205,7 +261,9 @@ export class ArkToggle extends HTMLElementBase {
 
   private computeClasses(): string[] {
     const base =
-      "ark:inline-flex ark:items-center ark:justify-center ark:gap-2 ark:rounded-md ark:border ark:font-semibold ark:transition ark:select-none ark:cursor-pointer ark:outline-none ark:focus-visible:ring-2 ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50 ark:aria-disabled:pointer-events-none";
+      this.variant === "chip"
+        ? "ark:inline-flex ark:items-center ark:justify-center ark:gap-1.5 ark:rounded-full ark:border ark:font-medium ark:transition ark:select-none ark:cursor-pointer ark:outline-none ark:focus-visible:ring-2 ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50 ark:aria-disabled:pointer-events-none"
+        : "ark:inline-flex ark:items-center ark:justify-center ark:gap-2 ark:rounded-md ark:border ark:font-semibold ark:transition ark:select-none ark:cursor-pointer ark:outline-none ark:focus-visible:ring-2 ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50 ark:aria-disabled:pointer-events-none";
     const size = (this.getAttribute("size") || "md").toLowerCase() as ArkSize;
     const palette = this.getPalette(this.getIntent());
 

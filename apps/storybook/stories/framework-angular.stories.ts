@@ -76,6 +76,7 @@ import { resolveLocale, setArkLocale } from "@tooark/core";
 import type { ArkDataView as ArkDataViewElement } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
+import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
@@ -1125,6 +1126,39 @@ export const MoreOptInAttributes = {
     const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectMoreOptInAttributes(canvasElement, host.log);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class ChipGroupHost {
+  count = 1;
+}
+
+// variant="chip" pelo wrapper: o grupo grava a variante nos itens e ela sobrevive a uma nova detecção de mudanças
+// (chip-group-wrapper.ts).
+export const ChipGroup = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkToggleGroupComponent, ArkToggleComponent],
+      template: `
+        <ark-toggle-group-wrapper variant="chip" [multiple]="true">
+          <ark-toggle-wrapper value="design">Design</ark-toggle-wrapper>
+          <ark-toggle-wrapper value="codigo">Código {{ count }}</ark-toggle-wrapper>
+        </ark-toggle-group-wrapper>
+        <ark-toggle-wrapper variant="chip" value="solto">Solto</ark-toggle-wrapper>`
+    })(ChipGroupHost);
+
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectChipGroupWrapper(canvasElement.lastElementChild as HTMLElement, () => {
+      host.count = 2;
+      detect();
+    });
+    await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();
   }

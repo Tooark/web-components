@@ -150,6 +150,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { createApp, h, nextTick, ref } from "vue";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
+import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
@@ -3428,6 +3429,63 @@ export const VueMoreOptInAttributes = {
     await nextTick();
     await expect(problems).toEqual([]);
     await expectMoreOptInAttributes(canvasElement, log);
+    app.unmount();
+  }
+};
+
+// variant="chip" pelos wrappers: o grupo grava a variante nos itens e ela sobrevive a um novo render
+// (chip-group-wrapper.ts).
+export const ReactChipGroup = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const scene = (count: number): ReactNode =>
+      createElement(
+        "div",
+        null,
+        createElement(
+          ReactArkToggleGroup,
+          { variant: "chip", multiple: true },
+          createElement(ReactArkToggle, { value: "design" }, "Design"),
+          createElement(ReactArkToggle, { value: "codigo" }, `Código ${count}`)
+        ),
+        createElement(ReactArkToggle, { variant: "chip", value: "solto" }, "Solto")
+      );
+    const root = render(scene(1));
+    await expect(errors).toEqual([]);
+    await expectChipGroupWrapper(canvasElement.lastElementChild as HTMLElement, () => {
+      render(scene(2));
+    });
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueChipGroup = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const count = ref(1);
+    const app = createApp({
+      render: () =>
+        h("div", null, [
+          h(VueArkToggleGroup, { variant: "chip", multiple: true }, () => [
+            h(VueArkToggle, { value: "design" }, () => "Design"),
+            h(VueArkToggle, { value: "codigo" }, () => `Código ${count.value}`)
+          ]),
+          h(VueArkToggle, { variant: "chip", value: "solto" }, () => "Solto")
+        ])
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expectChipGroupWrapper(host, async () => {
+      count.value = 2;
+      await nextTick();
+    });
+    await expect(problems).toEqual([]);
     app.unmount();
   }
 };
