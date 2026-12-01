@@ -1,6 +1,7 @@
 import type { ArkOrientation, ArkToggleVariant } from "@tooark/core";
 import type { ArkElementClass } from "../register-elements";
 import { ArkToggle } from "./ark-toggle";
+import { FormValue } from "./form-value";
 import { HTMLElementBase } from "./html-element-base";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -20,9 +21,35 @@ export class ArkToggleGroup extends HTMLElementBase {
   private syncingValue = false;
   private ownClasses: string[] = [];
   private syncingClass = false;
+  /** Com `name`: os itens pressionados no FormData (uma entrada por valor) e o `value` inicial no reset. */
+  private readonly formValue = new FormValue(
+    this,
+    () =>
+      this.getToggles()
+        .filter((toggle) => toggle.hasAttribute("pressed"))
+        .map((toggle) => toggle.getAttribute("value") || "")
+        .filter(Boolean),
+    (value) => {
+      this.value = value || "";
+      // Sem `value` inicial o atributo já não existia: os itens são soltos aqui.
+      if (!value) this.applyValueToToggles();
+    }
+  );
 
   static get observedAttributes(): string[] {
-    return ["value", "multiple", "disabled", "orientation", "variant", "size", "intent", "theme", "class", "testid"];
+    return [
+      "value",
+      "name",
+      "multiple",
+      "disabled",
+      "orientation",
+      "variant",
+      "size",
+      "intent",
+      "theme",
+      "class",
+      "testid"
+    ];
   }
 
   constructor() {
@@ -39,11 +66,13 @@ export class ArkToggleGroup extends HTMLElementBase {
 
     this.updateAppearance();
     this.syncToggles();
+    this.formValue.sync();
   }
 
   disconnectedCallback(): void {
     this.observer?.disconnect();
     this.observer = null;
+    this.formValue.release();
   }
 
   attributeChangedCallback(name: string): void {
@@ -52,6 +81,10 @@ export class ArkToggleGroup extends HTMLElementBase {
       return;
     }
     if (!this.isConnected) return;
+    if (name === "name") {
+      this.formValue.sync();
+      return;
+    }
 
     this.updateAppearance();
 
@@ -72,6 +105,16 @@ export class ArkToggleGroup extends HTMLElementBase {
     } else {
       this.removeAttribute("value");
     }
+  }
+
+  /** Nome com que os valores pressionados vão ao `FormData` do formulário (uma entrada por valor). Padrão: fora dele. */
+  get name(): string {
+    return this.getAttribute("name") || "";
+  }
+
+  set name(value: string | null | undefined) {
+    if (value) this.setAttribute("name", value);
+    else this.removeAttribute("name");
   }
 
   get values(): string[] {

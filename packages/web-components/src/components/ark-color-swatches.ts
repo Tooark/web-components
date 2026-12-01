@@ -1,4 +1,5 @@
 import { type ArkColorSwatch, type ArkSize, coerceBooleanAttr } from "@tooark/core";
+import { FormValue } from "./form-value";
 import { HTMLElementBase } from "./html-element-base";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -21,8 +22,18 @@ export class ArkColorSwatches extends HTMLElementBase {
   /** Assinatura das cores renderizadas, para reconstruir só quando a lista muda. */
   private renderedKey = "";
 
+  /** Com `name`: a cor selecionada no FormData e o `value` inicial no reset. */
+  private readonly formValue = new FormValue(
+    this,
+    () => (this.value ? [this.value] : []),
+    (value) => {
+      if (value) this.setAttribute("value", value);
+      else this.removeAttribute("value");
+    }
+  );
+
   static get observedAttributes(): string[] {
-    return ["value", "colors", "label", "aria-label", "disabled", "size", "theme", "class", "testid"];
+    return ["value", "name", "colors", "label", "aria-label", "disabled", "size", "theme", "class", "testid"];
   }
 
   constructor() {
@@ -33,6 +44,11 @@ export class ArkColorSwatches extends HTMLElementBase {
   connectedCallback(): void {
     upgradeProperties(this);
     this.updateAppearance();
+    this.formValue.sync();
+  }
+
+  disconnectedCallback(): void {
+    this.formValue.release();
   }
 
   attributeChangedCallback(name: string): void {
@@ -41,7 +57,21 @@ export class ArkColorSwatches extends HTMLElementBase {
       return;
     }
     if (!this.isConnected) return;
+    if (name === "name") {
+      this.formValue.sync();
+      return;
+    }
     this.updateAppearance();
+  }
+
+  /** Nome com que a cor selecionada vai ao `FormData` do formulário. Padrão: fora dele. */
+  get name(): string {
+    return this.getAttribute("name") || "";
+  }
+
+  set name(value: string | null | undefined) {
+    if (value) this.setAttribute("name", value);
+    else this.removeAttribute("name");
   }
 
   /** Amostras: a propriedade, ou o JSON do atributo `colors` (entradas sem name ou value são ignoradas). */

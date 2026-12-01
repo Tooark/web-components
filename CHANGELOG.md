@@ -11,6 +11,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `ark-toggle-group`, `ark-shape-picker` and `ark-color-swatches`: `name` puts the selection in the `FormData` of
+  the enclosing form, which none of the three did (they are value pickers without a native field). The value is
+  read when the form is submitted or `new FormData(form)` runs, one entry per pressed value on a `multiple`
+  group, nothing while `disabled` or inside a `<fieldset disabled>`; a form `reset` brings back the `value` the
+  element connected with, without `change`. No node is added to the host, so the entries come after the form's
+  native fields, the elements are not in `form.elements` and only an ancestor `<form>` counts (no `form="id"`).
+  Without `name` they stay out of the form, as before. `name` prop in the three wrappers. `GroupInForm` and `InForm` stories.
 - `ark-accordion` and `ark-accordion-item`: `animated` animates the height of a section as it opens and closes,
   over `--ark-duration-default` and `--ark-ease-out` (nothing under reduced motion). `open`, `aria-expanded` and
   `ark-toggle` still change at once; a closing panel stays visible, without pointer events, until the height

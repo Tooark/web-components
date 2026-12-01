@@ -12,6 +12,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.testid]="testid"
     [attr.aria-label]="ariaLabel"
     [attr.value]="value"
+    [attr.name]="name"
     [attr.shapes]="shapesAttr"
     [attr.color]="color"
     [attr.label]="label"
@@ -40,6 +41,8 @@ export class ArkShapePickerComponent {
   @Input() ariaLabel: string | undefined;
   /** Forma selecionada. */
   @Input() value: ArkMarkShape | undefined;
+  /** Nome com que o valor vai ao FormData do formulário. Padrão: fora do formulário. */
+  @Input() name: string | undefined;
   /** Formas oferecidas, na ordem (ou "all"). Padrão: as dez. */
   @Input() shapes: ArkMarkShape[] | "all" | undefined;
   /** Cor CSS em que as formas são desenhadas. Padrão: a cor do texto ao redor. */

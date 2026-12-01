@@ -51,6 +51,8 @@ export const ArkToggleGroup = defineComponent({
     /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
     testid: { type: String, default: undefined },
     value: { type: String, default: undefined },
+    /** Nome com que o valor vai ao FormData do formulário. Padrão: fora do formulário. */
+    name: { type: String, default: undefined },
     multiple: { type: Boolean, default: false },
     /** `vertical` empilha os itens numa coluna. Padrão: "horizontal". */
     orientation: { type: String as PropType<ArkOrientation>, default: undefined },
@@ -70,6 +72,7 @@ export const ArkToggleGroup = defineComponent({
           ...attrs,
           testid: props.testid,
           ...valueProp(props.value),
+          name: props.name,
           intent: props.intent,
           theme: props.theme,
           size: props.size,

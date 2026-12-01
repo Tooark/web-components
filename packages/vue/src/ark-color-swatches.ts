@@ -12,6 +12,8 @@ export const ArkColorSwatches = defineComponent({
     /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
     testid: { type: String, default: undefined },
     value: { type: String, default: undefined },
+    /** Nome com que o valor vai ao FormData do formulário. Padrão: fora do formulário. */
+    name: { type: String, default: undefined },
     colors: { type: Array as PropType<ArkColorSwatch[]>, default: undefined },
     label: { type: String, default: undefined },
     disabled: { type: Boolean, default: false },
@@ -25,6 +27,7 @@ export const ArkColorSwatches = defineComponent({
         ...attrs,
         testid: props.testid,
         ...valueProp(props.value),
+        name: props.name,
         colors: props.colors ? JSON.stringify(props.colors) : undefined,
         label: props.label,
         disabled: props.disabled ? "" : undefined,

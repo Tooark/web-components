@@ -21,6 +21,7 @@ import {
   ArkCardComponent,
   ArkCarouselComponent,
   ArkCheckboxComponent,
+  ArkColorSwatchesComponent,
   ArkComboboxComponent,
   ArkCommandItemComponent,
   ArkCommandPaletteComponent,
@@ -43,6 +44,7 @@ import {
   ArkProgressComponent,
   ArkRadioComponent,
   ArkRadioGroupComponent,
+  ArkShapePickerComponent,
   ArkSliderComponent,
   ArkSplitPaneComponent,
   ArkStepComponent,
@@ -79,6 +81,7 @@ import { expectAccordionAnimatedWrapper } from "./accordion-animated-wrapper";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
+import { expectFormNameWrapper } from "./form-name-wrapper";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOtpWrapper } from "./otp-wrapper";
@@ -1194,6 +1197,42 @@ export const AccordionAnimated = {
       host.count = 2;
       detect();
     });
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class FormNameHost {
+  colors = [
+    { name: "Grafite", value: "#111111" },
+    { name: "Carvão", value: "#222222" }
+  ];
+}
+
+// name dos seletores desenhados pelo wrapper: a escolha entra no FormData do formulário (form-name-wrapper.ts).
+export const FormName = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkToggleGroupComponent, ArkToggleComponent, ArkShapePickerComponent, ArkColorSwatchesComponent],
+      template: `
+        <form>
+          <ark-toggle-group-wrapper name="filtros" [multiple]="true" value="a,b">
+            <ark-toggle-wrapper value="a">A</ark-toggle-wrapper>
+            <ark-toggle-wrapper value="b">B</ark-toggle-wrapper>
+            <ark-toggle-wrapper value="c">C</ark-toggle-wrapper>
+          </ark-toggle-group-wrapper>
+          <ark-shape-picker-wrapper name="forma" value="circle"></ark-shape-picker-wrapper>
+          <ark-color-swatches-wrapper name="cor" value="#111111" [colors]="colors"></ark-color-swatches-wrapper>
+        </form>`
+    })(FormNameHost);
+
+    const { app, ref } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectFormNameWrapper(canvasElement.lastElementChild as HTMLElement);
     await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();

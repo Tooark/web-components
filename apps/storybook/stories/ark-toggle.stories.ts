@@ -519,3 +519,115 @@ export const Chips = {
     await waitFor(() => expect(chips[0]).toHaveAttribute("variant", "chip"));
   }
 };
+
+// name no grupo: os itens pressionados entram no FormData do formulário (uma entrada por valor), lidos na hora, e um
+// reset devolve o value inicial sem change. Sem name o grupo fica fora do formulário, como sempre foi.
+export const GroupInForm = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`name` num `ark-toggle-group` põe os valores pressionados no `FormData` do formulário, uma entrada por valor (`formData.getAll(name)`), e um `reset` devolve o `value` inicial. Sem `name` o grupo não participa."
+      }
+    }
+  },
+  render: () => {
+    const form = document.createElement("form");
+    form.className = "grid gap-4";
+    const group = (attrs: Record<string, string>, items: [string, string][]): HTMLElement => {
+      const el = document.createElement("ark-toggle-group");
+      for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+      for (const [value, label] of items) {
+        const toggle = document.createElement("ark-toggle");
+        toggle.setAttribute("value", value);
+        toggle.textContent = label;
+        el.append(toggle);
+      }
+      return el;
+    };
+    const fieldset = document.createElement("fieldset");
+    fieldset.append(
+      group({ name: "densidade", value: "normal", "aria-label": "Densidade" }, [
+        ["compacta", "Compacta"],
+        ["normal", "Normal"]
+      ])
+    );
+    const reset = document.createElement("button");
+    reset.type = "reset";
+    reset.className = "justify-self-start rounded border px-3 py-1 text-sm";
+    reset.textContent = "Restaurar";
+    form.append(
+      group({ name: "filtros", multiple: "", variant: "chip", value: "aberto,urgente", "aria-label": "Filtros" }, [
+        ["aberto", "Aberto"],
+        ["fechado", "Fechado"],
+        ["urgente", "Urgente"]
+      ]),
+      group({ name: "vista", value: "lista", "aria-label": "Vista" }, [
+        ["lista", "Lista"],
+        ["grade", "Grade"]
+      ]),
+      group({ value: "a", "aria-label": "Sem nome" }, [
+        ["a", "A"],
+        ["b", "B"]
+      ]),
+      fieldset,
+      reset
+    );
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const [filtros, vista] = Array.from(form.querySelectorAll<HTMLElement>("ark-toggle-group"));
+    const fieldset = form.querySelector("fieldset") as HTMLFieldSetElement;
+    const data = () => new FormData(form);
+    const changes: string[] = [];
+    form.addEventListener("change", (event) => changes.push((event.target as HTMLElement).getAttribute("name") || ""));
+
+    // O que está pressionado, na ordem dos itens; o grupo sem name não aparece e nenhum nó entra no host.
+    await waitFor(() => expect(data().getAll("filtros")).toEqual(["aberto", "urgente"]));
+    await expect(data().get("vista")).toBe("lista");
+    await expect(data().get("densidade")).toBe("normal");
+    await expect(Array.from(data().keys()).sort()).toEqual(["densidade", "filtros", "filtros", "vista"]);
+    await expect(filtros.querySelector("input")).toBeNull();
+
+    // Lido na hora: um clique muda o que vai.
+    await userEvent.click(canvas.getByRole("button", { name: "Fechado" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Grade" }));
+    await expect(data().getAll("filtros")).toEqual(["aberto", "fechado", "urgente"]);
+    await expect(data().get("vista")).toBe("grade");
+    await expect(changes).toEqual(["filtros", "vista"]);
+
+    // Soltar tudo: nenhuma entrada, como caixas desmarcadas.
+    await userEvent.click(canvas.getByRole("button", { name: "Grade" }));
+    await expect(data().has("vista")).toBe(false);
+
+    // reset: volta o value inicial, sem change.
+    await userEvent.click(canvas.getByRole("button", { name: "Restaurar" }));
+    await waitFor(() => expect(data().getAll("filtros")).toEqual(["aberto", "urgente"]));
+    await expect(data().get("vista")).toBe("lista");
+    await expect(filtros).toHaveAttribute("value", "aberto,urgente");
+    await expect(canvas.getByRole("button", { name: "Fechado" })).toHaveAttribute("aria-pressed", "false");
+    await expect(changes).toEqual(["filtros", "vista", "vista"]);
+
+    // Um reset cancelado não mexe no grupo.
+    await userEvent.click(canvas.getByRole("button", { name: "Fechado" }));
+    form.addEventListener("reset", (event) => event.preventDefault(), { once: true });
+    form.reset();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await expect(data().getAll("filtros")).toEqual(["aberto", "fechado", "urgente"]);
+
+    // disabled e fieldset disabled não enviam; sem name, sai do formulário.
+    vista.setAttribute("disabled", "");
+    fieldset.disabled = true;
+    await expect(data().has("vista")).toBe(false);
+    await expect(data().has("densidade")).toBe(false);
+    vista.removeAttribute("disabled");
+    fieldset.disabled = false;
+    await expect(data().get("vista")).toBe("lista");
+    filtros.removeAttribute("name");
+    await expect(data().has("filtros")).toBe(false);
+    (filtros as HTMLElement & { name: string }).name = "marcadores";
+    await expect(data().getAll("marcadores")).toEqual(["aberto", "fechado", "urgente"]);
+  }
+};

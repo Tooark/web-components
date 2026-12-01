@@ -1,5 +1,5 @@
 import type { ArkColorSwatch, ArkSize, ArkTheme } from "@tooark/core";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
 
 const PALETTE: ArkColorSwatch[] = [
@@ -177,5 +177,53 @@ export const TestHooks = {
     await expect(swatches).toHaveLength(8);
     await expect(swatches[5]).toHaveAttribute("data-testid", "cores-swatch");
     await expect(swatches[5]).toHaveAttribute("data-value", "#2563eb");
+  }
+};
+
+// name: a cor selecionada entra no FormData do formulário, e um reset devolve a inicial sem change.
+export const InForm = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`name` põe a cor selecionada no `FormData` do formulário e faz o `reset` devolver a inicial. Sem `name` o seletor fica fora do formulário."
+      }
+    }
+  },
+  render: () => {
+    const form = document.createElement("form");
+    form.className = "grid gap-3";
+    const swatches = createSwatches({ value: PALETTE[0].value });
+    swatches.setAttribute("name", "cor");
+    const reset = document.createElement("button");
+    reset.type = "reset";
+    reset.className = "justify-self-start rounded border px-3 py-1 text-sm";
+    reset.textContent = "Restaurar";
+    form.append(swatches, reset);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const swatches = form.querySelector("ark-color-swatches") as SwatchesEl;
+    const data = () => new FormData(form);
+    let changes = 0;
+    swatches.addEventListener("change", () => changes++);
+
+    await expect(data().get("cor")).toBe(PALETTE[0].value);
+    await expect(swatches.querySelector("input")).toBeNull();
+    swatches.select(PALETTE[2].value);
+    await expect(data().get("cor")).toBe(PALETTE[2].value);
+    await expect(changes).toBe(1);
+
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Restaurar" }));
+    await waitFor(() => expect(swatches.value).toBe(PALETTE[0].value));
+    await expect(data().get("cor")).toBe(PALETTE[0].value);
+    await expect(changes).toBe(1);
+
+    swatches.setAttribute("disabled", "");
+    await expect(data().has("cor")).toBe(false);
+    swatches.removeAttribute("disabled");
+    swatches.removeAttribute("name");
+    await expect(Array.from(data().keys())).toEqual([]);
   }
 };

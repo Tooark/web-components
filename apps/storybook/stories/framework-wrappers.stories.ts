@@ -26,6 +26,7 @@ import {
   ArkCarousel as ReactArkCarousel,
   ArkCheckbox as ReactArkCheckbox,
   ArkClock as ReactArkClock,
+  ArkColorSwatches as ReactArkColorSwatches,
   ArkCombobox as ReactArkCombobox,
   ArkCommandItem as ReactArkCommandItem,
   ArkCommandPalette as ReactArkCommandPalette,
@@ -88,6 +89,7 @@ import {
   ArkCarousel as VueArkCarousel,
   ArkCheckbox as VueArkCheckbox,
   ArkClock as VueArkClock,
+  ArkColorSwatches as VueArkColorSwatches,
   ArkCombobox as VueArkCombobox,
   ArkCommandItem as VueArkCommandItem,
   ArkCommandPalette as VueArkCommandPalette,
@@ -153,6 +155,7 @@ import { expectAccordionAnimatedWrapper } from "./accordion-animated-wrapper";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
+import { expectFormNameWrapper } from "./form-name-wrapper";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOtpWrapper } from "./otp-wrapper";
@@ -3557,6 +3560,67 @@ export const VueAccordionAnimated = {
       count.value = 2;
       await nextTick();
     });
+    await expect(problems).toEqual([]);
+    app.unmount();
+  }
+};
+
+// name dos seletores desenhados pelos wrappers: a escolha entra no FormData do formulário (form-name-wrapper.ts).
+const FORM_COLORS = [
+  { name: "Grafite", value: "#111111" },
+  { name: "Carvão", value: "#222222" }
+];
+
+export const ReactFormName = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const root = reactRoot(
+      canvasElement,
+      errors
+    )(
+      createElement(
+        "form",
+        null,
+        createElement(
+          ReactArkToggleGroup,
+          { name: "filtros", multiple: true, value: "a,b" },
+          createElement(ReactArkToggle, { value: "a" }, "A"),
+          createElement(ReactArkToggle, { value: "b" }, "B"),
+          createElement(ReactArkToggle, { value: "c" }, "C")
+        ),
+        createElement(ReactArkShapePicker, { name: "forma", value: "circle" }),
+        createElement(ReactArkColorSwatches, { name: "cor", value: "#111111", colors: FORM_COLORS })
+      )
+    );
+    await expect(errors).toEqual([]);
+    await expectFormNameWrapper(canvasElement.lastElementChild as HTMLElement);
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueFormName = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const app = createApp({
+      render: () =>
+        h("form", null, [
+          h(VueArkToggleGroup, { name: "filtros", multiple: true, value: "a,b" }, () => [
+            h(VueArkToggle, { value: "a" }, () => "A"),
+            h(VueArkToggle, { value: "b" }, () => "B"),
+            h(VueArkToggle, { value: "c" }, () => "C")
+          ]),
+          h(VueArkShapePicker, { name: "forma", value: "circle" }),
+          h(VueArkColorSwatches, { name: "cor", value: "#111111", colors: FORM_COLORS })
+        ])
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expectFormNameWrapper(host);
     await expect(problems).toEqual([]);
     app.unmount();
   }
