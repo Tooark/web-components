@@ -119,7 +119,9 @@
   --color-fg-soft: light-dark(oklch(37.2% 0.044 257.287), oklch(92.9% 0.013 255.508));
   --color-fg-muted: light-dark(oklch(55.4% 0.046 257.417), oklch(70.4% 0.04 256.788));
   --color-fg-faint: light-dark(oklch(86.9% 0.022 252.894), oklch(37.2% 0.044 257.287));
-  --color-fg-placeholder: light-dark(oklch(70.4% 0.04 256.788), oklch(55.4% 0.046 257.417));
+  /* 4,5:1 sobre `surface` nos dois lados (WCAG 1.4.3): no ark-select o placeholder é o texto da opção, não uma dica.
+     Com os tons anteriores (o inverso destes) dava 2,6:1 no claro e 3,8:1 no escuro. */
+  --color-fg-placeholder: light-dark(oklch(55.4% 0.046 257.417), oklch(70.4% 0.04 256.788));
 
   /* ---------- bordas, controles apagados e foco ---------- */
   --color-border: light-dark(oklch(92.9% 0.013 255.508), oklch(37.2% 0.044 257.287));
