@@ -175,7 +175,7 @@ function createHeader(): HTMLElement {
   const name = document.createElement("span");
   name.setAttribute("data-wordmark", "");
   name.className = "truncate font-semibold";
-  name.textContent = "Arkuest";
+  name.textContent = "Tooark";
   header.append(mark, name);
   return header;
 }

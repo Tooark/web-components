@@ -135,7 +135,10 @@ export const Sizes = {
     const wrap = createStack();
     wrap.style.gap = "12px";
     for (const size of ["xs", "sm", "md", "lg", "xl"] as ArkSize[]) {
-      wrap.appendChild(createSelect({ size, placeholder: size }));
+      const select = createSelect({ size, placeholder: size });
+      // Sem rótulo visível, o nome vem do aria-label (um select sem nome é uma violação crítica do axe).
+      select.setAttribute("aria-label", `Idioma, tamanho ${size}`);
+      wrap.appendChild(select);
     }
     return wrap;
   }
@@ -277,6 +280,7 @@ export const FormReset = {
     withValue.setAttribute("name", "idioma");
     const withPlaceholder = createSelect({ label: "Outro", placeholder: "Escolha", options: LANGUAGES });
     withPlaceholder.setAttribute("name", "outro");
+    form.className = "flex gap-3";
     form.append(withValue, withPlaceholder);
     return form;
   },

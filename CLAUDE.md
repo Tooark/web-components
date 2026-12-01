@@ -26,6 +26,7 @@ pnpm clean                                     # remove dist/ and storybook-stat
 pnpm check                                     # Biome lint + format + import order, read-only (CI runs `biome ci .`)
 pnpm check:fix                                 # apply Biome safe fixes and formatting; run before committing
 pnpm check:publish                             # pack every package and run publint + attw on the tarballs (CI runs it too)
+pnpm --filter storybook typecheck              # tsc --noEmit over the stories (CI runs it too; no build needed)
 pnpm check:ssr                                 # import every dist in Node without a DOM, render the React/Vue wrappers to string (CI runs it too; build first)
 pnpm version:sync                              # copy the root package.json version to every packages/*/package.json (edit the root version first)
 ```
@@ -40,7 +41,7 @@ pnpm --filter storybook exec vitest run --project storybook stories/ark-switch.s
 pnpm --filter storybook exec vitest run --project storybook stories/ark-switch.stories.ts -t "Toggles On Click" # one story by its display name (export split into words; the export name itself matches nothing and silently skips)
 ```
 
-CI (`.github/workflows/tests.yml`) runs `biome ci .`, then `pnpm -r build` (which includes the CSS smoke test and the tree-shaking check), `pnpm check:publish`, `pnpm check:ssr`, then the suite above.
+CI (`.github/workflows/tests.yml`) runs `biome ci .`, `pnpm --filter storybook typecheck` (`tsc --noEmit` over the stories, with `paths` in `apps/storybook/tsconfig.json` mirroring the Storybook aliases so it needs no build; Vite only strips types, so a type error in a story would pass the suite), then `pnpm -r build` (which includes the CSS smoke test and the tree-shaking check), `pnpm check:publish`, `pnpm check:ssr`, then the suite above.
 
 ### Publishing
 

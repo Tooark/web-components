@@ -458,7 +458,7 @@ function createDataView(
   rows: User[] = USERS,
   columns: ArkDataViewColumn<User>[] = COLUMNS
 ): DataViewEl {
-  const el = document.createElement("ark-data-view") as DataViewEl;
+  const el = document.createElement("ark-data-view") as unknown as DataViewEl;
   if (args.view) el.setAttribute("view", args.view);
   if (args.noViewSelector) el.setAttribute("no-view-selector", "");
   if (args.mode) el.setAttribute("mode", args.mode);
@@ -850,7 +850,7 @@ export const ClientQuery = {
     }),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement);
-    const el = canvasElement.querySelector("ark-data-view") as DataViewEl;
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
     const events: ArkDataViewQueryChangeDetail[] = [];
     const leaked: string[] = [];
     el.addEventListener("ark-query-change", (event) =>
@@ -953,7 +953,7 @@ export const ViewSwitch = {
     ]),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement);
-    const el = canvasElement.querySelector("ark-data-view") as DataViewEl;
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
     const views: string[] = [];
     el.addEventListener("ark-view-change", (event) => views.push((event as CustomEvent<{ view: string }>).detail.view));
 
@@ -1056,7 +1056,7 @@ export const RowClick = {
     ]),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement);
-    const el = canvasElement.querySelector("ark-data-view") as DataViewEl;
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
     const clicks: Array<ArkDataViewRowClickDetail<User>> = [];
     el.addEventListener("ark-row-click", (event) =>
       clicks.push((event as CustomEvent<ArkDataViewRowClickDetail<User>>).detail)
@@ -1111,7 +1111,7 @@ export const Selection = {
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement);
-    const el = canvasElement.querySelector("ark-data-view") as DataViewEl;
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
     const events: Array<ArkDataViewSelectionChangeDetail<User>> = [];
     let leaked = 0;
     el.addEventListener("ark-selection-change", (event) =>
@@ -1191,7 +1191,7 @@ export const Reorder = {
   render: () => createDataView({ view: "table", reorderable: true, lang: "pt" }, USERS.slice(0, 4)),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement);
-    const el = canvasElement.querySelector("ark-data-view") as DataViewEl;
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
     const events: Array<ArkDataViewReorderDetail<User>> = [];
     el.addEventListener("ark-reorder", (event) =>
       events.push((event as CustomEvent<ArkDataViewReorderDetail<User>>).detail)
@@ -1283,7 +1283,7 @@ export const Reorder = {
     await expect(leaked).toBe(0);
 
     // Lista ordenada não tem ordem manual: as alças desligam e voltam sem a ordenação.
-    el.sort = "name:asc";
+    (el as unknown as { sort: string }).sort = "name:asc";
     await expect(handle("Ana Lima")).toBeDisabled();
     el.sort = null;
     await expect(handle("Ana Lima")).toBeEnabled();
@@ -1353,7 +1353,7 @@ export const ReorderAutoScroll = {
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement);
     const box = canvasElement.querySelector("[data-rolagem]") as HTMLElement;
-    const el = canvasElement.querySelector("ark-data-view") as DataViewEl;
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
     const events: Array<ArkDataViewReorderDetail<User>> = [];
     el.addEventListener("ark-reorder", (event) =>
       events.push((event as CustomEvent<ArkDataViewReorderDetail<User>>).detail)
@@ -1386,7 +1386,7 @@ export const LateSlot = {
   render: () => createDataView({ view: "table", selectable: true, lang: "pt" }, USERS.slice(0, 3)),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement);
-    const el = canvasElement.querySelector("ark-data-view") as DataViewEl;
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
     const box = () => canvas.getByRole("checkbox", { name: "Selecionar Ana Lima" });
 
     await userEvent.click(box());
@@ -1426,7 +1426,7 @@ export const ServerQuery = {
     ),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement);
-    const el = canvasElement.querySelector("ark-data-view") as DataViewEl;
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
     const events: ArkDataViewQueryChangeDetail[] = [];
     el.addEventListener("ark-query-change", (event) =>
       events.push((event as CustomEvent<ArkDataViewQueryChangeDetail>).detail)
@@ -1485,7 +1485,7 @@ export const CustomRender = {
       { key: "address.city", label: "Cidade" }
     ]),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    const el = canvasElement.querySelector("ark-data-view") as DataViewEl;
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
     const cells = () => Array.from(el.querySelectorAll<HTMLElement>('[data-ark-row="1"] [data-ark="data-view-cell"]'));
 
     await expect(cells()[0].querySelector("ark-avatar")).toHaveAttribute("name", "Ana Lima");
@@ -1537,7 +1537,7 @@ export const EmptyStates = {
     return el;
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    const el = canvasElement.querySelector("ark-data-view") as DataViewEl;
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
     const custom = el.querySelector('[slot="empty"]') as HTMLElement;
 
     // Com o slot do app, o conteúdo próprio sai de cena.
@@ -1573,7 +1573,7 @@ export const EmptyStates = {
 // Atributos JSON servem ao HTML puro: `columns` e `rows` sem funções, com `row-key` apontando outro campo.
 export const JsonAttributes = {
   render: () => {
-    const el = document.createElement("ark-data-view") as DataViewEl;
+    const el = document.createElement("ark-data-view") as unknown as DataViewEl;
     el.setAttribute("view", "table");
     el.setAttribute("row-key", "sku");
     el.setAttribute(
@@ -1594,7 +1594,7 @@ export const JsonAttributes = {
     return el;
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    const el = canvasElement.querySelector("ark-data-view") as DataViewEl;
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
     await expect(shown(el)).toEqual(["A-1", "B-2"]);
     await expect(
       within(el)
@@ -1624,7 +1624,7 @@ export const TestHooks = {
       USERS.slice(0, 6)
     ),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    const el = canvasElement.querySelector("ark-data-view") as DataViewEl;
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
     const hooks: Record<string, string> = {
       "": "usuarios",
       search: "usuarios-search",
@@ -1674,7 +1674,8 @@ export const RowHeader = {
     return wrap;
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    const host = (id: string) => canvasElement.querySelector(`ark-data-view[data-case="${id}"]`) as DataViewEl;
+    const host = (id: string) =>
+      canvasElement.querySelector(`ark-data-view[data-case="${id}"]`) as unknown as DataViewEl;
     const canvas = within(host("header"));
 
     const headers = host("header").querySelectorAll<HTMLTableCellElement>('tbody th[scope="row"]');

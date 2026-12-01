@@ -121,13 +121,13 @@ function signature(root: Element): string {
 
 /** Toda tag de `@tooark/web-components` que observa `lang`: a lista sai do pacote, não de uma cópia à mão. */
 function langTags(): string[] {
-  return Object.values(components)
+  return (Object.values(components) as unknown[])
     .filter(
       (value): value is typeof HTMLElement & { tagName: string; observedAttributes: string[] } =>
         typeof value === "function" &&
         typeof (value as { tagName?: unknown }).tagName === "string" &&
         Array.isArray((value as { observedAttributes?: unknown }).observedAttributes) &&
-        (value as { observedAttributes: string[] }).observedAttributes.includes("lang")
+        (value as unknown as { observedAttributes: string[] }).observedAttributes.includes("lang")
     )
     .map((value) => value.tagName)
     .sort();

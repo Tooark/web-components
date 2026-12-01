@@ -7,6 +7,7 @@
     "storybook": "storybook dev -p 6006",
     "build": "storybook build && node ../../scripts/storybook-title.mjs",
     "test": "vitest run",
+    "typecheck": "tsc --noEmit -p .",
     "clean": "rimraf storybook-static"
   },
   "dependencies": {

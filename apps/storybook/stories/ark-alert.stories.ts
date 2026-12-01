@@ -216,6 +216,12 @@ export const Dismiss = {
     alert.dismiss();
     await waitFor(() => expect(alert).toHaveAttribute("hidden"));
     await expect(dismissed).toHaveLength(2);
+
+    // De volta à tela, como o exemplo começa (o app decide quando o alerta reaparece).
+    alert.removeAttribute("hidden");
+    alert.dismissible = true;
+    alert.setAttribute("lang", "pt");
+    await expect(canvas.getByRole("button", { name: "Dispensar" })).toBeVisible();
   }
 };
 

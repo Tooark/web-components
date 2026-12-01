@@ -120,6 +120,7 @@ export const Sizes = {
 export const FiltersAndChooses = {
   render: () => {
     const form = document.createElement("form");
+    form.className = "flex items-end gap-2";
     form.append(createCombobox({ label: "Responsável", name: "dono", lang: "pt" }));
     const submit = document.createElement("ark-button");
     submit.setAttribute("type", "submit");
@@ -186,8 +187,11 @@ export const FiltersAndChooses = {
 export const RestrictsToOptions = {
   render: () => {
     const wrap = document.createElement("div");
+    wrap.className = "grid justify-items-start gap-3";
     wrap.append(createCombobox({ label: "Responsável", value: "ana", lang: "pt" }));
     const after = document.createElement("button");
+    after.type = "button";
+    after.className = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700";
     after.textContent = "Depois";
     wrap.append(after);
     return wrap;
@@ -244,6 +248,7 @@ export const EscapeAndPointer = {
     const wrap = document.createElement("div");
     wrap.append(createCombobox({ label: "Responsável", value: "ana", clearable: true, lang: "pt" }));
     const outside = document.createElement("p");
+    outside.className = "mt-3 text-sm text-slate-600";
     outside.textContent = "Fora";
     wrap.append(outside);
     return wrap;
@@ -329,7 +334,9 @@ export const FormParticipation = {
     fieldset.append(createCombobox({ label: "Responsável", name: "dono", required: true, lang: "pt" }));
     const reset = document.createElement("button");
     reset.type = "reset";
+    reset.className = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700";
     reset.textContent = "Limpar formulário";
+    form.className = "grid justify-items-start gap-3";
     form.append(fieldset, reset);
     return form;
   },

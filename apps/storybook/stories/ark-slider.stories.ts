@@ -44,7 +44,10 @@ export default meta;
 
 const createSlider = (attrs: Record<string, string>): ArkSlider => {
   const slider = document.createElement("ark-slider") as ArkSlider;
-  slider.style.maxWidth = "24rem";
+  // Largura própria: o layout centralizado da Storybook encolhe o host ao conteúdo, e a trilha ficava com poucos
+  // pixels (as marcas se sobrepunham).
+  slider.style.width = "24rem";
+  slider.style.maxWidth = "100%";
   for (const [name, value] of Object.entries(attrs)) slider.setAttribute(name, value);
   return slider;
 };
@@ -92,7 +95,7 @@ export const Keyboard = {
     await expect(thumb).toHaveAttribute("aria-valuemin", "0");
     await expect(thumb).toHaveAttribute("aria-valuemax", "100");
     const events: string[] = [];
-    slider.addEventListener("input", (event) => events.push(`input:${(event as CustomEvent).detail.value}`));
+    slider.addEventListener("input", (event) => events.push(`input:${(event as Event as CustomEvent).detail.value}`));
     slider.addEventListener("change", (event) => events.push(`change:${(event as CustomEvent).detail.value}`));
 
     thumb.focus();

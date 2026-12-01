@@ -162,7 +162,7 @@ export const States = {
     column(
       createFileInput({
         label: "Importar coleção",
-        helper: "JSON exportado do Arkuest ou do Postman.",
+        helper: "JSON exportado do app ou do Postman.",
         accept: ".json",
         lang: "pt"
       }),
@@ -633,7 +633,9 @@ export const FormReset = {
     field.setAttribute("max-size", "1024");
     const reset = document.createElement("button");
     reset.type = "reset";
+    reset.className = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700";
     reset.textContent = "Limpar";
+    form.className = "grid justify-items-start gap-3";
     form.append(field, reset);
     return form;
   },

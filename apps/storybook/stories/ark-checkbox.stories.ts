@@ -458,6 +458,7 @@ export const FormReset = {
     const on = createCheckbox({ label: "Manter conectado", checked: true });
     on.setAttribute("name", "manter");
     const unnamed = createCheckbox({ label: "Sem name" });
+    form.className = "grid gap-2";
     form.append(off, on, unnamed);
     return form;
   },

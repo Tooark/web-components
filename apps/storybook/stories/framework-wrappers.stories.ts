@@ -161,6 +161,7 @@ import { expectStepperWrapper } from "./stepper-wrapper";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
 import { expectTimelineWrapper } from "./timeline-wrapper";
 import { expectTimerWrapper } from "./timer-wrapper";
+import { waitForElement } from "./wait-for-element";
 
 // Os wrappers com react-dom e vue de verdade. O preview já registrou os elementos, então cada ark-* nasce "upgraded"
 // e os frameworks gravam as props como propriedade: o caminho que o React 19 e o Vue seguem num app real a partir do
@@ -237,7 +238,7 @@ export const ReactSubmitButton = {
   }
 };
 
-// O cenario do login do Arkcode: React 19, dois ArkInput e um ArkButton de submit; Enter na senha chega ao onSubmit.
+// O cenário de um formulário de login: React 19, dois ArkInput e um ArkButton de submit; Enter na senha chega ao onSubmit.
 export const ReactEnterSubmitsForm = {
   render: () => document.createElement("div"),
   play: async ({ canvasElement }: Ctx) => {
@@ -478,7 +479,8 @@ export const ReactPassThroughProps = {
       createElement(ReactArkFileInput, { key: "f", label: "Anexo", error: true }),
       createElement(ReactArkFileInput, { key: "d", label: "Pasta", directory: true, testid: "pasta" }),
       createElement(ReactArkTextarea, { key: "x", label: "Log", wrap: "off" }),
-      createElement(ReactArkCalendar, { key: "c", "data-secao": "agenda", "aria-describedby": "dica" }),
+      // Um `data-*` num literal de objeto cai na checagem de propriedade em excesso (no JSX ele é aceito): entra espalhado.
+      createElement(ReactArkCalendar, { key: "c", ...{ "data-secao": "agenda" }, "aria-describedby": "dica" }),
       createElement(ReactArkClock, { key: "k", lang: "custom", localeJson: '{"hours":"Horas do dia"}' })
     ]);
     await expect(errors).toEqual([]);
@@ -497,7 +499,7 @@ export const ReactPassThroughProps = {
 
     try {
       toast("Arquivo movido", { actionLabel: "Desfazer", actionId: "undo" });
-      const close = await waitFor(() => canvasElement.querySelector('[data-ark="toaster-toast-close"]') as HTMLElement);
+      const close = await waitForElement(canvasElement, '[data-ark="toaster-toast-close"]');
       await expect(close.textContent).toBe("Fechar");
       (canvasElement.querySelector('[data-ark="toaster-toast-action"]') as HTMLElement).click();
       await expect(actions).toEqual(["undo"]);
@@ -526,7 +528,7 @@ export const ReactDomProps = {
           title: "Ativar a linha",
           style: { marginLeft: "4px" },
           "aria-label": "Ativar",
-          "data-linha": "1",
+          ...{ "data-linha": "1" },
           onClick: (event) => {
             boxClicks++;
             event.stopPropagation();
@@ -668,7 +670,7 @@ export const VueToasterLangAndAction = {
     app.mount(mountPoint(canvasElement));
     try {
       toast("Guardado", { actionLabel: "Deshacer", actionId: "undo" });
-      const close = await waitFor(() => canvasElement.querySelector('[data-ark="toaster-toast-close"]') as HTMLElement);
+      const close = await waitForElement(canvasElement, '[data-ark="toaster-toast-close"]');
       await expect(close.textContent).toBe("Cerrar");
       (canvasElement.querySelector('[data-ark="toaster-toast-action"]') as HTMLElement).click();
       await expect(actions).toEqual(["undo"]);
@@ -1650,7 +1652,7 @@ export const VueNavCollapsible = {
   }
 };
 
-/** Confere no DOM o que os wrappers das props do 2º passo das lacunas do Arkcode gravam no elemento. */
+/** Confere no DOM o que os wrappers das props de título, ações e navegação gravam no elemento. */
 async function expectNewAttributes(canvasElement: HTMLElement): Promise<void> {
   const card = canvasElement.querySelector("ark-card") as HTMLElement;
   await expect(card).toHaveAttribute("wrap-actions", "");
@@ -1903,13 +1905,13 @@ async function expectSideWrappers(canvasElement: HTMLElement, codeValue: () => s
   await expect(chart.hasAttribute("option")).toBe(false);
 
   const code = canvasElement.querySelector("ark-code-editor") as HTMLElement;
-  const codeContent = await waitFor(() => code.querySelector(".cm-content") as HTMLElement);
+  const codeContent = await waitForElement(code, ".cm-content");
   await expect(code).toHaveAttribute("max-height", "12rem");
   await typeInTheMiddle(codeContent);
   await waitFor(() => expect(codeValue()).toBe("aXYb"));
 
   const editor = canvasElement.querySelector("ark-wysiwyg-editor") as HTMLElement;
-  const prose = await waitFor(() => editor.querySelector(".ProseMirror") as HTMLElement);
+  const prose = await waitForElement(editor, ".ProseMirror");
   await typeInTheMiddle(prose);
   await waitFor(() => expect(docText()).toBe("aXYb"));
 }

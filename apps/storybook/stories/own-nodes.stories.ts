@@ -56,7 +56,7 @@ const ALL_ATTRS: Record<string, string> = {
   href: "#destino"
 };
 
-const TAGS = Object.values(components)
+const TAGS = (Object.values(components) as unknown[])
   .filter((value): value is { tagName: string } & CustomElementConstructor => {
     return typeof value === "function" && typeof (value as { tagName?: unknown }).tagName === "string";
   })

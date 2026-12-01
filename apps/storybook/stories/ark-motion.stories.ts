@@ -157,7 +157,7 @@ export const Tokens = {
       row.appendChild(label);
 
       const value = document.createElement("span");
-      value.className = "w-14 shrink-0 tabular-nums text-slate-400";
+      value.className = "w-14 shrink-0 tabular-nums text-slate-500";
       value.textContent = `${ARK_DURATION_MS[name]}ms`;
       row.appendChild(value);
 

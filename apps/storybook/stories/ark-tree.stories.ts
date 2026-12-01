@@ -426,6 +426,8 @@ export const TrailingControls = {
       const button = document.createElement("button");
       button.type = "button";
       button.slot = "trailing";
+      // O preflight do Tailwind da Storybook tira a aparência do <button> nativo: sem classe ele vira texto solto.
+      button.className = "rounded border border-slate-300 bg-white px-2 py-0.5 text-xs text-slate-700";
       button.textContent = "Excluir";
       button.setAttribute("aria-label", `Excluir ${item.getAttribute("label")}`);
       item.appendChild(button);

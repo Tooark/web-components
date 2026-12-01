@@ -114,8 +114,10 @@ export const TriggerClickToggles = {
 export const Hover = {
   render: () => {
     const wrap = document.createElement("div");
-    const field = document.createElement("input");
-    field.setAttribute("aria-label", "Busca");
+    wrap.className = "grid gap-3";
+    const field = document.createElement("ark-input");
+    field.setAttribute("label", "Busca");
+    field.style.maxWidth = "16rem";
     wrap.append(field, createGlossary({ trigger: "hover" }));
     return wrap;
   },

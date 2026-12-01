@@ -353,15 +353,15 @@ export const EventTextContrast = {
 export const HostWidth = {
   render: () => {
     const box = document.createElement("div");
-    box.style.width = "480px";
+    box.style.width = "640px";
     const el = createScheduler({ view: "week" });
-    el.style.width = "200px";
+    el.style.width = "420px";
     box.append(el);
     return box;
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const el = canvasElement.querySelector("ark-scheduler") as HTMLElement;
     await expect(getComputedStyle(el).display).toBe("block");
-    await expect(Math.round(el.getBoundingClientRect().width)).toBe(200);
+    await expect(Math.round(el.getBoundingClientRect().width)).toBe(420);
   }
 };

@@ -368,6 +368,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     "hours-format": { description: "24 h, ou 12 h com coluna AM/PM.", type: "24 | 12", default: "24" },
     "full-width": "Com `input`, o campo ocupa a largura do contêiner.",
     name: "Nome do input oculto com o valor ISO.",
+    autocomplete: { description: "Com `input`, espelhado no campo de texto.", type: "string" },
     placeholder: "Texto do campo vazio; padrão o formato em minúsculas."
   },
   "ark-calendar": {

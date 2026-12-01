@@ -398,6 +398,7 @@ export const FormReset = {
     const card = createRadio({ name: "pagamento", value: "cartao", label: "Cartão" });
     card.setAttribute("checked", "");
     const pix = createRadio({ name: "pagamento", value: "pix", label: "Pix" });
+    form.className = "flex gap-4";
     form.append(card, pix);
     return form;
   },

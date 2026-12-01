@@ -524,9 +524,10 @@ export const LocksPageScroll = {
     expect(root.style.getPropertyValue("--ark-scroll-lock-gap")).toMatch(/^\d+px$/);
 
     // A trava dura até o fim da saída (o scrim ainda está visível enquanto anima).
+    // Estado transitório: lido no mesmo passo do close(), sem `await` no meio (sob carga a saída terminava antes).
     dialog.close();
-    await expect(dialog).toHaveAttribute("data-ark-state", "closing");
-    expect(isScrollLocked()).toBe(true);
+    const closing = { state: dialog.getAttribute("data-ark-state"), locked: isScrollLocked() };
+    await expect(closing).toEqual({ state: "closing", locked: true });
     await closed(dialog);
     await waitFor(() => expect(isScrollLocked()).toBe(false));
     expect(root.style.overflow).toBe(before);
@@ -535,9 +536,12 @@ export const LocksPageScroll = {
     // Opt-out: a página continua rolando.
     dialog.setAttribute("no-scroll-lock", "");
     dialog.show();
-    await expect(dialog).toHaveAttribute("data-ark-state", "open");
-    expect(isScrollLocked()).toBe(false);
-    expect(root.style.overflow).toBe(before);
+    const opened = {
+      state: dialog.getAttribute("data-ark-state"),
+      locked: isScrollLocked(),
+      overflow: root.style.overflow
+    };
+    await expect(opened).toEqual({ state: "open", locked: false, overflow: before });
     dialog.close();
     await closed(dialog);
   }
@@ -1206,8 +1210,9 @@ export const OpenSettlesAfterTheCurrentStep = {
 // filhos conectarem. Antes ele era escolhido no connectedCallback do diálogo, quando o ark-input do corpo ainda não
 // tinha montado o <input>, e caía no botão de fechar.
 export const OpenOnInsertFocusesField = {
-  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
-  tags: ["!autodocs"],
+  // Cena de teste: o conteúdo só existe durante o play e a tela fica vazia depois dele, então ela fica fora da
+  // sidebar e da Docs; a suíte continua rodando.
+  tags: ["!dev", "!autodocs"],
   render: () => document.createElement("div"),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const dialog = document.createElement("ark-dialog") as DialogEl;
@@ -1235,8 +1240,9 @@ export const OpenOnInsertFocusesField = {
 // deles, marcado `data-ark-chrome` como o cabeçalho: descartar tudo o que tinha essa marca fazia o foco pular o
 // primeiro controle do corpo e cair no rodapé (ou no botão de fechar, sem rodapé).
 export const InitialFocusOnDrawnControls = {
-  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
-  tags: ["!autodocs"],
+  // Cena de teste: o conteúdo só existe durante o play e a tela fica vazia depois dele, então ela fica fora da
+  // sidebar e da Docs; a suíte continua rodando.
+  tags: ["!dev", "!autodocs"],
   render: () => document.createElement("div"),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     for (const tag of ["ark-checkbox", "ark-radio", "ark-file-input", "ark-kv-editor"]) {

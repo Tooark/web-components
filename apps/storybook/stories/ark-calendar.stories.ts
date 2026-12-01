@@ -264,13 +264,13 @@ export const HostWidth = {
     const box = document.createElement("div");
     box.style.width = "480px";
     const el = createCalendar({ lang: "pt" });
-    el.style.width = "200px";
+    el.style.width = "320px";
     box.append(el);
     return box;
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const el = canvasElement.querySelector("ark-calendar") as HTMLElement;
     await expect(getComputedStyle(el).display).toBe("block");
-    await expect(Math.round(el.getBoundingClientRect().width)).toBe(200);
+    await expect(Math.round(el.getBoundingClientRect().width)).toBe(320);
   }
 };
