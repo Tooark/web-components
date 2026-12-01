@@ -12,6 +12,8 @@ export const ArkShapePicker = defineComponent({
     /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
     testid: { type: String, default: undefined },
     value: { type: String as PropType<ArkMarkShape>, default: undefined },
+    /** Nome com que o valor vai ao FormData do formulário. Padrão: fora do formulário. */
+    name: { type: String, default: undefined },
     /** Formas oferecidas, na ordem (ou "all"). Padrão: as dez. */
     shapes: { type: [Array, String] as PropType<ArkMarkShape[] | "all">, default: undefined },
     color: { type: String, default: undefined },
@@ -29,6 +31,7 @@ export const ArkShapePicker = defineComponent({
         ...attrs,
         testid: props.testid,
         ...valueProp(props.value),
+        name: props.name,
         shapes: Array.isArray(props.shapes)
           ? props.shapes.length > 0
             ? props.shapes.join(",")

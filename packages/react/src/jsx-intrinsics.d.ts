@@ -234,6 +234,7 @@ interface ArkIntrinsicElements {
     testid?: string;
     variant?: ArkToggleVariant;
     value?: string;
+    name?: string;
     multiple?: boolean;
     orientation?: ArkOrientation;
     disabled?: boolean;
@@ -268,6 +269,7 @@ interface ArkIntrinsicElements {
   "ark-color-swatches": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
     value?: string;
+    name?: string;
     colors?: string;
     label?: string;
     disabled?: boolean;
@@ -625,6 +627,7 @@ interface ArkIntrinsicElements {
   "ark-shape-picker": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
     value?: ArkMarkShape;
+    name?: string;
     /** Formas oferecidas, separadas por vírgula, ou "all"; sem ele, as dez. */
     shapes?: string;
     color?: string;

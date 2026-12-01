@@ -1,5 +1,5 @@
 import type { ArkMarkShape, ArkSize, ArkTheme } from "@tooark/core";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
 
 const meta = {
@@ -260,5 +260,53 @@ export const CustomShapes = {
     await expect(names(subset)).toHaveLength(10);
     subset.removeAttribute("shapes");
     await expect(names(subset)).toEqual(names(all));
+  }
+};
+
+// name: a forma selecionada entra no FormData do formulário, e um reset devolve a inicial sem change.
+export const InForm = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`name` põe a forma selecionada no `FormData` do formulário e faz o `reset` devolver a inicial. Sem `name` o seletor fica fora do formulário."
+      }
+    }
+  },
+  render: () => {
+    const form = document.createElement("form");
+    form.className = "grid gap-3";
+    const picker = createPicker({ value: "circle" });
+    picker.setAttribute("name", "forma");
+    const reset = document.createElement("button");
+    reset.type = "reset";
+    reset.className = "justify-self-start rounded border px-3 py-1 text-sm";
+    reset.textContent = "Restaurar";
+    form.append(picker, reset);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const picker = form.querySelector("ark-shape-picker") as PickerEl;
+    const data = () => new FormData(form);
+    let changes = 0;
+    picker.addEventListener("change", () => changes++);
+
+    await expect(data().get("forma")).toBe("circle");
+    await expect(picker.querySelector("input")).toBeNull();
+    picker.select("star");
+    await expect(data().get("forma")).toBe("star");
+    await expect(changes).toBe(1);
+
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Restaurar" }));
+    await waitFor(() => expect(picker.value).toBe("circle"));
+    await expect(data().get("forma")).toBe("circle");
+    await expect(changes).toBe(1);
+
+    picker.setAttribute("disabled", "");
+    await expect(data().has("forma")).toBe(false);
+    picker.removeAttribute("disabled");
+    picker.removeAttribute("name");
+    await expect(Array.from(data().keys())).toEqual([]);
   }
 };

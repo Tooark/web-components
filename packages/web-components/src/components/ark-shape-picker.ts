@@ -1,6 +1,7 @@
 import { type ArkLocale, type ArkMarkShape, type ArkSize, coerceBooleanAttr, resolveLocale } from "@tooark/core";
 import type { ArkElementClass } from "../register-elements";
 import { ARK_MARK_SHAPES, ArkMark, normalizeMarkShape } from "./ark-mark";
+import { FormValue } from "./form-value";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
@@ -40,10 +41,19 @@ export class ArkShapePicker extends HTMLElementBase {
   /** Formas das opções renderizadas, na ordem dos botões. */
   private offered: ArkMarkShape[] = [];
   private rendered = false;
+  /** Com `name`: a forma selecionada no FormData e o `value` inicial no reset. */
+  private readonly formValue = new FormValue(
+    this,
+    () => (this.value ? [this.value] : []),
+    (value) => {
+      this.value = (value || "") as ArkMarkShape | "";
+    }
+  );
 
   static get observedAttributes(): string[] {
     return [
       "value",
+      "name",
       "shapes",
       "color",
       "label",
@@ -68,10 +78,12 @@ export class ArkShapePicker extends HTMLElementBase {
     followArkLocale(this);
     this.rendered = true;
     this.updateAppearance();
+    this.formValue.sync();
   }
 
   disconnectedCallback(): void {
     unfollowArkLocale(this);
+    this.formValue.release();
   }
 
   attributeChangedCallback(name: string): void {
@@ -80,7 +92,21 @@ export class ArkShapePicker extends HTMLElementBase {
       return;
     }
     if (!this.rendered || !this.isConnected) return;
+    if (name === "name") {
+      this.formValue.sync();
+      return;
+    }
     this.updateAppearance();
+  }
+
+  /** Nome com que a forma selecionada vai ao `FormData` do formulário. Padrão: fora dele. */
+  get name(): string {
+    return this.getAttribute("name") || "";
+  }
+
+  set name(value: string | null | undefined) {
+    if (value) this.setAttribute("name", value);
+    else this.removeAttribute("name");
   }
 
   /** Forma selecionada; sem atributo ou com valor inválido, nenhuma. */

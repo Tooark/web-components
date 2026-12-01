@@ -60,6 +60,7 @@ export class ArkToggleComponent {
   <ark-toggle-group
     [attr.testid]="testid"
     [attr.value]="value"
+    [attr.name]="name"
     [attr.multiple]="multiple ? '' : null"
     [attr.disabled]="disabled ? '' : null"
     [attr.orientation]="orientation"
@@ -85,6 +86,8 @@ export class ArkToggleGroupComponent {
 
   @Input() testid: string | undefined;
   @Input() value: string | undefined;
+  /** Nome com que o valor vai ao FormData do formulário. Padrão: fora do formulário. */
+  @Input() name: string | undefined;
   @Input() multiple = false;
   /** `vertical` empilha os itens numa coluna. Padrão: "horizontal". */
   @Input() orientation: ArkOrientation | undefined;

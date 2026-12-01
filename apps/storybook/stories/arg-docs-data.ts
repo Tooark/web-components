@@ -737,11 +737,13 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   "ark-color-swatches": {
     colors: { description: "`{ name, value }[]` como JSON ou propriedade JS.", type: "JSON" },
     value: { description: "Cor selecionada (o `value` da amostra).", type: "string" },
+    name: { description: "Nome com que a cor vai ao `FormData`; sem ele, fora do formulário.", type: "string" },
     label: "Nome do grupo de rádios.",
     size: { description: "Lado das amostras de 1 a 2,5 rem.", type: SIZES, default: "md" }
   },
   "ark-shape-picker": {
     value: { description: "Forma selecionada.", type: "string" },
+    name: { description: "Nome com que a forma vai ao `FormData`; sem ele, fora do formulário.", type: "string" },
     shapes: { description: "Formas oferecidas, separadas por vírgula, nessa ordem.", type: "string" },
     color: "Cor CSS em que as formas são desenhadas.",
     label: "Nome do grupo de rádios.",
@@ -758,6 +760,10 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   },
   "ark-toggle-group": {
     value: { description: "Valor(es) selecionado(s); separados por vírgula com `multiple`.", type: "string" },
+    name: {
+      description: "Nome com que os valores vão ao `FormData` (uma entrada por valor); sem ele, fora do formulário.",
+      type: "string"
+    },
     multiple: "Vários itens pressionados ao mesmo tempo.",
     orientation: { description: "Faixa ou coluna.", type: "horizontal | vertical", default: "horizontal" },
     variant: {

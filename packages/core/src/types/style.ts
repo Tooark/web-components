@@ -280,6 +280,8 @@ export type ArkColorSwatch = {
 export type ArkColorSwatchesStyleOptions = {
   /** Propagado como data-testid ao host e sufixado nas amostras. */
   testid?: string;
+  /** Nome com que a cor selecionada vai ao `FormData` do formulário; no `reset` volta o valor inicial. Padrão: fora do formulário. */
+  name?: string;
   /** Diâmetro das amostras na escala de espaçamento (1 a 2.5 rem). Padrão: "md" (1.5 rem). */
   size?: ArkSize;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
@@ -290,6 +292,8 @@ export type ArkColorSwatchesStyleOptions = {
 export type ArkShapePickerStyleOptions = {
   /** Propagado como data-testid ao host e sufixado nas opções. */
   testid?: string;
+  /** Nome com que a forma selecionada vai ao `FormData` do formulário; no `reset` volta o valor inicial. Padrão: fora do formulário. */
+  name?: string;
   /** Cor CSS em que as formas são desenhadas. Padrão: a cor do texto ao redor. */
   color?: string;
   /** Tamanho das opções na escala de espaçamento. Padrão: "md". */
@@ -719,6 +723,8 @@ export type ArkRadioGroupStyleOptions = {
 export type ArkToggleGroupStyleOptions = {
   /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
   testid?: string;
+  /** Nome com que os valores pressionados vão ao `FormData` do formulário; no `reset` volta o valor inicial. Padrão: fora do formulário. */
+  name?: string;
   /** `chip` troca a faixa de segmentos por pílulas soltas, gravado nos itens. Padrão: "default". */
   variant?: ArkToggleVariant;
   /** Intenção semântica de cor, propagada aos itens. Padrão: "primary". */
