@@ -313,7 +313,12 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     intent: { description: "Cor do preenchimento e da borda da alça.", type: INTENTS, default: "primary" }
   },
   "ark-otp-input": {
-    length: { description: "Quantidade de caixas (até 12).", type: "number", default: "6" },
+    length: { description: "Quantidade de caixas (até 24).", type: "number", default: "6" },
+    rows: {
+      description: "Máximo de linhas em que as caixas se distribuem, para um código longo.",
+      type: "number",
+      default: "1"
+    },
     type: {
       description: "O que entra: só dígitos ou letras e dígitos.",
       type: "numeric | alphanumeric",

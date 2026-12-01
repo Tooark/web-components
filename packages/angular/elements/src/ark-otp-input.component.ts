@@ -13,6 +13,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.testid]="testid"
     [attr.value]="value"
     [attr.length]="length"
+    [attr.rows]="rows"
     [attr.type]="type"
     [attr.label]="label"
     [attr.name]="name"
@@ -40,6 +41,8 @@ export class ArkOtpInputComponent {
   @Input() value: string | undefined;
   /** Quantidade de caracteres. Padrão: 6. */
   @Input() length: number | undefined;
+  /** Máximo de linhas em que as caixas se distribuem. Padrão: 1. */
+  @Input() rows: number | undefined;
   @Input() type: ArkOtpType | undefined;
   /** Rótulo visível do campo. */
   @Input() label: string | undefined;

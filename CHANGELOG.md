@@ -14,6 +14,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `ark-timeline`: `orientation="horizontal"` puts the items side by side, each marker above its content and the
   line running from one marker to the next; the host scrolls sideways when the items do not fit. Without the
   attribute the timeline is the column it was. `orientation` prop in the three wrappers. `Horizontal` story.
+- `ark-otp-input`: `rows` spreads the boxes over at most that many lines (default 1, the single line it was), so a
+  long code fits a narrow screen: `length="8" rows="2"` is two lines of four under the same single input, with
+  paste, SMS autofill and the active box working as before. `length` now goes up to 24 (it stopped at 12).
+  `rows` prop in the three wrappers. `Rows` story.
 - `ark-toggle` and `ark-toggle-group`: `variant="chip"`. A chip is a pill that takes the soft color of its `intent`
   when pressed, the same button with `aria-pressed`; on the group the variant is written on every item, the strip
   background goes away and the chips wrap, which with `multiple` is a set of filters. `variant` prop in the three

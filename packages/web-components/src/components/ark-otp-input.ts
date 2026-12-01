@@ -31,7 +31,8 @@ const ACTIVE: Record<ArkIntent, string> = {
  * caixas visuais (`length`, padrão 6). Colar distribui o código, o teclado do celular sugere o código do SMS e o leitor
  * de tela lê um campo só, com o rótulo de `label`. `type` (`numeric`, padrão, ou `alphanumeric`) filtra o que é
  * digitado; `name` vai ao formulário pelo próprio campo. Emite `ark-complete` com `{ value }` quando o código fica
- * completo; `input` e `change` são os nativos do campo.
+ * completo; `input` e `change` são os nativos do campo. `rows` (padrão 1) distribui as caixas em até esse número de linhas, para
+ * um código longo caber numa tela estreita: o campo continua um só, por cima de todas.
  */
 export class ArkOtpInput extends HTMLElementBase {
   static readonly tagName = "ark-otp-input";
@@ -50,6 +51,7 @@ export class ArkOtpInput extends HTMLElementBase {
     return [
       "value",
       "length",
+      "rows",
       "type",
       "name",
       "label",
@@ -89,12 +91,23 @@ export class ArkOtpInput extends HTMLElementBase {
   /** Quantidade de caracteres. Padrão: 6. */
   get length(): number {
     const raw = Math.floor(Number(this.getAttribute("length")));
-    return Number.isFinite(raw) && raw >= 1 ? Math.min(raw, 12) : 6;
+    return Number.isFinite(raw) && raw >= 1 ? Math.min(raw, 24) : 6;
   }
 
   set length(value: number | string | null | undefined) {
     if (value === null || value === undefined || value === "") this.removeAttribute("length");
     else this.setAttribute("length", String(value));
+  }
+
+  /** Máximo de linhas em que as caixas se distribuem (de 1 até `length`). Padrão: 1. */
+  get rows(): number {
+    const raw = Math.floor(Number(this.getAttribute("rows")));
+    return Number.isFinite(raw) && raw >= 1 ? Math.min(raw, this.length) : 1;
+  }
+
+  set rows(value: number | string | null | undefined) {
+    if (value === null || value === undefined || value === "") this.removeAttribute("rows");
+    else this.setAttribute("rows", String(value));
   }
 
   /** O que entra: `numeric` (padrão, só dígitos) ou `alphanumeric` (letras e dígitos). */
@@ -276,7 +289,12 @@ export class ArkOtpInput extends HTMLElementBase {
       ...(disabled ? ["ark:opacity-50", "ark:pointer-events-none"] : [])
     ]);
     fieldEl.className = "ark:relative ark:inline-flex";
-    boxesEl.className = "ark:inline-flex ark:gap-2";
+    // Uma linha: a faixa de sempre. Com `rows`, uma grade de linhas iguais (a última pode ficar mais curta); o número
+    // de colunas é do código, então vai inline.
+    const rows = this.rows;
+    boxesEl.className = rows > 1 ? "ark:inline-grid ark:gap-2" : "ark:inline-flex ark:gap-2";
+    const columns = rows > 1 ? `repeat(${Math.ceil(length / rows)}, max-content)` : "";
+    if (boxesEl.style.gridTemplateColumns !== columns) boxesEl.style.gridTemplateColumns = columns;
     // O campo cobre as caixas, invisível: recebe clique, foco, colagem e o código do SMS; o texto de 1rem evita o zoom do iOS.
     inputEl.className =
       "ark:absolute ark:inset-0 ark:h-full ark:w-full ark:cursor-text ark:opacity-0 ark:text-base ark:outline-none";
