@@ -292,8 +292,14 @@
     padding-inline: 1.5rem;
   }
 
+  /*
+   * Fechado, o host não aparece nem com um utilitário de display do app nele (`class="flex flex-col"` num diálogo é
+   * comum): desde a subcamada das utilities o app vence a biblioteca, e o `display: none` comum deixava o painel
+   * fechado solto na página. O mesmo vale para drawer, paleta, menu, popover e o balão do tooltip, abaixo.
+   */
   ark-dialog:not([data-ark-state]) {
-    display: none;
+    /* biome-ignore lint/complexity/noImportantStyles: vence o display que o app der ao host fechado */
+    display: none !important;
   }
 
   ark-dialog:not(:has(> [data-ark="dialog-header"])) {
@@ -357,7 +363,8 @@
   }
 
   ark-drawer:not([data-ark-state]) {
-    display: none;
+    /* biome-ignore lint/complexity/noImportantStyles: vence o display que o app der ao host fechado */
+    display: none !important;
   }
 
   ark-drawer:not(:has(> [data-ark="drawer-header"])) {
@@ -437,7 +444,8 @@
   }
 
   ark-command-palette:not([data-ark-state]) {
-    display: none;
+    /* biome-ignore lint/complexity/noImportantStyles: vence o display que o app der ao host fechado */
+    display: none !important;
   }
 
   ark-command-palette > [data-ark-chrome="input"] {
@@ -517,6 +525,12 @@
       overlay var(--ark-duration-quick, 150ms) allow-discrete;
   }
 
+  /* A transição de saída segura o display até o fim (allow-discrete): o `!important` só decide o valor final. */
+  ark-menu:not(:popover-open) {
+    /* biome-ignore lint/complexity/noImportantStyles: vence o display que o app der ao host fechado */
+    display: none !important;
+  }
+
   ark-menu:popover-open {
     display: flex;
     opacity: 1;
@@ -542,6 +556,11 @@
       transform var(--ark-duration-quick, 150ms) var(--ark-ease-in, cubic-bezier(0.4, 0, 1, 1)),
       display var(--ark-duration-quick, 150ms) allow-discrete,
       overlay var(--ark-duration-quick, 150ms) allow-discrete;
+  }
+
+  ark-popover:not(:popover-open) {
+    /* biome-ignore lint/complexity/noImportantStyles: vence o display que o app der ao host fechado */
+    display: none !important;
   }
 
   ark-popover:popover-open {
@@ -615,9 +634,11 @@
     @apply ark:bg-fg ark:text-surface ark:shadow-md;
   }
 
+  /* A dica rica é um nó do app que vira o balão: um `flex` ou `grid` nele não pode mostrá-lo fechado. */
   ark-tooltip > [slot="content"]:not(:popover-open),
   ark-tooltip > [data-ark="tooltip-bubble"]:not(:popover-open) {
-    display: none;
+    /* biome-ignore lint/complexity/noImportantStyles: vence o display que o app der ao conteúdo rico */
+    display: none !important;
   }
 
   /* ---------- ark-empty: ícone e ação do usuário ordenados na coluna ---------- */
@@ -1286,8 +1307,11 @@
     margin-bottom: var(--ark-data-view-gap);
   }
 
+  /* Com !important: o filho do slot é do app e pode trazer display próprio (um `flex` dele, ou as utilities de um
+     host ark-*, como um ark-button-group), que venceria esta camada e deixaria as ações em massa sempre à vista. */
   ark-data-view:not([data-ark-selecting]) > [slot="selection"] {
-    display: none;
+    /* biome-ignore lint/complexity/noImportantStyles: vence o display do filho que o app pôs no slot */
+    display: none !important;
   }
 
   ark-data-view > [data-ark-chrome="content"],
@@ -1296,9 +1320,11 @@
     min-width: 0;
   }
 
-  /* Estado vazio do usuário: só quando não há registros (o componente esconde o próprio conteúdo). */
+  /* Estado vazio do usuário: só quando não há registros (o componente esconde o próprio conteúdo). Com !important
+     pelo mesmo motivo: um ark-empty no slot traz `ark:flex`, e aparecia por cima da tabela com registros. */
   ark-data-view:not([data-ark-empty]) > [slot="empty"] {
-    display: none;
+    /* biome-ignore lint/complexity/noImportantStyles: vence o display do filho que o app pôs no slot */
+    display: none !important;
   }
 
   ark-data-view > [data-ark-chrome="footer"] {

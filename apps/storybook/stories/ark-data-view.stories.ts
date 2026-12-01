@@ -1700,3 +1700,48 @@ export const RowHeader = {
     await expect(within(host("plain")).queryAllByRole("rowheader")).toHaveLength(0);
   }
 };
+
+// Os filhos de `slot="empty"` e `slot="selection"` são do app e costumam trazer display próprio: um ark-empty (as
+// utilities do próprio host) no estado vazio, uma linha `flex` de ações em massa. Eles só aparecem quando valem: o
+// estado vazio sem registros, as ações com seleção. Antes o display deles vencia a regra que os esconde, e o estado
+// vazio ficava por cima da tabela com registros.
+export const SlotsStayHiddenUntilNeeded = {
+  // Cena de teste: fica fora da Docs (a story Slots é o exemplo), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const el = createDataView({ selectable: true, lang: "pt", label: "Usuários" }, USERS.slice(0, 3));
+    const bulk = document.createElement("div");
+    bulk.setAttribute("slot", "selection");
+    bulk.className = "flex gap-2";
+    const remove = document.createElement("ark-button");
+    remove.setAttribute("intent", "danger");
+    remove.setAttribute("size", "sm");
+    remove.textContent = "Excluir";
+    bulk.appendChild(remove);
+    el.append(bulk, emptyState());
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    const display = (slot: string): string =>
+      getComputedStyle(el.querySelector(`:scope > [slot="${slot}"]`) as HTMLElement).display;
+
+    // Com registros e nada selecionado, nenhum dos dois aparece.
+    await waitFor(() => expect(el.querySelectorAll("tbody tr")).toHaveLength(3));
+    await expect(display("empty")).toBe("none");
+    await expect(display("selection")).toBe("none");
+
+    // Selecionar mostra as ações em massa, com o display do app.
+    el.selected = [USERS[0].id];
+    await waitFor(() => expect(display("selection")).toBe("flex"));
+    await expect(display("empty")).toBe("none");
+    el.selected = [];
+    await waitFor(() => expect(display("selection")).toBe("none"));
+
+    // Sem registros, o estado vazio do app aparece; com eles de volta, some.
+    el.rows = [];
+    await waitFor(() => expect(display("empty")).not.toBe("none"));
+    el.rows = USERS.slice(0, 3);
+    await waitFor(() => expect(display("empty")).toBe("none"));
+  }
+};

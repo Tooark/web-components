@@ -1,4 +1,4 @@
-import { expect } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 
 const meta = {
   title: "Core/AppUtilities",
@@ -44,5 +44,64 @@ export const AppUtilityWinsOnHosts = {
     await expect(host("w-full").getBoundingClientRect().width).toBe(320);
     // Sem classe do app, as da lib valem como sempre.
     await expect(style("plain").display).toBe("inline-flex");
+  }
+};
+
+// Um utilitário de display do app no host de um overlay (`class="flex flex-col"` num diálogo, `grid` na paleta) ou no
+// conteúdo rico de um tooltip, que vira o balão, não pode mostrá-lo fechado: o app vence as regras da lib desde a
+// subcamada, e o `display: none` do host fechado perdia. Aberto, o display do app vale.
+export const ClosedOverlaysStayHidden = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <button type="button" id="gatilho-popover" class="rounded border border-slate-300 px-2 py-1 text-sm">Popover</button>
+      <button type="button" id="gatilho-menu" class="rounded border border-slate-300 px-2 py-1 text-sm">Menu</button>
+      <ark-dialog class="flex flex-col" data-case="dialog" label="Diálogo"><p>Corpo</p></ark-dialog>
+      <ark-drawer class="flex flex-col" data-case="drawer" label="Gaveta"><p>Corpo</p></ark-drawer>
+      <ark-command-palette class="grid" data-case="palette"><ark-command-item value="a">Abrir</ark-command-item></ark-command-palette>
+      <ark-menu class="flex" data-case="menu" for="gatilho-menu"><ark-menu-item>Item</ark-menu-item></ark-menu>
+      <ark-popover class="flex" data-case="popover" for="gatilho-popover" label="Detalhes"><p>Corpo</p></ark-popover>
+      <ark-tooltip data-case="tooltip">
+        <button type="button" class="rounded border border-slate-300 px-2 py-1 text-sm">Dica</button>
+        <div slot="content" class="flex flex-col gap-1"><strong>Rico</strong><span>Linha</span></div>
+      </ark-tooltip>`;
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const host = (id: string) => canvasElement.querySelector(`[data-case="${id}"]`) as HTMLElement;
+    const bubble = (): HTMLElement => host("tooltip").querySelector('[data-ark="tooltip-bubble"]') as HTMLElement;
+    const display = (el: HTMLElement): string => getComputedStyle(el).display;
+
+    // Fechados: nada na página, apesar da classe do app.
+    await waitFor(() => expect(bubble()).not.toBeNull());
+    for (const id of ["dialog", "drawer", "palette", "menu", "popover"]) await expect(display(host(id))).toBe("none");
+    await expect(display(bubble())).toBe("none");
+
+    // Aberto, o display do app vale; fechado de novo, some (o diálogo anima a saída antes).
+    const dialog = host("dialog") as HTMLElement & { show(): void; close(): void };
+    dialog.show();
+    await expect(display(dialog)).toBe("flex");
+    dialog.close();
+    await waitFor(() => expect(display(dialog)).toBe("none"), { timeout: 3000 });
+
+    // Popover auto: a transição de saída (allow-discrete) ainda termina escondendo o painel.
+    const popover = host("popover");
+    await userEvent.click(canvasElement.querySelector("#gatilho-popover") as HTMLElement);
+    await waitFor(() => expect(display(popover)).toBe("flex"));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(display(popover)).toBe("none"), { timeout: 3000 });
+
+    const menu = host("menu");
+    await userEvent.click(canvasElement.querySelector("#gatilho-menu") as HTMLElement);
+    await waitFor(() => expect(display(menu)).toBe("flex"));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(display(menu)).toBe("none"), { timeout: 3000 });
+
+    // Conteúdo rico do tooltip: aparece no foco do gatilho e some ao sair.
+    const trigger = host("tooltip").querySelector("button") as HTMLElement;
+    trigger.focus();
+    await waitFor(() => expect(display(bubble())).toBe("flex"), { timeout: 3000 });
+    trigger.blur();
+    await waitFor(() => expect(display(bubble())).toBe("none"), { timeout: 3000 });
   }
 };

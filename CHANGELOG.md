@@ -9,6 +9,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- A closed overlay showed up in the page when its host carried a `display` utility of the app
+  (`class="flex flex-col"` on an `ark-dialog`, `grid` on an `ark-command-palette`, `flex` on the
+  `slot="content"` node of an `ark-tooltip`, which becomes the bubble): since 1.10.0 a utility of the app beats
+  the library's rules, and the plain `display: none` of the closed host lost to it. `ark-dialog`, `ark-drawer`,
+  `ark-command-palette`, `ark-menu`, `ark-popover` and the tooltip bubble now stay hidden while closed, and the
+  app's `display` applies while they are open. `ClosedOverlaysStayHidden` story.
+- `ark-data-view`: the `slot="empty"` and `slot="selection"` children were shown all the time when they carried a
+  `display` of their own, which is the usual case: an `ark-empty` in `slot="empty"` (its own `ark:flex`) sat over the
+  table with records in it, and a `flex` row of bulk actions showed with nothing selected. Both are now hidden
+  until the list is empty or a row is selected. `SlotsStayHiddenUntilNeeded` story.
+
 ## [1.10.1] - 2026-11-29
 
 ### Changed
