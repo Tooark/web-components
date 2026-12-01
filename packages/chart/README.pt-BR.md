@@ -65,6 +65,7 @@ Em React, Vue ou Angular use a tag diretamente (os READMEs dos wrappers mostram 
 - Propriedades: `option` (o `EChartsOption`; atribuir re-renderiza com `notMerge`), `resolvedTheme`, `resolvedPalette` (`tokens` só quando os tokens foram encontrados), `chart` (só leitura: a instância do ECharts, para exportar com `getDataURL()` ou `renderToSVGString()` com `renderer="svg"`, `dispatchAction` e eventos além do clique; `null` antes do primeiro render e enquanto desconectado, e uma instância nova sempre que `theme`, `palette` ou `renderer` recriam o gráfico, então leia na hora de usar em vez de guardar).
 - Eventos: `ark-chart-click` com os params do ECharts em `detail`.
 - Hooks: o contêiner do gráfico (`[part="canvas"]`) leva `data-ark="chart"` e o `testid` como `data-testid`; a cópia oculta da descrição, só com nome e `option.aria`, leva `data-ark="chart-description"` e `<testid>-description`.
+- Tamanho: o gráfico ocupa a largura do contêiner e a altura do atributo `height`. Num contêiner que encolhe ao conteúdo (um item de flex, um layout centralizado), um bloco sem largura própria encolhe a poucos pixels: dê um `width` ao host nesse caso. Quando o gráfico renderiza dentro de um pai com `display: none` (uma aba fechada, uma seção recolhida), o ECharts não consegue medi-lo e registra `Can't get DOM width or height` uma vez; com `auto-resize` (o padrão) ele se redesenha no tamanho certo assim que o pai aparece.
 
 ### Engine
 

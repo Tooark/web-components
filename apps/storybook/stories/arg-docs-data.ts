@@ -893,6 +893,12 @@ export const EVENTS: Record<string, Record<string, Doc>> = {
   "ark-nav-item": { "ark-navigate": "Clique simples, cancelável (`detail: { href, value }`)." },
   "ark-nav-group": { "ark-toggle": "Com `expandable` (`detail: { open }`)." },
   "ark-menu": { "ark-select": "Item escolhido (`detail: { value }`).", "ark-open": "Abriu.", "ark-close": "Fechou." },
+  "ark-menu-item": {
+    "ark-select": "Este item foi escolhido (`detail: { value }`); o `ark-menu` consolida, publica o próprio e fecha."
+  },
+  "ark-command-item": {
+    "ark-select": "Este item foi escolhido (`detail: { value }`); a paleta consolida, publica o próprio e fecha."
+  },
   "ark-popover": { "ark-open": "Abriu.", "ark-close": "Fechou." },
   "ark-dialog": { "ark-open": "Abriu (um microtask depois de `open`).", "ark-close": "Fechou (`detail: { reason }`)." },
   "ark-drawer": { "ark-open": "Abriu.", "ark-close": "Fechou (`detail: { reason }`)." },
