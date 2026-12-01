@@ -769,6 +769,7 @@ interface ArkIntrinsicElements {
   };
   "ark-timeline": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
+    orientation?: ArkOrientation;
     theme?: ArkTheme;
   };
   "ark-timeline-item": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {

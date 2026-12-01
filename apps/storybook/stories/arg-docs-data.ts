@@ -503,6 +503,13 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     status: { description: "Estado do passo.", type: "incomplete | complete | error", default: "incomplete" },
     disabled: "Fora da navegação."
   },
+  "ark-timeline": {
+    orientation: {
+      description: "`horizontal` põe os itens lado a lado, com a linha entre os marcadores.",
+      type: "vertical | horizontal",
+      default: "vertical"
+    }
+  },
   "ark-timeline-item": {
     heading: "Título do evento.",
     datetime: {

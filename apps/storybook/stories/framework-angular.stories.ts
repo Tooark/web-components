@@ -827,7 +827,7 @@ export const Timeline = {
       standalone: true,
       imports: [ArkTimelineComponent, ArkTimelineItemComponent],
       template: `
-        <ark-timeline-wrapper>
+        <ark-timeline-wrapper orientation="horizontal">
           <ark-timeline-item-wrapper heading="Concluiu" datetime="2026-11-20" intent="success">Seis lições</ark-timeline-item-wrapper>
           <ark-timeline-item-wrapper heading="Começou"></ark-timeline-item-wrapper>
         </ark-timeline-wrapper>`

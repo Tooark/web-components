@@ -1526,6 +1526,8 @@ export type ArkTimerStyleOptions = {
 export type ArkTimelineStyleOptions = {
   /** Propagado como data-testid ao host. */
   testid?: string;
+  /** `horizontal` põe os itens lado a lado, com a linha entre os marcadores. Padrão: "vertical". */
+  orientation?: ArkOrientation;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
   theme?: ArkTheme;
 };

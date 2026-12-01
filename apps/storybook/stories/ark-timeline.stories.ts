@@ -6,17 +6,20 @@ const meta = {
   title: "Core/ArkTimeline",
   argTypes: withDocs(
     "ark-timeline",
-    { theme: { control: "inline-radio", options: ["auto", "light", "dark"] } },
+    {
+      orientation: { control: "inline-radio", options: ["vertical", "horizontal"] },
+      theme: { control: "inline-radio", options: ["auto", "light", "dark"] }
+    },
     {
       children: ["ark-timeline-item"]
     }
   ),
-  args: { theme: "auto" },
+  args: { orientation: "vertical", theme: "auto" },
   parameters: {
     docs: {
       description: {
         component:
-          'Linha do tempo: o host `ark-timeline` é a lista (`role="list"`) e cada `ark-timeline-item` é um item, com o marcador (um ponto na cor do `intent`, ou o seu `slot="icon"`), o título (`heading`), a data (`datetime`, num `ark-time` com o formato de `time-format`, padrão `date`) e os seus filhos como descrição. A linha que liga os marcadores para no último item.'
+          'Linha do tempo: o host `ark-timeline` é a lista (`role="list"`) e cada `ark-timeline-item` é um item, com o marcador (um ponto na cor do `intent`, ou o seu `slot="icon"`), o título (`heading`), a data (`datetime`, num `ark-time` com o formato de `time-format`, padrão `date`) e os seus filhos como descrição. A linha que liga os marcadores para no último item. `orientation="horizontal"` põe os itens lado a lado.'
       }
     }
   }
@@ -53,10 +56,67 @@ const createTimeline = (events: Event[] = EVENTS, testid?: string): HTMLElement 
 };
 
 export const Playground = {
-  render: (args: { theme: string }) => {
+  render: (args: { theme: string; orientation?: string }) => {
     const timeline = createTimeline();
     if (args.theme && args.theme !== "auto") timeline.setAttribute("theme", args.theme);
+    if (args.orientation === "horizontal") {
+      timeline.setAttribute("orientation", "horizontal");
+      timeline.style.width = "44rem";
+      timeline.style.maxWidth = "100%";
+    }
     return timeline;
+  }
+};
+
+// orientation="horizontal": os itens lado a lado, o marcador em cima do conteúdo e a linha entre os marcadores; o
+// último item continua sem linha, e a lista e os itens mantêm os papéis. Sem o atributo, volta à coluna.
+export const Horizontal = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`orientation="horizontal"`: os itens ficam lado a lado, com o marcador em cima do conteúdo e a linha ligando um marcador ao seguinte. O host rola na horizontal quando os itens não cabem na largura.'
+      }
+    }
+  },
+  render: () => {
+    const timeline = createTimeline();
+    timeline.setAttribute("orientation", "horizontal");
+    timeline.style.width = "44rem";
+    timeline.style.maxWidth = "100%";
+    return timeline;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const list = within(canvasElement).getByRole("list") as HTMLElement & { orientation: string };
+    const items = within(list).getAllByRole("listitem");
+    await expect(items).toHaveLength(3);
+    await waitFor(() => expect(items[0]).toHaveAttribute("data-ark-orientation", "horizontal"));
+    await expect(list.orientation).toBe("horizontal");
+
+    // Lado a lado, na mesma linha, e cada item com o marcador acima do título.
+    const rects = items.map((item) => item.getBoundingClientRect());
+    await expect(rects[1].left).toBeGreaterThanOrEqual(rects[0].right - 1);
+    await expect(rects[2].left).toBeGreaterThanOrEqual(rects[1].right - 1);
+    await expect(Math.abs(rects[1].top - rects[0].top)).toBeLessThan(1);
+    const marker = items[0].querySelector('[data-ark="timeline-item-marker"]') as HTMLElement;
+    const heading = items[0].querySelector('[data-ark="timeline-item-heading"]') as HTMLElement;
+    await expect(marker.getBoundingClientRect().bottom).toBeLessThanOrEqual(heading.getBoundingClientRect().top);
+
+    // A linha é horizontal (2 px de altura, larga) e para no último item.
+    const line = getComputedStyle(items[0], "::before");
+    await expect(line.height).toBe("2px");
+    await expect(Number.parseFloat(line.width)).toBeGreaterThan(40);
+    await expect(getComputedStyle(items[2], "::before").content).toBe("none");
+
+    // De volta à vertical pela propriedade: a marca sai dos itens e eles se empilham.
+    list.orientation = "vertical";
+    await waitFor(() => expect(items[0]).not.toHaveAttribute("data-ark-orientation"));
+    const stacked = items.map((item) => item.getBoundingClientRect());
+    await expect(stacked[1].top).toBeGreaterThanOrEqual(stacked[0].bottom - 1);
+    await expect(getComputedStyle(items[0], "::before").width).toBe("2px");
+
+    list.setAttribute("orientation", "horizontal");
+    await waitFor(() => expect(items[2]).toHaveAttribute("data-ark-orientation", "horizontal"));
   }
 };
 
