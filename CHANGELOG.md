@@ -21,6 +21,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   block is too small for the text (a 15-minute event, a month cell). The text is the `title` of a body that fills
   the event button, for the same reason. `EventHoverText` story.
 
+### Changed
+
+- The placeholder text color (`--ark-color-fg-placeholder`) is darker on the light side and lighter on the dark
+  side, the tones of `fg-muted`: 4.76:1 and 6.7:1 against `surface`, where it was 2.6:1 and 3.8:1. On an
+  `ark-select` showing its placeholder that text is the option itself (axe flagged it, WCAG 1.4.3), and the same token
+  colors the placeholder of `ark-input`, `ark-textarea`, `ark-combobox` and `ark-datepicker`, and the off icon of
+  `ark-switch`. Set `--ark-color-fg-placeholder` yourself to keep the old tone. `PlaceholderAgainstSurface` story.
+
 ### Documentation
 
 - Recipes in the READMEs (English and Portuguese) for three things that are compositions and not components: a

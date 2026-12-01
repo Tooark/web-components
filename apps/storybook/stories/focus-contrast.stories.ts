@@ -9,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Os anéis de foco (`--ark-color-<intent>-ring` dos sete intents e o `--ark-color-ring` genérico) têm contraste de pelo menos 3:1 contra `surface` e `surface-muted` nos dois temas (WCAG 1.4.11)."
+          "Os anéis de foco (`--ark-color-<intent>-ring` dos sete intents e o `--ark-color-ring` genérico) têm contraste de pelo menos 3:1 contra `surface` e `surface-muted` nos dois temas (WCAG 1.4.11), e o texto de placeholder (`--ark-color-fg-placeholder`) pelo menos 4,5:1 contra `surface` (WCAG 1.4.3)."
       }
     }
   }
@@ -70,6 +70,44 @@ export const RingsAgainstSurfaces = {
           if (ratio < 3) below.push(`${side} ${ring} / ${surface}: ${ratio.toFixed(2)}`);
         }
       }
+    }
+    await expect(below).toEqual([]);
+  }
+};
+
+// O placeholder é texto: no ark-select ele é a opção mostrada, e nos campos é o que orienta o preenchimento. O token
+// tem de dar 4,5:1 sobre `surface`, o fundo de todo campo, nos dois lados; a segunda parte confere o texto de um
+// ark-select de verdade mostrando o placeholder.
+export const PlaceholderAgainstSurface = {
+  render: () => {
+    const wrap = document.createElement("div");
+    for (const side of ["light", "dark"] as const) {
+      const box = document.createElement("div");
+      box.style.cssText = `color-scheme: ${side}; background: var(--ark-color-surface); padding: 12px;`;
+      const select = document.createElement("ark-select");
+      select.setAttribute("aria-label", `Idioma (${side})`);
+      select.setAttribute("placeholder", "Escolha um idioma");
+      select.setAttribute("options", JSON.stringify([{ value: "pt", label: "Português" }]));
+      select.dataset.side = side;
+      box.appendChild(select);
+      wrap.appendChild(box);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const below: string[] = [];
+    for (const side of ["light", "dark"] as const) {
+      const ratio = contrast(tokenRgb(canvasElement, "fg-placeholder", side), tokenRgb(canvasElement, "surface", side));
+      if (ratio < 4.5) below.push(`${side} fg-placeholder / surface: ${ratio.toFixed(2)}`);
+      // O texto do select com o placeholder à mostra usa a mesma cor.
+      const native = canvasElement.querySelector(`ark-select[data-side="${side}"] select`) as HTMLElement;
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d", { willReadFrequently: true })!;
+      context.fillStyle = getComputedStyle(native).color;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+      const shown = contrast([r, g, b], tokenRgb(canvasElement, "surface", side));
+      if (shown < 4.5) below.push(`${side} select com placeholder: ${shown.toFixed(2)}`);
     }
     await expect(below).toEqual([]);
   }
