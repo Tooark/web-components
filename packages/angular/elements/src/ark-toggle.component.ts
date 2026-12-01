@@ -1,5 +1,5 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, inject, Output } from "@angular/core";
-import type { ArkIntent, ArkOrientation, ArkSize, ArkTheme } from "@tooark/core";
+import type { ArkIntent, ArkOrientation, ArkSize, ArkTheme, ArkToggleVariant } from "@tooark/core";
 import { ArkToggle as ArkToggleElement, ArkToggleGroup as ArkToggleGroupElement } from "@tooark/web-components";
 import { ensureTooarkElementsRegistered } from "./register";
 
@@ -13,6 +13,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.aria-label]="ariaLabel"
     [attr.pressed]="pressed ? '' : null"
     [attr.disabled]="disabled ? '' : null"
+    [attr.variant]="variant"
     [attr.intent]="intent"
     [attr.theme]="theme"
     [attr.size]="size"
@@ -38,6 +39,8 @@ export class ArkToggleComponent {
   @Input() ariaLabel: string | undefined;
   @Input() pressed = false;
   @Input() disabled = false;
+  /** `chip` desenha uma pílula que ganha a cor do intent quando pressionada. Padrão: "default". */
+  @Input() variant: ArkToggleVariant | undefined;
   @Input() intent: ArkIntent = "primary";
   @Input() theme: ArkTheme = "auto";
   @Input() size: ArkSize = "md";
@@ -60,6 +63,7 @@ export class ArkToggleComponent {
     [attr.multiple]="multiple ? '' : null"
     [attr.disabled]="disabled ? '' : null"
     [attr.orientation]="orientation"
+    [attr.variant]="variant"
     [attr.intent]="intent"
     [attr.theme]="theme"
     [attr.size]="size"
@@ -84,6 +88,8 @@ export class ArkToggleGroupComponent {
   @Input() multiple = false;
   /** `vertical` empilha os itens numa coluna. Padrão: "horizontal". */
   @Input() orientation: ArkOrientation | undefined;
+  /** `chip` troca a faixa de segmentos por pílulas soltas. Padrão: "default". */
+  @Input() variant: ArkToggleVariant | undefined;
   @Input() disabled = false;
   @Input() intent: ArkIntent | undefined;
   @Input() theme: ArkTheme | undefined;

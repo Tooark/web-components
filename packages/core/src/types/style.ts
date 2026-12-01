@@ -654,9 +654,14 @@ export type ArkSwitchStyleOptions = {
 };
 
 /** Props de estilo e comportamento do ark-toggle. */
+/** Aparência do ark-toggle: um botão (ou segmento, no grupo) ou um chip, a pílula que colore ao pressionar. */
+export type ArkToggleVariant = "default" | "chip";
+
 export type ArkToggleStyleOptions = {
   /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
   testid?: string;
+  /** `chip` desenha uma pílula que ganha a cor do intent quando pressionada. Padrão: "default". */
+  variant?: ArkToggleVariant;
   /** Intenção semântica de cor. Padrão: "primary". */
   intent?: ArkIntent;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
@@ -714,6 +719,8 @@ export type ArkRadioGroupStyleOptions = {
 export type ArkToggleGroupStyleOptions = {
   /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
   testid?: string;
+  /** `chip` troca a faixa de segmentos por pílulas soltas, gravado nos itens. Padrão: "default". */
+  variant?: ArkToggleVariant;
   /** Intenção semântica de cor, propagada aos itens. Padrão: "primary". */
   intent?: ArkIntent;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */

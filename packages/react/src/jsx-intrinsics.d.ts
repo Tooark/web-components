@@ -44,6 +44,7 @@ import type {
   ArkTheme,
   ArkTimeFormat,
   ArkToastPosition,
+  ArkToggleVariant,
   ArkTooltipSide,
   ArkTreeIcons,
   ArkTreeItemIcon,
@@ -221,6 +222,7 @@ interface ArkIntrinsicElements {
   };
   "ark-toggle": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
+    variant?: ArkToggleVariant;
     pressed?: boolean;
     disabled?: boolean;
     intent?: ArkIntent;
@@ -230,6 +232,7 @@ interface ArkIntrinsicElements {
   };
   "ark-toggle-group": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
+    variant?: ArkToggleVariant;
     value?: string;
     multiple?: boolean;
     orientation?: ArkOrientation;

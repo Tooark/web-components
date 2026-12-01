@@ -742,12 +742,22 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   },
   "ark-toggle": {
     pressed: "Pressionado (`aria-pressed`).",
+    variant: {
+      description: "`chip`: uma pílula que ganha a cor do `intent` quando pressionada.",
+      type: "default | chip",
+      default: "default"
+    },
     value: { description: "Publicado em `change` e usado pelo `ark-toggle-group`.", type: "string" }
   },
   "ark-toggle-group": {
     value: { description: "Valor(es) selecionado(s); separados por vírgula com `multiple`.", type: "string" },
     multiple: "Vários itens pressionados ao mesmo tempo.",
-    orientation: { description: "Faixa ou coluna.", type: "horizontal | vertical", default: "horizontal" }
+    orientation: { description: "Faixa ou coluna.", type: "horizontal | vertical", default: "horizontal" },
+    variant: {
+      description: "`chip`: pílulas soltas em vez da faixa de segmentos, gravado nos itens.",
+      type: "default | chip",
+      default: "default"
+    }
   },
   "ark-button-group": {
     spaced: "Botões separados pelo gap do `size`, em vez de colados.",

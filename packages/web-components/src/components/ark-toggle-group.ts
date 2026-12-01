@@ -1,4 +1,4 @@
-import type { ArkOrientation } from "@tooark/core";
+import type { ArkOrientation, ArkToggleVariant } from "@tooark/core";
 import type { ArkElementClass } from "../register-elements";
 import { ArkToggle } from "./ark-toggle";
 import { HTMLElementBase } from "./html-element-base";
@@ -22,7 +22,7 @@ export class ArkToggleGroup extends HTMLElementBase {
   private syncingClass = false;
 
   static get observedAttributes(): string[] {
-    return ["value", "multiple", "disabled", "orientation", "size", "intent", "theme", "class", "testid"];
+    return ["value", "multiple", "disabled", "orientation", "variant", "size", "intent", "theme", "class", "testid"];
   }
 
   constructor() {
@@ -143,8 +143,19 @@ export class ArkToggleGroup extends HTMLElementBase {
     const intent = this.getAttribute("intent");
     const theme = this.getAttribute("theme");
     const disabled = this.hasAttribute("disabled");
+    const chip = this.variant === "chip";
 
     this.getToggles().forEach((toggle) => {
+      // A variante do grupo vai nos itens, que se desenham; só o que o grupo gravou sai quando ele deixa de ser chip.
+      if (chip) {
+        if (toggle.getAttribute("variant") !== "chip") {
+          toggle.setAttribute("variant", "chip");
+          toggle.dataset.groupVariant = "true";
+        }
+      } else if (toggle.dataset.groupVariant) {
+        toggle.removeAttribute("variant");
+        delete toggle.dataset.groupVariant;
+      }
       if (size) toggle.setAttribute("size", size);
       if (intent) toggle.setAttribute("intent", intent);
       if (theme) toggle.setAttribute("theme", theme);
@@ -179,6 +190,16 @@ export class ArkToggleGroup extends HTMLElementBase {
     }
   }
 
+  /** Aparência dos itens: `default` (uma faixa de segmentos) ou `chip` (pílulas soltas, que quebram de linha). */
+  get variant(): ArkToggleVariant {
+    return (this.getAttribute("variant") || "").toLowerCase() === "chip" ? "chip" : "default";
+  }
+
+  set variant(value: ArkToggleVariant | null | undefined) {
+    if (value === null || value === undefined || value === ("" as ArkToggleVariant)) this.removeAttribute("variant");
+    else this.setAttribute("variant", String(value));
+  }
+
   private applyOwnClasses(next: string[]): void {
     this.syncingClass = true;
     for (const cls of this.ownClasses) {
@@ -199,7 +220,14 @@ export class ArkToggleGroup extends HTMLElementBase {
       this.orientation === "vertical"
         ? "ark:inline-flex ark:flex-col ark:items-stretch"
         : "ark:inline-flex ark:items-center";
-    this.applyOwnClasses(`${direction} ark:gap-1 ark:rounded-lg ark:bg-surface-muted ark:p-1`.split(/\s+/));
+    // Chips: sem a faixa de fundo do segmented control; soltos, com espaço entre eles, e quebram de linha.
+    const frame =
+      this.variant === "chip"
+        ? this.orientation === "vertical"
+          ? "ark:inline-flex ark:flex-col ark:items-start ark:gap-2"
+          : "ark:inline-flex ark:flex-wrap ark:items-center ark:gap-2"
+        : `${direction} ark:gap-1 ark:rounded-lg ark:bg-surface-muted ark:p-1`;
+    this.applyOwnClasses(frame.split(/\s+/));
 
     applyTestHooks(this, "toggle-group", this);
   }

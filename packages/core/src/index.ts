@@ -179,6 +179,7 @@ export type {
   ArkToastType,
   ArkToggleGroupStyleOptions,
   ArkToggleStyleOptions,
+  ArkToggleVariant,
   ArkTooltipSide,
   ArkTooltipStyleOptions,
   ArkTreeIcons,

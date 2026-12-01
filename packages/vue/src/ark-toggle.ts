@@ -1,4 +1,4 @@
-import type { ArkIntent, ArkOrientation, ArkSize, ArkTheme } from "@tooark/core";
+import type { ArkIntent, ArkOrientation, ArkSize, ArkTheme, ArkToggleVariant } from "@tooark/core";
 import { ArkToggle as ArkToggleElement, ArkToggleGroup as ArkToggleGroupElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
@@ -13,6 +13,8 @@ export const ArkToggle = defineComponent({
     testid: { type: String, default: undefined },
     pressed: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
+    /** `chip` desenha uma pílula que ganha a cor do intent quando pressionada. Padrão: "default". */
+    variant: { type: String as PropType<ArkToggleVariant>, default: undefined },
     intent: { type: String as PropType<ArkIntent>, default: "primary" },
     theme: { type: String as PropType<ArkTheme>, default: "auto" },
     size: { type: String as PropType<ArkSize>, default: "md" },
@@ -26,6 +28,8 @@ export const ArkToggle = defineComponent({
         {
           ...attrs,
           testid: props.testid,
+          // Só quando o app passa: dentro de um grupo chip, é o grupo quem grava a variante no item.
+          ...(props.variant ? { variant: props.variant } : {}),
           intent: props.intent,
           theme: props.theme,
           size: props.size,
@@ -50,6 +54,8 @@ export const ArkToggleGroup = defineComponent({
     multiple: { type: Boolean, default: false },
     /** `vertical` empilha os itens numa coluna. Padrão: "horizontal". */
     orientation: { type: String as PropType<ArkOrientation>, default: undefined },
+    /** `chip` troca a faixa de segmentos por pílulas soltas. Padrão: "default". */
+    variant: { type: String as PropType<ArkToggleVariant>, default: undefined },
     disabled: { type: Boolean, default: false },
     intent: { type: String as PropType<ArkIntent>, default: undefined },
     theme: { type: String as PropType<ArkTheme>, default: undefined },
@@ -69,6 +75,7 @@ export const ArkToggleGroup = defineComponent({
           size: props.size,
           multiple: props.multiple ? "" : undefined,
           orientation: props.orientation,
+          variant: props.variant,
           disabled: props.disabled ? "" : undefined,
           onChange: (event: CustomEvent<{ value?: string; values?: string[] }>) => emit("change", event)
         },

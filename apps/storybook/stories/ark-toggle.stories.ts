@@ -430,3 +430,92 @@ export const FieldsetDisabled = {
     await expect(changes).toBe(2);
   }
 };
+
+// variant="chip": pílulas que ganham a cor do intent quando pressionadas. No grupo, a variante vai gravada nos itens,
+// a faixa de fundo do segmented control some e os chips quebram de linha; tirando a variante do grupo, voltam a ser
+// segmentos. O papel e o estado (botão com aria-pressed) são os mesmos.
+export const Chips = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`variant="chip"` num `ark-toggle` desenha um chip de filtro: uma pílula neutra que ganha a cor do `intent` quando pressionada. Num `ark-toggle-group`, a variante vale para todos os itens, que ficam soltos e quebram de linha (com `multiple`, um conjunto de filtros).'
+      }
+    }
+  },
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-4";
+    wrap.style.maxWidth = "28rem";
+    const group = document.createElement("ark-toggle-group");
+    group.setAttribute("variant", "chip");
+    group.setAttribute("multiple", "");
+    group.setAttribute("value", "aberto,urgente");
+    group.setAttribute("aria-label", "Filtros");
+    for (const [value, label] of [
+      ["aberto", "Aberto"],
+      ["fechado", "Fechado"],
+      ["urgente", "Urgente"],
+      ["meus", "Atribuídos a mim"],
+      ["sem-dono", "Sem responsável"]
+    ]) {
+      const chip = document.createElement("ark-toggle");
+      chip.setAttribute("value", value);
+      chip.textContent = label;
+      group.appendChild(chip);
+    }
+    const row = document.createElement("div");
+    row.className = "flex flex-wrap gap-2";
+    for (const intent of ["primary", "success", "warning", "danger", "info"]) {
+      const chip = document.createElement("ark-toggle");
+      chip.setAttribute("variant", "chip");
+      chip.setAttribute("intent", intent);
+      chip.setAttribute("pressed", "");
+      chip.setAttribute("size", "sm");
+      chip.dataset.intent = intent;
+      chip.textContent = intent;
+      row.appendChild(chip);
+    }
+    wrap.append(group, row);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const group = canvasElement.querySelector("ark-toggle-group") as HTMLElement & {
+      variant: string;
+      values: string[];
+    };
+    const chips = Array.from(group.querySelectorAll<HTMLElement & { variant: string }>("ark-toggle"));
+    await waitFor(() => expect(chips.every((chip) => chip.getAttribute("variant") === "chip")).toBe(true));
+    await expect(group.variant).toBe("chip");
+
+    // Pílula: cantos totalmente redondos; o pressionado na cor suave do intent, o solto na superfície.
+    await expect(chips[0]).toHaveClass("ark:rounded-full");
+    await expect(chips[0]).toHaveAttribute("aria-pressed", "true");
+    await expect(chips[0]).toHaveClass("ark:bg-primary-soft");
+    await expect(chips[1]).toHaveAttribute("aria-pressed", "false");
+    await expect(chips[1]).toHaveClass("ark:bg-surface");
+    // Sem a faixa de fundo do segmented control, e quebrando de linha na largura estreita.
+    await expect(group).not.toHaveClass("ark:bg-surface-muted");
+    await expect(group).toHaveClass("ark:flex-wrap");
+    const tops = new Set(chips.map((chip) => Math.round(chip.getBoundingClientRect().top)));
+    await expect(tops.size).toBeGreaterThan(1);
+
+    // Continua um grupo de toggles: clique alterna e o grupo publica os valores.
+    await userEvent.click(chips[1]);
+    await expect(chips[1]).toHaveAttribute("aria-pressed", "true");
+    await expect(group.values).toEqual(["aberto", "fechado", "urgente"]);
+
+    // Chip avulso, por intent.
+    const danger = canvasElement.querySelector('ark-toggle[data-intent="danger"]') as HTMLElement;
+    await expect(danger).toHaveClass("ark:bg-danger-soft");
+    await expect(danger).toHaveClass("ark:rounded-full");
+
+    // Tirando a variante do grupo, os itens voltam a ser segmentos; um chip posto pelo app no item ficaria.
+    group.removeAttribute("variant");
+    await waitFor(() => expect(chips[0]).not.toHaveAttribute("variant"));
+    await expect(chips[0]).toHaveClass("ark:rounded-md");
+    await expect(group).toHaveClass("ark:bg-surface-muted");
+    group.setAttribute("variant", "chip");
+    await waitFor(() => expect(chips[0]).toHaveAttribute("variant", "chip"));
+  }
+};
