@@ -14,6 +14,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `ark-timeline`: `orientation="horizontal"` puts the items side by side, each marker above its content and the
   line running from one marker to the next; the host scrolls sideways when the items do not fit. Without the
   attribute the timeline is the column it was. `orientation` prop in the three wrappers. `Horizontal` story.
+- `ark-stepper` with `variant="dots"`: the label of a step, which the dots hide, shows as the browser tooltip when
+  the pointer rests on it. The `title` goes on the `ark-step` host (`role="none"`), not on the button, where it
+  would become a description and a screen reader would read the step twice; a `title` of yours on the step is kept.
+- `ark-scheduler`: resting the pointer on an event shows its whole title, the time and the location, also when the
+  block is too small for the text (a 15-minute event, a month cell). The text is the `title` of a body that fills
+  the event button, for the same reason. `EventHoverText` story.
 
 ### Documentation
 
