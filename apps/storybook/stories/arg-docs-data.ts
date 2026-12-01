@@ -467,12 +467,14 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   },
   "ark-accordion": {
     multiple: "Várias seções abertas ao mesmo tempo.",
+    animated: "Anima a altura das seções ao abrir e fechar (gravado em cada uma).",
     variant: { description: "Moldura com borda ou só os divisores.", type: "outline | ghost", default: "outline" },
     rounded: { description: "Cantos da moldura.", type: ROUNDED, default: "lg" }
   },
   "ark-accordion-item": {
     heading: "Texto do botão do cabeçalho.",
     open: "Seção aberta (refletido).",
+    animated: "Anima a altura ao abrir e fechar; dentro de um accordion vem dele.",
     value: { description: "Identificador publicado em `ark-toggle`.", type: "string" },
     disabled: "Desabilita o botão da seção."
   },

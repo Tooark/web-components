@@ -17,6 +17,7 @@ const meta = {
     "ark-accordion",
     {
       multiple: { control: "boolean" },
+      animated: { control: "boolean" },
       variant: { control: "inline-radio", options: ["outline", "ghost"] },
       rounded: { control: "select", options: ["none", "xs", "sm", "md", "lg", "xl"] },
       size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
@@ -31,6 +32,7 @@ const meta = {
   ),
   args: {
     multiple: false,
+    animated: false,
     variant: "outline",
     rounded: "lg",
     size: "md",
@@ -44,6 +46,7 @@ export default meta;
 
 type StoryArgs = {
   multiple: boolean;
+  animated: boolean;
   variant: ArkAccordionVariant;
   rounded: ArkRounded;
   size: ArkSize;
@@ -76,6 +79,7 @@ function createItem(spec: ItemSpec): HTMLElement {
 function createAccordion(args: Partial<StoryArgs>, sections: ItemSpec[] = SECTIONS): HTMLElement {
   const accordion = document.createElement("ark-accordion");
   if (args.multiple) accordion.setAttribute("multiple", "");
+  if (args.animated) accordion.setAttribute("animated", "");
   if (args.variant) accordion.setAttribute("variant", args.variant);
   if (args.rounded) accordion.setAttribute("rounded", args.rounded);
   if (args.size) accordion.setAttribute("size", args.size);
@@ -280,6 +284,133 @@ export const StandaloneItem = {
     );
     await expect(item.firstElementChild).toHaveAttribute("data-ark-chrome", "header");
     await expect(item.textContent).toContain("Painel novo");
+  }
+};
+
+// animated: a altura do host vai do cabeçalho à altura inteira (e de volta) na duração do token. O estado muda na
+// hora (open, aria-expanded, ark-toggle); só a altura leva tempo, e o painel que fecha fica visível até ela chegar.
+export const Animated = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`animated` no accordion anima a altura de cada seção ao abrir e fechar, na duração de `--ark-duration-default`. O estado muda na hora; com movimento reduzido não há animação."
+      }
+    }
+  },
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.style.display = "grid";
+    wrap.style.gap = "1.5rem";
+    const alone = createItem({
+      heading: "Detalhes do pedido",
+      value: "detalhes",
+      body: "Três itens, entrega em dois dias."
+    });
+    alone.setAttribute("animated", "");
+    alone.style.maxWidth = "32rem";
+    wrap.append(createAccordion({ animated: true }), alone);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const wrap = canvasElement.firstElementChild as HTMLElement;
+    const accordion = canvasElement.querySelector("ark-accordion") as HTMLElement;
+    const canvas = within(canvasElement);
+    const items = Array.from(accordion.querySelectorAll<HTMLElement>("ark-accordion-item"));
+    const [conta, , integracoes] = items;
+    const height = (el: HTMLElement) => el.getBoundingClientRect().height;
+    const running = (el: HTMLElement) => el.getAnimations().length;
+    const finish = (...els: HTMLElement[]) => {
+      for (const el of els) for (const animation of el.getAnimations()) animation.finish();
+    };
+    // Duração longa só no teste: a animação fica parada no começo até o teste a levar ao meio ou ao fim, sem depender
+    // do relógio. Quem abre a story vê os 250 ms do token.
+    wrap.style.setProperty("--ark-duration-default", "60s");
+
+    // O accordion grava o atributo em cada seção, e a que nasce aberta não anima.
+    await waitFor(() => expect(items.every((item) => item.hasAttribute("animated"))).toBe(true));
+    await expect(items.reduce((sum, item) => sum + running(item), 0)).toBe(0);
+    const closedHeight = height(integracoes);
+    const openHeight = height(conta);
+    await expect(openHeight).toBeGreaterThan(closedHeight);
+
+    // Abrir uma: o estado muda no mesmo passo, a altura parte do cabeçalho; a que fecha segura o painel visível.
+    await userEvent.click(canvas.getByRole("button", { name: "Integrações" }));
+    await expect(integracoes).toHaveAttribute("open");
+    await expect(canvas.getByRole("button", { name: "Integrações" })).toHaveAttribute("aria-expanded", "true");
+    await expect(canvas.getByRole("button", { name: "Dados da conta" })).toHaveAttribute("aria-expanded", "false");
+    await expect(conta).not.toHaveAttribute("open");
+    await expect(running(integracoes)).toBe(1);
+    await expect(running(conta)).toBe(1);
+    await expect(conta).toHaveAttribute("data-ark-closing");
+    await expect(canvas.getByText("Nome, e-mail e foto do perfil.")).toBeVisible();
+    await expect(height(integracoes)).toBeLessThan(openHeight);
+    await expect(height(conta)).toBeGreaterThan(closedHeight);
+
+    // No fim, as alturas naturais: a aberta inteira, a fechada só o cabeçalho, com o painel fora do layout.
+    finish(integracoes, conta);
+    await waitFor(() => expect(conta).not.toHaveAttribute("data-ark-closing"));
+    await expect(running(integracoes) + running(conta)).toBe(0);
+    await expect(canvas.getByText("Nome, e-mail e foto do perfil.")).not.toBeVisible();
+    // A primeira seção não tem a divisória: fechada, é só a linha do cabeçalho.
+    const header = conta.querySelector('[data-ark="accordion-item-header"]') as HTMLElement;
+    await expect(Math.abs(height(conta) - height(header))).toBeLessThan(1);
+    // A aberta tem a divisória que a primeira não tem: um pixel a mais que ela.
+    await expect(Math.abs(height(integracoes) - openHeight)).toBeLessThanOrEqual(1);
+
+    // Reabrir no meio do fechamento: a animação nova parte de onde a outra estava, sem voltar ao cabeçalho.
+    const alone = canvasElement.querySelector<HTMLElement & { toggle(): void }>(
+      'ark-accordion-item[value="detalhes"]'
+    ) as HTMLElement & { toggle(): void };
+    const aloneClosed = height(alone);
+    alone.toggle();
+    finish(alone);
+    await waitFor(() => expect(running(alone)).toBe(0));
+    const aloneOpen = height(alone);
+    alone.toggle();
+    alone.getAnimations()[0].currentTime = 15000;
+    const midway = height(alone);
+    await expect(midway).toBeLessThan(aloneOpen - 2);
+    await expect(midway).toBeGreaterThan(aloneClosed + 2);
+    alone.toggle();
+    await expect(alone).not.toHaveAttribute("data-ark-closing");
+    await expect(running(alone)).toBe(1);
+    await expect(Math.abs(height(alone) - midway)).toBeLessThan(1.5);
+    finish(alone);
+    await waitFor(() => expect(running(alone)).toBe(0));
+    await expect(Math.abs(height(alone) - aloneOpen)).toBeLessThan(1);
+
+    // Token zerado (é o que o CSS faz com movimento reduzido): sem animação, o painel some no mesmo passo.
+    alone.style.setProperty("--ark-duration-default", "0ms");
+    alone.toggle();
+    await expect(running(alone)).toBe(0);
+    await expect(alone).not.toHaveAttribute("data-ark-closing");
+    await expect(canvas.getByText("Três itens, entrega em dois dias.")).not.toBeVisible();
+
+    // Uma seção inserida já aberta não anima, nem quando o `open` chega logo depois de ela conectar (é como o
+    // Angular escreve os atributos); a mesma seção, um passo depois, anima.
+    const late = createItem({ heading: "Entrega", value: "entrega", body: "Chega na quinta-feira." });
+    late.setAttribute("animated", "");
+    wrap.append(late);
+    late.setAttribute("open", "");
+    await expect(running(late)).toBe(0);
+    await expect(canvas.getByText("Chega na quinta-feira.")).toBeVisible();
+    await Promise.resolve();
+    late.removeAttribute("open");
+    await expect(running(late)).toBe(1);
+    late.remove();
+
+    // Sem o atributo, como antes: nenhuma animação.
+    accordion.removeAttribute("animated");
+    await waitFor(() => expect(items.some((item) => item.hasAttribute("animated"))).toBe(false));
+    await userEvent.click(canvas.getByRole("button", { name: "Notificações" }));
+    await expect(items.reduce((sum, item) => sum + running(item), 0)).toBe(0);
+    await expect(canvas.getByText("Chaves de API e webhooks.")).not.toBeVisible();
+    // A story termina como começou, para quem for clicar nela: animada e com a duração do token.
+    wrap.style.removeProperty("--ark-duration-default");
+    alone.style.removeProperty("--ark-duration-default");
+    accordion.setAttribute("animated", "");
+    await waitFor(() => expect(items.every((item) => item.hasAttribute("animated"))).toBe(true));
   }
 };
 

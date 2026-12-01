@@ -11,6 +11,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `ark-accordion` and `ark-accordion-item`: `animated` animates the height of a section as it opens and closes,
+  over `--ark-duration-default` and `--ark-ease-out` (nothing under reduced motion). `open`, `aria-expanded` and
+  `ark-toggle` still change at once; a closing panel stays visible, without pointer events, until the height
+  reaches the header, and a section rendered already open does not animate. On the accordion the attribute is
+  written on every section. Without it sections open and close as before. `animated` prop in the three wrappers. `Animated` story.
 - `ark-timeline`: `orientation="horizontal"` puts the items side by side, each marker above its content and the
   line running from one marker to the next; the host scrolls sideways when the items do not fit. Without the
   attribute the timeline is the column it was. `orientation` prop in the three wrappers. `Horizontal` story.

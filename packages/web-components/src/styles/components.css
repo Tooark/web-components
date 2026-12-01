@@ -778,16 +778,21 @@
     padding-inline: var(--ark-accordion-px);
   }
 
-  ark-accordion-item[open] {
+  ark-accordion-item:is([open], [data-ark-closing]) {
     padding-bottom: var(--ark-accordion-pb);
   }
 
   /* Fechado, o painel sai do layout, da leitura e do Tab. Com !important porque um filho do painel pode ser um host
      ark-* cuja utility de display venceria esta camada. Texto solto direto no host não é alcançado: o painel vai em
-     elementos (o README diz). */
-  ark-accordion-item:not([open]) > :not([data-ark-chrome], [slot="actions"]) {
+     elementos (o README diz). Com `animated`, data-ark-closing segura o painel visível até a altura chegar ao
+     cabeçalho; nesse intervalo ele já não recebe o ponteiro. */
+  ark-accordion-item:not([open], [data-ark-closing]) > :not([data-ark-chrome], [slot="actions"]) {
     /* biome-ignore lint/complexity/noImportantStyles: vence o display de um host ark-* no painel */
     display: none !important;
+  }
+
+  ark-accordion-item[data-ark-closing] > :not([data-ark-chrome], [slot="actions"]) {
+    pointer-events: none;
   }
 
   /* ---------- ark-timeline-item: grid marcador | conteúdo, e a linha até o próximo item ---------- */

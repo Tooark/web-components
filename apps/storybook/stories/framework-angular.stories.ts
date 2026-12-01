@@ -75,6 +75,7 @@ import type {
 import { resolveLocale, setArkLocale } from "@tooark/core";
 import type { ArkDataView as ArkDataViewElement } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expectAccordionAnimatedWrapper } from "./accordion-animated-wrapper";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
@@ -1155,6 +1156,41 @@ export const ChipGroup = {
     const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectChipGroupWrapper(canvasElement.lastElementChild as HTMLElement, () => {
+      host.count = 2;
+      detect();
+    });
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class AccordionAnimatedHost {
+  count = 1;
+}
+
+// animated do accordion pelo wrapper: o accordion grava o atributo nas seções e ele sobrevive a uma nova detecção de
+// mudanças (accordion-animated-wrapper.ts).
+export const AccordionAnimated = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkAccordionComponent, ArkAccordionItemComponent],
+      template: `
+        <div style="--ark-duration-default: 60s">
+          <ark-accordion-wrapper [animated]="true">
+            <ark-accordion-item-wrapper heading="Conta" value="conta" [open]="true"><p>Nome</p></ark-accordion-item-wrapper>
+            <ark-accordion-item-wrapper [heading]="'Avisos ' + count" value="avisos"><p>E-mail</p></ark-accordion-item-wrapper>
+          </ark-accordion-wrapper>
+          <ark-accordion-item-wrapper heading="Detalhes" value="detalhes" [animated]="true" [open]="true"><p>Três itens</p></ark-accordion-item-wrapper>
+        </div>`
+    })(AccordionAnimatedHost);
+
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectAccordionAnimatedWrapper(canvasElement.lastElementChild as HTMLElement, () => {
       host.count = 2;
       detect();
     });

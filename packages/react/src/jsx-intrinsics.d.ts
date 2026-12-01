@@ -529,6 +529,7 @@ interface ArkIntrinsicElements {
   "ark-accordion": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
     multiple?: boolean;
+    animated?: boolean;
     variant?: ArkAccordionVariant;
     rounded?: ArkRounded;
     size?: ArkSize;
@@ -540,6 +541,7 @@ interface ArkIntrinsicElements {
     testid?: string;
     heading?: string;
     open?: boolean;
+    animated?: boolean;
     disabled?: boolean;
     value?: string;
     size?: ArkSize;
