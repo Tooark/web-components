@@ -209,6 +209,23 @@ export const Dots = {
     await waitFor(() => expect(buttons(stepper)[2]).toHaveAccessibleName("Passo 3 de 5: VPC"));
     const indicator = buttons(stepper)[2].querySelector<HTMLElement>('[data-ark="step-indicator"]')!;
     await expect(Math.round(indicator.getBoundingClientRect().width)).toBe(10);
+
+    // O rótulo, que em `dots` não aparece, é lido ao passar o mouse: `title` no host do passo, e não no botão, onde
+    // viraria descrição e o leitor de tela leria o passo duas vezes.
+    const steps = Array.from(stepper.querySelectorAll<HTMLElement>("ark-step"));
+    await expect(steps.map((step) => step.title)).toEqual(LABELS);
+    await expect(buttons(stepper)[2]).not.toHaveAttribute("title");
+    await expect(buttons(stepper)[2]).toHaveAccessibleDescription("");
+    steps[2].setAttribute("label", "Rede");
+    await waitFor(() => expect(steps[2].title).toBe("Rede"));
+
+    // Fora de `dots` o rótulo está na tela e o title sai; um title que o app pôs no passo fica como está.
+    stepper.removeAttribute("variant");
+    await waitFor(() => expect(steps[0]).not.toHaveAttribute("title"));
+    steps[1].title = "Zonas de disponibilidade";
+    stepper.setAttribute("variant", "dots");
+    await waitFor(() => expect(steps[0].title).toBe(LABELS[0]));
+    await expect(steps[1].title).toBe("Zonas de disponibilidade");
   }
 };
 

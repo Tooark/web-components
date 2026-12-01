@@ -519,6 +519,11 @@ export class ArkScheduler extends HTMLElementBase {
     return header;
   }
 
+  /** Texto do evento ao passar o mouse: título numa linha, horário e local na outra. */
+  private eventHoverText(event: ArkSchedulerEvent, timeLabel: string): string {
+    return `${event.title}\n${event.location ? `${timeLabel} · ${event.location}` : timeLabel}`;
+  }
+
   private buildEventButton(event: ArkSchedulerEvent, timeLabel: string, compact: boolean): HTMLButtonElement {
     const button = document.createElement("button");
     button.type = "button";
@@ -529,17 +534,27 @@ export class ArkScheduler extends HTMLElementBase {
       ? "ark:flex ark:w-full ark:items-center ark:gap-1 ark:truncate ark:rounded ark:px-1 ark:py-0.5 ark:text-left ark:text-2xs ark:font-medium ark:transition ark:hover:opacity-90 ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-ring ark:focus:ring-offset-1"
       : "ark:flex ark:h-full ark:w-full ark:flex-col ark:overflow-hidden ark:rounded-md ark:px-1.5 ark:py-1 ark:text-left ark:text-2xs ark:leading-tight ark:transition ark:hover:opacity-90 ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-ring ark:focus:ring-offset-1";
 
+    // O texto que cabe no bloco costuma ser cortado (um evento de 15 minutos, a célula do mês): o corpo ocupa o bloco
+    // e leva o `title` com título, horário e local, lidos ao passar o mouse. No próprio botão, nomeado por aria-label,
+    // o Chromium exporia o title como descrição e o leitor de tela leria o evento duas vezes.
+    const body = document.createElement("span");
+    body.className = compact
+      ? "ark:flex ark:min-w-0 ark:flex-1 ark:items-center ark:gap-1"
+      : "ark:flex ark:min-h-0 ark:min-w-0 ark:flex-1 ark:flex-col";
+    body.title = this.eventHoverText(event, timeLabel);
+    button.appendChild(body);
+
     const title = document.createElement("span");
     title.className = "ark:truncate ark:font-semibold";
     title.textContent = event.title;
-    button.appendChild(title);
+    body.appendChild(title);
 
     if (!compact) {
       const time = document.createElement("span");
       // Sem opacidade: o horário a 90% sobre a cor do evento dava 4,0:1 em 11 px (o axe apontou no `danger`).
       time.className = "ark:truncate";
       time.textContent = event.location ? `${timeLabel} · ${event.location}` : timeLabel;
-      button.appendChild(time);
+      body.appendChild(time);
     }
 
     button.setAttribute("aria-label", `${event.title}, ${timeLabel}`);
@@ -877,6 +892,8 @@ export class ArkScheduler extends HTMLElementBase {
         const title = document.createElement("span");
         title.className = "ark:truncate ark:font-medium";
         title.textContent = event.title;
+        // Na agenda só o título pode ser cortado: o texto inteiro ao passar o mouse.
+        title.title = this.eventHoverText(event, this.eventTimeLabel(event, loc));
 
         item.setAttribute("aria-label", `${event.title}, ${this.eventTimeLabel(event, loc)}`);
         item.appendChild(dot);

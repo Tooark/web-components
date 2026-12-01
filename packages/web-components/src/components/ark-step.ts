@@ -40,7 +40,8 @@ const RING: Record<ArkIntent, string> = {
 
 /**
  * Passo de um ark-stepper: o componente desenha, no início do host, um botão com o indicador (o número, um check
- * quando `status="complete"`, um "!" com `error`, ou um ponto na variante `dots`) e o rótulo (`label`). Posição, estado
+ * quando `status="complete"`, um "!" com `error`, ou um ponto na variante `dots`, em que o rótulo aparece ao passar
+ * o mouse) e o rótulo (`label`). Posição, estado
  * atual, navegação e nome acessível ("Passo 3 de 7: VPC") vêm do ark-stepper, que coordena os passos. Os filhos do
  * usuário são uma descrição embaixo do rótulo, na orientação vertical.
  */
@@ -52,6 +53,8 @@ export class ArkStep extends HTMLElementBase {
   private buttonEl: HTMLButtonElement | null = null;
   private indicatorEl: HTMLSpanElement | null = null;
   private labelEl: HTMLSpanElement | null = null;
+  /** O `title` do host é do componente (variante `dots`), e não um que o app pôs. */
+  private ownsTitle = false;
   /** Botão do passo volta ao início quando um texto trocado pelo framework o apaga. */
   private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.buttonEl] }));
 
@@ -205,6 +208,18 @@ export class ArkStep extends HTMLElementBase {
     if (button.getAttribute("aria-label") !== name) button.setAttribute("aria-label", name);
     if (current) button.setAttribute("aria-current", "step");
     else button.removeAttribute("aria-current");
+
+    // Em `dots` o rótulo só existe para o leitor de tela: o `title` no host (role="none") mostra-o ao passar o mouse
+    // sem entrar no nome nem na descrição do botão. No próprio botão, nomeado por aria-label, o Chromium o exporia
+    // como descrição e o passo seria lido duas vezes. Um `title` que o app pôs no host fica como está.
+    const tip = dots ? this.label : "";
+    if (tip && (this.ownsTitle || !this.hasAttribute("title"))) {
+      if (this.getAttribute("title") !== tip) this.setAttribute("title", tip);
+      this.ownsTitle = true;
+    } else if (!tip && this.ownsTitle) {
+      this.removeAttribute("title");
+      this.ownsTitle = false;
+    }
 
     if (this.getAttribute("role") !== "none") this.setAttribute("role", "none");
     // A disposição (linha entre os passos, descrição na vertical) fica em components.css.

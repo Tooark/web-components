@@ -225,6 +225,55 @@ export const ClickingEventEmits = {
   }
 };
 
+// O texto do evento costuma ser cortado no bloco (um evento curto, a célula do mês): título, horário e local ficam
+// no `title` do corpo do bloco, lidos ao passar o mouse. O botão em si não leva `title`, que viraria descrição ao
+// lado do aria-label e faria o leitor de tela ler o evento duas vezes.
+export const EventHoverText = {
+  args: { view: "day", hourStart: 8, hourEnd: 14 },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Passe o mouse sobre um evento: o navegador mostra o título inteiro, o horário e o local, mesmo quando o bloco é pequeno demais para o texto."
+      }
+    }
+  },
+  render: Playground.render,
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const scheduler = canvasElement.querySelector("ark-scheduler") as HTMLElement;
+    const check = async (): Promise<number> => {
+      const buttons = Array.from(scheduler.querySelectorAll<HTMLElement>("button[data-event-id]"));
+      for (const button of buttons) {
+        const body = button.firstElementChild as HTMLElement;
+        const [title, time] = body.title.split("\n");
+        await expect(title.length).toBeGreaterThan(0);
+        await expect(button.getAttribute("aria-label")?.startsWith(title)).toBe(true);
+        await expect(time).toMatch(/\d|\p{L}/u);
+        await expect(button).not.toHaveAttribute("title");
+        await expect(button).toHaveAccessibleDescription("");
+        // O corpo ocupa o bloco: o mouse em qualquer ponto do evento acha o title.
+        const [outer, inner] = [button.getBoundingClientRect(), body.getBoundingClientRect()];
+        await expect(inner.width).toBeGreaterThan(outer.width - 16);
+        await expect(inner.height).toBeGreaterThan(outer.height - 12);
+      }
+      return buttons.length;
+    };
+    await expect(await check()).toBeGreaterThan(2);
+    const withPlace = Array.from(scheduler.querySelectorAll<HTMLElement>("button[data-event-id] > span")).find((body) =>
+      body.title.includes(" · ")
+    );
+    await expect(withPlace).toBeDefined();
+
+    // Nos blocos compactos do mês, onde só o título cabe, o horário também está no title.
+    scheduler.setAttribute("view", "month");
+    await waitFor(() =>
+      expect(scheduler.querySelector('[data-ark="scheduler-month"], [data-ark="scheduler-grid"]')).not.toBeNull()
+    );
+    await expect(await check()).toBeGreaterThan(2);
+    scheduler.setAttribute("view", "day");
+  }
+};
+
 export const HeaderAlignsWithGrid = {
   args: { view: "week", hourStart: 0, hourEnd: 24 },
   render: Playground.render,
@@ -341,7 +390,7 @@ export const EventTextContrast = {
     const buttons = Array.from(canvasElement.querySelectorAll<HTMLElement>("button[data-event-id]"));
     await expect(buttons).toHaveLength(3);
     for (const button of buttons) {
-      const time = button.querySelectorAll("span")[1] as HTMLElement;
+      const time = Array.from(button.querySelectorAll("span")).at(-1) as HTMLElement;
       await expect(time.textContent).toMatch(/\d{2}:\d{2}/);
       await expect(getComputedStyle(time).opacity).toBe("1");
       await expect(textContrast(time), button.dataset.eventId).toBeGreaterThanOrEqual(4.5);
