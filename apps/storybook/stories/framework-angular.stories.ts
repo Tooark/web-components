@@ -87,6 +87,7 @@ import { expectStepperWrapper } from "./stepper-wrapper";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
 import { expectTimelineWrapper } from "./timeline-wrapper";
 import { expectTimerWrapper } from "./timer-wrapper";
+import { waitForElement } from "./wait-for-element";
 
 // Os wrappers Angular de verdade, compilados em JIT a partir do src (o Vite transforma os decorators legados, ver
 // main.ts) e montados numa aplicação sem zone.js, como o padrão do Angular 21. O preview já registrou os elementos.
@@ -283,7 +284,7 @@ class NewAttributesHost {
   }
 }
 
-// Props do 2º passo das lacunas do Arkcode: heading-level, wrap-actions, download e ark-navigate no botão, filhos
+// Props de título, ações e navegação: heading-level, wrap-actions, download e ark-navigate no botão, filhos
 // projetados como rótulo do switch.
 export const NewAttributes = {
   render: () => document.createElement("div"),
@@ -451,10 +452,10 @@ export const SidePackages = {
     };
     const code = canvasElement.querySelector("ark-code-editor") as HTMLElement;
     await expect(code).toHaveAttribute("max-height", "12rem");
-    await type(await waitFor(() => code.querySelector(".cm-content") as HTMLElement));
+    await type(await waitForElement(code, ".cm-content"));
     await waitFor(() => expect(host.code).toBe("aXYb"));
     const editor = canvasElement.querySelector("ark-wysiwyg-editor") as HTMLElement;
-    await type(await waitFor(() => editor.querySelector(".ProseMirror") as HTMLElement));
+    await type(await waitForElement(editor, ".ProseMirror"));
     await waitFor(() => expect(sideText(host.doc)).toBe("aXYb"));
     ref.destroy();
     app.destroy();

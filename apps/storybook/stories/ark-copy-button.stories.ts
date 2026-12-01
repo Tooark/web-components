@@ -26,7 +26,7 @@ const meta = {
     theme: { control: "select", options: ["auto", "light", "dark"] }
   }),
   args: {
-    value: "https://api.arkuest.dev/v1/requests/42",
+    value: "https://api.example.com/v1/requests/42",
     label: "",
     feedbackMs: 1500,
     variant: "outline",

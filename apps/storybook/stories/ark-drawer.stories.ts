@@ -410,8 +410,9 @@ export const InlineBehavior = {
 // Como no ark-dialog: inserida já aberta, a gaveta escolhe o foco inicial depois de os filhos conectarem, e o
 // ark-input do corpo recebe o foco no lugar do botão de fechar.
 export const OpenOnInsertFocusesField = {
-  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
-  tags: ["!autodocs"],
+  // Cena de teste: o conteúdo só existe durante o play e a tela fica vazia depois dele, então ela fica fora da
+  // sidebar e da Docs; a suíte continua rodando.
+  tags: ["!dev", "!autodocs"],
   render: () => document.createElement("div"),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const drawer = document.createElement("ark-drawer") as DrawerEl;
@@ -467,8 +468,9 @@ export const EscapedFocusReturnsWhereItWas = {
 // Como no ark-dialog: o foco inicial só deixa de fora o cabeçalho da própria gaveta. A caixa de um ark-checkbox no
 // começo do corpo é chrome do checkbox, e era pulada em favor do rodapé.
 export const InitialFocusOnDrawnControl = {
-  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
-  tags: ["!autodocs"],
+  // Cena de teste: o conteúdo só existe durante o play e a tela fica vazia depois dele, então ela fica fora da
+  // sidebar e da Docs; a suíte continua rodando.
+  tags: ["!dev", "!autodocs"],
   render: () => document.createElement("div"),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const drawer = createDrawer({ label: "Filtros", lang: "pt" });

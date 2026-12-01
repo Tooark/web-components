@@ -7,6 +7,7 @@ import type {
 } from "@tooark/wysiwyg";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { waitForElement } from "./wait-for-element";
 
 const meta = {
   title: "Wysiwyg/ArkWysiwyg",
@@ -297,7 +298,7 @@ export const Links = {
     // Host sem esquema ganha https e vira link.
     await userEvent.clear(url);
     await userEvent.type(url, "tooark.com{Enter}");
-    const anchor = await waitFor(() => content.querySelector("a")!);
+    const anchor = await waitForElement<HTMLAnchorElement>(content, "a");
     expect(anchor).toHaveAttribute("href", "https://tooark.com");
     expect(anchor).toHaveAttribute("target", "_blank");
     expect(anchor).toHaveAttribute("rel", "noopener noreferrer nofollow");
@@ -343,7 +344,7 @@ export const Media = {
 
     const png = new File([new Uint8Array([137, 80, 78, 71])], "foto.png", { type: "image/png" });
     await expect(editor.insertFile(png)).resolves.toBe(true);
-    const image = await waitFor(() => content.querySelector("img")!);
+    const image = await waitForElement<HTMLImageElement>(content, "img");
     expect(image).toHaveAttribute("src", "/sample-image.svg");
     expect(image).toHaveAttribute("alt", "foto.png");
     expect(JSON.stringify(editor.content)).not.toContain("data:");
@@ -650,12 +651,12 @@ export const TestHooksAndLabel = {
 export const HostWidth = {
   render: () => {
     const box = document.createElement("div");
-    box.style.width = "480px";
+    box.style.width = "640px";
     const editor = document.createElement("ark-wysiwyg-editor");
     editor.setAttribute("aria-label", "Editor");
-    editor.style.width = "200px";
+    editor.style.width = "420px";
     const viewer = document.createElement("ark-wysiwyg-viewer");
-    viewer.style.width = "200px";
+    viewer.style.width = "420px";
     box.append(editor, viewer);
     return box;
   },
@@ -663,7 +664,7 @@ export const HostWidth = {
     for (const tag of ["ark-wysiwyg-editor", "ark-wysiwyg-viewer"]) {
       const el = canvasElement.querySelector(tag) as HTMLElement;
       await waitFor(() => expect(getComputedStyle(el).display).toBe("block"));
-      await expect(Math.round(el.getBoundingClientRect().width)).toBe(200);
+      await expect(Math.round(el.getBoundingClientRect().width)).toBe(420);
     }
   }
 };

@@ -86,6 +86,9 @@ type StoryArgs = {
 
 function createTextarea(args: Partial<StoryArgs>): HTMLElement {
   const el = document.createElement("ark-textarea");
+  // Largura própria: o layout centralizado da Storybook encolhe o host ao conteúdo (com autosize, a poucos pixels).
+  el.style.width = "20rem";
+  el.style.maxWidth = "100%";
   el.setAttribute("size", args.size || "md");
   el.setAttribute("intent", args.intent || "primary");
   el.setAttribute("theme", args.theme || "auto");
@@ -341,6 +344,7 @@ export const FormReset = {
   render: () => {
     const form = document.createElement("form");
     const field = document.createElement("ark-textarea");
+    field.style.width = "20rem";
     field.setAttribute("label", "Notas");
     field.setAttribute("name", "notas");
     field.setAttribute("value", "Uma linha");

@@ -15,7 +15,7 @@ const meta = {
 
 export default meta;
 
-const classes = Object.values(components).filter(
+const classes = (Object.values(components) as unknown[]).filter(
   (value): value is ArkElementClass =>
     typeof value === "function" && typeof (value as { tagName?: unknown }).tagName === "string"
 );

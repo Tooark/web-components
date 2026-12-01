@@ -1,6 +1,6 @@
-import type { ArkChart, EChartsOption } from "@tooark/chart";
+import type { ArkChart, ArkChartInstance, ArkChartOptions, EChartsOption } from "@tooark/chart";
 import { createChart, resolveTokenColors } from "@tooark/chart";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
 
 const meta = {
@@ -98,6 +98,15 @@ function buildOption(type: ChartType): EChartsOption {
   };
 }
 
+// O layout centralizado da Storybook encolhe um bloco sem largura ao conteúdo, e o gráfico, que ocupa 100% do pai,
+// ficaria com poucos pixels: toda story dá uma largura ao gráfico ou à caixa dele.
+function sized<T extends HTMLElement>(el: T, width = 640): T {
+  el.style.display = el.style.display || "block";
+  el.style.width = `${width}px`;
+  el.style.maxWidth = "100%";
+  return el;
+}
+
 function renderChart(args: StoryArgs): HTMLElement {
   const el = document.createElement("ark-chart") as ArkChart;
   el.setAttribute("theme", args.theme);
@@ -180,19 +189,71 @@ export const FollowsPageTheme = {
   }
 };
 
-// `option` antes de entrar no DOM só fica guardada: o gráfico nasce ao conectar, já com a largura do contêiner.
-export const OptionBeforeConnect = {
-  render: () => document.createElement("div"),
-  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    const chart = document.createElement("ark-chart") as ArkChart;
-    chart.option = buildOption("bar");
-    await expect(chart.querySelector('[part="canvas"]')).toBeNull();
-    await expect(chart.resolvedTheme).toBeNull();
+// Monta o engine (sem o elemento) quando o contêiner entra no DOM, porque o ECharts precisa do tamanho dele, e o
+// destrói quando ele sai: assim a story mostra o gráfico também na Docs, onde o `play` não roda, e ele continua na
+// tela depois do teste.
+const engines = new WeakMap<HTMLElement, ArkChartInstance>();
+function mountEngine(box: HTMLElement, options: ArkChartOptions): void {
+  let tries = 0;
+  const start = (): void => {
+    if (!box.isConnected) {
+      if (++tries < 600) requestAnimationFrame(start);
+      return;
+    }
+    const instance = createChart(box, options);
+    engines.set(box, instance);
+    const watch = new MutationObserver(() => {
+      if (box.isConnected) return;
+      watch.disconnect();
+      instance.destroy();
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+  };
+  start();
+}
 
-    canvasElement.appendChild(chart);
-    const canvas = await waitFor(() => chart.querySelector('[part="canvas"]') as HTMLElement);
+async function engineOf(box: HTMLElement): Promise<ArkChartInstance> {
+  return waitFor(() => {
+    const instance = engines.get(box);
+    if (!instance) throw new Error("o engine ainda não montou");
+    return instance;
+  });
+}
+
+// `option` antes de entrar no DOM só fica guardada: o gráfico nasce ao conectar, já com a largura do contêiner. O
+// gráfico da tela é esse caso (o `render` dá a `option` a um elemento ainda fora do DOM).
+export const OptionBeforeConnect = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "A `option` atribuída antes de o elemento entrar no DOM fica guardada, e o gráfico nasce ao conectar, já com a largura do contêiner. É o caso de um framework que cria o elemento, passa as propriedades e só depois o insere."
+      }
+    }
+  },
+  render: () => {
+    const chart = document.createElement("ark-chart") as ArkChart;
+    chart.setAttribute("theme", "light");
+    chart.setAttribute("height", "240px");
+    sized(chart);
+    chart.option = buildOption("bar");
+    return chart;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    // Fora do DOM, nada é criado.
+    const detached = document.createElement("ark-chart") as ArkChart;
+    detached.option = buildOption("bar");
+    await expect(detached.querySelector('[part="canvas"]')).toBeNull();
+    await expect(detached.resolvedTheme).toBeNull();
+
+    const chart = canvasElement.querySelector("ark-chart") as ArkChart;
+    const canvas = await waitFor(() => {
+      const found = chart.querySelector<HTMLElement>('[part="canvas"]');
+      if (!found) throw new Error("o gráfico ainda não montou");
+      return found;
+    });
     await expect(canvas.getBoundingClientRect().width).toBeGreaterThan(0);
-    await expect(chart.resolvedTheme).not.toBeNull();
+    await expect(chart.resolvedTheme).toBe("light");
   }
 };
 
@@ -224,6 +285,7 @@ export const TokensPalette = {
   render: () => {
     const wrap = document.createElement("div");
     wrap.className = "grid gap-4";
+    sized(wrap);
     const make = (palette: "default" | "tokens", theme: "light" | "dark"): HTMLElement => {
       const box = document.createElement("div");
       box.className = "rounded-lg border p-3";
@@ -244,10 +306,6 @@ export const TokensPalette = {
       return box;
     };
     wrap.append(make("default", "light"), make("tokens", "light"), make("tokens", "dark"));
-    const engine = document.createElement("div");
-    engine.dataset.role = "engine";
-    engine.style.cssText = "width: 320px; height: 200px;";
-    wrap.appendChild(engine);
     return wrap;
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
@@ -257,7 +315,10 @@ export const TokensPalette = {
     await expect(byCase("default-light").resolvedPalette).toBe("default");
     await expect(byCase("tokens-dark").resolvedPalette).toBe("tokens");
 
-    const box = canvasElement.querySelector('[data-role="engine"]') as HTMLElement;
+    // O engine direto, numa caixa só do teste (sai no fim, para não deixar um quadro vazio na tela).
+    const box = document.createElement("div");
+    box.style.cssText = "width: 320px; height: 200px;";
+    canvasElement.appendChild(box);
     const instance = createChart(box, { option: buildOption("bar"), theme: "light", palette: "tokens" });
     try {
       const option = (): { color: string[]; backgroundColor: unknown } =>
@@ -293,6 +354,7 @@ export const TokensPalette = {
       await expect(bare.resolvedPalette()).toBe("default");
     } finally {
       bare.destroy();
+      box.remove();
     }
 
     // O atributo troca em tempo de execução, e a sonda não fica no DOM.
@@ -321,40 +383,58 @@ function contrast(a: string, b: string): number {
 // Gauge e radar em `palette="tokens"`: os textos e as linhas deles não seguem os eixos do tema, e no lado escuro
 // ficavam nos cinzas do tema claro do ECharts, quase invisíveis sobre a superfície escura. Agora seguem os tokens, e as
 // cores que o app dá na `option` continuam vencendo.
+const gaugeAndRadarOption: EChartsOption = {
+  radar: {
+    center: ["74%", "55%"],
+    radius: "60%",
+    indicator: [
+      { name: "Velocidade", max: 100 },
+      { name: "Custo", max: 100 },
+      { name: "Qualidade", max: 100 }
+    ]
+  },
+  series: [
+    {
+      type: "gauge",
+      center: ["26%", "55%"],
+      radius: "80%",
+      title: { offsetCenter: [0, "78%"] },
+      detail: { offsetCenter: [0, "42%"], fontSize: 22 },
+      data: [{ value: 72, name: "Cobertura" }]
+    },
+    { type: "radar", data: [{ value: [80, 40, 65], name: "Sprint" }] }
+  ]
+};
+
 export const TokensPaletteGaugeAndRadar = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Medidor e radar em `palette="tokens"` no lado escuro: rótulos, marcas e título em `fg-muted`, o valor em `fg`, trilha e linhas em `border`, faixas do radar em `surface-muted`. As cores que o app dá na `option` continuam vencendo. Montado pelo engine (`createChart`), sem o elemento.'
+      }
+    }
+  },
   render: () => {
     const box = document.createElement("div");
     box.className = "rounded-lg border p-3";
     box.style.cssText =
-      "width: 560px; height: 260px; color-scheme: dark; background: var(--ark-color-surface); border-color: var(--ark-color-border);";
+      "width: 560px; max-width: 100%; height: 260px; color-scheme: dark; background: var(--ark-color-surface); border-color: var(--ark-color-border);";
+    mountEngine(box, { option: gaugeAndRadarOption, theme: "dark", palette: "tokens" });
     return box;
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const box = canvasElement.firstElementChild as HTMLElement;
-    const option: EChartsOption = {
-      radar: {
-        center: ["74%", "55%"],
-        radius: "60%",
-        indicator: [
-          { name: "Velocidade", max: 100 },
-          { name: "Custo", max: 100 },
-          { name: "Qualidade", max: 100 }
-        ]
-      },
-      series: [
-        { type: "gauge", center: ["26%", "55%"], radius: "80%", data: [{ value: 72, name: "Cobertura" }] },
-        { type: "radar", data: [{ value: [80, 40, 65], name: "Sprint" }] }
-      ]
-    };
-    const instance = createChart(box, { option, theme: "dark", palette: "tokens" });
+    const option = gaugeAndRadarOption;
+    const instance = await engineOf(box);
     try {
       type Line = { lineStyle: { color: unknown } };
       const read = () => {
         const merged = instance.chart.getOption() as unknown as {
-          series: { axisLabel: { color: string }; title: { color: string }; detail: { color: string } } & Record<
+          series: ({ axisLabel: { color: string }; title: { color: string }; detail: { color: string } } & Record<
             "axisLine" | "axisTick" | "splitLine",
             Line
-          >[];
+          >)[];
           radar: ({ axisName: { color: string }; splitArea: { areaStyle: { color: unknown } } } & Record<
             "axisLine" | "splitLine",
             Line
@@ -407,7 +487,8 @@ export const TokensPaletteGaugeAndRadar = {
       await expect(read().radar.axisName.color).toBe("#123456");
       await expect(read().gauge.axisLabel.color).toBe(muted);
     } finally {
-      instance.destroy();
+      // De volta ao exemplo só com os tokens, que é o que fica na tela.
+      instance.setOption(option, { notMerge: true });
     }
   }
 };
@@ -416,8 +497,41 @@ export const TokensPaletteGaugeAndRadar = {
 // ou no da página, lidas onde o app manda (um override de marca vale ali), sem deixar sonda na página; `null` onde o
 // CSS dos tokens não chega, e "" para um nome que não é token.
 export const ResolveTokenColors = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`resolveTokenColors(tokens, { theme, element })` devolve as cores dos tokens em `rgba()` para a `option` do ECharts (a série "Aprovado" no intent `success`, um rótulo em `fg`). As amostras abaixo são o que a função devolveu para cada lado.'
+      }
+    }
+  },
   render: () => {
     const wrap = document.createElement("div");
+    wrap.className = "grid gap-3";
+    const tokens = ["primary", "info", "success", "warning", "danger", "neutral", "fg", "surface-muted"] as const;
+    for (const side of ["light", "dark"] as const) {
+      const colors = resolveTokenColors(tokens, { theme: side });
+      const row = document.createElement("div");
+      row.className = "rounded-lg border p-3";
+      row.style.cssText = `color-scheme: ${side}; background: var(--ark-color-surface); border-color: var(--ark-color-border); color: var(--ark-color-fg);`;
+      const title = document.createElement("p");
+      title.className = "text-sm mb-2";
+      title.textContent = colors ? `theme: "${side}"` : `theme: "${side}" (sem o CSS dos tokens na página: null)`;
+      const list = document.createElement("div");
+      list.className = "flex flex-wrap gap-3";
+      for (const token of colors ? tokens : []) {
+        const item = document.createElement("div");
+        item.className = "flex items-center gap-2 text-xs";
+        const swatch = document.createElement("div");
+        swatch.style.cssText = `width: 20px; height: 20px; border-radius: 4px; border: 1px solid var(--ark-color-border); background: ${colors![token]};`;
+        const label = document.createElement("code");
+        label.textContent = `${token}: ${colors![token]}`;
+        item.append(swatch, label);
+        list.appendChild(item);
+      }
+      row.append(title, list);
+      wrap.appendChild(row);
+    }
     const branded = document.createElement("div");
     branded.dataset.case = "branded";
     branded.style.setProperty("--ark-color-success", "rgb(1, 2, 3)");
@@ -460,20 +574,60 @@ export const ResolveTokenColors = {
 // `chart` entrega a instância do ECharts, para exportar (PNG no canvas, SVG no svg) e para o resto da API; `null` antes
 // de renderizar e fora do DOM, e a instância nova depois de uma troca que recria o gráfico.
 export const ChartInstance = {
-  render: () => document.createElement("div"),
-  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "A propriedade `chart` entrega a instância do ECharts: aqui o botão exporta a imagem com `chart.getDataURL()` (PNG no `canvas`, SVG no `svg`). É `null` antes de renderizar e fora do DOM, e passa a ser a instância nova depois de uma troca que recria o gráfico (`renderer`, `theme`, `palette`)."
+      }
+    }
+  },
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-3";
+    sized(wrap);
     const el = document.createElement("ark-chart") as ArkChart;
     el.setAttribute("height", "200px");
     el.setAttribute("theme", "light");
-    await expect(el.chart).toBeNull();
     el.option = buildOption("bar");
-    await expect(el.chart).toBeNull();
+    const button = document.createElement("ark-button");
+    button.setAttribute("variant", "outline");
+    button.setAttribute("size", "sm");
+    button.textContent = "Exportar imagem";
+    button.style.justifySelf = "start";
+    const image = document.createElement("img");
+    image.alt = "Imagem exportada do gráfico";
+    image.hidden = true;
+    image.style.cssText = "max-width: 320px; border: 1px solid var(--ark-color-border); border-radius: 8px;";
+    button.addEventListener("click", () => {
+      const instance = el.chart;
+      if (!instance) return;
+      image.src = instance.getDataURL();
+      image.hidden = false;
+    });
+    wrap.append(el, button, image);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    // Fora do DOM não há instância, com ou sem `option`.
+    const detached = document.createElement("ark-chart") as ArkChart;
+    await expect(detached.chart).toBeNull();
+    detached.option = buildOption("bar");
+    await expect(detached.chart).toBeNull();
 
-    canvasElement.appendChild(el);
-    const first = el.chart!;
+    const el = canvasElement.querySelector("ark-chart") as ArkChart;
+    const first = await waitFor(() => {
+      if (!el.chart) throw new Error("o gráfico ainda não montou");
+      return el.chart;
+    });
     await expect(Boolean(first.isDisposed())).toBe(false);
     await expect(first.getDom()).toBe(el.querySelector('[data-ark="chart"]'));
     await expect(first.getDataURL({ type: "png" })).toMatch(/^data:image\/png;base64,/);
+
+    const image = canvasElement.querySelector("img") as HTMLImageElement;
+    await userEvent.click(within(canvasElement).getByText("Exportar imagem"));
+    await expect(image.hidden).toBe(false);
+    await expect(image.src).toMatch(/^data:image\/png;base64,/);
 
     el.setAttribute("renderer", "svg");
     await expect(first.isDisposed()).toBe(true);
@@ -483,56 +637,93 @@ export const ChartInstance = {
     await expect(Boolean(el.chart!.isDisposed())).toBe(false);
     await expect(el.chart!.getDom()).toBe(el.querySelector('[data-ark="chart"]'));
 
+    // Ao sair do DOM a instância é liberada; ao voltar, nasce outra.
+    const parent = el.parentElement!;
+    const next = el.nextSibling;
     el.remove();
     await expect(el.chart).toBeNull();
+    el.setAttribute("renderer", "canvas");
+    el.setAttribute("theme", "light");
+    parent.insertBefore(el, next);
+    await waitFor(() => expect(el.chart).not.toBeNull());
   }
 };
 
 // Engine sem o elemento: autoResize (padrão) acompanha o tamanho do container.
 export const EngineAutoResize = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "O engine (`createChart(container, options)`) sem o elemento: com `autoResize` (padrão) o gráfico acompanha o tamanho do contêiner. O teste alarga a caixa de 320 para 480 px."
+      }
+    }
+  },
   render: () => {
     const box = document.createElement("div");
     box.style.width = "320px";
     box.style.height = "200px";
+    mountEngine(box, { option: buildOption("line") });
     return box;
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const box = canvasElement.firstElementChild as HTMLElement;
-    const instance = createChart(box, { option: buildOption("line") });
-    try {
-      await expect(instance.chart.getWidth()).toBe(320);
-      box.style.width = "480px";
-      await waitFor(() => expect(instance.chart.getWidth()).toBe(480));
-    } finally {
-      instance.destroy();
-    }
+    const instance = await engineOf(box);
+    await expect(instance.chart.getWidth()).toBe(320);
+    box.style.width = "480px";
+    await waitFor(() => expect(instance.chart.getWidth()).toBe(480));
   }
 };
 
 // Sem ResizeObserver (jsdom e outros ambientes de teste) o elemento monta e troca de tema como sempre, só sem
 // acompanhar o tamanho; antes a primeira `option` lançava ReferenceError e o tema `auto` ficava sem observador.
 export const WithoutResizeObserver = {
-  render: () => document.createElement("div"),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Num ambiente sem `ResizeObserver` (jsdom e outros ambientes de teste) o gráfico monta e troca de tema como sempre, só sem acompanhar o tamanho. O teste tira o `ResizeObserver` da página, monta o gráfico abaixo e troca o tema para o escuro."
+      }
+    }
+  },
+  render: () => {
+    const wrap = document.createElement("div");
+    sized(wrap);
+    const chart = document.createElement("ark-chart") as ArkChart;
+    chart.setAttribute("height", "200px");
+    chart.setAttribute("theme", "light");
+    chart.option = buildOption("bar");
+    wrap.appendChild(chart);
+    return wrap;
+  },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const wrap = canvasElement.firstElementChild as HTMLElement;
+    const chart = document.createElement("ark-chart") as ArkChart;
+    chart.setAttribute("height", "200px");
+    chart.setAttribute("theme", "light");
+    const seen = { mounted: null as string | null, canvas: false, switched: null as string | null };
+    // Nenhum `await` enquanto o ResizeObserver está fora da página: o runtime da Storybook também o usa (um
+    // MutationObserver dela lançaria "ResizeObserver is not a constructor"), e as microtarefas só rodam depois deste
+    // bloco. As leituras ficam em `seen` e são conferidas com ele de volta.
     const original = Object.getOwnPropertyDescriptor(window, "ResizeObserver");
     Object.defineProperty(window, "ResizeObserver", { value: undefined, configurable: true, writable: true });
     try {
-      const chart = document.createElement("ark-chart") as ArkChart;
-      chart.setAttribute("height", "200px");
-      chart.setAttribute("theme", "light");
-      canvasElement.appendChild(chart);
+      wrap.replaceChildren(chart);
       // Conectado e sem instância: a primeira `option` monta o gráfico aqui mesmo, e um erro sairia nesta linha.
       chart.option = buildOption("bar");
-      await expect(chart.resolvedTheme).toBe("light");
-      await expect(chart.querySelector('[data-ark="chart"] canvas')).not.toBeNull();
+      seen.mounted = chart.resolvedTheme;
+      seen.canvas = chart.querySelector('[data-ark="chart"] canvas') !== null;
 
       chart.setAttribute("auto-resize", "false");
       chart.setAttribute("auto-resize", "true");
       chart.setAttribute("theme", "dark");
-      await expect(chart.resolvedTheme).toBe("dark");
+      seen.switched = chart.resolvedTheme;
     } finally {
       if (original) Object.defineProperty(window, "ResizeObserver", original);
     }
+    await expect(seen.mounted).toBe("light");
+    await expect(seen.canvas).toBe(true);
+    await expect(seen.switched).toBe("dark");
   }
 };
 
@@ -541,6 +732,7 @@ export const TestHooks = {
   render: () => {
     const chart = document.createElement("ark-chart") as ArkChart;
     chart.setAttribute("height", "200px");
+    sized(chart);
     chart.setAttribute("testid", "vendas");
     chart.option = buildOption("bar");
     return chart;
@@ -565,6 +757,7 @@ export const AccessibleName = {
   render: () => {
     const chart = document.createElement("ark-chart") as ArkChart;
     chart.setAttribute("height", "200px");
+    sized(chart);
     chart.setAttribute("aria-label", "Vendas por dia da semana");
     chart.option = buildOption("bar");
     return chart;
@@ -591,16 +784,28 @@ export const AccessibleName = {
 // Com nome e `option.aria`, o host fica com o nome do app e a descrição que o ECharts gera (tipo, título, séries e
 // valores, em inglês, o idioma padrão do ECharts); sem `option.aria` ou sem nome, nada muda, e um `aria-describedby`
 // do app fica como está.
+// Gráfico com título: a legenda desce uma linha e a grade começa mais abaixo, para o título não cair sobre ela.
+function titledOption(type: ChartType, text: string, aria: boolean): EChartsOption {
+  return {
+    ...buildOption(type),
+    title: { text, left: "center", top: 0, textStyle: { fontSize: 14 } },
+    legend: { top: 24 },
+    grid: { left: 48, right: 24, top: 60, bottom: 32 },
+    aria: { enabled: aria }
+  } as EChartsOption;
+}
+
 export const GeneratedDescription = {
   render: () => {
     const wrap = document.createElement("div");
     wrap.className = "grid gap-4";
+    sized(wrap);
     const make = (id: string, attrs: Record<string, string>, aria: boolean): ArkChart => {
       const chart = document.createElement("ark-chart") as ArkChart;
       chart.dataset.case = id;
-      chart.setAttribute("height", "160px");
+      chart.setAttribute("height", "200px");
       for (const [name, value] of Object.entries(attrs)) chart.setAttribute(name, value);
-      chart.option = { ...buildOption("bar"), title: { text: "Vendas" }, aria: { enabled: aria } } as EChartsOption;
+      chart.option = titledOption("bar", "Vendas", aria);
       return chart;
     };
     const note = document.createElement("p");
@@ -627,7 +832,7 @@ export const GeneratedDescription = {
     await expect(copy.hidden).toBe(true);
     const canvasLabel = () => described.querySelector('[part="canvas"]')!.getAttribute("aria-label")?.trim();
     await expect(copy.textContent).toBe(canvasLabel());
-    described.option = { ...buildOption("bar"), title: { text: "Pedidos" }, aria: { enabled: true } } as EChartsOption;
+    described.option = titledOption("bar", "Pedidos", true);
     await waitFor(() => expect(described).toHaveAccessibleDescription(/This is a chart about "Pedidos"/));
     await expect(copy.textContent).toBe(canvasLabel());
 
@@ -650,7 +855,7 @@ export const GeneratedDescription = {
 
     // Um aria-describedby gravado pelo app depois passa a ser dele.
     described.setAttribute("aria-describedby", "nota-vendas");
-    described.option = { ...buildOption("line"), title: { text: "Receita" }, aria: { enabled: true } } as EChartsOption;
+    described.option = titledOption("line", "Receita", true);
     await expect(described).toHaveAttribute("aria-describedby", "nota-vendas");
   }
 };

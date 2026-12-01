@@ -208,6 +208,10 @@ export const WithSuffix = {
     const paddedRight = getComputedStyle(input).paddingRight;
     suffix.remove();
     await waitFor(() => expect(getComputedStyle(input).paddingRight).not.toBe(paddedRight));
+
+    // De volta, para a tela terminar como o exemplo: o padding extra reaparece com ele.
+    host.appendChild(suffix);
+    await waitFor(() => expect(getComputedStyle(input).paddingRight).toBe(paddedRight));
   }
 };
 
@@ -251,6 +255,10 @@ export const WithPrefix = {
     const paddedLeft = getComputedStyle(input).paddingLeft;
     prefix.remove();
     await waitFor(() => expect(getComputedStyle(input).paddingLeft).not.toBe(paddedLeft));
+
+    // De volta, para a tela terminar como o exemplo: o padding extra reaparece com ele.
+    host.appendChild(prefix);
+    await waitFor(() => expect(getComputedStyle(input).paddingLeft).toBe(paddedLeft));
   }
 };
 
@@ -409,7 +417,9 @@ export const FormReset = {
     field.setAttribute("value", "Recife");
     const reset = document.createElement("button");
     reset.type = "reset";
+    reset.className = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700";
     reset.textContent = "Limpar";
+    form.className = "grid justify-items-start gap-3";
     form.append(field, reset);
     return form;
   },

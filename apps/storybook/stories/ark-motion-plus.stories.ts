@@ -124,9 +124,14 @@ export const Stagger = {
     // A entrada inicial roda num microtask e termina com todos visíveis e sem transform residual.
     await settled(...cards);
 
-    // Reexecutar: os itens ainda no intervalo ficam invisíveis (fill both) e tudo termina visível de novo.
-    await userEvent.click(canvas.getByRole("button", { name: "Reexecutar stagger" }));
+    // Os itens ainda no intervalo ficam invisíveis (fill both). A janela do botão da demo (9 x 55 ms) é curta para
+    // um waitFor sob carga, então o teste roda o mesmo stagger com um intervalo longo; depois, o botão, até o fim.
+    void arkStaggerEnter(cards, { preset: "slide-up", interval: 250 });
     await waitFor(() => expect(cards.map((card) => getComputedStyle(card).opacity)).toContain("0"));
+    await waitFor(() => expect(cards.every((card) => getComputedStyle(card).opacity === "1")).toBe(true), {
+      timeout: 6000
+    });
+    await userEvent.click(canvas.getByRole("button", { name: "Reexecutar stagger" }));
     await settled(...cards);
   }
 };

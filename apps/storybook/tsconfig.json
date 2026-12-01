@@ -1,9 +1,37 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "target": "ES2021",
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
-    "moduleResolution": "Bundler"
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "experimentalDecorators": true,
+    "noEmit": true,
+    "paths": {
+      "@tooark/tokens": ["../../packages/tokens/src/index.ts"],
+      "@tooark/core": ["../../packages/core/src/index.ts"],
+      "@tooark/motion": ["../../packages/motion/src/index.ts"],
+      "@tooark/web-components": ["../../packages/web-components/src/index.ts"],
+      "@tooark/chart": ["../../packages/chart/src/index.ts"],
+      "@tooark/code": ["../../packages/code/src/index.ts"],
+      "@tooark/wysiwyg": ["../../packages/wysiwyg/src/index.ts"],
+      "@tooark/react/chart": ["../../packages/react/src/chart.tsx"],
+      "@tooark/react/code": ["../../packages/react/src/code.tsx"],
+      "@tooark/react/elements": ["../../packages/react/src/elements.ts"],
+      "@tooark/react/wysiwyg": ["../../packages/react/src/wysiwyg.tsx"],
+      "@tooark/react": ["../../packages/react/src/index.tsx"],
+      "@tooark/vue/chart": ["../../packages/vue/src/chart.ts"],
+      "@tooark/vue/code": ["../../packages/vue/src/code.ts"],
+      "@tooark/vue/elements": ["../../packages/vue/src/elements.ts"],
+      "@tooark/vue/wysiwyg": ["../../packages/vue/src/wysiwyg.ts"],
+      "@tooark/vue": ["../../packages/vue/src/index.ts"],
+      "@tooark/angular/chart": ["../../packages/angular/chart/src/index.ts"],
+      "@tooark/angular/code": ["../../packages/angular/code/src/index.ts"],
+      "@tooark/angular/elements": ["../../packages/angular/elements/src/index.ts"],
+      "@tooark/angular/wysiwyg": ["../../packages/angular/wysiwyg/src/index.ts"],
+      "@tooark/angular": ["../../packages/angular/src/index.ts"]
+    }
   },
   "include": [".storybook", "stories"]
 }

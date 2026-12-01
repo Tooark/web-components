@@ -60,6 +60,10 @@ jobs:
         if: steps.check.outputs.published == 'false'
         run: pnpm exec biome ci .
 
+      - name: Type-check the stories
+        if: steps.check.outputs.published == 'false'
+        run: pnpm --filter storybook typecheck
+
       - name: Build packages
         if: steps.check.outputs.published == 'false'
         run: pnpm -r build

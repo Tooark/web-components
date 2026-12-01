@@ -509,8 +509,10 @@ export const ChildrenStayInHost = {
 export const SubmitsForm = {
   render: () => {
     const form = document.createElement("form");
+    form.className = "flex items-center gap-2";
     const input = document.createElement("input");
     input.name = "q";
+    input.className = "rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900";
     input.setAttribute("aria-label", "Busca");
     input.value = "tooark";
     form.appendChild(input);
@@ -638,8 +640,9 @@ export const EnterSubmitsForm = {
 };
 
 export const EnterSubmitRules = {
-  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
-  tags: ["!autodocs"],
+  // Cena de teste: o conteúdo só existe durante o play e a tela fica vazia depois dele, então ela fica fora da
+  // sidebar e da Docs; a suíte continua rodando.
+  tags: ["!dev", "!autodocs"],
   parameters: {
     docs: {
       description: {
@@ -975,6 +978,8 @@ export const SoftDisabled = {
     const wrap = document.createElement("div");
     wrap.className = "flex flex-col items-start gap-3";
     const before = document.createElement("button");
+    before.type = "button";
+    before.className = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700";
     before.textContent = "Antes";
     const tooltip = document.createElement("ark-tooltip");
     tooltip.setAttribute("content", "Já existe execução para a versão");
@@ -993,6 +998,8 @@ export const SoftDisabled = {
     form.className = "flex gap-2";
     const field = document.createElement("input");
     field.name = "versao";
+    field.className = "rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900";
+    field.placeholder = "Versão";
     field.setAttribute("aria-label", "Versão");
     const submit = document.createElement("ark-button");
     submit.setAttribute("type", "submit");

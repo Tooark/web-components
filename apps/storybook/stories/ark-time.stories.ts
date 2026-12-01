@@ -72,8 +72,11 @@ export const Formats = {
     table.className = "text-sm border-separate border-spacing-x-4 border-spacing-y-1";
     const instant = ago(3 * 3600000);
     const head = document.createElement("tr");
-    for (const label of ["", "relative", "date", "time", "datetime"]) {
+    // O canto é uma célula comum (um <th> vazio é um cabeçalho sem nome) e cada idioma é o cabeçalho da sua linha.
+    head.appendChild(document.createElement("td"));
+    for (const label of ["relative", "date", "time", "datetime"]) {
       const th = document.createElement("th");
+      th.scope = "col";
       th.className = "text-left font-medium";
       th.textContent = label;
       head.appendChild(th);
@@ -81,7 +84,9 @@ export const Formats = {
     table.appendChild(head);
     for (const lang of ["en", "pt-BR", "es"]) {
       const row = document.createElement("tr");
-      const label = document.createElement("td");
+      const label = document.createElement("th");
+      label.scope = "row";
+      label.className = "text-left font-normal";
       label.textContent = lang;
       row.appendChild(label);
       for (const format of ["relative", "date", "time", "datetime"]) {

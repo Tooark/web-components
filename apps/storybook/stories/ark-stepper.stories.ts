@@ -34,6 +34,12 @@ const LABELS = ["Região", "AZs", "VPC", "Sub-redes", "Rotas"];
 const createStepper = (attrs: Record<string, string> = {}, labels = LABELS): ArkStepper => {
   const stepper = document.createElement("ark-stepper") as ArkStepper;
   stepper.setAttribute("lang", "pt");
+  // Largura própria: o layout centralizado da Storybook encolhe o host ao conteúdo, e os rótulos quebravam em duas
+  // linhas com as linhas de ligação quase sem tamanho.
+  if (attrs.orientation !== "vertical" && attrs.variant !== "dots") {
+    stepper.style.width = "40rem";
+    stepper.style.maxWidth = "100%";
+  }
   for (const [name, value] of Object.entries(attrs)) stepper.setAttribute(name, value);
   for (const label of labels) {
     const step = document.createElement("ark-step");

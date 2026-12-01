@@ -565,6 +565,7 @@ export const Linked = {
     const action = document.createElement("button");
     action.setAttribute("slot", "actions");
     action.type = "button";
+    action.className = "rounded border border-slate-300 bg-white px-2 py-0.5 text-xs text-slate-700";
     action.textContent = "Baixar";
     card.append(body, action);
     return card;

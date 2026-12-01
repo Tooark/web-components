@@ -77,7 +77,7 @@ export const CustomColors = {
       "colors",
       JSON.stringify([
         { name: "Tooark", value: "#f59e0b" },
-        { name: "Arkuest", value: "oklch(55% 0.2 264)" },
+        { name: "Marca", value: "oklch(55% 0.2 264)" },
         { name: "Arkpulse", value: "rgb(22 163 74)" },
         { name: "Primary do tema", value: "var(--ark-color-primary)" }
       ])

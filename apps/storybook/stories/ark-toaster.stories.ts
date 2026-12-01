@@ -73,9 +73,52 @@ function createButton(label: string, onClick: () => void): HTMLButtonElement {
   return button;
 }
 
-function renderToaster(args: StoryArgs): HTMLElement {
+// Atributos do toaster a partir dos args da story.
+function configureToaster(toaster: HTMLElement, args: StoryArgs): void {
+  toaster.setAttribute("theme", args.theme);
+  toaster.setAttribute("lang", args.lang || "en");
+  toaster.setAttribute("position", args.position);
+  toaster.setAttribute("max-visible", String(args.maxVisible));
+  toaster.setAttribute("duration", String(args.duration));
+  toaster.toggleAttribute("rich-colors", Boolean(args.richColors));
+  if (args.closeButton) toaster.removeAttribute("close-button");
+  else toaster.setAttribute("close-button", "false");
+  if (args.testid) toaster.setAttribute("testid", args.testid);
+  else toaster.removeAttribute("testid");
+}
+
+function listenToRetry(toaster: HTMLElement, duration: () => number): void {
+  toaster.addEventListener("ark-toast-action", (event) => {
+    const detail = (event as CustomEvent<{ id: string; actionId: string | null }>).detail;
+    if (detail.actionId === "retry-publish") {
+      toast.info("Tentando novamente", {
+        description: "Nova tentativa iniciada.",
+        duration: duration()
+      });
+    }
+  });
+}
+
+// Na página Docs todas as stories ficam na mesma página, e o serviço `toast()` fala com todo `ark-toaster` montado:
+// com um por exemplo, cada toast apareceria uma vez por exemplo. Lá os exemplos dividem um único toaster, no fim do
+// <body>, que assume a configuração do exemplo em que se clica.
+const DOCS_TOASTER_ID = "ark-toaster-da-docs";
+let docsDuration = 4000;
+function docsToaster(): HTMLElement {
+  let toaster = document.getElementById(DOCS_TOASTER_ID);
+  if (!toaster) {
+    toaster = document.createElement("ark-toaster");
+    toaster.id = DOCS_TOASTER_ID;
+    listenToRetry(toaster, () => docsDuration);
+    document.body.appendChild(toaster);
+  }
+  return toaster;
+}
+
+function renderToaster(args: StoryArgs, context?: { viewMode?: string }): HTMLElement {
+  const inDocs = context?.viewMode === "docs";
   const page = document.createElement("section");
-  page.style.minHeight = "100vh";
+  page.style.minHeight = inDocs ? "0" : "100vh";
   page.style.padding = "40px";
   page.style.background = "linear-gradient(140deg, #f8fafc 0%, #e2e8f0 100%)";
 
@@ -167,38 +210,27 @@ function renderToaster(args: StoryArgs): HTMLElement {
     })
   );
 
-  const toaster = document.createElement("ark-toaster");
-  toaster.setAttribute("theme", args.theme);
-  toaster.setAttribute("lang", args.lang || "en");
-  toaster.setAttribute("position", args.position);
-  toaster.setAttribute("max-visible", String(args.maxVisible));
-  toaster.setAttribute("duration", String(args.duration));
-
-  if (args.richColors) {
-    toaster.setAttribute("rich-colors", "");
-  }
-
-  if (!args.closeButton) {
-    toaster.setAttribute("close-button", "false");
-  }
-
-  if (args.testid) {
-    toaster.setAttribute("testid", args.testid);
-  }
-
-  toaster.addEventListener("ark-toast-action", (event) => {
-    const detail = (event as CustomEvent<{ id: string; actionId: string | null }>).detail;
-    if (detail.actionId === "retry-publish") {
-      toast.info("Tentando novamente", {
-        description: "Nova tentativa iniciada.",
-        duration: args.duration
-      });
-    }
-  });
-
   page.appendChild(title);
   page.appendChild(subtitle);
   page.appendChild(controls);
+
+  if (inDocs) {
+    // Antes do clique no botão: o toaster compartilhado assume a configuração deste exemplo.
+    page.addEventListener(
+      "pointerdown",
+      () => {
+        docsDuration = args.duration;
+        configureToaster(docsToaster(), args);
+      },
+      { capture: true }
+    );
+    docsToaster();
+    return page;
+  }
+
+  const toaster = document.createElement("ark-toaster");
+  configureToaster(toaster, args);
+  listenToRetry(toaster, () => args.duration);
   page.appendChild(toaster);
 
   return page;
@@ -209,8 +241,6 @@ export const Playground = {
 };
 
 export const DarkTopCenter = {
-  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
-  tags: ["!autodocs"],
   args: {
     theme: "dark",
     position: "top-center",
@@ -220,8 +250,6 @@ export const DarkTopCenter = {
 };
 
 export const BottomLeftPersistent = {
-  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
-  tags: ["!autodocs"],
   args: {
     position: "bottom-left",
     duration: 0,
@@ -231,7 +259,7 @@ export const BottomLeftPersistent = {
 };
 
 export const FluxoDeDismiss = {
-  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
+  // Cena de teste: fora da Docs (lá os exemplos dividem um toaster só), continua na suíte e na sidebar.
   tags: ["!autodocs"],
   parameters: {
     docs: {
@@ -261,7 +289,7 @@ export const FluxoDeDismiss = {
 };
 
 export const TopLayer = {
-  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
+  // Cena de teste: fora da Docs (lá os exemplos dividem um toaster só), continua na suíte e na sidebar.
   tags: ["!autodocs"],
   parameters: {
     docs: {
@@ -312,10 +340,13 @@ export const TopLayer = {
     await waitFor(() => expect(dialog.matches(":popover-open")).toBe(true));
     await userEvent.click(canvas.getByRole("button", { name: "Toast por cima" }));
     const card = (await canvas.findByText("Por cima do diálogo")).closest<HTMLElement>('[data-ark="toaster-toast"]')!;
-    await waitFor(() => expect(card.getAnimations().length).toBe(0));
-    const rect = card.getBoundingClientRect();
-    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-    expect(card.contains(hit)).toBe(true);
+    // O cartão anima a entrada e a pilha reentra no top layer: o ponto é conferido até assentar, não lido uma vez.
+    await waitFor(() => {
+      expect(card.getAnimations().length).toBe(0);
+      const rect = card.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      expect(card.contains(hit)).toBe(true);
+    });
 
     (dialog as HTMLElement & { close(): void }).close();
     await waitFor(() => expect(dialog).not.toHaveAttribute("data-ark-state"));
@@ -328,8 +359,6 @@ export const TopLayer = {
 };
 
 export const TiposAcoesERichColors = {
-  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
-  tags: ["!autodocs"],
   parameters: {
     docs: {
       description: {
@@ -417,8 +446,6 @@ export const TiposAcoesERichColors = {
 };
 
 export const Posicoes = {
-  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
-  tags: ["!autodocs"],
   parameters: {
     docs: {
       description: {
@@ -463,8 +490,6 @@ export const Posicoes = {
 };
 
 export const AutoDismissEFila = {
-  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
-  tags: ["!autodocs"],
   parameters: {
     docs: {
       description: {
@@ -527,7 +552,7 @@ export const AutoDismissEFila = {
 };
 
 export const FocoNoTeclado = {
-  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
+  // Cena de teste: fora da Docs (lá os exemplos dividem um toaster só), continua na suíte e na sidebar.
   tags: ["!autodocs"],
   parameters: {
     docs: {
@@ -571,7 +596,7 @@ export const FocoNoTeclado = {
 };
 
 export const TestHooks = {
-  // Fora da Docs: cada story monta o próprio ark-toaster, e na página inteira um toast apareceria em todos.
+  // Cena de teste: fora da Docs (lá os exemplos dividem um toaster só), continua na suíte e na sidebar.
   tags: ["!autodocs"],
   args: {
     duration: 0,
