@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-01
+
 ### Added
 
 - `ark-toggle-group`, `ark-shape-picker` and `ark-color-swatches`: `name` puts the selection in the `FormData` of
@@ -1151,7 +1153,8 @@ First public release of the Tooark Web Components family.
   (`ark-code-editor` on CodeMirror 6 with completions, formatting, indentation and line-ending options),
   `@tooark/motion` (stagger, reveal, FLIP and swipe on the Motion library).
 
-[Unreleased]: https://github.com/Tooark/web-components/compare/v1.10.1...HEAD
+[Unreleased]: https://github.com/Tooark/web-components/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/Tooark/web-components/compare/v1.10.1...v1.11.0
 [1.10.1]: https://github.com/Tooark/web-components/compare/v1.10.0...v1.10.1
 [1.10.0]: https://github.com/Tooark/web-components/compare/v1.9.4...v1.10.0
 [1.9.4]: https://github.com/Tooark/web-components/compare/v1.9.3...v1.9.4
