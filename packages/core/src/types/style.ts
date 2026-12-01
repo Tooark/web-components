@@ -1089,6 +1089,8 @@ export type ArkAccordionStyleOptions = {
   testid?: string;
   /** Várias seções abertas ao mesmo tempo. Padrão: uma por vez. */
   multiple?: boolean;
+  /** Anima a altura das seções ao abrir e fechar. Padrão: sem animação. */
+  animated?: boolean;
   /** Moldura. Padrão: "outline". */
   variant?: ArkAccordionVariant;
   /** Cantos da moldura em `outline`. Padrão: "lg". */
@@ -1111,6 +1113,8 @@ export type ArkAccordionItemStyleOptions = {
   heading?: string;
   /** Painel aberto. Padrão: fechado. */
   open?: boolean;
+  /** Anima a altura ao abrir e fechar; dentro de um ark-accordion vem dele. Padrão: sem animação. */
+  animated?: boolean;
   /** Desabilita o botão do cabeçalho. */
   disabled?: boolean;
   /** Identificador da seção, devolvido no `detail` do `ark-toggle`. */

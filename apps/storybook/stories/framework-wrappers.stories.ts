@@ -144,11 +144,12 @@ import type {
   ArkKvEditor as ArkKvEditorElement,
   ArkSwitch as ArkSwitchElement
 } from "@tooark/web-components";
-import { createElement, createRef, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, createElement, createRef, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { createApp, h, nextTick, ref } from "vue";
+import { expectAccordionAnimatedWrapper } from "./accordion-animated-wrapper";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
@@ -3482,6 +3483,77 @@ export const VueChipGroup = {
     app.mount(host);
     await nextTick();
     await expectChipGroupWrapper(host, async () => {
+      count.value = 2;
+      await nextTick();
+    });
+    await expect(problems).toEqual([]);
+    app.unmount();
+  }
+};
+
+// animated do accordion pelos wrappers: o accordion grava o atributo nas seções e ele sobrevive a um novo render
+// (accordion-animated-wrapper.ts).
+export const ReactAccordionAnimated = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const scene = (count: number): ReactNode =>
+      createElement(
+        "div",
+        { style: { "--ark-duration-default": "60s" } as CSSProperties },
+        createElement(
+          ReactArkAccordion,
+          { animated: true },
+          createElement(
+            ReactArkAccordionItem,
+            { heading: "Conta", value: "conta", open: true },
+            createElement("p", null, "Nome")
+          ),
+          createElement(
+            ReactArkAccordionItem,
+            { heading: `Avisos ${count}`, value: "avisos" },
+            createElement("p", null, "E-mail")
+          )
+        ),
+        createElement(
+          ReactArkAccordionItem,
+          { heading: "Detalhes", value: "detalhes", animated: true, open: true },
+          createElement("p", null, "Três itens")
+        )
+      );
+    const root = render(scene(1));
+    await expect(errors).toEqual([]);
+    await expectAccordionAnimatedWrapper(canvasElement.lastElementChild as HTMLElement, () => {
+      render(scene(2));
+    });
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueAccordionAnimated = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const count = ref(1);
+    const app = createApp({
+      render: () =>
+        h("div", { style: "--ark-duration-default: 60s" }, [
+          h(VueArkAccordion, { animated: true }, () => [
+            h(VueArkAccordionItem, { heading: "Conta", value: "conta", open: true }, () => h("p", null, "Nome")),
+            h(VueArkAccordionItem, { heading: `Avisos ${count.value}`, value: "avisos" }, () => h("p", null, "E-mail"))
+          ]),
+          h(VueArkAccordionItem, { heading: "Detalhes", value: "detalhes", animated: true, open: true }, () =>
+            h("p", null, "Três itens")
+          )
+        ])
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expectAccordionAnimatedWrapper(host, async () => {
       count.value = 2;
       await nextTick();
     });

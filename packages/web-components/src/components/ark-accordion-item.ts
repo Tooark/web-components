@@ -1,4 +1,11 @@
-import { type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
+import {
+  ARK_DURATION_MS,
+  ARK_EASING_CSS,
+  type ArkIntent,
+  type ArkSize,
+  coerceBooleanAttr,
+  prefersReducedMotion
+} from "@tooark/core";
 import { headingTag, retagHeading } from "./heading-level";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
@@ -44,6 +51,7 @@ let accordionItemSeq = 0;
  * os outros filhos são o painel, onde estão: fechado, ele sai do layout, da
  * leitura e do Tab. O clique emite `ark-toggle` com `detail: { open, value }`.
  * Tamanho, intent, tema e nível do título chegam propagados do ark-accordion.
+ * `animated` (opt-in, também propagado) anima a altura ao abrir e fechar.
  */
 export class ArkAccordionItem extends HTMLElementBase {
   static readonly tagName = "ark-accordion-item";
@@ -58,11 +66,16 @@ export class ArkAccordionItem extends HTMLElementBase {
   /** Filhos do painel que receberam do componente o id do `aria-controls`, para tirá-lo quando saem do painel. */
   private givenIds = new Map<Element, string>();
   private panelSeq = 0;
+  /** Animação de altura em curso (`animated`), para uma nova partir de onde ela está. */
+  private heightAnimation: Animation | null = null;
+  /** Conectada há mais de um passo: antes disso um `open` é o estado com que a seção nasce, e não anima. */
+  private settled = false;
 
   static get observedAttributes(): string[] {
     return [
       "heading",
       "open",
+      "animated",
       "disabled",
       "value",
       "heading-level",
@@ -85,20 +98,28 @@ export class ArkAccordionItem extends HTMLElementBase {
     }
     this.updateAppearance();
     this.syncPanel();
+    // Um framework insere o elemento e grava os atributos no mesmo passo (o Angular, `open` depois de conectar): só o
+    // que muda depois disso é uma abertura a animar.
+    queueMicrotask(() => {
+      this.settled = this.isConnected;
+    });
   }
 
   disconnectedCallback(): void {
     this.observer?.disconnect();
     this.observer = null;
+    this.settled = false;
+    this.stopHeightAnimation();
   }
 
-  attributeChangedCallback(name: string): void {
+  attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
     if (name === "class") {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
     if (!this.isConnected || !this.headerEl) return;
     this.updateAppearance();
+    if (name === "open" && (oldValue === null) !== (newValue === null)) this.animateHeight(newValue !== null);
   }
 
   /** Texto do cabeçalho, o botão que abre e fecha o painel. */
@@ -117,6 +138,15 @@ export class ArkAccordionItem extends HTMLElementBase {
 
   set open(value: boolean | string | null | undefined) {
     this.toggleAttribute("open", coerceBooleanAttr(value));
+  }
+
+  /** Anima a altura ao abrir e fechar, na duração do token `--ark-duration-default`. Padrão: sem animação. */
+  get animated(): boolean {
+    return this.hasAttribute("animated");
+  }
+
+  set animated(value: boolean | string | null | undefined) {
+    this.toggleAttribute("animated", coerceBooleanAttr(value));
   }
 
   /** Desabilita o botão do cabeçalho; o painel fica como está. */
@@ -150,6 +180,67 @@ export class ArkAccordionItem extends HTMLElementBase {
   /** Foca o botão do cabeçalho. */
   focus(options?: FocusOptions): void {
     this.triggerEl?.focus(options);
+  }
+
+  // Com `animated`, a altura do host vai da linha do cabeçalho à altura inteira (ou o contrário). `open`,
+  // `aria-expanded` e `ark-toggle` já mudaram quando ela começa: ao fechar, `data-ark-closing` só segura o painel
+  // visível até o fim (o components.css esconde o painel de uma seção sem `open` e sem a marca).
+  private animateHeight(opening: boolean): void {
+    // No meio de outra animação, a nova parte da altura em que ela está.
+    const current = this.heightAnimation ? this.getBoundingClientRect().height : null;
+    this.stopHeightAnimation();
+    if (!this.settled || !this.animated || typeof this.animate !== "function") return;
+    const style = getComputedStyle(this);
+    const duration = prefersReducedMotion() ? 0 : this.readDuration(style);
+    if (duration <= 0) return;
+
+    if (!opening) this.setAttribute("data-ark-closing", "");
+    const expanded = this.getBoundingClientRect().height;
+    // Fechada, a seção é a linha do cabeçalho (o maior entre ele e o slot actions) mais as bordas do host.
+    const actions = this.querySelector<HTMLElement>(':scope > [slot="actions"]');
+    const collapsed =
+      Math.max(this.headerEl?.offsetHeight ?? 0, actions?.offsetHeight ?? 0) +
+      (Number.parseFloat(style.borderTopWidth) || 0) +
+      (Number.parseFloat(style.borderBottomWidth) || 0) +
+      (Number.parseFloat(style.paddingTop) || 0);
+    const from = current ?? (opening ? collapsed : expanded);
+    const to = opening ? expanded : collapsed;
+    if (Math.abs(from - to) < 1) {
+      this.removeAttribute("data-ark-closing");
+      return;
+    }
+
+    const animation = this.animate(
+      [
+        { height: `${from}px`, overflow: "hidden" },
+        { height: `${to}px`, overflow: "hidden" }
+      ],
+      { duration, easing: style.getPropertyValue("--ark-ease-out").trim() || ARK_EASING_CSS.out }
+    );
+    this.heightAnimation = animation;
+    animation.finished.then(
+      () => {
+        if (this.heightAnimation !== animation) return;
+        this.heightAnimation = null;
+        this.removeAttribute("data-ark-closing");
+      },
+      // Cancelada por outra mudança de `open` ou pela saída do DOM: quem cancelou já arrumou o estado.
+      () => undefined
+    );
+  }
+
+  private stopHeightAnimation(): void {
+    const running = this.heightAnimation;
+    this.heightAnimation = null;
+    running?.cancel();
+    if (this.hasAttribute("data-ark-closing")) this.removeAttribute("data-ark-closing");
+  }
+
+  // Duração do token no host (zerada pelo CSS com movimento reduzido); sem o CSS, o espelho JS do token.
+  private readDuration(style: CSSStyleDeclaration): number {
+    const match = /^(\d*\.?\d+)(ms|s)$/.exec(style.getPropertyValue("--ark-duration-default").trim());
+    if (!match) return ARK_DURATION_MS.default;
+    return Number(match[1]) * (match[2] === "s" ? 1000 : 1);
   }
 
   // Cabeçalho montado inteiro antes de entrar no host: título, botão, rótulo e chevron.

@@ -22,6 +22,7 @@ import { ensureTooarkElementsRegistered } from "./register";
   <ark-accordion
     [attr.testid]="testid"
     [attr.multiple]="multiple ? '' : null"
+    [attr.animated]="animated ? '' : null"
     [attr.variant]="variant"
     [attr.rounded]="rounded"
     [attr.size]="size"
@@ -47,6 +48,8 @@ export class ArkAccordionComponent {
   @Input() testid: string | undefined;
   /** Várias seções abertas ao mesmo tempo. Padrão: uma por vez. */
   @Input() multiple = false;
+  /** Anima a altura das seções ao abrir e fechar. Padrão: sem animação. */
+  @Input() animated = false;
   /** Moldura: "outline" (borda e cantos) ou "ghost" (só as divisórias). */
   @Input() variant: ArkAccordionVariant | undefined;
   @Input() rounded: ArkRounded | undefined;
@@ -80,6 +83,7 @@ export class ArkAccordionComponent {
     [attr.testid]="testid"
     [attr.heading]="heading"
     [attr.open]="open ? '' : null"
+    [attr.animated]="animated ? '' : null"
     [attr.disabled]="disabled ? '' : null"
     [attr.value]="value"
     [attr.size]="size"
@@ -106,6 +110,8 @@ export class ArkAccordionItemComponent {
   /** Texto do cabeçalho, o botão que abre e fecha o painel. */
   @Input() heading: string | undefined;
   @Input() open = false;
+  /** Anima a altura ao abrir e fechar; dentro de um accordion vem dele. Padrão: sem animação. */
+  @Input() animated = false;
   @Input() disabled = false;
   /** Identificador da seção, devolvido no `detail` do `ark-toggle`. */
   @Input() value: string | undefined;

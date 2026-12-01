@@ -22,7 +22,7 @@ export type ArkAccordionProps = PropsWithChildren<
 
 export const ArkAccordion = forwardRef<ArkAccordionElement, ArkAccordionProps>(
   function ArkAccordion(props, forwardedRef): React.JSX.Element {
-    const { children, className, multiple, headingLevel, onToggle, ...rest } = props;
+    const { children, className, multiple, animated, headingLevel, onToggle, ...rest } = props;
     const [ref, setRef] = useForwardedRef<ArkAccordionElement>(forwardedRef);
 
     useEffect(() => {
@@ -49,6 +49,7 @@ export const ArkAccordion = forwardRef<ArkAccordionElement, ArkAccordionProps>(
       ref: setRef,
       class: className,
       multiple: multiple ? "" : undefined,
+      animated: animated ? "" : undefined,
       "heading-level": headingLevel
     };
 
@@ -68,7 +69,7 @@ export type ArkAccordionItemProps = PropsWithChildren<
 
 export const ArkAccordionItem = forwardRef<ArkAccordionItemElement, ArkAccordionItemProps>(
   function ArkAccordionItem(props, forwardedRef): React.JSX.Element {
-    const { children, className, open, disabled, headingLevel, onToggle, ...rest } = props;
+    const { children, className, open, animated, disabled, headingLevel, onToggle, ...rest } = props;
     const [ref, setRef] = useForwardedRef<ArkAccordionItemElement>(forwardedRef);
 
     useEffect(() => {
@@ -91,6 +92,8 @@ export const ArkAccordionItem = forwardRef<ArkAccordionItemElement, ArkAccordion
       ref: setRef,
       class: className,
       open: open ? "" : undefined,
+      // Só quando o app pede: dentro de um accordion animado, é ele quem grava o atributo na seção.
+      ...(animated ? { animated: "" } : {}),
       disabled: disabled ? "" : undefined,
       "heading-level": headingLevel
     };

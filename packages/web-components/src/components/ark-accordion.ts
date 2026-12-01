@@ -8,7 +8,7 @@ import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
 /** Atributos do accordion gravados em cada seção enquanto ele os tem. */
-const PROPAGATED_ATTRS = ["size", "intent", "theme", "heading-level"];
+const PROPAGATED_ATTRS = ["size", "intent", "theme", "heading-level", "animated"];
 
 /** Cantos da moldura em `outline`. */
 const ROUNDED: Record<ArkRounded, string> = {
@@ -29,7 +29,8 @@ const ROUNDED: Record<ArkRounded, string> = {
  * que estava aberta fecha e emite o próprio `ark-toggle`; um `open` gravado
  * pelo app fecha as outras em silêncio. `multiple` deixa várias abertas.
  * Setas, Home e End movem o foco entre os cabeçalhos. `size`, `intent`,
- * `theme` e `heading-level` do accordion valem para todas as seções.
+ * `theme`, `heading-level` e `animated` (a altura animada ao abrir e fechar,
+ * opt-in) do accordion valem para todas as seções.
  */
 export class ArkAccordion extends HTMLElementBase {
   static readonly tagName = "ark-accordion";
@@ -90,6 +91,15 @@ export class ArkAccordion extends HTMLElementBase {
 
   set multiple(value: boolean | string | null | undefined) {
     this.toggleAttribute("multiple", coerceBooleanAttr(value));
+  }
+
+  /** Anima a altura das seções ao abrir e fechar; gravado em cada uma. Padrão: sem animação. */
+  get animated(): boolean {
+    return this.hasAttribute("animated");
+  }
+
+  set animated(value: boolean | string | null | undefined) {
+    this.toggleAttribute("animated", coerceBooleanAttr(value));
   }
 
   /** Moldura: `outline` (borda e cantos) ou `ghost` (só as divisórias). Padrão: "outline". */

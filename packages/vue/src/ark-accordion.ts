@@ -16,6 +16,8 @@ export const ArkAccordion = defineComponent({
     testid: { type: String, default: undefined },
     /** Várias seções abertas ao mesmo tempo. Padrão: uma por vez. */
     multiple: { type: Boolean, default: false },
+    /** Anima a altura das seções ao abrir e fechar. Padrão: sem animação. */
+    animated: { type: Boolean, default: false },
     /** Moldura: "outline" (borda e cantos) ou "ghost" (só as divisórias). */
     variant: { type: String as PropType<ArkAccordionVariant>, default: undefined },
     rounded: { type: String as PropType<ArkRounded>, default: undefined },
@@ -48,6 +50,7 @@ export const ArkAccordion = defineComponent({
           ref: elRef,
           testid: props.testid,
           multiple: props.multiple ? "" : undefined,
+          animated: props.animated ? "" : undefined,
           variant: props.variant,
           rounded: props.rounded,
           size: props.size,
@@ -69,6 +72,8 @@ export const ArkAccordionItem = defineComponent({
     /** Texto do cabeçalho, o botão que abre e fecha o painel. */
     heading: { type: String, default: undefined },
     open: { type: Boolean, default: false },
+    /** Anima a altura ao abrir e fechar; dentro de um ArkAccordion vem dele. Padrão: sem animação. */
+    animated: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
     /** Identificador da seção, devolvido no `detail` do `ark-toggle`. */
     value: { type: String, default: undefined },
@@ -97,6 +102,8 @@ export const ArkAccordionItem = defineComponent({
           testid: props.testid,
           heading: props.heading,
           open: props.open ? "" : undefined,
+          // Só quando o app pede: dentro de um accordion animado, é ele quem grava o atributo na seção.
+          ...(props.animated ? { animated: "" } : {}),
           disabled: props.disabled ? "" : undefined,
           ...valueProp(props.value),
           size: props.size,
