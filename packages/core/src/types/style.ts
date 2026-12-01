@@ -1556,8 +1556,10 @@ export type ArkOtpType = "numeric" | "alphanumeric";
 export type ArkOtpInputStyleOptions = {
   /** Propagado como data-testid ao host e sufixado nas partes (label, input, boxes). */
   testid?: string;
-  /** Quantidade de caracteres (1 a 12). Padrão: 6. */
+  /** Quantidade de caracteres (1 a 24). Padrão: 6. */
   length?: number;
+  /** Máximo de linhas em que as caixas se distribuem, para um código longo. Padrão: 1. */
+  rows?: number;
   /** `alphanumeric` aceita letras também. Padrão: "numeric". */
   type?: ArkOtpType;
   /** Tamanho das caixas, pelo token de controle. Padrão: "md". */

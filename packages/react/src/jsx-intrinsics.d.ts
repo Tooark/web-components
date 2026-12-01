@@ -753,6 +753,7 @@ interface ArkIntrinsicElements {
     testid?: string;
     value?: string;
     length?: number | string;
+    rows?: number | string;
     type?: ArkOtpType;
     label?: string;
     name?: string;

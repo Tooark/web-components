@@ -153,3 +153,59 @@ export const TestHooks = {
     }
   }
 };
+
+// rows: as caixas em linhas iguais, para um código longo caber numa tela estreita. O campo continua um só, por cima
+// de todas as linhas: digitar e colar preenchem na ordem, e a caixa ativa segue o cursor para a segunda linha.
+export const Rows = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`rows` distribui as caixas em linhas iguais: `length="8" rows="2"` são duas linhas de quatro, que cabem onde uma linha de oito sairia da tela. O padrão é uma linha.'
+      }
+    }
+  },
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-6";
+    wrap.style.width = "288px";
+    wrap.append(
+      createOtp({ length: "8", rows: "2", label: "Código de recuperação" }),
+      createOtp({ length: "12", rows: "3", type: "alphanumeric", label: "Chave", size: "sm" })
+    );
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [otp, key] = Array.from(canvasElement.querySelectorAll<ArkOtpInput>("ark-otp-input"));
+    const spans = (host: HTMLElement) =>
+      Array.from(host.querySelectorAll<HTMLElement>('[data-ark="otp-input-boxes"] > span'));
+    const lines = (host: HTMLElement) =>
+      new Set(spans(host).map((box) => Math.round(box.getBoundingClientRect().top))).size;
+
+    // Duas linhas de quatro, dentro dos 288 px em que oito numa linha não cabiam; três de quatro na chave.
+    await expect(spans(otp)).toHaveLength(8);
+    await expect(lines(otp)).toBe(2);
+    await expect(otp.getBoundingClientRect().width).toBeLessThanOrEqual(288);
+    await expect(lines(key)).toBe(3);
+    await expect((otp as unknown as { rows: number }).rows).toBe(2);
+
+    // Um campo só por cima de todas as linhas: digitar preenche na ordem e a caixa ativa passa à segunda linha.
+    const input = otp.querySelector("input") as HTMLInputElement;
+    const field = input.parentElement as HTMLElement;
+    await expect(Math.round(input.getBoundingClientRect().height)).toBe(
+      Math.round(field.getBoundingClientRect().height)
+    );
+    await userEvent.click(input);
+    await userEvent.keyboard("12345");
+    await expect(boxes(otp)).toEqual(["1", "2", "3", "4", "5", "", "", ""]);
+    const active = spans(otp)[5];
+    await expect(active).toHaveClass("ark:ring-2");
+    await expect(active.getBoundingClientRect().top).toBeGreaterThan(spans(otp)[0].getBoundingClientRect().bottom);
+
+    // Sem rows (ou com 1) volta à linha única, que é o padrão.
+    otp.removeAttribute("rows");
+    await waitFor(() => expect(lines(otp)).toBe(1));
+    otp.setAttribute("rows", "2");
+    await waitFor(() => expect(lines(otp)).toBe(2));
+  }
+};
