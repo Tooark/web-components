@@ -53,7 +53,8 @@ Packages are layered; a package may only depend on the layers below it:
 
 Shared, repo-wide files:
 
-- [`CLAUDE.md`](CLAUDE.md) — architecture, CSS pipeline and component authoring rules
+- [`CLAUDE.md`](CLAUDE.md) — architecture, CSS pipeline and component authoring rules, with the detail in
+  [`docs/claude/`](docs/claude/)
 - [`biome.json`](biome.json) — lint, formatting and import order
 - [`pnpm-workspace.yaml`](pnpm-workspace.yaml) — workspace and dependency policy (security floors)
 - [`scripts/`](scripts/) — `check-css.mjs` (CSS smoke test), `check-publish.mjs` (publint + attw on the
@@ -186,7 +187,8 @@ fails with the list of unsigned commits; fix them with
   the living documentation; write it in Portuguese without accents, like the
   stories themselves.
 - `CLAUDE.md` is the authoring guide: when a new rule or pattern is
-  established, add it there.
+  established, add it there, or to the `docs/claude/` file its table points to
+  when it only matters for that area.
 
 ---
 
