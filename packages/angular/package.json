@@ -51,6 +51,9 @@
       "chart": [
         "types/tooark-angular-chart.d.ts"
       ],
+      "chart-core": [
+        "types/tooark-angular-chart-core.d.ts"
+      ],
       "code": [
         "types/tooark-angular-code.d.ts"
       ],

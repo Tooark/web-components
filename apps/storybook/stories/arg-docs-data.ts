@@ -814,7 +814,13 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       type: "boolean",
       default: "true"
     },
-    "aria-label": 'Nome do gráfico (`role="img"`); com `option.aria`, o texto gerado vira a descrição.'
+    table: {
+      description:
+        'Tabela de dados lida da `option` (barras e linhas num eixo de categorias ou num `dataset`, uma pizza): `sr-only` só para leitores de tela, `visible` embaixo do gráfico. Com ela o canvas fica `aria-hidden` e o host nomeado vira `role="figure"`.',
+      type: "sr-only | visible"
+    },
+    "aria-label":
+      'Nome do gráfico (`role="img"`, ou `role="figure"` com `table`); com `option.aria` e sem tabela, o texto gerado vira a descrição.'
   },
   "ark-code-editor": {
     language: {
@@ -1070,6 +1076,7 @@ export const PROPS: Record<string, Record<string, Doc>> = {
   "ark-time": { datetime: "Aceita `Date` ou milissegundos e grava o ISO." },
   "ark-chart": {
     option: "A `option` do ECharts.",
+    table: "Reflete o atributo `table`; `null` o tira.",
     chart: "A instância do ECharts (só leitura).",
     resolvedTheme: "O tema resolvido."
   },

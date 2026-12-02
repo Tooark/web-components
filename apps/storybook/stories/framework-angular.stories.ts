@@ -65,6 +65,7 @@ import {
   setArkLocale as angularSetArkLocale
 } from "@tooark/angular";
 import { ArkChartComponent } from "@tooark/angular/chart";
+import { ArkChartComponent as ArkChartCoreComponent } from "@tooark/angular/chart-core";
 import { ArkCodeEditorComponent } from "@tooark/angular/code";
 import { ArkWysiwygEditorComponent } from "@tooark/angular/wysiwyg";
 import type {
@@ -79,6 +80,7 @@ import type { ArkDataView as ArkDataViewElement } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { expectAccordionAnimatedWrapper } from "./accordion-animated-wrapper";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
+import { CHART_CORE_OPTION, expectChartCoreWrapper } from "./chart-core-wrapper";
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectFormDefaultsWrapper } from "./form-default-wrapper";
@@ -1265,6 +1267,31 @@ export const FormDefaults = {
     await expect(errors).toEqual([]);
     await expectFormDefaultsWrapper(canvasElement.lastElementChild as HTMLElement);
     await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class ChartCoreHost {
+  option = CHART_CORE_OPTION;
+}
+
+// Entrada secundária @tooark/angular/chart-core: o mesmo wrapper sem o registro (o app registra com o ECharts dele);
+// option, tabela, idioma e nome chegam ao elemento como no de @tooark/angular/chart (chart-core-wrapper.ts).
+export const ChartCore = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkChartCoreComponent],
+      template: `
+        <ark-chart-wrapper [option]="option" table="sr-only" lang="pt" localeJson='{"category":"Mês"}' ariaLabel="Vendas" height="160px"></ark-chart-wrapper>`
+    })(ChartCoreHost);
+
+    const { app, ref } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectChartCoreWrapper(canvasElement.lastElementChild as HTMLElement);
     ref.destroy();
     app.destroy();
   }

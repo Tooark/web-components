@@ -1,8 +1,11 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, inject, Output } from "@angular/core";
-import { type ArkChart as ArkChartElement, type EChartsOption, registerTooarkChart } from "@tooark/chart";
+import { Component, CUSTOM_ELEMENTS_SCHEMA } from "@angular/core";
+import { ArkChartComponent as ArkChartCoreComponent } from "@tooark/angular/chart-core";
+import { registerTooarkChart } from "@tooark/chart";
 
 // Entry point @tooark/angular/chart: fora da entrada principal para que o ECharts (peer do @tooark/chart) só entre no
-// app que importa este caminho.
+// app que importa este caminho. É o componente de @tooark/angular/chart-core (entradas, saída e `element` herdados)
+// mais o registro do elemento com o pacote `echarts` inteiro. O template repete o de lá: o compilador do Angular só lê
+// um template literal.
 @Component({
   selector: "ark-chart-wrapper",
   standalone: true,
@@ -15,38 +18,16 @@ import { type ArkChart as ArkChartElement, type EChartsOption, registerTooarkCha
     [attr.renderer]="renderer"
     [attr.height]="height"
     [attr.auto-resize]="autoResize === false ? 'false' : null"
+    [attr.table]="table"
+    [attr.lang]="lang"
+    [attr.locale-json]="localeJson"
     [attr.aria-label]="ariaLabel"
     [option]="option"
     (ark-chart-click)="clickHandler($event)"></ark-chart>`
 })
-export class ArkChartComponent {
+export class ArkChartComponent extends ArkChartCoreComponent {
   constructor() {
+    super();
     registerTooarkChart();
   }
-
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-
-  /** O `ark-chart` que este wrapper renderiza, com os métodos e propriedades do elemento; `null` antes da view. */
-  get element(): ArkChartElement | null {
-    return this.host.nativeElement.querySelector<ArkChartElement>(":scope > ark-chart");
-  }
-
-  @Input() testid: string | undefined;
-  /** Opções nativas do ECharts, pela propriedade (só com referência nova; cada uma re-renderiza com notMerge). */
-  @Input() option: EChartsOption | null = null;
-  /** auto (segue o color-scheme da página), light ou dark. Padrão: "auto". */
-  @Input() theme: "auto" | "light" | "dark" | undefined;
-  /** default ou tokens (cores dos tokens `--ark-color-*`, @tooark/chart 1.7+). Padrão: "default". */
-  @Input() palette: "default" | "tokens" | undefined;
-  @Input() renderer: "canvas" | "svg" | undefined;
-  /** Altura (comprimento CSS). Padrão: "320px". */
-  @Input() height: string | undefined;
-  /** false desliga o redimensionamento junto com o contêiner. Padrão: true. */
-  @Input() autoResize: boolean | undefined;
-  /** Nome do gráfico como imagem (`role="img"`). */
-  @Input() ariaLabel: string | undefined;
-  /** Clique numa série, com os params nativos do ECharts em `detail`. */
-  @Output() chartClick = new EventEmitter<CustomEvent>();
-
-  protected clickHandler = (event: Event) => this.chartClick.emit(event as CustomEvent);
 }

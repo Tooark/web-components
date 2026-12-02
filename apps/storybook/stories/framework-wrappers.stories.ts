@@ -73,6 +73,7 @@ import {
   setArkLocale as reactSetArkLocale
 } from "@tooark/react";
 import { ArkChart as ReactArkChart } from "@tooark/react/chart";
+import { ArkChart as ReactArkChartCore } from "@tooark/react/chart-core";
 import { ArkCodeEditor as ReactArkCodeEditor } from "@tooark/react/code";
 import { ArkWysiwygEditor as ReactArkWysiwygEditor } from "@tooark/react/wysiwyg";
 import {
@@ -137,6 +138,7 @@ import {
   setArkLocale as vueSetArkLocale
 } from "@tooark/vue";
 import { ArkChart as VueArkChart } from "@tooark/vue/chart";
+import { ArkChart as VueArkChartCore } from "@tooark/vue/chart-core";
 import { ArkCodeEditor as VueArkCodeEditor } from "@tooark/vue/code";
 import { ArkWysiwygEditor as VueArkWysiwygEditor } from "@tooark/vue/wysiwyg";
 import type {
@@ -153,6 +155,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { createApp, h, nextTick, ref } from "vue";
 import { expectAccordionAnimatedWrapper } from "./accordion-animated-wrapper";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
+import { CHART_CORE_OPTION, expectChartCoreWrapper } from "./chart-core-wrapper";
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectFormDefaultsWrapper } from "./form-default-wrapper";
@@ -3672,6 +3675,54 @@ export const VueFormDefaults = {
     app.mount(host);
     await nextTick();
     await expectFormDefaultsWrapper(host);
+    await expect(problems).toEqual([]);
+    app.unmount();
+  }
+};
+
+// Subpath chart-core: o mesmo wrapper sem o registro (o app registra com o ECharts dele); option, tabela, idioma e nome
+// chegam ao elemento como no de @tooark/react/chart (chart-core-wrapper.ts).
+export const ReactChartCore = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const root = render(
+      createElement(ReactArkChartCore, {
+        option: CHART_CORE_OPTION,
+        table: "sr-only",
+        lang: "pt",
+        localeJson: '{"category":"Mês"}',
+        "aria-label": "Vendas",
+        height: "160px"
+      })
+    );
+    await expect(errors).toEqual([]);
+    await expectChartCoreWrapper(canvasElement);
+    root.unmount();
+  }
+};
+
+export const VueChartCore = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const app = createApp({
+      render: () =>
+        h(VueArkChartCore, {
+          option: CHART_CORE_OPTION,
+          table: "sr-only",
+          lang: "pt",
+          localeJson: '{"category":"Mês"}',
+          "aria-label": "Vendas",
+          height: "160px"
+        })
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expectChartCoreWrapper(host);
     await expect(problems).toEqual([]);
     app.unmount();
   }

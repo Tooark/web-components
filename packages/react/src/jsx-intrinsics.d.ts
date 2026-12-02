@@ -912,6 +912,8 @@ interface ArkIntrinsicElements {
     renderer?: "canvas" | "svg";
     height?: string;
     "auto-resize"?: boolean | "false";
+    table?: "sr-only" | "visible";
+    "locale-json"?: string;
   };
   "ark-wysiwyg-editor": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;

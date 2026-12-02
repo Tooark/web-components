@@ -1,5 +1,15 @@
 import type { ArkChart, ArkChartInstance, ArkChartOptions, EChartsOption } from "@tooark/chart";
-import { createChart, resolveTokenColors } from "@tooark/chart";
+import { createChart, ArkChartElement as MainChartElement, resolveTokenColors } from "@tooark/chart";
+import {
+  ArkChartElement as CoreChartElement,
+  createChart as createCoreChart,
+  registerTooarkChart as registerCoreChart
+} from "@tooark/chart/core";
+import { setArkLocale } from "@tooark/tokens";
+import { BarChart } from "echarts/charts";
+import { GridComponent } from "echarts/components";
+import * as echartsCore from "echarts/core";
+import { CanvasRenderer } from "echarts/renderers";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
 
@@ -857,5 +867,393 @@ export const GeneratedDescription = {
     described.setAttribute("aria-describedby", "nota-vendas");
     described.option = titledOption("line", "Receita", true);
     await expect(described).toHaveAttribute("aria-describedby", "nota-vendas");
+  }
+};
+
+// Tabela de dados (opt-in): `table="visible"` desenha ao lado do gráfico uma tabela lida da `option`, com as categorias
+// nas linhas e as séries nas colunas, os números no idioma do `lang` e o título do gráfico como `caption`. Com ela o
+// host nomeado vira `role="figure"` (o ARIA torna apresentacionais os filhos de uma imagem) e o canvas sai da árvore de acessibilidade.
+export const DataTable = {
+  render: () => {
+    const chart = document.createElement("ark-chart") as ArkChart;
+    chart.setAttribute("height", "240px");
+    chart.setAttribute("table", "visible");
+    chart.setAttribute("lang", "pt-BR");
+    chart.setAttribute("aria-label", "Receita e custo por mês");
+    sized(chart);
+    chart.option = titledOption("bar", "Primeiro semestre", false);
+    return chart;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const chart = canvasElement.querySelector("ark-chart") as ArkChart;
+    const table = await waitFor(() => canvas.getByRole("table", { name: "Primeiro semestre" }));
+    await expect(canvas.getByRole("figure", { name: "Receita e custo por mês" })).toBe(chart);
+    await expect(chart.querySelector('[part="canvas"]')).toHaveAttribute("aria-hidden", "true");
+    await expect(Array.from(table.querySelectorAll("thead th")).map((th) => th.textContent)).toEqual([
+      "Categoria",
+      "Receita",
+      "Custo"
+    ]);
+    const april = Array.from(table.querySelectorAll("tbody tr"))[3];
+    await expect(april.querySelector("th")).toHaveAttribute("scope", "row");
+    await expect(Array.from(april.children).map((cell) => cell.textContent)).toEqual(["Abr", "1.290", "910"]);
+    // A tabela fica numa caixa própria logo depois do canvas, dentro do host.
+    await expect(table.parentElement?.previousElementSibling).toBe(chart.querySelector('[part="canvas"]'));
+  }
+};
+
+// `table="sr-only"`: a mesma tabela, fora da tela e dentro da árvore de acessibilidade. Tirar o atributo volta ao
+// gráfico de sempre: `role="img"`, canvas visível para a tecnologia assistiva e a descrição gerada pelo ECharts.
+export const DataTableScreenReaderOnly = {
+  render: () => {
+    const chart = document.createElement("ark-chart") as ArkChart;
+    chart.setAttribute("height", "200px");
+    chart.setAttribute("table", "sr-only");
+    chart.setAttribute("aria-label", "Vendas por mês");
+    sized(chart);
+    chart.option = titledOption("line", "Vendas", true);
+    return chart;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const chart = canvasElement.querySelector("ark-chart") as ArkChart;
+    const container = chart.querySelector('[part="canvas"]') as HTMLElement;
+    const table = await waitFor(() => canvas.getByRole("table", { name: "Vendas" }));
+    // Fora da tela pela caixa própria, que encolhe de fato (a largura de uma tabela é só um mínimo).
+    const box = table.parentElement as HTMLElement;
+    await expect(getComputedStyle(box).position).toBe("absolute");
+    await expect(box.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    await expect(box.previousElementSibling).toBe(container);
+    await expect(chart).toHaveAttribute("role", "figure");
+    await expect(container).toHaveAttribute("aria-hidden", "true");
+    // Com a tabela não há descrição: a figura e a tabela já dizem os valores.
+    await waitFor(() => expect(container.getAttribute("aria-label")).toBeTruthy());
+    await expect(chart.hasAttribute("aria-describedby")).toBe(false);
+    await expect(chart.table).toBe("sr-only");
+
+    chart.table = null;
+    await expect(chart.hasAttribute("table")).toBe(false);
+    await expect(chart.querySelector("table")).toBeNull();
+    await expect(chart).toHaveAttribute("role", "img");
+    await expect(container.hasAttribute("aria-hidden")).toBe(false);
+    await waitFor(() => expect(chart).toHaveAccessibleDescription(/This is a chart about "Vendas"/));
+
+    // E de volta, pela propriedade, com o mesmo texto que um wrapper gravaria no atributo.
+    chart.table = "visible";
+    await expect(chart).toHaveAttribute("table", "visible");
+    await expect(chart).toHaveAttribute("role", "figure");
+    await expect(chart.hasAttribute("aria-describedby")).toBe(false);
+    await expect(getComputedStyle(chart.querySelector("table")?.parentElement as HTMLElement).position).not.toBe(
+      "absolute"
+    );
+
+    // O `role` do app fica como está; sem nome o host não ganha papel nenhum.
+    chart.setAttribute("role", "region");
+    chart.removeAttribute("aria-label");
+    await expect(chart).toHaveAttribute("role", "region");
+    chart.removeAttribute("role");
+    chart.setAttribute("aria-label", "Vendas");
+    await expect(chart).toHaveAttribute("role", "figure");
+    chart.removeAttribute("aria-label");
+    await expect(chart.hasAttribute("role")).toBe(false);
+    await expect(canvas.getByRole("table", { name: "Vendas" })).toBeTruthy();
+  }
+};
+
+// Pizza: uma linha por fatia, com o valor e o percentual sobre a soma, como a pizza desenha.
+export const DataTablePie = {
+  render: () => {
+    const chart = document.createElement("ark-chart") as ArkChart;
+    chart.setAttribute("height", "240px");
+    chart.setAttribute("table", "visible");
+    chart.setAttribute("lang", "en");
+    chart.setAttribute("aria-label", "Revenue by month");
+    sized(chart);
+    chart.option = buildOption("pie");
+    return chart;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const chart = canvasElement.querySelector("ark-chart") as ArkChart;
+    const table = await waitFor(() => chart.querySelector("table") as HTMLTableElement);
+    await expect(table.caption).toBeNull();
+    await expect(Array.from(table.querySelectorAll("thead th")).map((th) => th.textContent)).toEqual([
+      "Receita por mês",
+      "Value",
+      "Percent"
+    ]);
+    const rows = Array.from(table.querySelectorAll("tbody tr")).map((tr) =>
+      Array.from(tr.children).map((cell) => cell.textContent)
+    );
+    await expect(rows[0]).toEqual(["Jan", "820", "12.1%"]);
+    await expect(rows[5]).toEqual(["Jun", "1,520", "22.4%"]);
+  }
+};
+
+const tableOf = (chart: HTMLElement): string[][] =>
+  Array.from(chart.querySelectorAll("table tr")).map((tr) =>
+    Array.from(tr.children).map((cell) => cell.textContent ?? "")
+  );
+
+// As formas da `option` que a tabela lê, e as que ela deixa sem tabela (o gráfico continua a imagem de sempre).
+export const DataTableShapes = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = sized(document.createElement("div"));
+    wrap.className = "grid gap-2";
+    const make = (id: string, option: EChartsOption): void => {
+      const chart = document.createElement("ark-chart") as ArkChart;
+      chart.dataset.case = id;
+      chart.setAttribute("height", "120px");
+      chart.setAttribute("table", "sr-only");
+      chart.setAttribute("lang", "en");
+      chart.setAttribute("aria-label", id);
+      chart.option = option;
+      wrap.append(chart);
+    };
+    make("dataset-arrays", {
+      dataset: {
+        source: [
+          ["month", "Revenue", "Cost"],
+          ["Jan", 10, 4],
+          ["Feb", 12, "-"]
+        ]
+      },
+      xAxis: { type: "category" },
+      yAxis: {},
+      series: [{ type: "bar" }, { type: "bar" }]
+    });
+    make("dataset-objects", {
+      dataset: {
+        source: [
+          { day: "Mon", visits: 3 },
+          { day: "Tue", visits: 5 }
+        ]
+      },
+      xAxis: { type: "category" },
+      yAxis: {},
+      series: [{ type: "line", name: "Visits" }]
+    });
+    make("horizontal", {
+      xAxis: { type: "value" },
+      yAxis: { type: "category", name: "Team", data: ["A", { value: "B" }] },
+      series: [{ type: "bar", data: [{ value: 7 }, null] }]
+    } as EChartsOption);
+    make("pairs", {
+      xAxis: { type: "category", data: ["Q1", "Q2"] },
+      yAxis: {},
+      series: [
+        {
+          type: "line",
+          data: [
+            ["Q1", 1.5],
+            ["Q2", 2.25]
+          ]
+        },
+        { type: "bar", data: [3, 4] }
+      ]
+    });
+    make("scatter", { xAxis: { type: "value" }, yAxis: {}, series: [{ type: "scatter", data: [[1, 2]] }] });
+    make("pie-and-bar", {
+      xAxis: { type: "category", data: ["a"] },
+      yAxis: {},
+      series: [
+        { type: "bar", data: [1] },
+        { type: "pie", data: [{ name: "x", value: 1 }] }
+      ]
+    });
+    make("two-pies", {
+      series: [
+        { type: "pie", data: [{ name: "x", value: 1 }] },
+        { type: "pie", data: [{ name: "y", value: 2 }] }
+      ]
+    });
+    make("encode", {
+      dataset: {
+        source: [
+          ["m", "a"],
+          ["Jan", 1]
+        ]
+      },
+      xAxis: { type: "category" },
+      yAxis: {},
+      series: [{ type: "bar", encode: { x: "m", y: "a" } }]
+    });
+    make("time-axis", { xAxis: { type: "time" }, yAxis: {}, series: [{ type: "line", data: [[0, 1]] }] });
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const chart = (id: string) => canvasElement.querySelector(`ark-chart[data-case="${id}"]`) as ArkChart;
+    await waitFor(() => expect(chart("dataset-arrays").querySelector("table")).not.toBeNull());
+    await expect(tableOf(chart("dataset-arrays"))).toEqual([
+      ["month", "Revenue", "Cost"],
+      ["Jan", "10", "4"],
+      ["Feb", "12", ""]
+    ]);
+    await expect(tableOf(chart("dataset-objects"))).toEqual([
+      ["day", "Visits"],
+      ["Mon", "3"],
+      ["Tue", "5"]
+    ]);
+    await expect(tableOf(chart("horizontal"))).toEqual([
+      ["Team", "Series 1"],
+      ["A", "7"],
+      ["B", ""]
+    ]);
+    await expect(tableOf(chart("pairs"))).toEqual([
+      ["Category", "Series 1", "Series 2"],
+      ["Q1", "1.5", "3"],
+      ["Q2", "2.25", "4"]
+    ]);
+    for (const id of ["scatter", "pie-and-bar", "two-pies", "encode", "time-axis"]) {
+      const unsupported = chart(id);
+      await expect(unsupported.querySelector("table"), id).toBeNull();
+      await expect(unsupported, id).toHaveAttribute("role", "img");
+      await expect(unsupported.querySelector('[part="canvas"]')?.hasAttribute("aria-hidden"), id).toBe(false);
+    }
+    // Uma `option` nova que a tabela sabe ler a cria; a que ela não sabe ler a tira.
+    const scatter = chart("scatter");
+    scatter.option = buildOption("bar");
+    await expect(scatter.querySelector("table")).not.toBeNull();
+    await expect(scatter).toHaveAttribute("role", "figure");
+    scatter.option = buildOption("scatter");
+    await expect(scatter.querySelector("table")).toBeNull();
+    await expect(scatter).toHaveAttribute("role", "img");
+  }
+};
+
+// Textos da tabela: o `lang` próprio (com região), o `locale-json` por cima dele, `custom` sobre o inglês e, sem
+// `lang`, o padrão de `setArkLocale()`, que os gráficos já montados seguem.
+export const DataTableLocale = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = sized(document.createElement("div"));
+    const make = (id: string, attrs: Record<string, string>): void => {
+      const chart = document.createElement("ark-chart") as ArkChart;
+      chart.dataset.case = id;
+      chart.setAttribute("height", "120px");
+      chart.setAttribute("table", "sr-only");
+      for (const [name, value] of Object.entries(attrs)) chart.setAttribute(name, value);
+      chart.option = {
+        xAxis: { type: "category", data: ["a"] },
+        yAxis: {},
+        series: [{ type: "bar", data: [1234.5] }]
+      };
+      wrap.append(chart);
+    };
+    make("es", { lang: "es_419" });
+    make("pt-json", { lang: "pt", "locale-json": '{"category":"Mês","unknown":"x","series":""}' });
+    make("custom", { lang: "custom", "locale-json": '{"series":"S{n}"}' });
+    make("invalid", { lang: "pt", "locale-json": "{nope" });
+    make("default", {});
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const rows = (id: string) => tableOf(canvasElement.querySelector(`ark-chart[data-case="${id}"]`) as HTMLElement);
+    const head = (id: string) => rows(id)[0] ?? [];
+    const cell = (id: string) => rows(id)[1]?.[1];
+    await waitFor(() => expect(head("es")).toEqual(["Categoría", "Serie 1"]));
+    await expect(head("pt-json")).toEqual(["Mês", "Série 1"]);
+    await expect(cell("pt-json")).toBe("1.234,5");
+    await expect(head("custom")).toEqual(["Category", "S1"]);
+    await expect(head("invalid")).toEqual(["Categoria", "Série 1"]);
+    await expect(head("default")).toEqual(["Category", "Series 1"]);
+    try {
+      setArkLocale("pt");
+      await waitFor(() => expect(head("default")).toEqual(["Categoria", "Série 1"]));
+      await expect(cell("default")).toBe("1.234,5");
+      // Quem tem `lang` próprio não muda.
+      await expect(head("es")).toEqual(["Categoría", "Serie 1"]);
+      setArkLocale("pt", { series: "Linha {n}" });
+      await waitFor(() => expect(head("default")).toEqual(["Categoria", "Linha 1"]));
+    } finally {
+      setArkLocale(null);
+    }
+    await waitFor(() => expect(head("default")).toEqual(["Category", "Series 1"]));
+  }
+};
+
+// Hooks de E2E da tabela: `data-ark="chart-table"` e o `testid` sufixado com `-table`.
+export const DataTableTestHooks = {
+  tags: ["!autodocs"],
+  render: () => {
+    const chart = document.createElement("ark-chart") as ArkChart;
+    chart.setAttribute("height", "160px");
+    chart.setAttribute("table", "sr-only");
+    chart.setAttribute("testid", "vendas");
+    sized(chart);
+    chart.option = buildOption("bar");
+    return chart;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const chart = canvasElement.querySelector("ark-chart") as ArkChart;
+    const table = await waitFor(() => within(canvasElement).getByTestId("vendas-table"));
+    await expect(table).toHaveAttribute("data-ark", "chart-table");
+    chart.setAttribute("testid", "receita");
+    await expect(table).toHaveAttribute("data-testid", "receita-table");
+    chart.removeAttribute("testid");
+    await expect(table.hasAttribute("data-testid")).toBe(false);
+  }
+};
+
+// Entrada `@tooark/chart/core`: a mesma base (`ArkChartElement`) com o ECharts que o app monta com `echarts/core`. Na
+// Storybook o pacote inteiro já está carregado (o `echarts/core` compartilha o registro com ele), então esta story
+// confere a ligação; o tamanho e o que falta num ECharts montado só com parte dos gráficos são medidos nos tarballs.
+export const CoreEntry = {
+  tags: ["!autodocs"],
+  render: () => {
+    echartsCore.use([BarChart, GridComponent, CanvasRenderer]);
+    if (!customElements.get("ark-chart-core-probe")) {
+      customElements.define(
+        "ark-chart-core-probe",
+        class extends CoreChartElement {
+          static override echarts = echartsCore;
+        }
+      );
+    }
+    if (!customElements.get("ark-chart-core-empty")) {
+      customElements.define("ark-chart-core-empty", class extends CoreChartElement {});
+    }
+    const wrap = sized(document.createElement("div"));
+    for (const tag of ["ark-chart-core-probe", "ark-chart-core-empty"]) {
+      const chart = document.createElement(tag) as ArkChart;
+      chart.setAttribute("height", "160px");
+      chart.setAttribute("table", "sr-only");
+      chart.setAttribute("aria-label", "Vendas");
+      chart.option = buildOption("bar");
+      wrap.append(chart);
+    }
+    const box = document.createElement("div");
+    box.dataset.case = "engine";
+    box.style.height = "160px";
+    wrap.append(box);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    // Uma classe só: a principal estende a base que a `core` exporta.
+    await expect(MainChartElement === CoreChartElement).toBe(true);
+    await expect(customElements.get("ark-chart")?.prototype instanceof CoreChartElement).toBe(true);
+    // Com a tag já definida (pela entrada principal), registrar pela core não troca nada nem falha.
+    const defined = customElements.get("ark-chart");
+    registerCoreChart(echartsCore);
+    await expect(customElements.get("ark-chart") === defined).toBe(true);
+
+    const probe = canvasElement.querySelector("ark-chart-core-probe") as ArkChart;
+    await waitFor(() => expect(probe.chart).not.toBeNull());
+    await expect(probe.querySelector("canvas")).not.toBeNull();
+    await expect(probe.querySelector("table")).not.toBeNull();
+    await expect(probe).toHaveAttribute("role", "figure");
+
+    // Sem ECharts a classe não desenha (nem a tabela, que acompanha o gráfico) e não falha.
+    const empty = canvasElement.querySelector("ark-chart-core-empty") as ArkChart;
+    await expect(empty.chart).toBeNull();
+    await expect(empty.querySelector('[part="canvas"]')).toBeNull();
+    await expect(empty).toHaveAttribute("role", "img");
+
+    // O engine da core recebe o ECharts nas opções.
+    const box = canvasElement.querySelector('[data-case="engine"]') as HTMLElement;
+    const instance = createCoreChart(box, { echarts: echartsCore, option: buildOption("bar"), autoResize: false });
+    await expect(instance.chart.getOption()).toBeTruthy();
+    instance.destroy();
   }
 };

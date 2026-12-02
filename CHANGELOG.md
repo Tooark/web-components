@@ -16,9 +16,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   React, Vue and Angular wrappers): the state a form `reset` brings back. Without them it is still the state the
   element connected with; a framework that writes `checked` or `value` after connecting no longer moves the default by
   accident when it sets the default too. `null` returns to the connect one.
+- `ark-chart`: `table="sr-only"` or `table="visible"` renders a data table read from the `option` next to the
+  chart (categories as rows and series as columns for `bar` and `line` on a category axis or a `dataset` with the
+  default mapping; name, value and percent for a single `pie`; any other shape leaves no table). While it exists the
+  canvas is `aria-hidden` and a named host is `role="figure"` instead of `role="img"`, whose children ARIA makes
+  presentational. The headers follow `lang`/`locale-json` or `setArkLocale()`; hook `chart-table`. The React, Vue and
+  Angular wrappers take `table`, `lang` and `localeJson`.
+- `@tooark/chart/core`: the same `<ark-chart>` and engine without importing `echarts`;
+  `registerTooarkChart(echarts)` takes the ECharts the app assembles from `echarts/core`, and `createChart` takes it
+  as `options.echarts`. A bar chart app went from 1,131 kB to 490 kB minified. The wrappers add a `chart-core`
+  subpath (`@tooark/react/chart-core`, `@tooark/vue/chart-core`, `@tooark/angular/chart-core`): the same component
+  without the registration. `ArkChartElement` is the class both entries share; `ArkChart` extends it with the whole
+  package, so a hand-made `customElements.define` of it works as before.
 
 ### Changed
 
+- `HTMLElementTagNameMap["ark-chart"]` is `ArkChartElement`, the class `ArkChart` extends without adding
+  members, so code typed with `ArkChart` keeps compiling.
 - `locale-json` replaces strings key by key over any `lang`, not only `custom`, as the Docs table already described:
   `lang="pt" locale-json='{"close":"Sair"}'` keeps Portuguese with one string of the app's, and the host keeps a valid
   language tag (`lang="custom"` is not one, and axe flags it). Without `lang`, the element's `locale-json` goes over

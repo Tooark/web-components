@@ -52,22 +52,27 @@ const config: StorybookConfig = {
       "@tooark/core": path.resolve(rootDir, "packages/core/src/index.ts"),
       "@tooark/motion": path.resolve(rootDir, "packages/motion/src/index.ts"),
       "@tooark/web-components": path.resolve(rootDir, "packages/web-components/src/index.ts"),
+      // A entrada core do chart antes da principal, que casaria com ela como prefixo.
+      "@tooark/chart/core": path.resolve(rootDir, "packages/chart/src/core.ts"),
       "@tooark/chart": path.resolve(rootDir, "packages/chart/src/index.ts"),
       "@tooark/code": path.resolve(rootDir, "packages/code/src/index.ts"),
       "@tooark/wysiwyg": path.resolve(rootDir, "packages/wysiwyg/src/index.ts"),
       // Wrappers exercitados com react-dom e vue reais (framework-wrappers.stories.ts). As subpaths dos pacotes
       // laterais e a entrada `elements` vêm antes do alias da entrada principal, que casaria com elas como prefixo.
+      "@tooark/react/chart-core": path.resolve(rootDir, "packages/react/src/chart-core.tsx"),
       "@tooark/react/chart": path.resolve(rootDir, "packages/react/src/chart.tsx"),
       "@tooark/react/code": path.resolve(rootDir, "packages/react/src/code.tsx"),
       "@tooark/react/elements": path.resolve(rootDir, "packages/react/src/elements.ts"),
       "@tooark/react/wysiwyg": path.resolve(rootDir, "packages/react/src/wysiwyg.tsx"),
       "@tooark/react": path.resolve(rootDir, "packages/react/src/index.tsx"),
+      "@tooark/vue/chart-core": path.resolve(rootDir, "packages/vue/src/chart-core.ts"),
       "@tooark/vue/chart": path.resolve(rootDir, "packages/vue/src/chart.ts"),
       "@tooark/vue/code": path.resolve(rootDir, "packages/vue/src/code.ts"),
       "@tooark/vue/elements": path.resolve(rootDir, "packages/vue/src/elements.ts"),
       "@tooark/vue/wysiwyg": path.resolve(rootDir, "packages/vue/src/wysiwyg.ts"),
       "@tooark/vue": path.resolve(rootDir, "packages/vue/src/index.ts"),
       // Wrappers Angular compilados em JIT a partir do src (framework-angular.stories.ts).
+      "@tooark/angular/chart-core": path.resolve(rootDir, "packages/angular/chart-core/src/index.ts"),
       "@tooark/angular/chart": path.resolve(rootDir, "packages/angular/chart/src/index.ts"),
       "@tooark/angular/code": path.resolve(rootDir, "packages/angular/code/src/index.ts"),
       "@tooark/angular/elements": path.resolve(rootDir, "packages/angular/elements/src/index.ts"),
