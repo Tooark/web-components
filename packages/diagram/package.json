@@ -1,6 +1,6 @@
 {
   "name": "@tooark/diagram",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "description": "Tooark Diagram — Custom Element <ark-diagram>: nested zones, nodes and edges in SVG, with step highlight, following the page's light/dark theme",
   "keywords": [
     "tooark",
