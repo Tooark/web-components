@@ -165,6 +165,13 @@ import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from 
 import { expectOtpWrapper } from "./otp-wrapper";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
+import {
+  expectRowIntentWrapper,
+  ROW_INTENT_COLUMNS,
+  ROW_INTENT_ROWS,
+  rowIntentLabelOf,
+  rowIntentOf
+} from "./row-intent-wrapper";
 import { expectSliderWrapper, formatPercent } from "./slider-wrapper";
 import { expectStepperWrapper } from "./stepper-wrapper";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
@@ -3723,6 +3730,58 @@ export const VueChartCore = {
     app.mount(host);
     await nextTick();
     await expectChartCoreWrapper(host);
+    await expect(problems).toEqual([]);
+    app.unmount();
+  }
+};
+
+// rowIntent e rowIntentLabel pelos wrappers: funções gravadas como propriedades, só com referência nova
+// (row-intent-wrapper.ts).
+export const ReactRowIntent = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const scene = () =>
+      createElement(ReactArkDataView, {
+        view: "table",
+        noViewSelector: true,
+        rows: ROW_INTENT_ROWS,
+        columns: ROW_INTENT_COLUMNS,
+        rowIntent: rowIntentOf,
+        rowIntentLabel: rowIntentLabelOf
+      });
+    const root = render(scene());
+    await expect(errors).toEqual([]);
+    await expectRowIntentWrapper(canvasElement);
+    // Um render com as mesmas funções não refaz o conteúdo.
+    const row = canvasElement.querySelector('[data-ark-row="2"]');
+    render(scene());
+    await expect(canvasElement.querySelector('[data-ark-row="2"]') === row).toBe(true);
+    root.unmount();
+  }
+};
+
+export const VueRowIntent = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const app = createApp({
+      render: () =>
+        h(VueArkDataView, {
+          view: "table",
+          noViewSelector: true,
+          rows: ROW_INTENT_ROWS,
+          columns: ROW_INTENT_COLUMNS,
+          rowIntent: rowIntentOf,
+          rowIntentLabel: rowIntentLabelOf
+        })
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expectRowIntentWrapper(host);
     await expect(problems).toEqual([]);
     app.unmount();
   }

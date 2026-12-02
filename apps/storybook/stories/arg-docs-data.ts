@@ -1052,6 +1052,8 @@ export const PROPS: Record<string, Record<string, Doc>> = {
     columns: "As colunas, com `render` e `compare`.",
     selected: "As chaves selecionadas.",
     cardRender: "Desenha o corpo inteiro do cartão.",
+    rowIntent: "Intent de destaque de cada registro (fundo `-soft` e faixa no início), ou `null`.",
+    rowIntentLabel: "Texto do destaque para o leitor de tela, antes do cabeçalho da linha.",
     query: "O estado da consulta.",
     resolvedView: "A vista em uso.",
     "clearSelection()": "Limpa a seleção."
