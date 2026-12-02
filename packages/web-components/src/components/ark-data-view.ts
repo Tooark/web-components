@@ -9,10 +9,13 @@ import {
   type ArkDataViewReorderDetail,
   type ArkDataViewRow,
   type ArkDataViewRowClickDetail,
+  type ArkDataViewRowIntent,
+  type ArkDataViewRowIntentLabel,
   type ArkDataViewSelectionChangeDetail,
   type ArkDataViewSort,
   type ArkDataViewView,
   type ArkDataViewViewChangeDetail,
+  type ArkIntent,
   type ArkLocale,
   type ArkPageChangeDetail,
   type ArkSize,
@@ -33,6 +36,7 @@ import { ArkSkeleton } from "./ark-skeleton";
 import { ArkToggle } from "./ark-toggle";
 import { ArkToggleGroup } from "./ark-toggle-group";
 import { HTMLElementBase } from "./html-element-base";
+import { normalizeIntent } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
@@ -178,6 +182,11 @@ type Drag = {
 type FocusToken = { part: "sort" | "handle" | "select" | "select-all" | "row"; id: string; index?: number };
 
 /** O que cada passada de renderização precisa saber, calculado uma vez em updateAppearance. */
+// Faixa do destaque (`rowIntent`) no início lógico da linha ou do card: sombra interna, que não muda o tamanho (uma
+// borda deslocaria as colunas) e se soma ao anel de foco do Tailwind; em RTL ela vai para a direita.
+const INTENT_STRIPE =
+  "ark:shadow-[inset_3px_0_0_var(--ark-data-view-intent)] ark:rtl:shadow-[inset_-3px_0_0_var(--ark-data-view-intent)]";
+
 type RenderContext = {
   locale: ArkLocale;
   size: Sizing;
@@ -301,7 +310,9 @@ function parseList(raw: string | null): ArkDataViewRow[] {
  * devolver (um nó ou um texto, nunca HTML). Opt-in: `searchable`,
  * `page-size` (paginação), `selectable` (caixas de seleção), `reorderable`
  * (alça de arrastar, com setas no teclado e um menu de mover no clique, para
- * quem não arrasta) e `clickable` (linha focável que emite `ark-row-click`).
+ * quem não arrasta), `clickable` (linha focável que emite `ark-row-click`) e
+ * `rowIntent` (fundo `-soft` e faixa no início da linha ou do card, com o
+ * texto de `rowIntentLabel` para o leitor de tela).
  * Depois de cada redesenho do conteúdo o host emite `ark-render` (não sobe),
  * para integrações que preenchem as células: os wrappers de framework põem
  * JSX, slots e templates nos nós que o `render` deles devolve. Compõe
@@ -331,6 +342,10 @@ export class ArkDataView extends HTMLElementBase {
   private selection = new Map<string, ArkDataViewKey>();
   /** Desenho próprio do corpo do card (`cardRender`); sem ele, a grade de campos. */
   private cardFactory: ArkDataViewCardRender | null = null;
+  /** Intent de destaque de cada registro (`rowIntent`). */
+  private intentFactory: ArkDataViewRowIntent | null = null;
+  /** Texto do destaque para o leitor de tela (`rowIntentLabel`). */
+  private intentLabelFactory: ArkDataViewRowIntentLabel | null = null;
   private searchEl: ArkInput | null = null;
   private sortEl: ArkSelect | null = null;
   private viewsEl: ArkToggleGroup | null = null;
@@ -535,6 +550,32 @@ export class ArkDataView extends HTMLElementBase {
 
   set cardRender(value: ArkDataViewCardRender | null | undefined) {
     this.cardFactory = typeof value === "function" ? value : null;
+    if (this.isConnected) this.updateAppearance();
+  }
+
+  /**
+   * Destaque por registro (propriedade JS): o intent do fundo `-soft` e da faixa no início da linha ou do card, ou
+   * `null` sem destaque. A seleção pinta por cima do fundo e a faixa continua. Uma função nova refaz o conteúdo.
+   */
+  get rowIntent(): ArkDataViewRowIntent | null {
+    return this.intentFactory;
+  }
+
+  set rowIntent(value: ArkDataViewRowIntent | null | undefined) {
+    this.intentFactory = typeof value === "function" ? value : null;
+    if (this.isConnected) this.updateAppearance();
+  }
+
+  /**
+   * Texto do destaque (propriedade JS), lido pelo leitor de tela antes do cabeçalho da linha (a coluna `rowHeader`,
+   * senão a primeira) ou no começo do card, seguido de uma vírgula; só nos registros com intent.
+   */
+  get rowIntentLabel(): ArkDataViewRowIntentLabel | null {
+    return this.intentLabelFactory;
+  }
+
+  set rowIntentLabel(value: ArkDataViewRowIntentLabel | null | undefined) {
+    this.intentLabelFactory = typeof value === "function" ? value : null;
     if (this.isConnected) this.updateAppearance();
   }
 
@@ -1417,6 +1458,34 @@ export class ArkDataView extends HTMLElementBase {
     return box;
   }
 
+  /** Intent do destaque do registro, validado; `null` sem `rowIntent`, sem destaque ou com um nome desconhecido. */
+  private intentOf(row: ArkDataViewRow): ArkIntent | null {
+    const value = this.intentFactory?.(row);
+    if (typeof value !== "string" || !value) return null;
+    const intent = normalizeIntent(value);
+    return intent === value.toLowerCase() ? intent : null;
+  }
+
+  // As cores do destaque vão em propriedades próprias no nó da linha ou do card: as classes (literais, para o
+  // Tailwind) leem delas, e a faixa usa o `-soft-fg`, que tem 3:1 sobre o `-soft` em todo intent nos dois temas (a cor
+  // do próprio intent fica abaixo disso no `warning` claro).
+  private paintIntent(rowEl: HTMLElement, intent: ArkIntent): void {
+    rowEl.dataset.arkIntent = intent;
+    rowEl.style.setProperty("--ark-data-view-intent", `var(--ark-color-${intent}-soft-fg)`);
+    rowEl.style.setProperty("--ark-data-view-intent-soft", `var(--ark-color-${intent}-soft)`);
+  }
+
+  /** O texto do destaque como nó oculto da tela, ou `null` sem `rowIntentLabel` ou com texto vazio. */
+  private intentLabelEl(row: ArkDataViewRow): HTMLSpanElement | null {
+    const text = this.intentLabelFactory?.(row);
+    if (typeof text !== "string" || !text.trim()) return null;
+    const label = document.createElement("span");
+    label.className = "ark:sr-only";
+    label.textContent = `${text.trim()}, `;
+    applyTestHooks(this, "data-view", label, "row-intent");
+    return label;
+  }
+
   private registerRow(rowEl: HTMLElement, entry: Entry, ctx: RenderContext): void {
     rowEl.dataset.arkRow = entry.id;
     if (ctx.clickable) rowEl.tabIndex = 0;
@@ -1497,10 +1566,13 @@ export class ArkDataView extends HTMLElementBase {
     for (const entry of ctx.entries) {
       const tr = document.createElement("tr");
       this.registerRow(tr, entry, ctx);
+      const intent = this.intentOf(entry.row);
+      if (intent) this.paintIntent(tr, intent);
       // Sem outline-none: ele zeraria o estilo do outline que o foco da linha clicável usa (um anel por box-shadow
       // não desenha num <tr>).
       tr.className = [
         "ark:border-b ark:border-border ark:transition-colors ark:last:border-b-0 ark:data-[ark-selected]:bg-primary-soft",
+        intent ? "ark:bg-(--ark-data-view-intent-soft)" : "",
         ctx.clickable
           ? "ark:cursor-pointer ark:hover:bg-surface-muted ark:focus-visible:bg-surface-muted ark:focus-visible:outline-2 ark:focus-visible:-outline-offset-2 ark:focus-visible:outline-primary-ring"
           : ""
@@ -1540,6 +1612,14 @@ export class ArkDataView extends HTMLElementBase {
         this.fillCell(cell, entry, column, "table");
         tr.appendChild(cell);
       }
+      if (intent) {
+        // A faixa na primeira célula (a sombra não desenha num <tr>); o texto, no cabeçalho da linha.
+        tr.firstElementChild?.classList.add(...INTENT_STRIPE.split(" "));
+        const label = this.intentLabelEl(entry.row);
+        const columnCells = tr.children.length - ctx.columns.length;
+        const header = ctx.columns.findIndex((column) => column.rowHeader);
+        if (label) tr.children[columnCells + Math.max(header, 0)]?.prepend(label);
+      }
       applyTestHooks(this, "data-view", tr, "row");
       body.appendChild(tr);
     }
@@ -1565,8 +1645,11 @@ export class ArkDataView extends HTMLElementBase {
     for (const entry of ctx.entries) {
       const card = document.createElement("li");
       this.registerRow(card, entry, ctx);
+      const intent = this.intentOf(entry.row);
+      if (intent) this.paintIntent(card, intent);
       card.className = [
-        "ark:relative ark:flex ark:min-w-0 ark:flex-col ark:rounded-lg ark:border ark:border-border ark:bg-surface ark:text-fg ark:outline-none ark:transition-colors ark:data-[ark-selected]:border-primary ark:data-[ark-selected]:bg-primary-soft",
+        "ark:relative ark:flex ark:min-w-0 ark:flex-col ark:rounded-lg ark:border ark:border-border ark:text-fg ark:outline-none ark:transition-colors ark:data-[ark-selected]:border-primary ark:data-[ark-selected]:bg-primary-soft",
+        intent ? `ark:bg-(--ark-data-view-intent-soft) ${INTENT_STRIPE}` : "ark:bg-surface",
         size.card,
         ctx.clickable
           ? "ark:cursor-pointer ark:hover:border-border-strong ark:focus-visible:ring-2 ark:focus-visible:ring-primary-ring"
@@ -1609,7 +1692,12 @@ export class ArkDataView extends HTMLElementBase {
           field.className = ["ark:min-w-0", CARD_SPANS[span]].join(" ");
           const term = document.createElement("dt");
           term.textContent = column.label ?? column.key;
-          term.className = column.cardLabel === false ? "ark:sr-only" : ["ark:text-fg-muted", size.label].join(" ");
+          // Sobre o fundo `-soft` de um destaque o `fg-muted` fica abaixo de 4,5:1 no tema claro (danger e info): o
+          // rótulo passa a `fg-soft`, acima de 9:1 em todo intent.
+          term.className =
+            column.cardLabel === false
+              ? "ark:sr-only"
+              : [intent ? "ark:text-fg-soft" : "ark:text-fg-muted", size.label].join(" ");
           const description = document.createElement("dd");
           description.className = "ark:min-w-0 ark:break-words";
           this.fillCell(description, entry, column, "cards");
@@ -1619,6 +1707,8 @@ export class ArkDataView extends HTMLElementBase {
         card.appendChild(grid);
       }
 
+      const intentLabel = intent ? this.intentLabelEl(entry.row) : null;
+      if (intentLabel) card.prepend(intentLabel);
       applyTestHooks(this, "data-view", card, "card");
       list.appendChild(card);
     }

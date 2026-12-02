@@ -90,6 +90,13 @@ import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from 
 import { expectOtpWrapper } from "./otp-wrapper";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
+import {
+  expectRowIntentWrapper,
+  ROW_INTENT_COLUMNS,
+  ROW_INTENT_ROWS,
+  rowIntentLabelOf,
+  rowIntentOf
+} from "./row-intent-wrapper";
 import { expectSliderWrapper, formatPercent } from "./slider-wrapper";
 import { expectStepperWrapper } from "./stepper-wrapper";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
@@ -1292,6 +1299,34 @@ export const ChartCore = {
     const { app, ref } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectChartCoreWrapper(canvasElement.lastElementChild as HTMLElement);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class RowIntentHost {
+  rows = ROW_INTENT_ROWS;
+  columns = ROW_INTENT_COLUMNS;
+  intent = rowIntentOf;
+  label = rowIntentLabelOf;
+}
+
+// rowIntent e rowIntentLabel pelo wrapper Angular (property binding): as funções chegam ao elemento como propriedades
+// (row-intent-wrapper.ts).
+export const RowIntent = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkDataViewComponent],
+      template: `
+        <ark-data-view-wrapper view="table" [noViewSelector]="true" [rows]="rows" [columns]="columns" [rowIntent]="intent" [rowIntentLabel]="label"></ark-data-view-wrapper>`
+    })(RowIntentHost);
+
+    const { app, ref } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectRowIntentWrapper(canvasElement.lastElementChild as HTMLElement);
     ref.destroy();
     app.destroy();
   }

@@ -32,6 +32,8 @@ import type {
   ArkDataViewReorderDetail,
   ArkDataViewRow,
   ArkDataViewRowClickDetail,
+  ArkDataViewRowIntent,
+  ArkDataViewRowIntentLabel,
   ArkDataViewSelectionChangeDetail,
   ArkDataViewSort,
   ArkDataViewView,
@@ -189,6 +191,10 @@ export class ArkDataViewComponent
   @Input() cardColumns: number | undefined;
   /** Desenha o corpo de cada card no lugar da grade de campos (propriedade); `ng-template[arkDataViewCard]` vale sobre ela. */
   @Input() cardRender: ArkDataViewCardRender | undefined;
+  /** Destaque por registro: o intent do fundo e da faixa da linha ou do card, ou `null`. */
+  @Input() rowIntent: ArkDataViewRowIntent | undefined;
+  /** Texto do destaque para o leitor de tela, lido antes do cabeçalho da linha. */
+  @Input() rowIntentLabel: ArkDataViewRowIntentLabel | undefined;
   /** Nome acessível da tabela e da lista de cards. */
   @Input() label: string | undefined;
   @Input() size: ArkSize = "md";
@@ -255,6 +261,7 @@ export class ArkDataViewComponent
     this.syncRows();
     this.syncSelected();
     this.syncCardRender();
+    this.syncRowIntent();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -263,6 +270,7 @@ export class ArkDataViewComponent
     if (changes.rows) this.syncRows();
     if (changes.selected) this.syncSelected();
     if (changes.cardRender) this.syncCardRender();
+    if (changes.rowIntent || changes.rowIntentLabel) this.syncRowIntent();
   }
 
   ngOnDestroy(): void {
@@ -320,6 +328,16 @@ export class ArkDataViewComponent
 
   // Função, então propriedade; só é gravada quando o app dá uma (ou o template de card), para a view sem ela não
   // refazer os cards.
+  // Funções, então propriedades, gravadas só quando a referência muda (cada gravação refaz o conteúdo).
+  private syncRowIntent(): void {
+    const el = this.viewRef?.nativeElement;
+    if (!el) return;
+    const intent = this.rowIntent ?? null;
+    const label = this.rowIntentLabel ?? null;
+    if (el.rowIntent !== intent) el.rowIntent = intent;
+    if (el.rowIntentLabel !== label) el.rowIntentLabel = label;
+  }
+
   private syncCardRender(): void {
     const el = this.viewRef?.nativeElement;
     if (!el) return;

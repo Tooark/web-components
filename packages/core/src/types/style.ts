@@ -497,6 +497,22 @@ export type ArkDataViewCardRender<Row extends object = ArkDataViewRow> = {
   render(context: ArkDataViewCardContext<Row>): Node | string | number | null | undefined;
 }["render"];
 
+/**
+ * Destaque de um registro (`rowIntent`): o intent do fundo e da faixa da linha ou do card, ou `null`/`undefined` sem
+ * destaque. Tirado de um método (parâmetros bivariantes), como `ArkDataViewCardRender`.
+ */
+export type ArkDataViewRowIntent<Row extends object = ArkDataViewRow> = {
+  intent(row: Row): ArkIntent | null | undefined;
+}["intent"];
+
+/**
+ * Texto do destaque (`rowIntentLabel`), lido pelo leitor de tela antes do cabeçalho da linha (ou do card); a cor
+ * sozinha não diz nada a quem não a vê. Só vale nos registros com intent.
+ */
+export type ArkDataViewRowIntentLabel<Row extends object = ArkDataViewRow> = {
+  label(row: Row): string | null | undefined;
+}["label"];
+
 /** Consulta atual do ark-data-view: o que o app envia ao servidor no modo "server". */
 export type ArkDataViewQuery = {
   /** Página atual, a partir de 1. */

@@ -8,6 +8,8 @@ import type {
   ArkDataViewReorderDetail,
   ArkDataViewRow,
   ArkDataViewRowClickDetail,
+  ArkDataViewRowIntent,
+  ArkDataViewRowIntentLabel,
   ArkDataViewSelectionChangeDetail,
   ArkDataViewSort,
   ArkDataViewStyleOptions,
@@ -84,6 +86,13 @@ export type ArkDataViewProps<Row extends object = ArkDataViewRow> = PropsWithChi
       label?: string;
       /** Desenha o corpo de cada card em JSX no lugar da grade de campos. */
       cardRender?: ArkDataViewReactCardRender<Row>;
+      /**
+       * Destaque por registro: o intent do fundo e da faixa da linha ou do card, ou `null`. Função estável
+       * (`useCallback`): uma referência nova refaz o conteúdo.
+       */
+      rowIntent?: ArkDataViewRowIntent<Row>;
+      /** Texto do destaque para o leitor de tela, lido antes do cabeçalho da linha. Função estável, como `rowIntent`. */
+      rowIntentLabel?: ArkDataViewRowIntentLabel<Row>;
       className?: string;
       /** Página, itens por página, ordenação ou busca mudaram: detail é a consulta inteira mais `reason`. */
       onQueryChange?: (event: CustomEvent<ArkDataViewQueryChangeDetail>) => void;
@@ -145,6 +154,8 @@ const ArkDataViewBase = forwardRef<ArkDataViewElement, ArkDataViewProps>(
       breakpoint,
       cardColumns,
       cardRender,
+      rowIntent,
+      rowIntentLabel,
       localeJson,
       onQueryChange,
       onViewChange,
@@ -252,6 +263,20 @@ const ArkDataViewBase = forwardRef<ArkDataViewElement, ArkDataViewProps>(
     useEffect(() => {
       if (ref.current && selected) ref.current.selected = selected;
     }, [ref, selected]);
+
+    // Funções, então propriedades, gravadas só quando a referência muda (cada gravação refaz o conteúdo); sem elas a
+    // propriedade fica `null`, como no elemento sem destaque.
+    useEffect(() => {
+      const el = ref.current;
+      const next = (rowIntent as ArkDataViewElement["rowIntent"]) ?? null;
+      if (el && el.rowIntent !== next) el.rowIntent = next;
+    }, [ref, rowIntent]);
+
+    useEffect(() => {
+      const el = ref.current;
+      const next = (rowIntentLabel as ArkDataViewElement["rowIntentLabel"]) ?? null;
+      if (el && el.rowIntentLabel !== next) el.rowIntentLabel = next;
+    }, [ref, rowIntentLabel]);
 
     // Função, então propriedade; só é gravada quando o app dá uma (e uma vez só: quem muda é a função lida por ela),
     // para a view sem ela não refazer os cards.

@@ -6,6 +6,8 @@ import type {
   ArkDataViewKey,
   ArkDataViewMode,
   ArkDataViewRow,
+  ArkDataViewRowIntent,
+  ArkDataViewRowIntentLabel,
   ArkDataViewSort,
   ArkDataViewView,
   ArkLang,
@@ -49,6 +51,8 @@ type DataViewElement = HTMLElement & {
   columns: ArkDataViewColumn[];
   selected: ArkDataViewKey[];
   cardRender: ArkDataViewCardRender | null;
+  rowIntent: ArkDataViewRowIntent | null;
+  rowIntentLabel: ArkDataViewRowIntentLabel | null;
 };
 
 /** Um nó que o elemento recebeu no lugar do conteúdo de uma célula (ou do corpo de um card), onde o Vue desenha. */
@@ -102,6 +106,10 @@ export const ArkDataView = defineComponent({
     cardColumns: { type: Number, default: undefined },
     /** Desenha o corpo de cada card no lugar da grade de campos; o slot `card` vale sobre ela. */
     cardRender: { type: Function as PropType<ArkDataViewVueCardRender>, default: undefined },
+    /** Destaque por registro: o intent do fundo e da faixa da linha ou do card, ou `null`. */
+    rowIntent: { type: Function as PropType<ArkDataViewRowIntent>, default: undefined },
+    /** Texto do destaque para o leitor de tela, lido antes do cabeçalho da linha. */
+    rowIntentLabel: { type: Function as PropType<ArkDataViewRowIntentLabel>, default: undefined },
     label: { type: String, default: undefined },
     size: { type: String as PropType<ArkSize>, default: "md" },
     theme: { type: String as PropType<ArkTheme>, default: "auto" },
@@ -191,6 +199,16 @@ export const ArkDataView = defineComponent({
     watch(() => props.rows, syncRows);
     watch(() => props.selected, syncSelected);
     watch(() => props.cardRender, syncCardRender);
+    // Funções, então propriedades, gravadas só quando a referência muda (cada gravação refaz o conteúdo).
+    const syncRowIntent = () => {
+      const el = elRef.value;
+      if (!el) return;
+      const intent = props.rowIntent ?? null;
+      const label = props.rowIntentLabel ?? null;
+      if (el.rowIntent !== intent) el.rowIntent = intent;
+      if (el.rowIntentLabel !== label) el.rowIntentLabel = label;
+    };
+    watch(() => [props.rowIntent, props.rowIntentLabel], syncRowIntent);
 
     // A cada redesenho do conteúdo o elemento troca os nós de célula: os que saíram do DOM são descartados e o
     // render deste componente teleporta o conteúdo para os novos.
@@ -220,6 +238,7 @@ export const ArkDataView = defineComponent({
       syncRows();
       syncSelected();
       syncCardRender();
+      syncRowIntent();
       for (const [name, handler] of handlers) elRef.value?.addEventListener(name, handler);
     });
     // Um slot de célula ou de card que aparece ou some depois (v-if no template) muda o que o elemento desenha.

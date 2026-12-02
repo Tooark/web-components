@@ -1,6 +1,6 @@
 // Verificação só de tipos (ver dom-props.tsx): o ArkDataView é genérico no registro, e um registro declarado como
 // `interface` no app precisa ser aceito sem cast, no wrapper e no elemento.
-import type { ArkDataViewCardRender, ArkDataViewColumn } from "@tooark/core";
+import type { ArkDataViewCardRender, ArkDataViewColumn, ArkDataViewRowIntent } from "@tooark/core";
 import type { ArkDataView as ArkDataViewElement } from "@tooark/web-components";
 import type { ReactNode } from "react";
 import { ArkDataView, type ArkDataViewReactColumn, ArkPagination } from "../src/index.js";
@@ -39,6 +39,8 @@ export const accepted: ReactNode[] = [
     onReorder={(event) => event.detail.rows.map((user) => user.id)}
     onQueryChange={(event) => event.detail.sort?.direction}
     cardRender={({ row }) => row.name}
+    rowIntent={(user) => (user.active ? null : "warning")}
+    rowIntentLabel={(user) => (user.active ? null : `${user.name} inativo`)}
   >
     <div slot="selection" />
   </ArkDataView>,
@@ -62,6 +64,9 @@ export function assign(el: ArkDataViewElement): void {
   el.sort = { key: "name", direction: "desc" };
   const card: ArkDataViewCardRender<User> = ({ row }) => row.name;
   el.cardRender = card;
+  const intent: ArkDataViewRowIntent<User> = (user) => (user.active ? "success" : "danger");
+  el.rowIntent = intent;
+  el.rowIntentLabel = (row) => String(row.name);
 }
 
 /** O que continua sendo erro. */
@@ -69,6 +74,12 @@ export const rejected: ReactNode[] = [
   // Campo que não existe no registro.
   // @ts-expect-error
   <ArkDataView key="campo" rows={users} onRowClick={(event) => event.detail.row.nome} />,
+  // Intent que não existe.
+  // @ts-expect-error
+  <ArkDataView key="intent" rows={users} rowIntent={() => "red"} />,
+  // Campo que não existe no registro, no destaque.
+  // @ts-expect-error
+  <ArkDataView key="intent-campo" rows={users} rowIntent={(user) => (user.ativo ? "success" : null)} />,
   // Apresentação que não existe.
   // @ts-expect-error
   <ArkDataView key="view" view="grid" />,

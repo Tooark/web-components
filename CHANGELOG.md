@@ -28,6 +28,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   subpath (`@tooark/react/chart-core`, `@tooark/vue/chart-core`, `@tooark/angular/chart-core`): the same component
   without the registration. `ArkChartElement` is the class both entries share; `ArkChart` extends it with the whole
   package, so a hand-made `customElements.define` of it works as before.
+- `ark-data-view`: `rowIntent` (`(row) => intent | null`, JS property) highlights a record with the intent's `-soft`
+  background and a 3 px stripe on the logical start of its row or card (in `-soft-fg`, 3:1 against the background in
+  every intent and theme), under the selection; `rowIntentLabel` gives the text screen readers hear before the row
+  header. Both are props of the React, Vue and Angular wrappers.
 
 ### Changed
 

@@ -11,11 +11,13 @@ import type {
   ArkDataViewSelectionChangeDetail,
   ArkDataViewSort,
   ArkDataViewView,
+  ArkIntent,
   ArkSize,
   ArkTheme
 } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { textContrast } from "./contrast";
 
 // Linha de documentação (sem controle) da tabela de argumentos: colunas, propriedades JS, eventos e slots.
 function doc(category: string, description: string, type: string, defaultValue?: string) {
@@ -281,6 +283,16 @@ const meta = {
       "Desenha o corpo de cada card. Recebe `{ row, index }`; `null` mantém a grade",
       "(context) => Node | string | null"
     ),
+    rowIntent: doc(
+      API,
+      "Destaque por registro: fundo `-soft` e faixa no início da linha ou do card, sob a seleção; `null` sem destaque",
+      "(row) => ArkIntent | null"
+    ),
+    rowIntentLabel: doc(
+      API,
+      "Texto do destaque para o leitor de tela, antes do cabeçalho da linha (só nos registros destacados)",
+      "(row) => string"
+    ),
     query: doc(API, "Somente leitura: a consulta em uso", "{ page, pageSize, sort, search }"),
     resolvedView: doc(API, "Somente leitura: a apresentação em uso", '"table" | "cards"'),
     "clearSelection()": doc(API, "Limpa a seleção e emite `ark-selection-change`", "() => void"),
@@ -378,6 +390,8 @@ type DataViewEl = HTMLElement & {
   columns: ArkDataViewColumn<User>[];
   selected: ArkDataViewKey[];
   cardRender: ArkDataViewCardRender<User> | null;
+  rowIntent: ((row: User) => ArkIntent | null | undefined) | null;
+  rowIntentLabel: ((row: User) => string | null | undefined) | null;
   view: ArkDataViewView;
   noViewSelector: boolean;
   resolvedView: ArkDataViewLayout;
@@ -1744,5 +1758,185 @@ export const SlotsStayHiddenUntilNeeded = {
     await waitFor(() => expect(display("empty")).not.toBe("none"));
     el.rows = USERS.slice(0, 3);
     await waitFor(() => expect(display("empty")).toBe("none"));
+  }
+};
+
+/** Cor computada de `value` (um `var()` dos tokens) dentro de `scope`, para comparar com a de um nó do componente. */
+function tokenColor(scope: HTMLElement, value: string, prop: "color" | "backgroundColor" = "backgroundColor"): string {
+  const probe = document.createElement("span");
+  probe.style[prop] = value;
+  scope.append(probe);
+  const color = getComputedStyle(probe)[prop];
+  probe.remove();
+  return color;
+}
+
+const intentOf = (row: User): ArkIntent | null => (!row.active ? "danger" : row.age < 18 ? "warning" : null);
+const intentLabelOf = (row: User): string => (!row.active ? "Inativo" : "Menor de idade");
+
+// Destaque por registro (`rowIntent`, opt-in): fundo `-soft` e uma faixa no início da linha (ou do card) no intent que
+// a função devolve; `rowIntentLabel` diz o mesmo ao leitor de tela, antes do cabeçalho da linha. A cor sozinha não
+// basta para quem não a vê: aqui a coluna Status também mostra o estado em texto.
+export const RowIntent = {
+  render: () => {
+    const el = createDataView({ selectable: true, label: "Usuários" }, USERS.slice(0, 6), RICH_COLUMNS);
+    el.rowIntent = intentOf;
+    el.rowIntentLabel = intentLabelOf;
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    const row = (id: number) => el.querySelector(`[data-ark-row="${id}"]`) as HTMLElement;
+    await waitFor(() => expect(row(3)).toHaveAttribute("data-ark-intent", "danger"));
+    await expect(row(4)).toHaveAttribute("data-ark-intent", "warning");
+    await expect(row(1).hasAttribute("data-ark-intent")).toBe(false);
+    await expect(row(1).querySelector('[data-ark="data-view-row-intent"]')).toBeNull();
+
+    // Fundo `-soft` na linha e faixa de 3px em `-soft-fg` na primeira célula (a da caixa de seleção).
+    await expect(getComputedStyle(row(3)).backgroundColor).toBe(tokenColor(el, "var(--ark-color-danger-soft)"));
+    const stripe = getComputedStyle(row(3).firstElementChild as HTMLElement).boxShadow;
+    await expect(stripe).toContain(
+      `${tokenColor(el, "var(--ark-color-danger-soft-fg)", "color")} 3px 0px 0px 0px inset`
+    );
+
+    // O texto, oculto da tela, no começo da primeira coluna de dados (a do nome, sem `rowHeader`).
+    const label = row(3).querySelector('[data-ark="data-view-row-intent"]') as HTMLElement;
+    await expect(label.textContent).toBe("Inativo, ");
+    await expect(label.closest("td")).toBe(row(3).children[1]);
+    await expect(label).toHaveClass("ark:sr-only");
+
+    // A seleção pinta por cima do fundo e a faixa continua.
+    el.selected = [3];
+    // A linha anima a troca de cor (`transition-colors`): a leitura espera o fim.
+    await waitFor(() =>
+      expect(getComputedStyle(row(3)).backgroundColor).toBe(tokenColor(el, "var(--ark-color-primary-soft)"))
+    );
+    await expect(getComputedStyle(row(3).firstElementChild as HTMLElement).boxShadow).toBe(stripe);
+    el.selected = [];
+
+    // Cards: o mesmo fundo e a mesma faixa no card, e os rótulos dos campos em `fg-soft` sobre o fundo colorido.
+    el.setAttribute("view", "cards");
+    await waitFor(() => expect(row(3).tagName).toBe("LI"));
+    await waitFor(() =>
+      expect(getComputedStyle(row(3)).backgroundColor).toBe(tokenColor(el, "var(--ark-color-danger-soft)"))
+    );
+    await expect(getComputedStyle(row(3)).boxShadow).toContain("3px 0px 0px 0px inset");
+    await expect(row(3).firstElementChild).toHaveAttribute("data-ark", "data-view-row-intent");
+    const term = row(3).querySelector("dt") as HTMLElement;
+    await expect(getComputedStyle(term).color).toBe(tokenColor(el, "var(--ark-color-fg-soft)", "color"));
+    await expect(getComputedStyle(row(1).querySelector("dt") as HTMLElement).color).toBe(
+      tokenColor(el, "var(--ark-color-fg-muted)", "color")
+    );
+    // RTL: a faixa vai para o início lógico, à direita.
+    el.setAttribute("view", "table");
+    el.setAttribute("dir", "rtl");
+    await waitFor(() => expect(row(3).tagName).toBe("TR"));
+    await expect(getComputedStyle(row(3).firstElementChild as HTMLElement).boxShadow).toContain(
+      "-3px 0px 0px 0px inset"
+    );
+    el.removeAttribute("dir");
+
+    // Um nome que não é intent, ou nenhuma função, não destaca nada.
+    el.rowIntent = () => "vermelho" as ArkIntent;
+    await expect(el.querySelector("[data-ark-intent]")).toBeNull();
+    el.rowIntent = null;
+    await expect(el.querySelector("[data-ark-intent]")).toBeNull();
+    await expect(el.querySelector('[data-ark="data-view-row-intent"]')).toBeNull();
+    el.rowIntent = intentOf;
+    await expect(row(3)).toHaveAttribute("data-ark-intent", "danger");
+  }
+};
+
+// O texto do destaque entra no cabeçalho da linha quando há uma coluna `rowHeader`, e o leitor de tela o anuncia
+// antes do nome ao andar pelas outras colunas.
+export const RowIntentHeader = {
+  tags: ["!autodocs"],
+  render: () => {
+    const columns: ArkDataViewColumn<User>[] = [
+      { key: "id", label: "#" },
+      { key: "name", label: "Nome", rowHeader: true },
+      { key: "role", label: "Perfil" }
+    ];
+    const el = createDataView({ view: "table", label: "Usuários" }, USERS.slice(0, 3), columns);
+    el.rowIntent = intentOf;
+    el.rowIntentLabel = intentLabelOf;
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    const row = await waitFor(() => el.querySelector('[data-ark-row="3"]') as HTMLElement);
+    const header = within(row).getByRole("rowheader");
+    await expect(header).toHaveAccessibleName("Inativo, Carla Dias");
+    // A faixa continua na primeira célula, a do #.
+    await expect(getComputedStyle(row.firstElementChild as HTMLElement).boxShadow).toContain("3px 0px 0px 0px inset");
+  }
+};
+
+// O texto das linhas destacadas e a faixa, em todo intent e nos dois temas: o texto da linha (`fg`) e os rótulos dos
+// cards (`fg-soft`) ficam acima de 4,5:1 sobre o `-soft`, e a faixa (`-soft-fg`) acima de 3:1 (WCAG 1.4.11).
+export const RowIntentContrast = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-4";
+    // Os `-soft` do tema escuro são translúcidos: o fundo efetivo é o da página, então cada tema fica sobre a própria
+    // `surface`, como num app.
+    const page = (theme: "light" | "dark"): HTMLElement => {
+      const box = document.createElement("div");
+      box.className = "grid gap-4 p-4";
+      box.style.colorScheme = theme;
+      box.style.background = "var(--ark-color-surface)";
+      wrap.append(box);
+      return box;
+    };
+    const intents: ArkIntent[] = ["primary", "secondary", "success", "warning", "danger", "info", "neutral"];
+    for (const theme of ["light", "dark"] as const) {
+      const box = page(theme);
+      const rows = intents.map((intent, index) => ({ ...USERS[0], id: index + 1, name: intent, team: intent }));
+      const el = createDataView({ view: "table", theme, label: theme }, rows, [
+        { key: "name", label: "Intent" },
+        { key: "email", label: "E-mail" }
+      ]);
+      el.dataset.theme = theme;
+      el.rowIntent = (row) => row.team as ArkIntent;
+      box.append(el);
+      const cards = createDataView({ view: "cards", theme, label: `${theme} cards` }, rows, [
+        { key: "name", label: "Intent", cardRole: "title" },
+        { key: "email", label: "E-mail" }
+      ]);
+      cards.dataset.theme = `${theme}-cards`;
+      cards.rowIntent = (row) => row.team as ArkIntent;
+      box.append(cards);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const problems: string[] = [];
+    for (const theme of ["light", "dark"]) {
+      const table = canvasElement.querySelector(`ark-data-view[data-theme="${theme}"]`) as HTMLElement;
+      const cards = canvasElement.querySelector(`ark-data-view[data-theme="${theme}-cards"]`) as HTMLElement;
+      await waitFor(() => expect(table.querySelectorAll("[data-ark-intent]")).toHaveLength(7));
+      await waitFor(() => expect(cards.querySelectorAll("[data-ark-intent]")).toHaveLength(7));
+      for (const row of Array.from(table.querySelectorAll<HTMLElement>("tr[data-ark-intent]"))) {
+        const intent = row.dataset.arkIntent;
+        const cell = row.querySelector("td:last-child") as HTMLElement;
+        const text = textContrast(cell);
+        if (text < 4.5) problems.push(`${theme} ${intent}: texto ${text.toFixed(2)}`);
+        // A faixa: a cor dela como texto de uma sonda sobre o mesmo fundo.
+        const probe = document.createElement("span");
+        probe.textContent = "x";
+        probe.style.color = "var(--ark-data-view-intent)";
+        cell.append(probe);
+        const stripe = textContrast(probe);
+        probe.remove();
+        if (stripe < 3) problems.push(`${theme} ${intent}: faixa ${stripe.toFixed(2)}`);
+      }
+      for (const term of Array.from(cards.querySelectorAll<HTMLElement>("li[data-ark-intent] dt"))) {
+        const label = textContrast(term);
+        if (label < 4.5)
+          problems.push(`${theme} card ${term.closest("li")?.dataset.arkIntent}: rótulo ${label.toFixed(2)}`);
+      }
+    }
+    await expect(problems).toEqual([]);
   }
 };
