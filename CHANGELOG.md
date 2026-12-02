@@ -9,6 +9,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- `locale-json` replaces strings key by key over any `lang`, not only `custom`, as the Docs table already described:
+  `lang="pt" locale-json='{"close":"Sair"}'` keeps Portuguese with one string of the app's, and the host keeps a valid
+  language tag (`lang="custom"` is not one, and axe flags it). Without `lang`, the element's `locale-json` goes over
+  the default of `setArkLocale()` (the strings given to `setArkLocale(lang, localeJson)` also work with any language
+  now). Unknown keys, empty strings and invalid JSON are ignored; before, an invalid `locale-json` with `custom` threw
+  while the element rendered.
+
 ## [1.11.0] - 2026-12-01
 
 ### Added
