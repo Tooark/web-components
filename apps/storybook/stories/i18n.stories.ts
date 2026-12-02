@@ -214,6 +214,55 @@ export const DefaultLocale = {
   }
 };
 
+// `locale-json` vale por cima de qualquer idioma, não só de `custom`: com um `lang` real (o host fica com uma tag BCP 47
+// válida) as strings do JSON trocam as da tabela chave a chave; sem `lang`, por cima do padrão de `setArkLocale()`.
+// Chave desconhecida, texto vazio e JSON inválido são ignorados (antes o JSON inválido com `custom` lançava).
+export const LocaleJsonOverAnyLanguage = {
+  render: () => {
+    const wrap = document.createElement("div");
+    const make = (role: string, attrs: Record<string, string>) => {
+      const el = document.createElement("ark-spinner");
+      el.dataset.role = role;
+      for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+      wrap.append(el);
+    };
+    make("pt", { lang: "pt", "locale-json": '{"loading":"Aguarde, por favor"}' });
+    make("region", { lang: "pt-BR", "locale-json": '{"bogus":1,"loading":"","close":42}' });
+    make("own", { "locale-json": '{"loading":"Já vai"}' });
+    make("plain", {});
+    make("broken", { lang: "custom", "locale-json": "{nope" });
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const label = (role: string) =>
+      (canvasElement.querySelector(`ark-spinner[data-role="${role}"]`) as HTMLElement).getAttribute("aria-label");
+    try {
+      await expect(label("pt")).toBe("Aguarde, por favor");
+      await expect(label("region")).toBe(resolveLocale("pt").loading);
+      await expect(label("own")).toBe("Já vai");
+      await expect(label("broken")).toBe("Loading");
+      // Sem `lang`: o JSON do elemento fica por cima do padrão, e o do padrão por cima da tabela.
+      setArkLocale("es", { loading: "Un momento" });
+      await expect(label("plain")).toBe("Un momento");
+      await expect(label("own")).toBe("Já vai");
+      await expect(label("pt")).toBe("Aguarde, por favor");
+
+      // Direto na função: chave a chave, só as chaves e os formatos que o inglês conhece.
+      const pt = resolveLocale("pt");
+      const mixed = resolveLocale("pt", { close: "Sair" });
+      await expect(mixed.close).toBe("Sair");
+      await expect(mixed.loading).toBe(pt.loading);
+      await expect(resolveLocale("es", '{"months":["a","b","c","d","e","f","g","h","i","j","k","l"]}').months[0]).toBe(
+        "a"
+      );
+      await expect(resolveLocale("en", { months: "x" } as never).months).toEqual(resolveLocale("en").months);
+      await expect(resolveLocale("pt", "[1,2]").close).toBe(pt.close);
+    } finally {
+      setArkLocale(null);
+    }
+  }
+};
+
 export const DefaultLocaleRules = {
   render: () => {
     const wrap = document.createElement("div");

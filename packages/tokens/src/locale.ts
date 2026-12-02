@@ -31,7 +31,8 @@ function sameSetting(a: ArkLocaleSetting, b: ArkLocaleSetting): boolean {
 
 /**
  * Define o idioma de todo componente sem `lang` próprio (o atributo do componente continua valendo sobre ele), e os
- * já montados se redesenham. `localeJson` (objeto ou JSON) acompanha o `lang` "custom"; um JSON inválido lança aqui,
+ * já montados se redesenham. `localeJson` (objeto ou JSON) troca strings chave a chave por cima do idioma, `custom` ou
+ * qualquer outro; um JSON inválido lança aqui,
  * e não depois em cada componente. `null` (ou vazio) volta ao inglês. Opt-in: sem a chamada nada muda, e o `lang` do
  * `<html>` nunca é lido.
  */

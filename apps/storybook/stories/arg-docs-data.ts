@@ -28,7 +28,7 @@ export const SHARED: Record<string, Doc> = {
   },
   "locale-json": {
     description:
-      'JSON com strings próprias, mescladas sobre o inglês (com `lang="custom"` ou por cima de outro idioma).',
+      "JSON com strings próprias, trocadas chave a chave por cima do idioma do `lang` (do inglês com `custom`; sem `lang`, do padrão de `setArkLocale()`). Chave desconhecida e JSON inválido são ignorados.",
     type: "JSON"
   },
   testid: {

@@ -295,9 +295,9 @@ export const PropertiesAndFallbacks = {
       missing.removeAttribute("for");
       expect(missing.value).toBe("");
 
-      // locale-json vale com lang="custom" e é mesclado sobre o en.
+      // locale-json troca as strings por cima do idioma do lang (aqui o en) e, com lang="custom", por cima do en.
       el.setAttribute("locale-json", JSON.stringify({ copy: "Copiar link", copied: "Link copiado" }));
-      expect(el.textContent?.trim()).toBe("Copy");
+      expect(el.textContent?.trim()).toBe("Copiar link");
       el.setAttribute("lang", "custom");
       expect(el.textContent?.trim()).toBe("Copiar link");
       expect(el.title).toBe("Copiar link");
