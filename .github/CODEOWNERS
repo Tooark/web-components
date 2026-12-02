@@ -31,6 +31,7 @@
 /biome.json                         @paulosfjunior
 /scripts/                           @paulosfjunior
 /CLAUDE.md                          @paulosfjunior
+/docs/claude/                       @paulosfjunior
 
 # Public API surface: every other package builds on these.
 /packages/tokens/                   @paulosfjunior
