@@ -57,6 +57,9 @@
       "code": [
         "types/tooark-angular-code.d.ts"
       ],
+      "diagram": [
+        "types/tooark-angular-diagram.d.ts"
+      ],
       "elements": [
         "types/tooark-angular-elements.d.ts"
       ],
@@ -72,6 +75,7 @@
   "peerDependencies": {
     "@tooark/chart": ">=1.0.0",
     "@tooark/code": ">=1.6.0",
+    "@tooark/diagram": ">=1.12.0",
     "@tooark/wysiwyg": ">=1.0.0",
     "@angular/common": ">=21.2.19",
     "@angular/core": ">=21.2.19"
@@ -81,6 +85,9 @@
       "optional": true
     },
     "@tooark/code": {
+      "optional": true
+    },
+    "@tooark/diagram": {
       "optional": true
     },
     "@tooark/wysiwyg": {
@@ -102,6 +109,7 @@
     "zone.js": "^0.16.3",
     "@tooark/chart": "workspace:^",
     "@tooark/code": "workspace:^",
+    "@tooark/diagram": "workspace:^",
     "@tooark/wysiwyg": "workspace:^"
   }
 }

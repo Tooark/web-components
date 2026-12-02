@@ -927,6 +927,17 @@ interface ArkIntrinsicElements {
     table?: "sr-only" | "visible";
     "locale-json"?: string;
   };
+  "ark-diagram": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+    testid?: string;
+    theme?: ArkTheme;
+    selected?: string;
+    "selected-edge"?: string;
+    interactive?: boolean | "";
+    "selectable-edges"?: boolean | "";
+    "edge-routing"?: "straight" | "orthogonal";
+    "no-flow"?: boolean | "";
+    "locale-json"?: string;
+  };
   "ark-wysiwyg-editor": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
     theme?: ArkTheme;

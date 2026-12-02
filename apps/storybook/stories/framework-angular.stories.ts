@@ -68,6 +68,7 @@ import {
 import { ArkChartComponent } from "@tooark/angular/chart";
 import { ArkChartComponent as ArkChartCoreComponent } from "@tooark/angular/chart-core";
 import { ArkCodeEditorComponent } from "@tooark/angular/code";
+import { ArkDiagramComponent } from "@tooark/angular/diagram";
 import { ArkWysiwygEditorComponent } from "@tooark/angular/wysiwyg";
 import type {
   ArkDataViewColumn,
@@ -85,6 +86,8 @@ import { CHART_CORE_OPTION, expectChartCoreWrapper } from "./chart-core-wrapper"
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { CODE_BLOCK_SOURCE, codeBlockHighlight, expectCodeBlockWrapper } from "./code-block-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
+import { SAMPLE_SPEC, SAMPLE_STEPS } from "./diagram-sample";
+import { expectDiagramWrapper } from "./diagram-wrapper";
 import { expectFormDefaultsWrapper } from "./form-default-wrapper";
 import { expectFormNameWrapper } from "./form-name-wrapper";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
@@ -1354,6 +1357,62 @@ export const CodeBlock = {
     const { app, ref } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectCodeBlockWrapper(canvasElement.lastElementChild as HTMLElement);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class DiagramHost {
+  step = 1;
+  selected: string | null = null;
+  selectedEdge: string | null = null;
+  log: string[] = [];
+  spec = SAMPLE_SPEC;
+  get highlight() {
+    return SAMPLE_STEPS[this.step];
+  }
+  onSelect(event: CustomEvent<{ id: string | null; kind: string | null }>): void {
+    this.log.push(`select:${event.detail.kind}:${event.detail.id}`);
+    this.selected = event.detail.kind === "node" ? event.detail.id : null;
+    this.selectedEdge = event.detail.kind === "edge" ? event.detail.id : null;
+  }
+  onHover(event: CustomEvent<{ id: string | null; kind: string | null }>): void {
+    this.log.push(`hover:${event.detail.kind}:${event.detail.id}`);
+  }
+}
+
+// O wrapper da entrada secundária diagram: objetos pela propriedade (o `spec` não é reatribuído numa nova detecção),
+// seleção pelo estado do componente e só os eventos do próprio elemento (diagram-wrapper.ts).
+export const Diagram = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkDiagramComponent],
+      template: `
+        <ark-diagram-wrapper
+          [spec]="spec"
+          [highlight]="highlight"
+          [interactive]="true"
+          [selectableEdges]="true"
+          edgeRouting="orthogonal"
+          [selected]="selected"
+          [selectedEdge]="selectedEdge"
+          ariaLabel="Rede"
+          lang="pt"
+          testid="rede"
+          (arkSelect)="onSelect($event)"
+          (arkHover)="onHover($event)"></ark-diagram-wrapper>`
+    })(DiagramHost);
+
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectDiagramWrapper(canvasElement.lastElementChild as HTMLElement, host.log, () => {
+      host.step = 2;
+      detect();
+    });
+    await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();
   }

@@ -358,6 +358,9 @@ importers:
       '@tooark/code':
         specifier: workspace:^
         version: link:../code
+      '@tooark/diagram':
+        specifier: workspace:^
+        version: link:../diagram
       '@tooark/wysiwyg':
         specifier: workspace:^
         version: link:../wysiwyg
@@ -497,6 +500,9 @@ importers:
       '@tooark/code':
         specifier: workspace:^
         version: link:../code
+      '@tooark/diagram':
+        specifier: workspace:^
+        version: link:../diagram
       '@tooark/wysiwyg':
         specifier: workspace:^
         version: link:../wysiwyg
@@ -529,6 +535,9 @@ importers:
       '@tooark/code':
         specifier: workspace:^
         version: link:../code
+      '@tooark/diagram':
+        specifier: workspace:^
+        version: link:../diagram
       '@tooark/wysiwyg':
         specifier: workspace:^
         version: link:../wysiwyg

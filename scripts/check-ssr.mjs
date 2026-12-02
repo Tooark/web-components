@@ -94,10 +94,12 @@ await check("react (subpaths dos pacotes laterais)", async () => {
   const { ArkChart } = await import(distUrl("react", "chart.js"));
   const { ArkCodeEditor } = await import(distUrl("react", "code.js"));
   const { ArkWysiwygEditor } = await import(distUrl("react", "wysiwyg.js"));
+  const { ArkDiagram } = await import(distUrl("react", "diagram.js"));
   const html = renderToString(
     createElement(
       "div",
       null,
+      createElement(ArkDiagram, { spec: { width: 10, height: 10, nodes: [] }, interactive: true, selected: "a" }),
       createElement(ArkChart, { option: { series: [] }, height: "200px", palette: "tokens" }),
       createElement(ArkCodeEditor, { value: "{}", language: "json", lineNumbers: false }),
       createElement(ArkWysiwygEditor, { content: { type: "doc" }, toolbar: "marks", editable: false })
@@ -107,11 +109,13 @@ await check("react (subpaths dos pacotes laterais)", async () => {
     'height="200px"',
     '<ark-code-editor language="json"',
     'line-numbers="false"',
-    'editable="false"'
+    'editable="false"',
+    'selected="a"'
   ]) {
     if (!html.includes(expected)) throw new Error(`sem ${expected}: ${html.slice(0, 200)}`);
   }
-  if (html.includes("option=") || html.includes("content=")) throw new Error(`propriedade JS no HTML: ${html}`);
+  if (html.includes("option=") || html.includes("content=") || html.includes("spec="))
+    throw new Error(`propriedade JS no HTML: ${html}`);
   const { ArkChart: ArkChartCore } = await import(distUrl("react", "chart-core.js"));
   const core = renderToString(
     createElement(ArkChartCore, { option: { series: [] }, table: "sr-only", localeJson: "{}" })
@@ -148,16 +152,23 @@ await check("vue (subpaths dos pacotes laterais)", async () => {
   const { ArkChart } = await import(distUrl("vue", "chart.js"));
   const { ArkCodeEditor } = await import(distUrl("vue", "code.js"));
   const { ArkWysiwygEditor } = await import(distUrl("vue", "wysiwyg.js"));
+  const { ArkDiagram } = await import(distUrl("vue", "diagram.js"));
   const html = await renderToString(
     createSSRApp({
       render: () => [
+        h(ArkDiagram, { spec: { width: 10, height: 10, nodes: [] }, theme: "dark" }),
         h(ArkChart, { option: { series: [] }, height: "200px" }),
         h(ArkCodeEditor, { value: "{}", language: "json", maxHeight: "20rem" }),
         h(ArkWysiwygEditor, { content: { type: "doc" }, toolbar: "marks" })
       ]
     })
   );
-  for (const expected of ['<ark-chart height="200px"', '<ark-code-editor language="json"', "<ark-wysiwyg-editor"]) {
+  for (const expected of [
+    '<ark-chart height="200px"',
+    '<ark-code-editor language="json"',
+    "<ark-wysiwyg-editor",
+    '<ark-diagram theme="dark"'
+  ]) {
     if (!html.includes(expected)) throw new Error(`sem ${expected}: ${html.slice(0, 200)}`);
   }
   const { ArkChart: ArkChartCore } = await import(distUrl("vue", "chart-core.js"));
@@ -185,13 +196,18 @@ await check("angular (element de cada wrapper)", async () => {
     "@angular/core"
   );
   // A entrada principal e as secundárias dos pacotes laterais (@tooark/angular/chart...).
-  const entries = ["", "-chart", "-chart-core", "-code", "-wysiwyg"];
+  const entries = ["", "-chart", "-chart-core", "-code", "-diagram", "-wysiwyg"];
   const modules = await Promise.all(
     entries.map((suffix) => import(distUrl("angular", `fesm2022/tooark-angular${suffix}.mjs`)))
   );
   const wrappers = modules.flatMap((module) => Object.entries(module).filter(([name]) => name.endsWith("Component")));
   if (wrappers.length === 0) throw new Error("nenhum wrapper exportado");
-  for (const name of ["ArkChartComponent", "ArkCodeEditorComponent", "ArkWysiwygEditorComponent"]) {
+  for (const name of [
+    "ArkChartComponent",
+    "ArkCodeEditorComponent",
+    "ArkDiagramComponent",
+    "ArkWysiwygEditorComponent"
+  ]) {
     if (!wrappers.some(([exported]) => exported === name)) throw new Error(`${name} fora das entradas secundárias`);
   }
   for (const [name, Wrapper] of wrappers) {
@@ -230,11 +246,12 @@ await check("entrada elements dos wrappers", async () => {
   runInInjectionContext(injector, () => new elements.ArkButtonComponent());
 });
 
-// Isolamento: só os arquivos de uma subpath (o nome tem chart, code ou wysiwyg) podem citar o pacote lateral ou os
+// Isolamento: só os arquivos de uma subpath (o nome tem chart, code, diagram ou wysiwyg) podem citar o pacote lateral ou os
 // peers dele; a entrada principal dos wrappers continua sem ECharts, CodeMirror e Tiptap para quem não os usa.
 const SIDE_PACKAGES = {
   chart: ["@tooark/chart", "echarts"],
   code: ["@tooark/code", "@codemirror/", "@lezer/"],
+  diagram: ["@tooark/diagram"],
   wysiwyg: ["@tooark/wysiwyg", "@tiptap/"]
 };
 await check("isolamento das subpaths dos wrappers", () => {

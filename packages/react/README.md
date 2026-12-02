@@ -97,6 +97,8 @@ export function Shortcuts() {
 
 `@tooark/react/chart-core` is the same `ArkChart` without the registration, for an app that registers `<ark-chart>` with the ECharts it assembles from `echarts/core` (`registerTooarkChart(echarts)` from `@tooark/chart/core`, @tooark/chart 1.12+, before the first render): nothing in it imports `@tooark/chart` as a value, so the whole `echarts` package stays out of the bundle. On both subpaths `table` (`"sr-only"` | `"visible"`) turns on the chart's data table, with its headers in `lang` and `localeJson` (@tooark/chart 1.12+).
 
+`@tooark/react/diagram` (`ArkDiagram`) does the same for `@tooark/diagram` (optional peer, no dependency of its own): `spec` and `highlight` go in as properties, only when the reference changes, and `selected`, `selectedEdge`, `interactive`, `selectableEdges`, `edgeRouting`, `noFlow`, `theme` and `localeJson` as attributes; `onSelect` and `onHover` receive the `CustomEvent` (`event.detail.id` and `event.detail.kind`, `node` or `edge`), only from the diagram itself. Without `selected`/`selectedEdge` the element keeps the user's selection; with them, update your state in `onSelect` by the `kind`. The subpath also types the raw `<ark-diagram spec={…} highlight={…}>` in JSX.
+
 Full attribute reference, theming guide and E2E hooks: [https://github.com/Tooark/web-components#readme](https://github.com/Tooark/web-components#readme) · live examples with interaction tests: [Storybook](https://tooark.com/web-components/).
 
 ---
@@ -236,15 +238,17 @@ export function Sales({ option }: { option: object }) {
 
 Installed automatically unless marked as peer; peer dependencies are yours to install (the ranges are what the package declares).
 
-| Package                                                                          | Version                 | Description                                                      |
-| -------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------- |
-| [`@tooark/core`](https://www.npmjs.com/package/@tooark/core)                     | ^1.11.0                 | Types, i18n, toast/announce services, motion and overlay helpers |
-| [`@tooark/web-components`](https://www.npmjs.com/package/@tooark/web-components) | ^1.11.0                 | The `ark-*` Custom Elements and their stylesheet                 |
-| [`react`](https://www.npmjs.com/package/react)                                   | >=18 (peer)             | React 18 or 19                                                   |
-| [`react-dom`](https://www.npmjs.com/package/react-dom)                           | >=18 (peer)             | React DOM renderer                                               |
-| [`@tooark/chart`](https://www.npmjs.com/package/@tooark/chart)                   | >=1.0.0 (optional peer) | ark-chart, for the `/chart` and `/chart-core` subpaths           |
-| [`@tooark/code`](https://www.npmjs.com/package/@tooark/code)                     | >=1.6.0 (optional peer) | ark-code-editor, for the `/code` subpath                         |
-| [`@tooark/wysiwyg`](https://www.npmjs.com/package/@tooark/wysiwyg)               | >=1.0.0 (optional peer) | ark-wysiwyg-*, for the `/wysiwyg` subpath                        |
+| Package                                                                          | Version                  | Description                                                      |
+| -------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------- |
+| [`@tooark/core`](https://www.npmjs.com/package/@tooark/core)                     | ^1.11.0                  | Types, i18n, toast/announce services, motion and overlay helpers |
+| [`@tooark/web-components`](https://www.npmjs.com/package/@tooark/web-components) | ^1.11.0                  | The `ark-*` Custom Elements and their stylesheet                 |
+| [`react`](https://www.npmjs.com/package/react)                                   | >=18 (peer)              | React 18 or 19                                                   |
+| [`react-dom`](https://www.npmjs.com/package/react-dom)                           | >=18 (peer)              | React DOM renderer                                               |
+| [`@tooark/chart`](https://www.npmjs.com/package/@tooark/chart)                   | >=1.0.0 (optional peer)  | ark-chart, for the `/chart` and `/chart-core` subpaths           |
+| [`@tooark/code`](https://www.npmjs.com/package/@tooark/code)                     | >=1.6.0 (optional peer)  | ark-code-editor, for the `/code` subpath                         |
+| -------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------- |
+| [`@tooark/diagram`](https://www.npmjs.com/package/@tooark/diagram)               | >=1.12.0 (optional peer) | ark-diagram, for the `/diagram` subpath                          |
+| [`@tooark/wysiwyg`](https://www.npmjs.com/package/@tooark/wysiwyg)               | >=1.0.0 (optional peer)  | ark-wysiwyg-*, for the `/wysiwyg` subpath                        |
 
 ---
 
