@@ -861,7 +861,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
 /** Eventos emitidos por cada elemento (`CustomEvent` com `bubbles` e `composed`, salvo os nativos). */
 export const EVENTS: Record<string, Record<string, Doc>> = {
   "ark-button": { "ark-navigate": "Com `href`, antes de o navegador seguir o link: cancelável (`detail: { href }`)." },
-  "ark-copy-button": { "ark-copy": "Depois de copiar (`detail: { value }`)." },
+  "ark-copy-button": {
+    "ark-copy": "Depois de copiar (`detail: { value }`).",
+    "ark-navigate":
+      "Com `href` (herdado do `ark-button`), antes de seguir o link: cancelável (`detail: { href }`); o clique também copia."
+  },
   "ark-badge": { "ark-remove": "Clique no botão de remover (com `removable`)." },
   "ark-alert": { "ark-dismiss": "Depois da saída, ao fechar." },
   "ark-card": { "ark-navigate": "Com `href`, um clique simples no cartão: cancelável (`detail: { href }`)." },
@@ -906,7 +910,11 @@ export const EVENTS: Record<string, Record<string, Doc>> = {
     "ark-page-change": "Página ou tamanho de página novos (`detail: { page, pageSize, pageCount }`)."
   },
   "ark-tabs": { change: "Aba ativa nova (`detail: { value }`)." },
-  "ark-tab": { "ark-close": "Pedido de fechar (`detail: { value }`); remover a aba é do app." },
+  "ark-tab": {
+    change:
+      "Pedido de seleção no clique ou no `select()` (`detail: { value }`); o `ark-tabs` o consome e emite o próprio `change`.",
+    "ark-close": "Pedido de fechar (`detail: { value }`); remover a aba é do app."
+  },
   "ark-accordion": { "ark-toggle": "Dos itens (`detail: { open, value }`)." },
   "ark-accordion-item": { "ark-toggle": "Abriu ou fechou (`detail: { open, value }`)." },
   "ark-breadcrumb": { "ark-navigate": "Dos itens com `href`, cancelável (`detail: { href }`)." },
