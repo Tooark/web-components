@@ -263,6 +263,9 @@ importers:
       '@tooark/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@tooark/diagram':
+        specifier: workspace:*
+        version: link:../../packages/diagram
       '@tooark/motion':
         specifier: workspace:*
         version: link:../../packages/motion
@@ -429,6 +432,19 @@ importers:
         version: 26.6.11
 
   packages/core:
+    dependencies:
+      '@tooark/tokens':
+        specifier: workspace:^
+        version: link:../tokens
+      tslib:
+        specifier: ^2.9.1
+        version: 2.9.1
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+
+  packages/diagram:
     dependencies:
       '@tooark/tokens':
         specifier: workspace:^

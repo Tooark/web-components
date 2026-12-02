@@ -1,5 +1,6 @@
 import { ArkChart } from "@tooark/chart";
 import { ArkCodeEditor } from "@tooark/code";
+import { ArkDiagram } from "@tooark/diagram";
 import * as components from "@tooark/web-components";
 import { ArkWysiwygEditor, ArkWysiwygViewer } from "@tooark/wysiwyg";
 import { expect } from "storybook/test";
@@ -23,6 +24,7 @@ const classes = [
   ...(Object.values(components) as unknown[]),
   ArkChart,
   ArkCodeEditor,
+  ArkDiagram,
   ArkWysiwygEditor,
   ArkWysiwygViewer
 ].filter(

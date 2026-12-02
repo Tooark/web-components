@@ -31,6 +31,7 @@ body:
         - "@tooark/chart"
         - "@tooark/wysiwyg"
         - "@tooark/code"
+        - "@tooark/diagram"
         - "@tooark/motion"
         - New component / cross-cutting
         - Storybook / docs

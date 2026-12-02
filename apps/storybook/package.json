@@ -15,6 +15,7 @@
     "@tooark/chart": "workspace:*",
     "@tooark/code": "workspace:*",
     "@tooark/core": "workspace:*",
+    "@tooark/diagram": "workspace:*",
     "@tooark/motion": "workspace:*",
     "@tooark/react": "workspace:*",
     "@tooark/vue": "workspace:*",

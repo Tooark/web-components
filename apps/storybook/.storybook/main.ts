@@ -58,6 +58,7 @@ const config: StorybookConfig = {
       // A entrada de realce do code antes da principal, que casaria com ela como prefixo.
       "@tooark/code/highlight": path.resolve(rootDir, "packages/code/src/highlight/index.ts"),
       "@tooark/code": path.resolve(rootDir, "packages/code/src/index.ts"),
+      "@tooark/diagram": path.resolve(rootDir, "packages/diagram/src/index.ts"),
       "@tooark/wysiwyg": path.resolve(rootDir, "packages/wysiwyg/src/index.ts"),
       // Wrappers exercitados com react-dom e vue reais (framework-wrappers.stories.ts). As subpaths dos pacotes
       // laterais e a entrada `elements` vêm antes do alias da entrada principal, que casaria com elas como prefixo.

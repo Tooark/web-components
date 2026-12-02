@@ -3,12 +3,14 @@ import "./preview.css";
 import "../../../packages/web-components/src/styles/index.css";
 import { registerTooarkChart } from "@tooark/chart";
 import { registerTooarkCode } from "@tooark/code";
+import { registerTooarkDiagram } from "@tooark/diagram";
 import { registerTooarkComponents } from "@tooark/web-components";
 import { registerTooarkWysiwyg } from "@tooark/wysiwyg";
 
 registerTooarkComponents();
 registerTooarkChart();
 registerTooarkCode();
+registerTooarkDiagram();
 registerTooarkWysiwyg();
 
 const preview = {

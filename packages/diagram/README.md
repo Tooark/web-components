@@ -1,0 +1,216 @@
+# @tooark/diagram
+
+[![npm](https://img.shields.io/npm/v/@tooark/diagram?logo=npm&color=CB3837)](https://www.npmjs.com/package/@tooark/diagram)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/Tooark/web-components/blob/main/LICENSE)
+
+`<ark-diagram>`: nested zones, nodes and edges drawn in SVG as a Custom Element, with a step highlight, selection by mouse and keyboard, and a generated text description — plus the imperative engine for use without the element. No third-party dependency.
+
+🌍 **Languages:** ![USA Flag](https://flagcdn.com/w20/us.png) **English (this file)** · [![Brazil Flag](https://flagcdn.com/w20/br.png) Português](./README.pt-BR.md)
+
+---
+
+## 📑 Contents
+
+- [Overview](#-overview)
+- [Installation](#-installation)
+- [Configuration](#️-configuration)
+- [Components](#-components)
+- [Usage examples](#-usage-examples)
+- [Dependencies](#-dependencies)
+- [Contributing](#-contributing)
+- [Help & Security](#-help--security)
+- [Support](#-support)
+- [License](#-license)
+
+---
+
+## 📖 Overview
+
+The `@tooark/diagram` package provides:
+
+- `ark-diagram`, a viewer: zones that nest (account › region › network › subnet), nodes with a label, a second line and an icon, and edges with a label, a route and arrows, all at the coordinates of a `spec` you pass as a JS property; the SVG scales to the host's width and keeps the `spec`'s aspect ratio;
+- `highlight`, one step of a walkthrough: the ids it lists light up (an animated dot runs along each lit edge) or are marked as failed, and the rest fades;
+- `interactive`: nodes become buttons with one Tab stop, arrow keys, Home/End, Enter/Space to select and Esc to clear, and with `selectable-edges` the connections too (the line or its label); `ark-select` and `ark-hover` tell the app;
+- `edge-routing`: straight lines (the default) or right-angle lines, for the whole diagram, with each edge free to say its own;
+- accessibility from the start: without `interactive` the diagram is one image (`role="img"`) described by a generated text (zones, nodes, connections and the highlight state); with it, each node is named by its label and zone path and described by its state and connections;
+- colors from CSS variables (`--ark-diagram-*`) over the `--ark-color-*` tokens, so light and dark follow the page with no stylesheet to import;
+- `createDiagram(container, options)`, the same drawing without the element.
+
+Out of this version: dragging, connecting and resizing (an editor), automatic layout (right-angle routing only places the corners between fixed boxes), zoom and pan, export. The `spec` carries stable ids and absolute coordinates, so an app can compute the layout before handing it over.
+
+---
+
+## 🔧 Installation
+
+```bash
+pnpm add @tooark/diagram
+```
+
+---
+
+## ⚙️ Configuration
+
+Register the element once (browser only). The package injects its own small stylesheet on first use (`<style id="ark-diagram-styles">`, every selector inside `:where()`, so any rule of yours wins); the colors read the `--ark-color-*` tokens when the page has them (`@tooark/web-components/styles.css` or `@tooark/core/styles.css`) and fall back to a built-in light/dark pair otherwise:
+
+```ts
+import { registerTooarkDiagram } from "@tooark/diagram";
+
+registerTooarkDiagram();
+```
+
+A `spec` or `highlight` the framework assigns before this call is applied when the element upgrades, so the order does not matter.
+
+Under a Content-Security-Policy that blocks inline styles, the injected `<style>` is not applied. Serve the same CSS yourself: write `diagramCss` (exported) to a file at build time and link it with `id="ark-diagram-styles"` (`DIAGRAM_STYLE_ID`); the package skips the injection when an element with that id is already on the page.
+
+---
+
+## 📦 Components
+
+### `ark-diagram`
+
+- `spec` (JS property): `{ width, height, zones?, nodes, edges? }`. Coordinates are absolute, in `viewBox` units (`0 0 width height`); `x`/`y` is the top-left corner.
+  - **Zone**: `{ id, label, x, y, width, height, parent?, category?, description? }`. `parent` (a zone id) gives the hierarchy to the accessible text; the drawing follows the geometry, outer zones first.
+  - **Node**: `{ id, label, sublabel?, x, y, width? (128), height? (56), zone?, category?, icon?, description? }`. A label that does not fit is cut with an ellipsis; the full text stays in the accessible name and, without `interactive`, in a tooltip. `icon` is an image URL: http(s), a relative path or `data:image/*`, anything else is ignored.
+  - **Edge**: `{ id, from, to, label?, points?, direction? ("forward" | "both" | "none", default "forward"), dashed?, category?, routing?, selectable?, description? }`. Straight (`routing: "straight"`), without `points` it joins the two node centers, cut at each border, and with `points` (`[[x, y], …]`) it goes through them in order in straight lines. Right-angle (`routing: "orthogonal"`), it only has horizontal and vertical segments and leaves and arrives at the middle of a side: two boxes side by side (or one above the other) that share at least half of the smaller one are joined by one straight line in the middle of the shared band; otherwise the edge leaves by the side facing the target and turns twice halfway across the gap, at least 20 units from each border (halfway across a gap narrower than 40). With `points` it goes 20 units out before the first corner (straight to the first point when it lines up with the box), goes through them with one corner between two points that are not aligned (horizontal first), and makes the last corner 20 units from the target. Without `routing` the edge follows the diagram's `edge-routing`, and without `selectable` its `selectable-edges`. The label sits at the middle of the path on a background.
+  - What has no id, finite geometry or a valid reference is left out without breaking the rest: an edge to an unknown node is not drawn, a node in an unknown zone has no zone, a repeated id keeps the first.
+- `highlight` (JS property): `{ nodes?, edges?, zones?, failedNodes?, failedEdges? }`, arrays of ids. Lit items take the active color (`--ark-diagram-active`, default the primary token) with a thicker outline; failed nodes take the danger color plus a badge with an X, failed edges are dashed in that color, never color alone. With any id listed, the other nodes and edges fade (`--ark-diagram-dim-opacity`, default `0.35`); zones fade only when the step lists zones.
+- Attributes:
+  - `selected` — id of the selected node (a string here, not a boolean), drawn with a ring in both modes and named in the generated description without `interactive`. With `interactive`, click, Enter and Space rewrite it and Esc removes it; an id that is not in the `spec` is kept and applies when the node arrives.
+  - `interactive` — nodes become `role="button"` with `aria-pressed`, the host `role="group"`. One Tab stop (the selected node, else the first), arrows move to the nearest node in that direction, Home/End to the first/last. Esc clears the selection and is consumed only when there is one: inside an `ark-dialog` the first Esc clears and the second closes the dialog.
+  - `selected-edge` — id of the selected edge, drawn in both modes as an opaque casing along the line in the ring color (at least 3:1 against the surface), with the line still visible in the middle. There is one selection: writing `selected-edge` removes `selected`, and the other way around; an element that connects with both (HTML, or properties set before registration) keeps the edge.
+  - `selectable-edges` — with `interactive`, the edges are buttons too (`role="button"` with `aria-pressed`, named by the connection, "Load balancer to Application: :8080"): a click on the line (a wide transparent band takes it) or on its label selects, they join the arrow keys (by the middle of the path) after the nodes for Home/End, and focus shows a dashed band along the line. An edge with `selectable` in the `spec` wins over the attribute either way.
+  - `edge-routing` — `straight` (default) or `orthogonal` (right-angle lines), for the edges without their own `routing`.
+  - `no-flow` — no animated dot on lit edges. The dot also stops under `prefers-reduced-motion`, and with `--ark-diagram-flow-duration: 0ms`.
+  - `theme` — `auto` (default, follows the page's `color-scheme`), `light` or `dark`.
+  - `lang`, `locale-json` — language of the default name and of the generated description (`en`, `pt`, `es`, also with a region, `custom` with `locale-json`); without `lang`, the default of `setArkLocale()`.
+  - `aria-label` / `aria-labelledby` — the diagram's name; without them, "Diagram" in the element's language. A `role` or an `aria-describedby` of yours stays as it is.
+  - `testid`.
+- Properties: `spec`, `highlight`, `selected`, `selectedEdge`, `interactive`, `selectableEdges`, `edgeRouting`, `noFlow`, `theme`, `localeJson`, `resolvedTheme` (read-only), `focusNode(id)` (focuses a node with `interactive`; `false` when it does not exist), `focusEdge(id)` (focuses a clickable edge; `false` when it does not exist or is not clickable).
+- Events (`bubbles`, `composed`): `ark-select`, only with `interactive`, with `detail: { id, kind }` (`kind` is `node` or `edge`) when the user selects a node or an edge (`id: null` when Esc clears, with the `kind` of what was cleared; `selected` or `selected-edge` is already updated), never for a change made by the app or for the item already selected; `ark-hover` with `detail: { id, kind }` when the item under the pointer changes (nodes in both modes, edges when clickable) or the item with the focus, with `interactive` (both `null` when none). A controlled app writes the id back by its `kind`: `selected` for a node, `selectedEdge` for an edge. The menu and the command palette also emit `ark-select`: in a listener on an ancestor, check `event.target`.
+- Hooks: `data-ark="diagram"` on the `<svg>` (with the `testid` as `data-testid`), and `diagram-zone`, `diagram-node`, `diagram-edge`, `diagram-edge-label`, `diagram-flow` and `diagram-description` on the parts (with `<testid>-<part>`). Zones, nodes, edges, labels and dots carry the `spec` id in `data-id`, and nodes and edges the highlight in `data-state` (`active`, `failed`): `[data-ark="diagram-node"][data-id="db"]`.
+- Colors: `category` is your own name (letters, numbers and hyphen) and takes its color from the CSS variable `--ark-diagram-category-<name>` that you define; the seven intents (`primary`, `secondary`, `success`, `warning`, `danger`, `info`, `neutral`) work without CSS. Other variables, each with a default over the tokens: `--ark-diagram-zone-bg`, `--ark-diagram-zone-border`, `--ark-diagram-node-bg`, `--ark-diagram-node-hover-bg`, `--ark-diagram-node-border`, `--ark-diagram-node-fg`, `--ark-diagram-node-muted`, `--ark-diagram-edge`, `--ark-diagram-edge-label-bg`, `--ark-diagram-active`, `--ark-diagram-failed`, `--ark-diagram-selected`, `--ark-diagram-dim-opacity`, `--ark-diagram-flow-duration`.
+- Size: the host is a block with the width of its container; the height follows the `spec`'s aspect ratio. In a container that shrinks to its content, give the host a `width`.
+
+### Engine
+
+- `createDiagram(container, { spec?, highlight?, selected?, selectedEdge?, interactive?, selectableEdges?, edgeRouting?, flow? (true), theme?, labels?, testid?, onSelect?, onHover? })` → `{ svg, descriptionId, setSpec, setHighlight, setSelected, setSelectedEdge, setInteractive, setSelectableEdges, setEdgeRouting, setFlow, setTheme, setLabels, setTestId, resolvedTheme(), focusNode(id), focusEdge(id), destroy() }`. It draws the `<svg>` and a hidden description into `container` and gives the container no role or name: give it `role="img"`, a name and `aria-describedby={instance.descriptionId}` without `interactive`, or `role="group"` and a name with it.
+- `resolveDiagramLabels(lang, localeJson?)`, `isSafeIconUrl(url)`, `DIAGRAM_NODE_SIZE`, `diagramCss` and `DIAGRAM_STYLE_ID`.
+- Types: `ArkDiagramSpec`, `ArkDiagramZone`, `ArkDiagramNode`, `ArkDiagramEdge`, `ArkDiagramEdgeDirection`, `ArkDiagramEdgeRouting`, `ArkDiagramItemKind`, `ArkDiagramHighlight`, `ArkDiagramSelectDetail`, `ArkDiagramHoverDetail`, `ArkDiagramLabels`, `ArkDiagramLang`, `ArkDiagramTheme`, `ArkDiagramOptions`, `ArkDiagramInstance`.
+
+---
+
+## 📝 Usage examples
+
+### A network walkthrough
+
+```ts
+import { registerTooarkDiagram } from "@tooark/diagram";
+
+registerTooarkDiagram();
+const diagram = document.createElement("ark-diagram");
+diagram.setAttribute("aria-label", "Request path");
+diagram.spec = {
+  width: 640,
+  height: 300,
+  zones: [
+    { id: "vpc", label: "Main network", x: 160, y: 20, width: 460, height: 260, category: "info" },
+    { id: "public", label: "Public subnet", x: 180, y: 60, width: 200, height: 200, parent: "vpc", category: "success" }
+  ],
+  nodes: [
+    { id: "internet", label: "Internet", x: 10, y: 120 },
+    { id: "lb", label: "Load balancer", sublabel: "HTTPS :443", x: 200, y: 120, zone: "public" },
+    { id: "app", label: "Application", x: 440, y: 120, zone: "vpc", category: "primary" }
+  ],
+  edges: [
+    { id: "e1", from: "internet", to: "lb", label: "0.0.0.0/0" },
+    { id: "e2", from: "lb", to: "app", label: ":8080" }
+  ]
+};
+document.body.append(diagram);
+
+const steps = [
+  { nodes: ["internet", "lb"], edges: ["e1"] },
+  { nodes: ["lb", "app"], edges: ["e2"] }
+];
+diagram.highlight = steps[0];
+```
+
+### Selecting a node or a connection
+
+```ts
+diagram.setAttribute("interactive", "");
+diagram.setAttribute("selectable-edges", ""); // the connections can be clicked too
+diagram.setAttribute("edge-routing", "orthogonal"); // right-angle lines
+diagram.addEventListener("ark-select", (event) => {
+  const { id, kind } = (event as CustomEvent<{ id: string | null; kind: "node" | "edge" | null }>).detail;
+  showDetails(kind, id); // the app decides what a selected node or edge means
+});
+diagram.selected = "app"; // from the app: no event
+diagram.selectedEdge = "e2"; // one selection: this removes `selected`
+```
+
+An edge can say its own: `{ id: "e3", from: "lb", to: "app", routing: "straight", selectable: false }` stays straight and not clickable in a right-angle diagram with `selectable-edges`.
+
+### Your own categories
+
+```css
+ark-diagram {
+  --ark-diagram-category-network: light-dark(#7c3aed, #a78bfa);
+  --ark-diagram-category-database: light-dark(#be185d, #f472b6);
+}
+```
+
+### The engine without the element
+
+```ts
+import { createDiagram } from "@tooark/diagram";
+
+const host = document.querySelector<HTMLElement>("#map")!;
+const instance = createDiagram(host, { spec, highlight, theme: "auto" });
+host.setAttribute("role", "img");
+host.setAttribute("aria-label", "Network map");
+host.setAttribute("aria-describedby", instance.descriptionId);
+instance.setHighlight(nextStep);
+instance.destroy();
+```
+
+---
+
+## 📋 Dependencies
+
+Installed automatically; the package has no peer dependency.
+
+| Package                                                          | Version | Description                                               |
+| ---------------------------------------------------------------- | ------- | --------------------------------------------------------- |
+| [`@tooark/tokens`](https://www.npmjs.com/package/@tooark/tokens) | ^1.11.0 | Design tokens (colors, sizes, motion) and primitive types |
+| [`tslib`](https://www.npmjs.com/package/tslib)                   | ^2.9.1  | TypeScript runtime helpers                                |
+
+---
+
+## 🪪 Contributing
+
+Contributions are welcome! Open issues and pull requests in the [Tooark/web-components](https://github.com/Tooark/web-components/issues) repository; [CONTRIBUTING.md](https://github.com/Tooark/web-components/blob/main/CONTRIBUTING.md) covers the workflow, the commit convention and the checklist. `@tooark/diagram` is released in lockstep with every other `@tooark/*` package.
+
+---
+
+## 🆘 Help & Security
+
+- ❓ **Questions, bugs, feature ideas** — see [SUPPORT.md](https://github.com/Tooark/web-components/blob/main/SUPPORT.md) for the right channel
+- 🔒 **Security vulnerabilities** — do **not** open a public issue; follow [SECURITY.md](https://github.com/Tooark/web-components/blob/main/SECURITY.md)
+
+---
+
+## 💖 Support
+
+If this project helps your workflow, consider supporting its development:
+
+- 💙 [GitHub Sponsors](https://github.com/sponsors/paulosfjunior)
+- ☕ [Ko-fi](https://ko-fi.com/paulosfjunior)
+
+Every contribution helps keep the project maintained and improving. Thank you! 🙏
+
+---
+
+## 📄 License
+
+This project is licensed under the Apache License 2.0. See the [LICENSE](https://github.com/Tooark/web-components/blob/main/LICENSE) file for details.
