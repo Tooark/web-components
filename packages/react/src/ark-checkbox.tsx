@@ -29,6 +29,13 @@ export const ArkCheckbox = forwardRef<ArkCheckboxElement, ArkCheckboxProps>(
     const { children, className, checked, indeterminate, disabled, onChange, ...rest } = props;
     const [ref, setRef] = useForwardedRef<ArkCheckboxElement>(forwardedRef);
 
+    // Pela propriedade (o React 18 gravaria um atributo que o elemento não lê); sem a prop, o padrão volta ao do primeiro
+    // connect.
+    useEffect(() => {
+      const el = ref.current;
+      if (el) el.defaultChecked = props.defaultChecked ?? null;
+    }, [ref, props.defaultChecked]);
+
     useEffect(() => {
       ensureTooarkElementsRegistered(ArkCheckboxElement);
     }, []);
@@ -45,6 +52,7 @@ export const ArkCheckbox = forwardRef<ArkCheckboxElement, ArkCheckboxProps>(
     const attrs: Record<string, unknown> = {
       ...domAttrs(rest),
       ref: setRef,
+      defaultChecked: undefined,
       class: className,
       checked: checked ? "" : undefined,
       indeterminate: indeterminate ? "" : undefined,

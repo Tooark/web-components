@@ -20,6 +20,8 @@ export const ArkCheckbox = defineComponent({
     /** `card`: um cartão com borda, marcado pelo intent, com o `helper` como descrição. */
     variant: { type: String as PropType<ArkChoiceVariant>, default: undefined },
     name: { type: String, default: undefined },
+    /** Estado que um `reset` do formulário devolve; sem ela, o `checked` do primeiro connect. */
+    defaultChecked: { type: Boolean, default: undefined },
     value: { type: String, default: undefined },
     label: { type: String, default: undefined },
     helper: { type: String, default: undefined }
@@ -37,6 +39,8 @@ export const ArkCheckbox = defineComponent({
           size: props.size,
           variant: props.variant,
           name: props.name,
+          // Só quando o app passa: o Vue gravaria `undefined` como um padrão explícito.
+          ...(props.defaultChecked !== undefined ? { defaultChecked: props.defaultChecked } : {}),
           ...valueProp(props.value),
           label: props.label,
           helper: props.helper,

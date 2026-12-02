@@ -42,6 +42,13 @@ export const ArkSwitch = forwardRef<ArkSwitchElement, ArkSwitchProps>(
 
     const [ref, setRef] = useForwardedRef<ArkSwitchElement>(forwardedRef);
 
+    // Pela propriedade (o React 18 gravaria um atributo que o elemento não lê); sem a prop, o padrão volta ao do primeiro
+    // connect.
+    useEffect(() => {
+      const el = ref.current;
+      if (el) el.defaultChecked = props.defaultChecked ?? null;
+    }, [ref, props.defaultChecked]);
+
     useEffect(() => {
       const el = ref.current;
       if (!el || !onChange) return;
@@ -54,6 +61,7 @@ export const ArkSwitch = forwardRef<ArkSwitchElement, ArkSwitchProps>(
     const attrs: Record<string, unknown> = {
       ...domAttrs(rest),
       ref: setRef,
+      defaultChecked: undefined,
       class: className,
       checked: checked ? "" : undefined,
       disabled: disabled ? "" : undefined,

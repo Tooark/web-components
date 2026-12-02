@@ -81,6 +81,7 @@ import { expectAccordionAnimatedWrapper } from "./accordion-animated-wrapper";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
+import { expectFormDefaultsWrapper } from "./form-default-wrapper";
 import { expectFormNameWrapper } from "./form-name-wrapper";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
@@ -1233,6 +1234,36 @@ export const FormName = {
     const { app, ref } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectFormNameWrapper(canvasElement.lastElementChild as HTMLElement);
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class FormDefaultsHost {}
+
+// defaultChecked e defaultValue pelos wrappers Angular (property binding): chegam ao elemento e valem no reset
+// (form-default-wrapper.ts).
+export const FormDefaults = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkCheckboxComponent, ArkToggleGroupComponent, ArkToggleComponent],
+      template: `
+        <form>
+          <ark-checkbox-wrapper name="aceite" label="Aceito" [defaultChecked]="true"></ark-checkbox-wrapper>
+          <ark-toggle-group-wrapper name="vista" value="lista" defaultValue="grade" ariaLabel="Vista">
+            <ark-toggle-wrapper value="lista">Lista</ark-toggle-wrapper>
+            <ark-toggle-wrapper value="grade">Grade</ark-toggle-wrapper>
+          </ark-toggle-group-wrapper>
+        </form>`
+    })(FormDefaultsHost);
+
+    const { app, ref } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectFormDefaultsWrapper(canvasElement.lastElementChild as HTMLElement);
     await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();

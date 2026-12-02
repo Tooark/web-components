@@ -14,6 +14,8 @@ export const ArkShapePicker = defineComponent({
     value: { type: String as PropType<ArkMarkShape>, default: undefined },
     /** Nome com que o valor vai ao FormData do formulário. Padrão: fora do formulário. */
     name: { type: String, default: undefined },
+    /** Valor que um `reset` do formulário devolve; sem ela, o `value` do primeiro connect. */
+    defaultValue: { type: String, default: undefined },
     /** Formas oferecidas, na ordem (ou "all"). Padrão: as dez. */
     shapes: { type: [Array, String] as PropType<ArkMarkShape[] | "all">, default: undefined },
     color: { type: String, default: undefined },
@@ -32,6 +34,8 @@ export const ArkShapePicker = defineComponent({
         testid: props.testid,
         ...valueProp(props.value),
         name: props.name,
+        // Só quando o app passa: o Vue gravaria `undefined` como um padrão explícito.
+        ...(props.defaultValue !== undefined ? { defaultValue: props.defaultValue } : {}),
         shapes: Array.isArray(props.shapes)
           ? props.shapes.length > 0
             ? props.shapes.join(",")

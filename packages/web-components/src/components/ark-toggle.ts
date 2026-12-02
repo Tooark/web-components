@@ -24,8 +24,10 @@ export class ArkToggle extends HTMLElementBase {
 
   private ownClasses: string[] = [];
   private syncingClass = false;
-  /** Observa o `disabled` do <fieldset> em volta, que o host (sem controle nativo) não acompanha sozinho. */
-  private fieldsetObserver: MutationObserver | null = null;
+  /** Desabilitado por um `<fieldset disabled>` em volta (fora do primeiro `<legend>`, também num fieldset de fora). */
+  private formDisabled = false;
+
+  static readonly formAssociated = true;
 
   static get observedAttributes(): string[] {
     return ["pressed", "disabled", "variant", "size", "intent", "theme", "value", "class", "testid"];
@@ -41,18 +43,12 @@ export class ArkToggle extends HTMLElementBase {
   connectedCallback(): void {
     upgradeProperties(this);
     this.updateAppearance();
-    // O <fieldset disabled> mais próximo ligando e desligando: aria-disabled e classes acompanham (um controle nativo
-    // faria isso sozinho).
-    const fieldset = this.closest("fieldset");
-    if (fieldset && !this.fieldsetObserver) {
-      this.fieldsetObserver = new MutationObserver(() => this.updateAppearance());
-      this.fieldsetObserver.observe(fieldset, { attributes: true, attributeFilter: ["disabled"] });
-    }
   }
 
-  disconnectedCallback(): void {
-    this.fieldsetObserver?.disconnect();
-    this.fieldsetObserver = null;
+  /** O `<fieldset disabled>` em volta ligou ou desligou (o navegador já aplica a regra do primeiro `<legend>`). */
+  formDisabledCallback(disabled: boolean): void {
+    this.formDisabled = disabled;
+    if (this.isConnected) this.updateAppearance();
   }
 
   attributeChangedCallback(name: string): void {
@@ -80,10 +76,10 @@ export class ArkToggle extends HTMLElementBase {
     this.toggleAttribute("disabled", coerceBooleanAttr(value));
   }
 
-  // Cobre o atributo e o <fieldset disabled> em volta: o host não tem controle nativo por baixo, então lê o fieldset
-  // (o esmaecer vem de uma regra em components.css; o primeiro <legend>, que o nativo isenta, não é tratado).
+  // Cobre o atributo e o <fieldset disabled> em volta, que chega pelo formDisabledCallback (o host é form-associated:
+  // o navegador já trata o primeiro <legend> e um fieldset de fora).
   private isDisabled(): boolean {
-    return this.disabled || this.closest("fieldset:disabled") !== null;
+    return this.disabled || this.formDisabled;
   }
 
   get value(): string {
@@ -118,6 +114,11 @@ export class ArkToggle extends HTMLElementBase {
   }
 
   private readonly handleClick = (event: MouseEvent): void => {
+    // Dentro de um <label> que rotula o próprio toggle, o Firefox repete no host o clique feito nele (a ativação do
+    // rótulo de um elemento form-associated, medida nos três motores; Chromium e WebKit não repetem). Um clique
+    // cancelado não ativa o rótulo, e aqui o clique não tem outra ação padrão. O clique no texto do rótulo continua
+    // chegando ao host, uma vez.
+    if (this.closest("label")?.control === this) event.preventDefault();
     if (this.isDisabled()) {
       event.preventDefault();
       event.stopImmediatePropagation();

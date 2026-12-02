@@ -19,6 +19,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.size]="size"
     [attr.variant]="variant"
     [attr.name]="name"
+    [defaultChecked]="defaultChecked"
     [attr.value]="value"
     [attr.label]="label"
     [attr.helper]="helper"
@@ -52,6 +53,8 @@ export class ArkCheckboxComponent {
   @Input() variant: ArkChoiceVariant | undefined;
   /** Nome no formulário (submete `value` quando marcado). */
   @Input() name: string | undefined;
+  /** Estado que um `reset` do formulário devolve; sem ela, o `checked` do primeiro connect. */
+  @Input() defaultChecked: boolean | undefined;
   /** Valor submetido quando marcado. Padrão: "on". */
   @Input() value: string | undefined;
   /** Rótulo próprio (<label for>); sem ele use aria-label ou o conteúdo projetado como rótulo livre. */

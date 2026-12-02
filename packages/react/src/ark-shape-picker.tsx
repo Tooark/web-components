@@ -26,6 +26,13 @@ export const ArkShapePicker = forwardRef<ArkShapePickerElement, ArkShapePickerPr
     const { className, disabled, shapes, localeJson, onChange, ...rest } = props;
     const [ref, setRef] = useForwardedRef<ArkShapePickerElement>(forwardedRef);
 
+    // Pela propriedade (o React 18 gravaria um atributo que o elemento não lê); sem a prop, o padrão volta ao do primeiro
+    // connect.
+    useEffect(() => {
+      const el = ref.current;
+      if (el) el.defaultValue = props.defaultValue ?? null;
+    }, [ref, props.defaultValue]);
+
     useEffect(() => {
       ensureTooarkElementsRegistered(ArkShapePickerElement);
     }, []);
@@ -42,6 +49,7 @@ export const ArkShapePicker = forwardRef<ArkShapePickerElement, ArkShapePickerPr
     const attrs: Record<string, unknown> = {
       ...domAttrs(rest),
       ref: setRef,
+      defaultValue: undefined,
       class: className,
       disabled: disabled ? "" : undefined,
       shapes: Array.isArray(shapes) ? (shapes.length > 0 ? shapes.join(",") : undefined) : shapes,

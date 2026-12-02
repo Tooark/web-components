@@ -450,6 +450,34 @@ export const Card = {
 
 // Um reset do formulário devolve o `checked` do HTML, na caixa e no input oculto, sem `change` (antes a caixa ficava
 // desenhada marcada enquanto o formulário não enviava nada). Só com `name`: sem ele a caixa não é do formulário.
+// `defaultChecked`: o estado que o `reset` devolve, dado pelo app (um framework que grava `checked` depois de conectar
+// não muda mais o padrão por acidente); `null` volta ao `checked` do primeiro connect.
+export const DefaultChecked = {
+  tags: ["!autodocs"],
+  render: () => {
+    const form = document.createElement("form");
+    const el = createCheckbox({ label: "Receber novidades" });
+    el.setAttribute("name", "novidades");
+    form.append(el);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const el = canvasElement.querySelector("ark-checkbox") as CheckboxEl & { defaultChecked: boolean | null };
+    await expect(el.defaultChecked).toBe(false);
+    el.defaultChecked = true;
+    await expect(el.defaultChecked).toBe(true);
+    await expect(el.checked).toBe(false);
+    form.reset();
+    await waitFor(() => expect(el.checked).toBe(true));
+    // Sem o padrão do app, volta ao do primeiro connect.
+    el.defaultChecked = null;
+    await expect(el.defaultChecked).toBe(false);
+    form.reset();
+    await waitFor(() => expect(el.checked).toBe(false));
+  }
+};
+
 export const FormReset = {
   render: () => {
     const form = document.createElement("form");
@@ -487,6 +515,9 @@ export const FormReset = {
     await expect(new FormData(form).get("avisos")).toBeNull();
     await expect(new FormData(form).get("manter")).toBe("on");
     await expect(unnamed.checked).toBe(true);
+    // A caixa sem name (como as de um componente composto) fica com o estado dela, e o input oculto, que o navegador
+    // devolveu ao padrão, volta a acompanhá-la.
+    await waitFor(() => expect((unnamed.querySelector("input") as HTMLInputElement).checked).toBe(true));
     await expect(changes).toHaveLength(3);
 
     await userEvent.click(box(off));

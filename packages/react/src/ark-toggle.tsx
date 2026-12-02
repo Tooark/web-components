@@ -67,6 +67,13 @@ export const ArkToggleGroup = forwardRef<ArkToggleGroupElement, ArkToggleGroupPr
 
     const [ref, setRef] = useForwardedRef<ArkToggleGroupElement>(forwardedRef);
 
+    // Pela propriedade (o React 18 gravaria um atributo que o elemento não lê); sem a prop, o padrão volta ao do primeiro
+    // connect.
+    useEffect(() => {
+      const el = ref.current;
+      if (el) el.defaultValue = props.defaultValue ?? null;
+    }, [ref, props.defaultValue]);
+
     useEffect(() => {
       const el = ref.current;
       if (!el || !onChange) return;
@@ -79,6 +86,7 @@ export const ArkToggleGroup = forwardRef<ArkToggleGroupElement, ArkToggleGroupPr
     const attrs: Record<string, unknown> = {
       ...domAttrs(rest),
       ref: setRef,
+      defaultValue: undefined,
       class: className,
       multiple: multiple ? "" : undefined,
       disabled: disabled ? "" : undefined

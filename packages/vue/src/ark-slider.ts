@@ -22,6 +22,8 @@ export const ArkSlider = defineComponent({
     /** Rótulo visível, que nomeia a alça. */
     label: { type: String, default: undefined },
     name: { type: String, default: undefined },
+    /** Valor que um `reset` do formulário devolve; sem ela, o `value` do primeiro connect. */
+    defaultValue: { type: String, default: undefined },
     showValue: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
     /** Marcas embaixo da faixa. */
@@ -57,6 +59,8 @@ export const ArkSlider = defineComponent({
         range: props.range ? "" : undefined,
         label: props.label,
         name: props.name,
+        // Só quando o app passa: o Vue gravaria `undefined` como um padrão explícito.
+        ...(props.defaultValue !== undefined ? { defaultValue: props.defaultValue } : {}),
         "show-value": props.showValue ? "" : undefined,
         disabled: props.disabled ? "" : undefined,
         marks: props.marks ? JSON.stringify(props.marks) : undefined,

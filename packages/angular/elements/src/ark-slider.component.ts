@@ -28,6 +28,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.range]="range ? '' : null"
     [attr.label]="label"
     [attr.name]="name"
+    [defaultValue]="defaultValue"
     [attr.show-value]="showValue ? '' : null"
     [attr.disabled]="disabled ? '' : null"
     [attr.marks]="marks ? marksJson : null"
@@ -61,6 +62,8 @@ export class ArkSliderComponent implements OnChanges, AfterViewInit {
   /** Rótulo visível, que nomeia a alça. */
   @Input() label: string | undefined;
   @Input() name: string | undefined;
+  /** Valor que um `reset` do formulário devolve; sem ela, o `value` do primeiro connect. */
+  @Input() defaultValue: string | undefined;
   @Input() showValue = false;
   @Input() disabled = false;
   /** Marcas embaixo da faixa. */

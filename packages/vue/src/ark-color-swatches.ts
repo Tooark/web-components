@@ -14,6 +14,8 @@ export const ArkColorSwatches = defineComponent({
     value: { type: String, default: undefined },
     /** Nome com que o valor vai ao FormData do formulário. Padrão: fora do formulário. */
     name: { type: String, default: undefined },
+    /** Valor que um `reset` do formulário devolve; sem ela, o `value` do primeiro connect. */
+    defaultValue: { type: String, default: undefined },
     colors: { type: Array as PropType<ArkColorSwatch[]>, default: undefined },
     label: { type: String, default: undefined },
     disabled: { type: Boolean, default: false },
@@ -28,6 +30,8 @@ export const ArkColorSwatches = defineComponent({
         testid: props.testid,
         ...valueProp(props.value),
         name: props.name,
+        // Só quando o app passa: o Vue gravaria `undefined` como um padrão explícito.
+        ...(props.defaultValue !== undefined ? { defaultValue: props.defaultValue } : {}),
         colors: props.colors ? JSON.stringify(props.colors) : undefined,
         label: props.label,
         disabled: props.disabled ? "" : undefined,

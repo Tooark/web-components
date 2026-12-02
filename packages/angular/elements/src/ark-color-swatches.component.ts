@@ -13,6 +13,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.aria-label]="ariaLabel"
     [attr.value]="value"
     [attr.name]="name"
+    [defaultValue]="defaultValue"
     [attr.colors]="colorsJson"
     [attr.label]="label"
     [attr.disabled]="disabled ? '' : null"
@@ -40,6 +41,8 @@ export class ArkColorSwatchesComponent {
   @Input() value: string | undefined;
   /** Nome com que o valor vai ao FormData do formulário. Padrão: fora do formulário. */
   @Input() name: string | undefined;
+  /** Valor que um `reset` do formulário devolve; sem ela, o `value` do primeiro connect. */
+  @Input() defaultValue: string | undefined;
   /** Amostras { name, value }[]; vão como JSON no atributo. */
   @Input() colors: ArkColorSwatch[] | undefined;
   /** Nome acessível do radiogroup. */

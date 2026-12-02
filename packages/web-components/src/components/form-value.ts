@@ -10,6 +10,8 @@ export class FormValue {
   private form: HTMLFormElement | null = null;
   /** O atributo `value` do primeiro connect com `name` (null = sem valor); undefined enquanto não houve um. */
   private initial: string | null | undefined;
+  /** O `defaultValue` dado pelo app (`undefined` = não dado). */
+  private explicit: string | undefined;
 
   constructor(
     private readonly host: HTMLElement,
@@ -29,6 +31,16 @@ export class FormValue {
     form?.addEventListener("reset", this.handleReset);
   }
 
+  /** Valor que o `reset` devolve: o dado pelo app, senão o do primeiro connect com `name` (`null` = sem valor). */
+  get defaultValue(): string | null {
+    return this.explicit ?? this.initial ?? null;
+  }
+
+  /** `null` ou `undefined` voltam ao do primeiro connect com `name` (o Angular grava o binding mesmo vazio). */
+  set defaultValue(value: string | null | undefined) {
+    this.explicit = value === null || value === undefined ? undefined : String(value);
+  }
+
   /** Chamar no disconnectedCallback. */
   release(): void {
     this.form?.removeEventListener("formdata", this.handleFormData);
@@ -46,8 +58,9 @@ export class FormValue {
   private readonly handleReset = (event: Event): void => {
     // Depois dos campos nativos, e só se ninguém cancelou o reset.
     setTimeout(() => {
-      if (event.defaultPrevented || this.initial === undefined || !this.host.hasAttribute("name")) return;
-      this.restore(this.initial);
+      const target = this.explicit !== undefined ? this.explicit : this.initial;
+      if (event.defaultPrevented || target === undefined || !this.host.hasAttribute("name")) return;
+      this.restore(target);
     }, 0);
   };
 }

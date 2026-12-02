@@ -74,6 +74,18 @@ export class ArkColorSwatches extends HTMLElementBase {
     else this.removeAttribute("name");
   }
 
+  /**
+   * Valor que um `reset` do formulário devolve: o dado pelo app, senão o `value` do primeiro connect com `name`.
+   * `null` ou `undefined` voltam a esse.
+   */
+  get defaultValue(): string | null {
+    return this.formValue.defaultValue;
+  }
+
+  set defaultValue(value: string | null | undefined) {
+    this.formValue.defaultValue = value;
+  }
+
   /** Amostras: a propriedade, ou o JSON do atributo `colors` (entradas sem name ou value são ignoradas). */
   get colors(): ArkColorSwatch[] {
     if (this.colorsProperty) return this.colorsProperty;
