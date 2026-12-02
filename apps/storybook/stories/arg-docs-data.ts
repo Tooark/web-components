@@ -811,6 +811,38 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     disabled: "Fora da seleção e da ativação.",
     size: { description: "Propagado pela árvore.", type: SIZES }
   },
+  "ark-diagram": {
+    selected: {
+      description:
+        "Id do nó selecionado, com o anel nos dois modos; com `interactive`, o clique, Enter e Espaço reescrevem e Esc limpa. Aqui é um id, não um booleano.",
+      type: "string"
+    },
+    interactive: {
+      description:
+        'Nós focáveis (uma parada de Tab, setas, Home e End) e selecionáveis; o host vira `role="group"` e cada nó um botão com `aria-pressed`.',
+      type: "boolean",
+      default: "false"
+    },
+    "selected-edge": {
+      description:
+        "Id da aresta selecionada, com a faixa nos dois modos. A seleção é uma só: gravar este atributo tira o `selected`, e o contrário também.",
+      type: "string"
+    },
+    "selectable-edges": {
+      description:
+        "Com `interactive`, as arestas também são botões: clique na linha ou no rótulo, setas, Enter e Espaço. Uma aresta do `spec` com `selectable` vence o atributo.",
+      type: "boolean",
+      default: "false"
+    },
+    "edge-routing": {
+      description:
+        "Traçado das arestas: `straight` (direto, ou em linha reta entre os pontos da rota) ou `orthogonal` (só trechos horizontais e verticais, de quina em ângulo reto). Uma aresta do `spec` com `routing` vence o atributo.",
+      type: "straight | orthogonal",
+      default: "straight"
+    },
+    "no-flow": { description: "Desliga o ponto animado das arestas acesas.", type: "boolean", default: "false" },
+    "aria-label": 'Nome do diagrama; sem ele, "Diagram" no idioma do elemento.'
+  },
   "ark-chart": {
     palette: {
       description: "Cores das séries: as do ECharts ou os tokens da biblioteca.",
@@ -988,6 +1020,12 @@ export const EVENTS: Record<string, Record<string, Doc>> = {
     "ark-selection-change": "Seleção ou marcação mudou (`detail: { values }`).",
     "ark-activate": "Enter ou clique num nó (`detail: { value }`)."
   },
+  "ark-diagram": {
+    "ark-select":
+      "O usuário selecionou um nó ou uma aresta, ou limpou com Esc (`detail: { id, kind }`, `kind` `node` ou `edge`; `id: null` ao limpar). Só com `interactive`.",
+    "ark-hover":
+      "O item sob o ponteiro ou com o foco mudou (`detail: { id, kind }`, nulos quando nenhum): nós nos dois modos, arestas quando clicáveis."
+  },
   "ark-chart": { "ark-chart-click": "Clique numa série (o `params` do ECharts)." },
   "ark-code-editor": {
     change: "Conteúdo mudou (`detail: { value }`).",
@@ -1090,6 +1128,19 @@ export const PROPS: Record<string, Record<string, Doc>> = {
   "ark-tree": { values: "Os valores selecionados ou marcados." },
   "ark-tree-item": { parentItem: "O nó pai.", childItems: "Os subnós.", isBranch: "Tem filhos (ou `lazy`)." },
   "ark-time": { datetime: "Aceita `Date` ou milissegundos e grava o ISO." },
+  "ark-diagram": {
+    spec: {
+      description: "O desenho: `{ width, height, zones, nodes, edges }`, coordenadas absolutas no `viewBox`.",
+      type: "ArkDiagramSpec"
+    },
+    highlight: {
+      description: "Ids acesos e com falha: `{ nodes, edges, zones, failedNodes, failedEdges }`; o resto esmaece.",
+      type: "ArkDiagramHighlight"
+    },
+    resolvedTheme: "O tema resolvido (só leitura).",
+    "focusNode(id)": "Foca o nó (só com `interactive`); `false` se ele não existe.",
+    "focusEdge(id)": "Foca a aresta (só se ela é clicável); `false` se ela não existe ou não é."
+  },
   "ark-chart": {
     option: "A `option` do ECharts.",
     table: "Reflete o atributo `table`; `null` o tira.",

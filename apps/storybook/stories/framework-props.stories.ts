@@ -84,6 +84,7 @@ const TAGS = [
   // regra vale igual.
   "ark-chart",
   "ark-code-editor",
+  "ark-diagram",
   "ark-wysiwyg-editor",
   "ark-wysiwyg-viewer"
 ];
@@ -192,6 +193,12 @@ export const PropertiesSetBeforeRegistration = {
         read: (el) => (el as HTMLElement & { value: string }).value
       },
       {
+        tag: "ark-diagram",
+        prop: "spec",
+        value: { width: 200, height: 100, nodes: [{ id: "a", label: "A", x: 10, y: 10 }] },
+        read: (el) => el.querySelector('[data-ark="diagram-node"][data-id="a"]') !== null
+      },
+      {
         tag: "ark-wysiwyg-editor",
         prop: "colors",
         value: ["#ff0000"],
@@ -207,6 +214,7 @@ export const PropertiesSetBeforeRegistration = {
     const expected: Record<string, unknown> = {
       "ark-chart": true,
       "ark-code-editor": '{"a":1}',
+      "ark-diagram": true,
       "ark-wysiwyg-editor": '["#ff0000"]',
       "ark-wysiwyg-viewer": true
     };
@@ -237,6 +245,8 @@ const PRE_REGISTRATION_SAMPLES: Record<string, unknown> = {
   "ark-data-view.sort": { key: "name", direction: "desc" },
   "ark-data-view.pageSizes": [10, 25],
   "ark-pagination.pageSizes": [10, 25],
+  "ark-diagram.spec": { width: 200, height: 100, nodes: [{ id: "a", label: "A", x: 10, y: 10 }] },
+  "ark-diagram.highlight": { nodes: ["a"] },
   "ark-pagination.total": 80,
   "ark-pagination.page": 3,
   "ark-select.options": [

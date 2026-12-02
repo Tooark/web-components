@@ -35,7 +35,7 @@ const requireFrom = (pkg) => createRequire(path.join(packagesDir, pkg, "package.
 const importFrom = (pkg, specifier) => import(pathToFileURL(requireFrom(pkg).resolve(specifier)).href);
 
 // ESM e CJS dos pacotes Rollup.
-for (const pkg of ["tokens", "core", "web-components", "chart", "wysiwyg", "code", "motion"]) {
+for (const pkg of ["tokens", "core", "web-components", "chart", "wysiwyg", "code", "diagram", "motion"]) {
   await check(`${pkg} (ESM)`, () => import(distUrl(pkg)));
   await check(`${pkg} (CJS)`, () => requireFrom(pkg)(path.join(packagesDir, pkg, "dist", "index.cjs")));
 }
@@ -56,6 +56,7 @@ await check("registerTooark*() no servidor", async () => {
   (await import(distUrl("chart", "core.js"))).registerTooarkChart({ init: () => null });
   (await import(distUrl("wysiwyg"))).registerTooarkWysiwyg();
   (await import(distUrl("code"))).registerTooarkCode();
+  (await import(distUrl("diagram"))).registerTooarkDiagram();
 });
 
 // React: o registro fica num useEffect, que não roda no servidor; o HTML sai com as tags e os atributos.

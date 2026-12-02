@@ -41,6 +41,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   parsers the app installs into those ranges, with the same tag-to-role table the editor paints with, and without
   importing CodeMirror (`@lezer/highlight` only). `ArkSyntaxType`, `ArkCodeHighlightRange` and `ArkCodeHighlighter`
   live in `@tooark/tokens` and are re-exported by core.
+- `@tooark/diagram`, a new side package with `ark-diagram`: nested zones, nodes and edges drawn in SVG from a
+  `spec` JS property (`{ width, height, zones, nodes, edges }`, absolute coordinates in `viewBox` units), with
+  edge labels, routes (`points`) and arrows, straight or in right-angle segments (`edge-routing`, or `routing` on an
+  edge). `highlight` (`{ nodes, edges, zones, failedNodes, failedEdges }`)
+  lights ids up, with an animated dot along each lit edge (none under reduced motion or with `no-flow`), or marks
+  them as failed (danger color plus a badge or a dashed line, never color alone), and the rest fades.
+  `interactive` turns the nodes into buttons with `aria-pressed` (one Tab stop, arrows to the nearest node,
+  Home/End, Enter/Space select, Esc clears and is consumed only when there is a selection), and with
+  `selectable-edges` (or `selectable` on an edge) the connections too, by the line or its label; the one selection is
+  reflected in `selected` or `selected-edge` and announced by `ark-select` and `ark-hover` (`detail: { id, kind }`). Without it the
+  diagram is one image (`role="img"`) described by a generated text (zones, nodes, connections and the highlight
+  state) in `en`, `pt` or `es`. Colors come from `--ark-diagram-*` variables over the `--ark-color-*`
+  tokens, a free `category` maps to `--ark-diagram-category-<name>`, and `theme` follows the page's
+  `color-scheme` in pure CSS. The `spec` is treated as untrusted: text goes in as text, icons only as http(s),
+  relative or `data:image/*` URLs. `createDiagram(container, options)` draws the same without the element. No
+  third-party dependency. Out of this version: dragging, connecting, resizing, automatic layout, zoom and export.
 
 ### Changed
 

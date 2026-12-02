@@ -9,7 +9,7 @@ that questions get answered quickly.
   React, Vue and Angular, the attribute reference of every component, theming and the E2E hooks.
 - [Storybook](https://tooark.com/web-components/) — every component live, with its interaction tests.
 - Each package ships its own README on npm (`@tooark/web-components`, `@tooark/react`, `@tooark/vue`,
-  `@tooark/angular`, `@tooark/chart`, `@tooark/wysiwyg`, `@tooark/code`, `@tooark/motion`, `@tooark/core`,
+  `@tooark/angular`, `@tooark/chart`, `@tooark/wysiwyg`, `@tooark/code`, `@tooark/diagram`, `@tooark/motion`, `@tooark/core`,
   `@tooark/tokens`), with installation, configuration, API and examples.
 - [CHANGELOG](CHANGELOG.md) — what changed in each version.
 

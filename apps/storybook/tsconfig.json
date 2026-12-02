@@ -17,6 +17,7 @@
       "@tooark/chart": ["../../packages/chart/src/index.ts"],
       "@tooark/code/highlight": ["../../packages/code/src/highlight/index.ts"],
       "@tooark/code": ["../../packages/code/src/index.ts"],
+      "@tooark/diagram": ["../../packages/diagram/src/index.ts"],
       "@tooark/wysiwyg": ["../../packages/wysiwyg/src/index.ts"],
       "@tooark/react/chart-core": ["../../packages/react/src/chart-core.tsx"],
       "@tooark/react/chart": ["../../packages/react/src/chart.tsx"],

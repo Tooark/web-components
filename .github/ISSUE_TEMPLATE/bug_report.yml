@@ -35,6 +35,7 @@ body:
         - "@tooark/chart"
         - "@tooark/wysiwyg"
         - "@tooark/code"
+        - "@tooark/diagram"
         - "@tooark/motion"
         - Storybook / docs
         - Repo tooling (scripts, workflows)

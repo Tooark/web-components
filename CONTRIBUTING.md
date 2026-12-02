@@ -4,7 +4,7 @@ First off, thank you for considering contributing to **Tooark web-components**! 
 
 This repository is a pnpm monorepo of framework-agnostic Custom Elements
 (`ark-*`) built on a design-token layer, with React, Vue and Angular wrappers
-and a few side packages (charts, rich text, code editor, motion). This document
+and a few side packages (charts, rich text, code editor, diagram, motion). This document
 explains how to propose changes, report bugs, and submit code. The authoring
 rules that every component follows live in [`CLAUDE.md`](CLAUDE.md) — read it
 before touching a component.
@@ -42,14 +42,14 @@ before touching a component.
 
 Packages are layered; a package may only depend on the layers below it:
 
-| Package                                          | Role                                                                                       |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `packages/tokens`                                | `tokens.css` (`@theme`), `Ark*` primitive types, JS mirrors of the motion tokens           |
-| `packages/core`                                  | Types, i18n (`en`/`pt`/`es`), toast and announce services, motion helpers, overlay helpers |
-| `packages/web-components`                        | The `ark-*` Custom Elements and the only stylesheet a consumer imports                     |
-| `packages/react` · `vue` · `angular`             | Thin wrappers, one file per component                                                      |
-| `packages/chart` · `wysiwyg` · `code` · `motion` | Side packages (ECharts, Tiptap, CodeMirror, Motion); the first three register elements     |
-| `apps/storybook`                                 | Stories, docs and the whole test suite (Vitest + Playwright, real Chromium)                |
+| Package                                                      | Role                                                                                       |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `packages/tokens`                                            | `tokens.css` (`@theme`), `Ark*` primitive types, JS mirrors of the motion tokens           |
+| `packages/core`                                              | Types, i18n (`en`/`pt`/`es`), toast and announce services, motion helpers, overlay helpers |
+| `packages/web-components`                                    | The `ark-*` Custom Elements and the only stylesheet a consumer imports                     |
+| `packages/react` · `vue` · `angular`                         | Thin wrappers, one file per component                                                      |
+| `packages/chart` · `wysiwyg` · `code` · `diagram` · `motion` | Side packages (ECharts, Tiptap, CodeMirror, SVG, Motion); all but motion register elements |
+| `apps/storybook`                                             | Stories, docs and the whole test suite (Vitest + Playwright, real Chromium)                |
 
 Shared, repo-wide files:
 

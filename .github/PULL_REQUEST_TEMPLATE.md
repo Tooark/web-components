@@ -11,7 +11,7 @@ Example: "Closes #42 — ark-select ganha `aria-label` espelhado no <select>."
 - [ ] `@tooark/core`
 - [ ] `@tooark/web-components`
 - [ ] `@tooark/react` / `@tooark/vue` / `@tooark/angular`
-- [ ] `@tooark/chart` / `@tooark/wysiwyg` / `@tooark/code` / `@tooark/motion`
+- [ ] `@tooark/chart` / `@tooark/wysiwyg` / `@tooark/code` / `@tooark/diagram` / `@tooark/motion`
 - [ ] Storybook (stories, config)
 - [ ] CI/CD (`.github/`), tooling (`scripts/`, `biome.json`)
 - [ ] Docs (`README.md` / `README.pt-BR.md`, `CLAUDE.md`)
