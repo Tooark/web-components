@@ -352,3 +352,45 @@ export const PropertiesAndFallbacks = {
     }
   }
 };
+
+// Com `href` o botão de copiar também é um link, como o ark-button: o clique copia e segue o link, com o
+// `ark-navigate` cancelável antes (aqui cancelado, para a story não navegar).
+export const WithHref = {
+  tags: ["!autodocs"],
+  render: () => {
+    const el = createCopyButton({ value: "segredo", lang: "en" });
+    el.setAttribute("href", "#destino");
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-copy-button") as CopyButtonEl;
+    const written: string[] = [];
+    const events: string[] = [];
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: (text: string) => {
+          written.push(text);
+          return Promise.resolve();
+        }
+      }
+    });
+    const onNavigate = (event: Event) => {
+      events.push(`ark-navigate ${(event as CustomEvent<{ href: string }>).detail.href}`);
+      event.preventDefault();
+    };
+    el.addEventListener("ark-navigate", onNavigate);
+    el.addEventListener("ark-copy", () => events.push("ark-copy"));
+    try {
+      await waitFor(() => expect(el.querySelector("a[href]")).not.toBeNull());
+      await userEvent.click(el);
+      await waitFor(() => expect(written).toEqual(["segredo"]));
+      await waitFor(() => expect(events).toEqual(["ark-navigate #destino", "ark-copy"]));
+    } finally {
+      el.removeEventListener("ark-navigate", onNavigate);
+      if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
+      else delete (navigator as { clipboard?: unknown }).clipboard;
+    }
+  }
+};
