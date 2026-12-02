@@ -31,7 +31,8 @@ O pacote `@tooark/chart` fornece:
 - `ark-chart` com o `option` nativo do ECharts como propriedade JS, `theme` (`auto` segue o `color-scheme` da página, inclusive a troca em tempo de execução), `palette="tokens"` (o tema do ECharts montado a partir dos tokens `--ark-color-*`), `renderer` (`canvas`/`svg`), `height` e `auto-resize`;
 - `ark-chart-click` (`bubbles`, `composed`) com os params nativos do ECharts em `detail`;
 - engine `createChart(container, options)`: `setOption`, `setTheme`, `setPalette`, `resize`, `resolvedTheme`, `resolvedPalette`, `destroy` e a instância `chart` crua;
-- o ECharts é peer dependency: a versão é sua (o engine importa o pacote `echarts` inteiro, então não há tree-shaking).
+- `table` (`sr-only` | `visible`, opt-in): uma tabela de dados lida da `option`, para a tecnologia assistiva ou na tela, com os cabeçalhos no idioma do elemento;
+- o ECharts é peer dependency: a versão é sua. A entrada principal importa o pacote `echarts` inteiro, sem tree-shaking; `@tooark/chart/core` recebe o ECharts que você monta com `echarts/core` só com os gráficos e componentes que usa (um app com um gráfico de barras foi de 1.131 kB para 490 kB minificado, de 380 kB para 168 kB com gzip).
 
 ---
 
@@ -55,24 +56,48 @@ registerTooarkChart();
 
 Em React, Vue ou Angular use a tag diretamente (os READMEs dos wrappers mostram como); uma propriedade JS que o framework atribui antes desta chamada, como `option` ligada na tag, é aplicada quando o elemento faz o upgrade, então a ordem não importa.
 
+### Só com as partes do ECharts que você usa
+
+`@tooark/chart/core` (@tooark/chart 1.12+) é o mesmo elemento e o mesmo engine sem o import do `echarts`: registre o `<ark-chart>` com o ECharts que você monta.
+
+```ts
+import * as echarts from "echarts/core";
+import { BarChart, LineChart } from "echarts/charts";
+import { GridComponent, TooltipComponent } from "echarts/components";
+import { CanvasRenderer } from "echarts/renderers";
+import { registerTooarkChart } from "@tooark/chart/core";
+
+echarts.use([BarChart, LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
+registerTooarkChart(echarts);
+```
+
+- Atributos, propriedades, eventos e a tabela de dados são os mesmos. Não importe nada do `@tooark/chart` (a entrada principal) como valor nesse app, ou o pacote inteiro volta; tipos podem.
+- O que você não registra o ECharts não desenha: um tipo de série fora do `use` registra `Series line is used but not imported` e não desenha nada (a tabela de dados, lida da `option`, sai do mesmo jeito), `renderer="svg"` sem o `SVGRenderer` cai no canvas, e a descrição gerada do `option.aria` precisa do `AriaComponent`. `theme="dark"` e `palette="tokens"` funcionam como estão.
+- Se o `ark-chart` já estiver definido (a entrada principal registrou antes), a chamada o mantém. Uma classe sua também serve: `class MeuGrafico extends ArkChartElement { static echarts = echarts }`.
+- O engine recebe nas opções: `createChart(container, { echarts, option })`.
+- Com um wrapper, use a subpath `chart-core` dele (`@tooark/react/chart-core`, `@tooark/vue/chart-core`, `@tooark/angular/chart-core`): o mesmo componente sem o registro, então chame `registerTooarkChart(echarts)` antes de ele renderizar.
+
 ---
 
 ## 📦 Componentes
 
 ### `ark-chart`
 
-- Atributos: `theme` (`auto` | `light` | `dark`, padrão `auto`), `palette` (`default` | `tokens`, padrão `default`; `tokens` monta o tema do ECharts a partir dos tokens `--ark-color-*` da página, no lado que o `theme` resolve: séries nos intents primary, info, success, warning, danger e neutral, texto, eixos e legenda em `fg`/`fg-muted`, linhas de grade em `border`, tooltip em `surface-raised`, fundo transparente, e as mesmas cores de texto e linha no gauge e no radar (faixas do radar em `surface-muted`); cada cor é convertida para sRGB, já que a maioria dos tokens é `oklch()`, que o ECharts não lê; o `option.color` continua vencendo, e sem o CSS dos tokens na página, os estilos do `@tooark/core` ou do `@tooark/web-components`, cai no `default`), `renderer` (`canvas` | `svg`), `height` (comprimento CSS, padrão `320px`), `auto-resize` (`"false"` desliga; onde não existe `ResizeObserver`, como no jsdom, o gráfico renderiza do mesmo jeito, sem acompanhar o tamanho), `testid`, `aria-label`/`aria-labelledby` (o host vira `role="img"` com esse nome, a menos que você tenha dado um `role`; sem eles nada muda, e a descrição gerada pelo ECharts, `option.aria`, continua disponível; com nome e `option.aria: { enabled: true }`, o host também passa a ser descrito por esse texto gerado, o tipo, o título, as séries e os valores, por `aria-describedby` a uma cópia oculta que o componente mantém em dia, já que dentro de um `role="img"` o contêiner do ECharts não seria lido; o seu `aria-describedby` vence. O texto vem em inglês, o idioma padrão do ECharts: escreva `option.aria.label.description`, ou os modelos de `option.aria.label`, no seu idioma).
-- Propriedades: `option` (o `EChartsOption`; atribuir re-renderiza com `notMerge`), `resolvedTheme`, `resolvedPalette` (`tokens` só quando os tokens foram encontrados), `chart` (só leitura: a instância do ECharts, para exportar com `getDataURL()` ou `renderToSVGString()` com `renderer="svg"`, `dispatchAction` e eventos além do clique; `null` antes do primeiro render e enquanto desconectado, e uma instância nova sempre que `theme`, `palette` ou `renderer` recriam o gráfico, então leia na hora de usar em vez de guardar).
+- Atributos: `theme` (`auto` | `light` | `dark`, padrão `auto`), `palette` (`default` | `tokens`, padrão `default`; `tokens` monta o tema do ECharts a partir dos tokens `--ark-color-*` da página, no lado que o `theme` resolve: séries nos intents primary, info, success, warning, danger e neutral, texto, eixos e legenda em `fg`/`fg-muted`, linhas de grade em `border`, tooltip em `surface-raised`, fundo transparente, e as mesmas cores de texto e linha no gauge e no radar (faixas do radar em `surface-muted`); cada cor é convertida para sRGB, já que a maioria dos tokens é `oklch()`, que o ECharts não lê; o `option.color` continua vencendo, e sem o CSS dos tokens na página, os estilos do `@tooark/core` ou do `@tooark/web-components`, cai no `default`), `renderer` (`canvas` | `svg`), `height` (comprimento CSS, padrão `320px`), `auto-resize` (`"false"` desliga; onde não existe `ResizeObserver`, como no jsdom, o gráfico renderiza do mesmo jeito, sem acompanhar o tamanho), `table` (`sr-only` | `visible`, ver abaixo), `lang`/`locale-json` (os cabeçalhos da tabela), `testid`, `aria-label`/`aria-labelledby` (o host vira `role="img"` com esse nome, `role="figure"` enquanto há tabela, a menos que você tenha dado um `role`; sem eles nada muda, e a descrição gerada pelo ECharts, `option.aria`, continua disponível; com nome e `option.aria: { enabled: true }`, o host também passa a ser descrito por esse texto gerado, o tipo, o título, as séries e os valores, por `aria-describedby` a uma cópia oculta que o componente mantém em dia, já que dentro de um `role="img"` o contêiner do ECharts não seria lido; o seu `aria-describedby` vence. O texto vem em inglês, o idioma padrão do ECharts: escreva `option.aria.label.description`, ou os modelos de `option.aria.label`, no seu idioma).
+- Tabela de dados (`table`, opt-in): `sr-only` desenha, depois do canvas, uma `<table>` lida da `option` que só a tecnologia assistiva alcança (escondida da tela numa caixa própria); `visible` a mostra embaixo do gráfico (a caixa rola na horizontal quando a tabela é mais larga, e as cores do texto e da borda seguem a página). Para séries `bar` e `line` num eixo de categorias, as categorias são as linhas e as séries, as colunas: o eixo é o `xAxis` com o `data` dele (ou o `yAxis` com `type: "category"`, barras deitadas), e um valor é um número, um texto numérico, `{ value }` ou um par `[categoria, valor]`, com `null` e `"-"` como célula vazia; o mesmo vale para um `dataset` com o mapeamento padrão (a primeira coluna é a categoria e cada série fica com a seguinte; sem `encode`, `datasetIndex` ou `seriesLayoutBy: "row"`). Uma única série `pie` com fatias nomeadas dá o nome, o valor e o percentual sobre a soma. A coluna das categorias leva o `name` do eixo (ou o cabeçalho do dataset, senão "Categoria"), uma série sem `name` é "Série 1", "Série 2"..., e o título do gráfico (`option.title.text`) é o `<caption>`. Qualquer outra forma (dispersão, gauge, radar, eixo de tempo ou de valor, pizza junto com barra, duas pizzas, `encode`) fica sem tabela e com o gráfico de sempre. Enquanto a tabela existe, o contêiner do canvas fica `aria-hidden` e um host nomeado é `role="figure"`, e não `role="img"`, cujos filhos o ARIA torna apresentacionais; não há descrição gerada nesse caso. O seu `role` fica como está (um `role="img"` seu esconde a tabela). Os números passam pelo `Intl.NumberFormat` no idioma do elemento; os cabeçalhos vêm do `lang` (`en`, `pt`, `es`, com ou sem região, ou `custom`) e do `locale-json` (chaves `category`, `series` com `{n}` para a posição, `value` e `percent`, trocadas chave a chave por cima do idioma) e, sem `lang`, do `setArkLocale()` (`@tooark/tokens`, reexportado pelo core e pelos wrappers), que os gráficos montados acompanham.
+- Propriedades: `option` (o `EChartsOption`; atribuir re-renderiza com `notMerge`), `table` (reflete o atributo; `null` o tira), `resolvedTheme`, `resolvedPalette` (`tokens` só quando os tokens foram encontrados), `chart` (só leitura: a instância do ECharts, para exportar com `getDataURL()` ou `renderToSVGString()` com `renderer="svg"`, `dispatchAction` e eventos além do clique; `null` antes do primeiro render e enquanto desconectado, e uma instância nova sempre que `theme`, `palette` ou `renderer` recriam o gráfico, então leia na hora de usar em vez de guardar).
 - Eventos: `ark-chart-click` com os params do ECharts em `detail`.
-- Hooks: o contêiner do gráfico (`[part="canvas"]`) leva `data-ark="chart"` e o `testid` como `data-testid`; a cópia oculta da descrição, só com nome e `option.aria`, leva `data-ark="chart-description"` e `<testid>-description`.
+- Hooks: o contêiner do gráfico (`[part="canvas"]`) leva `data-ark="chart"` e o `testid` como `data-testid`; a cópia oculta da descrição, só com nome e `option.aria`, leva `data-ark="chart-description"` e `<testid>-description`; a tabela de dados leva `data-ark="chart-table"` e `<testid>-table`.
 - Tamanho: o gráfico ocupa a largura do contêiner e a altura do atributo `height`. Num contêiner que encolhe ao conteúdo (um item de flex, um layout centralizado), um bloco sem largura própria encolhe a poucos pixels: dê um `width` ao host nesse caso. Quando o gráfico renderiza dentro de um pai com `display: none` (uma aba fechada, uma seção recolhida), o ECharts não consegue medi-lo e registra `Can't get DOM width or height` uma vez; com `auto-resize` (o padrão) ele se redesenha no tamanho certo assim que o pai aparece.
 
 ### Engine
 
-- `createChart(container, { option, theme?, palette?, renderer?, autoResize? })` → `{ chart, setOption(option, { notMerge }), setTheme(theme), setPalette(palette), resize(), resolvedTheme(), resolvedPalette(), destroy() }`; `autoResize` (padrão `true`) redimensiona o gráfico junto com o container.
+- `createChart(container, { option, theme?, palette?, renderer?, autoResize?, echarts? })` → `{ chart, setOption(option, { notMerge }), setTheme(theme), setPalette(palette), resize(), resolvedTheme(), resolvedPalette(), destroy() }`; `autoResize` (padrão `true`) redimensiona o gráfico junto com o container; `echarts` é o ECharts a usar (o pacote inteiro por padrão, obrigatório em `@tooark/chart/core`).
 - `resolveChartTheme(theme, element)`.
 - `resolveTokenColors(tokens, { theme?, element? })` → `{ [token]: "rgba(...)" }`: as cores dos tokens `--ark-color-*` (nomes sem o prefixo: `success`, `danger`, `fg`, `surface-muted`) em sRGB, prontas para a `option`, para uma série levar um intent determinado enquanto a `palette="tokens"` distribui os intents numa ordem fixa. `theme` (padrão `auto`, o `color-scheme` de `element`) escolhe o lado, e `element` (padrão `document.body`) é onde as cores são lidas, então um override de marca num trecho da página vale ali. Um nome que não é token volta como `""`; fora do navegador ou sem o CSS dos tokens na página o resultado é `null`, como a `palette="tokens"` cai no `default`. Leia as cores de novo quando o tema mudar (`resolvedTheme` do `ark-chart`).
-- Tipos: `ArkChartOptions`, `ArkChartTheme`, `ArkChartRenderer`, `ArkChartInstance`, `ArkTokenColorOptions`, `EChartsOption` (reexportado).
+- `resolveChartLabels(lang, localeJson)` → os cabeçalhos da tabela de dados.
+- `ArkChartElement`: a classe do elemento que as duas entradas compartilham; o `ArkChart` a estende com o pacote inteiro, e `document.createElement("ark-chart")` é tipado como `ArkChartElement`.
+- Tipos: `ArkChartOptions`, `ArkChartCoreOptions`, `ArkChartTheme`, `ArkChartRenderer`, `ArkChartTable`, `ArkChartLabels`, `ArkChartLang`, `ArkEChartsLib`, `ArkChartInstance`, `ArkTokenColorOptions`, `EChartsOption` (reexportado).
 
 ---
 
@@ -106,6 +131,31 @@ const instancia = createChart(document.querySelector("#vendas")!, { option, them
 instancia.setOption(proximaOption, { notMerge: true });
 instancia.chart.on("legendselectchanged", handler); // API crua do ECharts
 instancia.destroy();
+```
+
+### Uma tabela de dados para leitores de tela
+
+```html
+<ark-chart table="sr-only" lang="pt-BR" aria-label="Receita por mês"></ark-chart>
+```
+
+O host vira uma `role="figure"` com o nome "Receita por mês", o canvas sai da árvore de acessibilidade, e a tabela relê a `option` a cada atribuição (`table="visible"` mostra a mesma tabela embaixo do gráfico).
+
+### Só com as partes do ECharts que você usa
+
+```ts
+import * as echarts from "echarts/core";
+import { BarChart, LineChart } from "echarts/charts";
+import { GridComponent, TooltipComponent } from "echarts/components";
+import { CanvasRenderer } from "echarts/renderers";
+import { registerTooarkChart } from "@tooark/chart/core";
+
+echarts.use([BarChart, LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
+registerTooarkChart(echarts);
+
+const chart = document.createElement("ark-chart");
+chart.option = { xAxis: { type: "category", data: ["T1", "T2"] }, yAxis: {}, series: [{ type: "bar", data: [5, 8] }] };
+document.body.append(chart);
 ```
 
 ### Uma série num intent determinado

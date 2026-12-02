@@ -51,6 +51,23 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./core": {
+      "import": {
+        "types": "./dist/core.d.ts",
+        "default": "./dist/core.js"
+      },
+      "require": {
+        "types": "./dist/core.d.cts",
+        "default": "./dist/core.cjs"
+      }
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "core": [
+        "./dist/core.d.ts"
+      ]
     }
   },
   "files": [
@@ -64,7 +81,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
-    "build": "rollup -c && node ../../scripts/check-treeshake.mjs dist/index.js --export createChart --export resolveTokenColors --without ArkChart",
+    "build": "rollup -c && node ../../scripts/check-treeshake.mjs dist/index.js --export createChart --export resolveTokenColors --without ArkChart && node ../../scripts/check-treeshake.mjs dist/core.js --export ArkChartElement --export registerTooarkChart --export createChart --export resolveChartTheme --export resolveTokenColors --export resolveChartLabels --without \"'echarts'\"",
     "dev": "rollup -c -w",
     "clean": "rimraf dist"
   },

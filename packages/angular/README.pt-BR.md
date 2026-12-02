@@ -81,6 +81,8 @@ Um componente standalone por elemento: `ark-button` → `ArkButtonComponent` (`<
 
 `@tooark/angular/chart` (`ArkChartComponent`, `<ark-chart-wrapper>`), `@tooark/angular/code` (`ArkCodeEditorComponent`, `<ark-code-editor-wrapper>`) e `@tooark/angular/wysiwyg` (`ArkWysiwygEditorComponent`, `ArkWysiwygViewerComponent`) envolvem os pacotes laterais sem trazê-los para a entrada principal: instale `@tooark/chart`, `@tooark/code` ou `@tooark/wysiwyg` (peers opcionais) com os peers deles. `[option]`, `[value]`, as listas e funções do editor de código e o `[content]`/`[uploadFile]` do wysiwyg são property bindings, reatribuídos só com valor novo; um editor controlado mantém o cursor. Outputs: `(chartClick)`; `(changed)`, `(arkSubmit)`, `(arkFormatError)` no editor de código (`$event.detail.value`); `(changed)` (o JSON do Tiptap em `$event.detail`) e `(uploadError)` no editor wysiwyg. Cada wrapper chama o `registerTooark*()` do próprio pacote e expõe `element`.
 
+`@tooark/angular/chart-core` é o mesmo `ArkChartComponent` sem o registro, para o app que registra o `<ark-chart>` com o ECharts que monta a partir do `echarts/core` (`registerTooarkChart(echarts)` de `@tooark/chart/core`, @tooark/chart 1.12+, antes do bootstrap do app): mesmo seletor `<ark-chart-wrapper>`; nada nele importa o `@tooark/chart` como valor, então o pacote `echarts` inteiro fica fora do bundle. Nas duas subpaths, `table` (`"sr-only"` | `"visible"`) liga a tabela de dados do gráfico, com os cabeçalhos no `lang` e no `localeJson` (@tooark/chart 1.12+).
+
 Referência completa de atributos, guia de tema e hooks de E2E: [https://github.com/Tooark/web-components/blob/main/README.pt-BR.md](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md) · exemplos vivos com testes de interação: [Storybook](https://tooark.com/web-components/).
 
 ---
@@ -233,7 +235,7 @@ Instaladas automaticamente, salvo as marcadas como peer, que ficam por sua conta
 | [`tslib`](https://www.npmjs.com/package/tslib)                                   | ^2.9.1                  | Helpers de runtime do TypeScript                                     |
 | [`@angular/common`](https://www.npmjs.com/package/@angular/common)               | >=21.2.19 (peer)        | Angular common                                                       |
 | [`@angular/core`](https://www.npmjs.com/package/@angular/core)                   | >=21.2.19 (peer)        | Núcleo do Angular (piso de segurança do workspace)                   |
-| [`@tooark/chart`](https://www.npmjs.com/package/@tooark/chart)                   | >=1.0.0 (peer opcional) | ark-chart, para a subpath `/chart`                                   |
+| [`@tooark/chart`](https://www.npmjs.com/package/@tooark/chart)                   | >=1.0.0 (peer opcional) | ark-chart, para as subpaths `/chart` e `/chart-core`                 |
 | [`@tooark/code`](https://www.npmjs.com/package/@tooark/code)                     | >=1.6.0 (peer opcional) | ark-code-editor, para a subpath `/code`                              |
 | [`@tooark/wysiwyg`](https://www.npmjs.com/package/@tooark/wysiwyg)               | >=1.0.0 (peer opcional) | ark-wysiwyg-*, para a subpath `/wysiwyg`                             |
 

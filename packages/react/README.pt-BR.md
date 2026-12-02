@@ -95,6 +95,8 @@ export function Atalhos() {
 
 `@tooark/react/chart` (`ArkChart`), `@tooark/react/code` (`ArkCodeEditor`) e `@tooark/react/wysiwyg` (`ArkWysiwygEditor`, `ArkWysiwygViewer`) envolvem os pacotes laterais sem trazê-los para a entrada principal: instale `@tooark/chart`, `@tooark/code` ou `@tooark/wysiwyg` (peers opcionais) com os peers deles. `option`, `value`, as listas e funções do editor de código (`variables`, `completions`, `formatter`, `extensions`: mantenha-as estáveis com `useMemo`) e o `content`/`uploadFile` do wysiwyg entram como propriedades, só quando a referência muda; um editor controlado mantém o cursor. Eventos: `onChartClick`; `onChange`, `onSubmit`, `onFormatError` no editor de código (`event.detail.value`); `onChange` (o JSON do Tiptap em `event.detail`) e `onUploadError` no editor wysiwyg. Importar uma subpath também tipa as propriedades JS da tag crua no JSX (`<ark-chart option={…}>`, `<ark-code-editor value="…" extensions={…}>`); o `content` do wysiwyg fica no wrapper ou na ref, já que o React tipa `content` como o atributo de texto da `<meta>`.
 
+`@tooark/react/chart-core` é o mesmo `ArkChart` sem o registro, para o app que registra o `<ark-chart>` com o ECharts que monta a partir do `echarts/core` (`registerTooarkChart(echarts)` de `@tooark/chart/core`, @tooark/chart 1.12+, antes do primeiro render): nada nele importa o `@tooark/chart` como valor, então o pacote `echarts` inteiro fica fora do bundle. Nas duas subpaths, `table` (`"sr-only"` | `"visible"`) liga a tabela de dados do gráfico, com os cabeçalhos no `lang` e no `localeJson` (@tooark/chart 1.12+).
+
 Referência completa de atributos, guia de tema e hooks de E2E: [https://github.com/Tooark/web-components/blob/main/README.pt-BR.md](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md) · exemplos vivos com testes de interação: [Storybook](https://tooark.com/web-components/).
 
 ---
@@ -240,7 +242,7 @@ Instaladas automaticamente, salvo as marcadas como peer, que ficam por sua conta
 | [`@tooark/web-components`](https://www.npmjs.com/package/@tooark/web-components) | ^1.11.0                 | Os Custom Elements `ark-*` e a folha de estilo deles                 |
 | [`react`](https://www.npmjs.com/package/react)                                   | >=18 (peer)             | React 18 ou 19                                                       |
 | [`react-dom`](https://www.npmjs.com/package/react-dom)                           | >=18 (peer)             | Renderizador React DOM                                               |
-| [`@tooark/chart`](https://www.npmjs.com/package/@tooark/chart)                   | >=1.0.0 (peer opcional) | ark-chart, para a subpath `/chart`                                   |
+| [`@tooark/chart`](https://www.npmjs.com/package/@tooark/chart)                   | >=1.0.0 (peer opcional) | ark-chart, para as subpaths `/chart` e `/chart-core`                 |
 | [`@tooark/code`](https://www.npmjs.com/package/@tooark/code)                     | >=1.6.0 (peer opcional) | ark-code-editor, para a subpath `/code`                              |
 | [`@tooark/wysiwyg`](https://www.npmjs.com/package/@tooark/wysiwyg)               | >=1.0.0 (peer opcional) | ark-wysiwyg-*, para a subpath `/wysiwyg`                             |
 

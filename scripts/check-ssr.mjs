@@ -40,10 +40,15 @@ for (const pkg of ["tokens", "core", "web-components", "chart", "wysiwyg", "code
   await check(`${pkg} (CJS)`, () => requireFrom(pkg)(path.join(packagesDir, pkg, "dist", "index.cjs")));
 }
 
+// A entrada core do chart, nos dois formatos.
+await check("chart/core (ESM)", () => import(distUrl("chart", "core.js")));
+await check("chart/core (CJS)", () => requireFrom("chart")(path.join(packagesDir, "chart", "dist", "core.cjs")));
+
 // No servidor não há customElements: registrar é no-op, sem ReferenceError.
 await check("registerTooark*() no servidor", async () => {
   (await import(distUrl("web-components"))).registerTooarkComponents();
   (await import(distUrl("chart"))).registerTooarkChart();
+  (await import(distUrl("chart", "core.js"))).registerTooarkChart({ init: () => null });
   (await import(distUrl("wysiwyg"))).registerTooarkWysiwyg();
   (await import(distUrl("code"))).registerTooarkCode();
 });
@@ -101,6 +106,11 @@ await check("react (subpaths dos pacotes laterais)", async () => {
     if (!html.includes(expected)) throw new Error(`sem ${expected}: ${html.slice(0, 200)}`);
   }
   if (html.includes("option=") || html.includes("content=")) throw new Error(`propriedade JS no HTML: ${html}`);
+  const { ArkChart: ArkChartCore } = await import(distUrl("react", "chart-core.js"));
+  const core = renderToString(
+    createElement(ArkChartCore, { option: { series: [] }, table: "sr-only", localeJson: "{}" })
+  );
+  if (!core.includes('<ark-chart table="sr-only" locale-json="{}"')) throw new Error(`chart-core: ${core}`);
 });
 
 // Vue: o setup roda no servidor e chama o registro, que precisa ser no-op.
@@ -144,6 +154,9 @@ await check("vue (subpaths dos pacotes laterais)", async () => {
   for (const expected of ['<ark-chart height="200px"', '<ark-code-editor language="json"', "<ark-wysiwyg-editor"]) {
     if (!html.includes(expected)) throw new Error(`sem ${expected}: ${html.slice(0, 200)}`);
   }
+  const { ArkChart: ArkChartCore } = await import(distUrl("vue", "chart-core.js"));
+  const core = await renderToString(createSSRApp({ render: () => h(ArkChartCore, { table: "visible" }) }));
+  if (!core.includes('<ark-chart table="visible"')) throw new Error(`chart-core: ${core}`);
 });
 
 // Angular: o bundle parcial (FESM) avaliado com o compilador JIT, como num servidor sem o linker do CLI.
@@ -166,7 +179,7 @@ await check("angular (element de cada wrapper)", async () => {
     "@angular/core"
   );
   // A entrada principal e as secundárias dos pacotes laterais (@tooark/angular/chart...).
-  const entries = ["", "-chart", "-code", "-wysiwyg"];
+  const entries = ["", "-chart", "-chart-core", "-code", "-wysiwyg"];
   const modules = await Promise.all(
     entries.map((suffix) => import(distUrl("angular", `fesm2022/tooark-angular${suffix}.mjs`)))
   );
@@ -237,6 +250,24 @@ await check("isolamento das subpaths dos wrappers", () => {
     }
   }
   if (leaks.length > 0) throw new Error(leaks.join("; "));
+});
+
+// As subpaths chart-core (e o núcleo que compartilham com a chart) não importam o @tooark/chart como valor: o app
+// registra o elemento com o ECharts dele, e um import levaria o pacote `echarts` inteiro. Só os imports contam (os
+// comentários citam @tooark/chart/core); os tipos não chegam ao JS.
+await check("chart-core dos wrappers sem o @tooark/chart", () => {
+  const files = [
+    ["react", "chart-core.js"],
+    ["react", "chart-wrapper.js"],
+    ["vue", "chart-core.js"],
+    ["vue", "chart-wrapper.js"],
+    ["angular", "fesm2022/tooark-angular-chart-core.mjs"]
+  ];
+  const importOf = /(?:from\s*|import\s*\(?\s*|require\(\s*)["'](@tooark\/chart|echarts)(?:["'/])/;
+  const leaks = files.filter(([pkg, name]) =>
+    importOf.test(readFileSync(path.join(packagesDir, pkg, "dist", name), "utf8"))
+  );
+  if (leaks.length > 0) throw new Error(leaks.map(([pkg, name]) => `${pkg}/dist/${name}`).join("; "));
 });
 
 if (failed) process.exit(1);

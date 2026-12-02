@@ -49,6 +49,10 @@
       "types": "./dist/chart.d.ts",
       "default": "./dist/chart.js"
     },
+    "./chart-core": {
+      "types": "./dist/chart-core.d.ts",
+      "default": "./dist/chart-core.js"
+    },
     "./code": {
       "types": "./dist/code.d.ts",
       "default": "./dist/code.js"
@@ -70,6 +74,9 @@
     "*": {
       "chart": [
         "./dist/chart.d.ts"
+      ],
+      "chart-core": [
+        "./dist/chart-core.d.ts"
       ],
       "code": [
         "./dist/code.d.ts"

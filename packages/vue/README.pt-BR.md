@@ -86,6 +86,8 @@ Um wrapper por elemento, com o nome dele: `ark-button` → `ArkButton`, `ark-kv-
 
 `@tooark/vue/chart` (`ArkChart`), `@tooark/vue/code` (`ArkCodeEditor`) e `@tooark/vue/wysiwyg` (`ArkWysiwygEditor`, `ArkWysiwygViewer`) envolvem os pacotes laterais sem trazê-los para a entrada principal: instale `@tooark/chart`, `@tooark/code` ou `@tooark/wysiwyg` (peers opcionais) com os peers deles. `option`, `value`, as listas e funções do editor de código (mantenha `extensions` estável, `markRaw`) e o `content`/`uploadFile` do wysiwyg entram como propriedades, sem o proxy do Vue e só quando a referência muda; um editor controlado mantém o cursor. Eventos: `@ark-chart-click`; `@change`, `@ark-submit`, `@ark-format-error` no editor de código (`$event.detail.value`); `@ark-wysiwyg-change` (o JSON do Tiptap em `$event.detail`) e `@ark-wysiwyg-upload-error` no editor wysiwyg.
 
+`@tooark/vue/chart-core` é o mesmo `ArkChart` sem o registro, para o app que registra o `<ark-chart>` com o ECharts que monta a partir do `echarts/core` (`registerTooarkChart(echarts)` de `@tooark/chart/core`, @tooark/chart 1.12+, antes de montar o app): nada nele importa o `@tooark/chart` como valor, então o pacote `echarts` inteiro fica fora do bundle. Nas duas subpaths, `table` (`"sr-only"` | `"visible"`) liga a tabela de dados do gráfico, com os cabeçalhos no `lang` e no `localeJson` (@tooark/chart 1.12+).
+
 Referência completa de atributos, guia de tema e hooks de E2E: [https://github.com/Tooark/web-components/blob/main/README.pt-BR.md](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md) · exemplos vivos com testes de interação: [Storybook](https://tooark.com/web-components/).
 
 ---
@@ -212,7 +214,7 @@ Instaladas automaticamente, salvo as marcadas como peer, que ficam por sua conta
 | [`@tooark/core`](https://www.npmjs.com/package/@tooark/core)                     | ^1.11.0                 | Tipos, i18n, serviços de toast/announce, motion e helpers de overlay |
 | [`@tooark/web-components`](https://www.npmjs.com/package/@tooark/web-components) | ^1.11.0                 | Os Custom Elements `ark-*` e a folha de estilo deles                 |
 | [`vue`](https://www.npmjs.com/package/vue)                                       | >=3 (peer)              | Vue 3                                                                |
-| [`@tooark/chart`](https://www.npmjs.com/package/@tooark/chart)                   | >=1.0.0 (peer opcional) | ark-chart, para a subpath `/chart`                                   |
+| [`@tooark/chart`](https://www.npmjs.com/package/@tooark/chart)                   | >=1.0.0 (peer opcional) | ark-chart, para as subpaths `/chart` e `/chart-core`                 |
 | [`@tooark/code`](https://www.npmjs.com/package/@tooark/code)                     | >=1.6.0 (peer opcional) | ark-code-editor, para a subpath `/code`                              |
 | [`@tooark/wysiwyg`](https://www.npmjs.com/package/@tooark/wysiwyg)               | >=1.0.0 (peer opcional) | ark-wysiwyg-*, para a subpath `/wysiwyg`                             |
 
