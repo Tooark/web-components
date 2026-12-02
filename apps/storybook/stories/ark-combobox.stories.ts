@@ -310,15 +310,20 @@ export const ServerMode = {
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const el = canvasElement.querySelector("ark-combobox") as ComboboxEl;
+    // O "servidor" responde quando a story manda, e não num timer: sob a carga da suíte inteira um atraso fixo acabava
+    // antes da conferência do carregando.
+    const replies: Array<() => void> = [];
     el.addEventListener("ark-query", () => {
       el.setAttribute("loading", "");
-      setTimeout(() => {
+      replies.push(() => {
         el.options = PEOPLE.slice(0, 2);
         el.removeAttribute("loading");
-      }, 30);
+      });
     });
     await userEvent.type(el.inputElement, "zz");
     await expect(el.querySelector('[data-ark="combobox-empty"]')).toHaveTextContent("Buscando");
+    await expect(replies.length).toBeGreaterThan(0);
+    replies.at(-1)?.();
     await waitFor(() => expect(optionNames(el)).toEqual(["Ana Souza", "João Lima"]));
     await userEvent.keyboard("{Enter}");
     await expect(el.value).toBe("ana");
