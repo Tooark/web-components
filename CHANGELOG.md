@@ -32,6 +32,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   background and a 3 px stripe on the logical start of its row or card (in `-soft-fg`, 3:1 against the background in
   every intent and theme), under the selection; `rowIntentLabel` gives the text screen readers hear before the row
   header. Both are props of the React, Vue and Angular wrappers.
+- `ark-code-block`: a read-only code block without an editor. The text comes from `code` and is never parsed as HTML;
+  `line-numbers`, `highlight-lines` (as `<mark>`), `wrap`, `max-height`, `filename` and `copy` are opt-in, and a
+  scrolling block joins the Tab order. Highlighting comes from the `highlight` property, a function returning
+  `{ from, to, type }` ranges with the `--ark-syntax-*` roles, which the block draws with `textContent`. Wrappers
+  `ArkCodeBlock` (React, Vue) and `ArkCodeBlockComponent` (Angular).
+- `@tooark/code/highlight`: `createCodeHighlighter({ json, ... })` and `highlightCode(code, parser)` turn the lezer
+  parsers the app installs into those ranges, with the same tag-to-role table the editor paints with, and without
+  importing CodeMirror (`@lezer/highlight` only). `ArkSyntaxType`, `ArkCodeHighlightRange` and `ArkCodeHighlighter`
+  live in `@tooark/tokens` and are re-exported by core.
 
 ### Changed
 

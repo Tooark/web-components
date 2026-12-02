@@ -21,6 +21,7 @@ import {
   ArkCardComponent,
   ArkCarouselComponent,
   ArkCheckboxComponent,
+  ArkCodeBlockComponent,
   ArkColorSwatchesComponent,
   ArkComboboxComponent,
   ArkCommandItemComponent,
@@ -82,6 +83,7 @@ import { expectAccordionAnimatedWrapper } from "./accordion-animated-wrapper";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { CHART_CORE_OPTION, expectChartCoreWrapper } from "./chart-core-wrapper";
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
+import { CODE_BLOCK_SOURCE, codeBlockHighlight, expectCodeBlockWrapper } from "./code-block-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectFormDefaultsWrapper } from "./form-default-wrapper";
 import { expectFormNameWrapper } from "./form-name-wrapper";
@@ -1327,6 +1329,31 @@ export const RowIntent = {
     const { app, ref } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectRowIntentWrapper(canvasElement.lastElementChild as HTMLElement);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class CodeBlockHost {
+  code = CODE_BLOCK_SOURCE;
+  highlight = codeBlockHighlight;
+}
+
+// ark-code-block pelo wrapper Angular: atributos e o realçador como propriedade (code-block-wrapper.ts).
+export const CodeBlock = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkCodeBlockComponent],
+      template: `
+        <ark-code-block-wrapper [code]="code" language="json" filename="a.json" [lineNumbers]="true" highlightLines="2" [copy]="true" [highlight]="highlight"></ark-code-block-wrapper>`
+    })(CodeBlockHost);
+
+    const { app, ref } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectCodeBlockWrapper(canvasElement.lastElementChild as HTMLElement);
     ref.destroy();
     app.destroy();
   }

@@ -1,5 +1,13 @@
 // Primitivas de design vêm de @tooark/tokens (reexportadas para compatibilidade).
-import type { ArkIntent, ArkRounded, ArkSize, ArkStyleVariant, ArkTheme, ArkThemeSelected } from "@tooark/tokens";
+import type {
+  ArkCodeHighlighter,
+  ArkIntent,
+  ArkRounded,
+  ArkSize,
+  ArkStyleVariant,
+  ArkTheme,
+  ArkThemeSelected
+} from "@tooark/tokens";
 
 // Reexporta tipos primitivos de design do pacote @tooark/tokens.
 export type { ArkIntent, ArkRounded, ArkSize, ArkStyleVariant, ArkTheme, ArkThemeSelected };
@@ -512,6 +520,32 @@ export type ArkDataViewRowIntent<Row extends object = ArkDataViewRow> = {
 export type ArkDataViewRowIntentLabel<Row extends object = ArkDataViewRow> = {
   label(row: Row): string | null | undefined;
 }["label"];
+
+/** Opções do ark-code-block. */
+export type ArkCodeBlockStyleOptions = {
+  /** Propagado como data-testid ao host e sufixado nas partes internas. */
+  testid?: string;
+  /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
+  theme?: ArkTheme;
+  /** O código, como texto (nunca HTML). */
+  code?: string;
+  /** Linguagem passada ao `highlight`. */
+  language?: string;
+  /** Nome do arquivo, no cabeçalho. */
+  filename?: string;
+  /** Números de linha. */
+  lineNumbers?: boolean;
+  /** Linhas destacadas, como "1,3-5". */
+  highlightLines?: string;
+  /** Quebra as linhas longas em vez de rolar na horizontal. */
+  wrap?: boolean;
+  /** Altura máxima antes de rolar (comprimento CSS). */
+  maxHeight?: string;
+  /** Botão de copiar no cabeçalho. */
+  copy?: boolean;
+  /** Realçador: `(code, language) => trechos` (propriedade JS); `@tooark/code/highlight` monta um. */
+  highlight?: ArkCodeHighlighter | null;
+};
 
 /** Consulta atual do ark-data-view: o que o app envia ao servidor no modo "server". */
 export type ArkDataViewQuery = {

@@ -51,7 +51,6 @@ import {
   ViewPlugin,
   type ViewUpdate
 } from "@codemirror/view";
-import { tags } from "@lezer/highlight";
 import {
   ARK_INTENT_SOFT_CSS,
   ARK_SIZE_CSS,
@@ -60,6 +59,7 @@ import {
   type ArkThemeSelected,
   resolveColorScheme
 } from "@tooark/tokens";
+import { SYNTAX_TAGS } from "../highlight/tags";
 import type {
   ArkCodeCompletion,
   ArkCodeCompletionSource,
@@ -411,19 +411,13 @@ function syntaxTheme(side: ArkThemeSelected): Extension {
   const c = Object.fromEntries(
     Object.entries(SYNTAX[side]).map(([role, color]) => [role, `var(--ark-syntax-${role}, ${color})`])
   ) as Record<keyof (typeof SYNTAX)["light"], string>;
+  // As tags de cada papel vêm de SYNTAX_TAGS, a mesma tabela do `@tooark/code/highlight`.
+  const extra: Partial<Record<keyof typeof c, Record<string, string>>> = {
+    comment: { fontStyle: "italic" },
+    invalid: { textDecoration: "underline" }
+  };
   return syntaxHighlighting(
-    HighlightStyle.define([
-      { tag: [tags.keyword, tags.modifier, tags.operatorKeyword, tags.controlKeyword], color: c.keyword },
-      { tag: [tags.string, tags.special(tags.string)], color: c.string },
-      { tag: [tags.number, tags.integer, tags.float], color: c.number },
-      { tag: [tags.propertyName, tags.definition(tags.propertyName), tags.attributeName], color: c.property },
-      { tag: [tags.comment, tags.lineComment, tags.blockComment], color: c.comment, fontStyle: "italic" },
-      { tag: [tags.bool, tags.null, tags.atom, tags.self], color: c.atom },
-      { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: c.property },
-      { tag: [tags.typeName, tags.className, tags.namespace], color: c.keyword },
-      { tag: [tags.punctuation, tags.separator, tags.bracket, tags.operator], color: c.punctuation },
-      { tag: tags.invalid, color: c.invalid, textDecoration: "underline" }
-    ])
+    HighlightStyle.define(SYNTAX_TAGS.map(({ tag, type }) => ({ tag: tag as never, color: c[type], ...extra[type] })))
   );
 }
 

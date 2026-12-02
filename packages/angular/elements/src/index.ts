@@ -10,6 +10,7 @@ export { ArkCardComponent } from "./ark-card.component";
 export { ArkCarouselComponent } from "./ark-carousel.component";
 export { ArkCheckboxComponent } from "./ark-checkbox.component";
 export { ArkClockComponent } from "./ark-clock.component";
+export { ArkCodeBlockComponent } from "./ark-code-block.component";
 export { ArkColorSwatchesComponent } from "./ark-color-swatches.component";
 export { ArkComboboxComponent } from "./ark-combobox.component";
 export { ArkCommandItemComponent, ArkCommandPaletteComponent } from "./ark-command-palette.component";

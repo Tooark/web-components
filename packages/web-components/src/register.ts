@@ -13,6 +13,7 @@ import {
   ArkCarousel,
   ArkCheckbox,
   ArkClock,
+  ArkCodeBlock,
   ArkColorSwatches,
   ArkCombobox,
   ArkCommandItem,
@@ -116,6 +117,11 @@ export function registerTooarkComponents(): void {
   // Depois do botão: herda dele.
   if (!customElements.get(ArkCopyButton.tagName)) {
     customElements.define(ArkCopyButton.tagName, ArkCopyButton);
+  }
+
+  // Depois do botão de copiar, que ele usa no cabeçalho.
+  if (!customElements.get(ArkCodeBlock.tagName)) {
+    customElements.define(ArkCodeBlock.tagName, ArkCodeBlock);
   }
 
   if (!customElements.get(ArkCheckbox.tagName)) {

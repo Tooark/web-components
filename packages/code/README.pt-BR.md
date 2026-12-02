@@ -34,7 +34,8 @@ O pacote `@tooark/code` fornece:
 - opcionais, desligados até você passá-los: `variables` pinta cada `{{chave}}` pelo intent da variável (escopo livre, tooltip com escopo e valor), `mark-unknown-variables` marca as chaves não definidas, `single-line` faz do editor um campo de uma linha na altura dos controles (`size`), com Enter emitindo `ark-submit`, e `extensions` soma extensões do CodeMirror suas depois das da biblioteca (uma gramática que ela não traz, uma calha de blame, decorações);
 - `format()` e Shift+Alt+F: JSON de fábrica com o recuo configurado, outras linguagens pelo gancho `formatter` (o Prettier fica no app);
 - chrome sobre os tokens `--ark-color-*` e sintaxe sobre os tokens `--ark-syntax-*`, ambos com fallback, `theme="auto"` seguindo a página em tempo de execução; engine `createCodeEditor` sem o elemento;
-- pacotes do CodeMirror como peer dependencies, para a página ter uma cópia de `@codemirror/state`.
+- pacotes do CodeMirror como peer dependencies, para a página ter uma cópia de `@codemirror/state`;
+- `@tooark/code/highlight`: as mesmas cores de sintaxe sem o editor, para o `ark-code-block` (`@tooark/web-components`) ou um desenho seu; só importa `@lezer/highlight`, nada do CodeMirror.
 
 ---
 
@@ -100,6 +101,26 @@ Nada muda até o app atribuir `extensions`, uma propriedade JS que recebe extens
 - `createCodeEditor(parent, options)` → `{ view, getValue, setValue, setLanguage, setTheme, setReadonly, setPlaceholder, setLineNumbers, setFold, setWrap, setMinHeight, setIndent, setLineEnding, resolvedLineEnding, setTabIndent, setAutocomplete, setVariableKeys, setVariables, setMarkUnknownVariables, setSingleLine, setSize, setCompletions, setCompletionSource, setFormatter, setExtensions, format, canFormat, resolvedTheme, focus, destroy }`; as opções espelham atributos e propriedades, mais `onChange`, `onFormatError` e `onSubmit`.
 - `resolveCodeTheme(theme, element)`.
 - Tipos: `ArkCodeEditorInstance`, `ArkCodeEditorOptions`, `ArkCodeVariable`, `ArkCodeLanguage`, `ArkCodeTheme`, `ArkCodeIndentStyle`, `ArkCodeLineEnding`, `ArkCodeCompletion`, `ArkCodeCompletionSource`, `ArkCodeFormatter`, `ArkCodeExtension`.
+
+### Realce sem o editor
+
+`@tooark/code/highlight` (@tooark/code 1.12+) transforma os parsers do lezer que você instala em trechos `{ from, to, type }`, em que `type` é um dos papéis `--ark-syntax-*` (`keyword`, `string`, `number`, `property`, `comment`, `atom`, `punctuation`, `invalid`), com a mesma tabela de tags por papel com que o editor pinta. Ele nunca devolve HTML.
+
+- `createCodeHighlighter(languages)` → `(code, language) => trechos | null`: `language` (sem diferença de caixa) escolhe o parser em `languages`; uma linguagem sem parser, ou nenhuma, dá `null` (sem realce). É a propriedade `highlight` do `ark-code-block`.
+- `highlightCode(code, parser)` → os trechos de um parser, em ordem e sem sobreposição.
+- Os parsers vêm dos pacotes de gramática que você instala (`@lezer/json`, `@lezer/javascript` com `configure({ dialect: "ts" })` ou `"jsx"`, `@lezer/yaml`, `@lezer/css`, `@lezer/html`…); mantenha um só `@lezer/highlight` no app (`pnpm dedupe`), ou as tags deles não casam. Instalar o `@tooark/code` ainda instala as peers do CodeMirror dele (o npm instala as peers obrigatórias); esta entrada não as importa, então elas ficam fora do bundle (um app com o `ark-code-block` e o `@lezer/json` deu 95 kB minificado).
+- Tipos: `ArkLezerParser`, `ArkCodeHighlighter`, `ArkCodeHighlightRange`, `ArkSyntaxType` (os três últimos do `@tooark/tokens`).
+
+```ts
+import { createCodeHighlighter } from "@tooark/code/highlight";
+import { parser as javascript } from "@lezer/javascript";
+import { parser as json } from "@lezer/json";
+
+const highlight = createCodeHighlighter({ json, javascript, typescript: javascript.configure({ dialect: "ts" }) });
+
+const block = document.querySelector("ark-code-block")!;
+block.highlight = highlight; // o `language` do bloco escolhe o parser
+```
 
 ---
 

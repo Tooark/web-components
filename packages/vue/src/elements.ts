@@ -10,6 +10,7 @@ export { ArkCard } from "./ark-card.js";
 export { ArkCarousel } from "./ark-carousel.js";
 export { ArkCheckbox } from "./ark-checkbox.js";
 export { ArkClock } from "./ark-clock.js";
+export { ArkCodeBlock } from "./ark-code-block.js";
 export { ArkColorSwatches } from "./ark-color-swatches.js";
 export { ArkCombobox } from "./ark-combobox.js";
 export { ArkCommandItem, ArkCommandPalette } from "./ark-command-palette.js";

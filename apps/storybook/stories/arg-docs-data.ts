@@ -210,6 +210,16 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     href: "Link esticado sobre o cartão inteiro, nomeado pelo título; emite `ark-navigate` cancelável.",
     target: "`target` do link do cartão."
   },
+  "ark-code-block": {
+    code: "O código, como texto (nunca HTML); a propriedade também aceita a string.",
+    language: { description: "Linguagem passada ao `highlight`.", type: "string" },
+    filename: "Nome do arquivo, no cabeçalho.",
+    "line-numbers": "Números de linha, fora da seleção e da árvore de acessibilidade.",
+    "highlight-lines": { description: "Linhas destacadas em `<mark>`.", type: "1,3-5" },
+    wrap: "Quebra as linhas longas em vez de rolar na horizontal.",
+    "max-height": { description: "Altura máxima antes de rolar (CSS).", type: "length" },
+    copy: "Botão de copiar (`ark-copy-button`) no cabeçalho, com o código inteiro."
+  },
   "ark-empty": {
     heading: "Título próprio (`h3`, ou o nível de `heading-level`) no início do host.",
     description: "Parágrafo próprio abaixo do título."
@@ -992,6 +1002,10 @@ export const EVENTS: Record<string, Record<string, Doc>> = {
 
 /** Propriedades que só existem em JS (sem atributo), além dos reflexos dos atributos acima. */
 export const PROPS: Record<string, Record<string, Doc>> = {
+  "ark-code-block": {
+    highlight:
+      "Realçador `(code, language) => [{ from, to, type }]`; `createCodeHighlighter` de `@tooark/code/highlight` monta um."
+  },
   "ark-input": { inputElement: "O `<input>` nativo interno.", "focus()": "Foca o campo." },
   "ark-textarea": { textareaElement: "O `<textarea>` nativo interno." },
   "ark-select": { selectElement: "O `<select>` nativo interno.", options: "As opções como array (vence o atributo)." },

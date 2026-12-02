@@ -57,6 +57,7 @@ export const DependenciesFirst = {
 
 // Compostos montados com o que os faz criar outros elementos.
 const SETUP: Record<string, (el: HTMLElement) => void> = {
+  "ark-code-block": (el) => el.setAttribute("copy", ""),
   "ark-datepicker": (el) => {
     el.setAttribute("input", "");
     el.setAttribute("mode", "datetime");

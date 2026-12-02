@@ -26,6 +26,7 @@ import {
   ArkCarousel as ReactArkCarousel,
   ArkCheckbox as ReactArkCheckbox,
   ArkClock as ReactArkClock,
+  ArkCodeBlock as ReactArkCodeBlock,
   ArkColorSwatches as ReactArkColorSwatches,
   ArkCombobox as ReactArkCombobox,
   ArkCommandItem as ReactArkCommandItem,
@@ -90,6 +91,7 @@ import {
   ArkCarousel as VueArkCarousel,
   ArkCheckbox as VueArkCheckbox,
   ArkClock as VueArkClock,
+  ArkCodeBlock as VueArkCodeBlock,
   ArkColorSwatches as VueArkColorSwatches,
   ArkCombobox as VueArkCombobox,
   ArkCommandItem as VueArkCommandItem,
@@ -157,6 +159,7 @@ import { expectAccordionAnimatedWrapper } from "./accordion-animated-wrapper";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { CHART_CORE_OPTION, expectChartCoreWrapper } from "./chart-core-wrapper";
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
+import { CODE_BLOCK_SOURCE, codeBlockHighlight, expectCodeBlockWrapper } from "./code-block-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectFormDefaultsWrapper } from "./form-default-wrapper";
 import { expectFormNameWrapper } from "./form-name-wrapper";
@@ -3782,6 +3785,55 @@ export const VueRowIntent = {
     app.mount(host);
     await nextTick();
     await expectRowIntentWrapper(host);
+    await expect(problems).toEqual([]);
+    app.unmount();
+  }
+};
+
+// ark-code-block pelos wrappers: atributos e o realçador como propriedade (code-block-wrapper.ts).
+export const ReactCodeBlock = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const root = render(
+      createElement(ReactArkCodeBlock, {
+        code: CODE_BLOCK_SOURCE,
+        language: "json",
+        filename: "a.json",
+        lineNumbers: true,
+        highlightLines: "2",
+        copy: true,
+        highlight: codeBlockHighlight
+      })
+    );
+    await expect(errors).toEqual([]);
+    await expectCodeBlockWrapper(canvasElement);
+    root.unmount();
+  }
+};
+
+export const VueCodeBlock = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const app = createApp({
+      render: () =>
+        h(VueArkCodeBlock, {
+          code: CODE_BLOCK_SOURCE,
+          language: "json",
+          filename: "a.json",
+          lineNumbers: true,
+          highlightLines: "2",
+          copy: true,
+          highlight: codeBlockHighlight
+        })
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expectCodeBlockWrapper(host);
     await expect(problems).toEqual([]);
     app.unmount();
   }
