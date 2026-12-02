@@ -57,6 +57,10 @@
       "types": "./dist/code.d.ts",
       "default": "./dist/code.js"
     },
+    "./diagram": {
+      "types": "./dist/diagram.d.ts",
+      "default": "./dist/diagram.js"
+    },
     "./elements": {
       "types": "./dist/elements.d.ts",
       "default": "./dist/elements.js"
@@ -80,6 +84,9 @@
       ],
       "code": [
         "./dist/code.d.ts"
+      ],
+      "diagram": [
+        "./dist/diagram.d.ts"
       ],
       "elements": [
         "./dist/elements.d.ts"
@@ -105,6 +112,7 @@
   "peerDependencies": {
     "@tooark/chart": ">=1.0.0",
     "@tooark/code": ">=1.6.0",
+    "@tooark/diagram": ">=1.12.0",
     "@tooark/wysiwyg": ">=1.0.0",
     "vue": ">=3"
   },
@@ -113,6 +121,9 @@
       "optional": true
     },
     "@tooark/code": {
+      "optional": true
+    },
+    "@tooark/diagram": {
       "optional": true
     },
     "@tooark/wysiwyg": {
@@ -126,6 +137,7 @@
   "devDependencies": {
     "@tooark/chart": "workspace:^",
     "@tooark/code": "workspace:^",
+    "@tooark/diagram": "workspace:^",
     "@tooark/wysiwyg": "workspace:^"
   }
 }

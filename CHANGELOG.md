@@ -57,6 +57,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   `color-scheme` in pure CSS. The `spec` is treated as untrusted: text goes in as text, icons only as http(s),
   relative or `data:image/*` URLs. `createDiagram(container, options)` draws the same without the element. No
   third-party dependency. Out of this version: dragging, connecting, resizing, automatic layout, zoom and export.
+- `@tooark/react/diagram`, `@tooark/vue/diagram` and `@tooark/angular/diagram`: wrappers of `ark-diagram` in subpath
+  entry points, like the chart, code and wysiwyg ones (`@tooark/diagram` is an optional peer, `>=1.12.0`). `spec`
+  and `highlight` go in as properties only when the reference changes; `ark-select` and `ark-hover` reach the
+  handler only when they come from the diagram itself (the menu and the command palette emit `ark-select` too); the
+  Vue wrapper writes `selected` and `selectedEdge` only when the app passes them, so a re-render keeps the user's
+  selection.
 
 ### Changed
 

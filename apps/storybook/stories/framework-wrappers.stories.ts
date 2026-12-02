@@ -76,6 +76,7 @@ import {
 import { ArkChart as ReactArkChart } from "@tooark/react/chart";
 import { ArkChart as ReactArkChartCore } from "@tooark/react/chart-core";
 import { ArkCodeEditor as ReactArkCodeEditor } from "@tooark/react/code";
+import { ArkDiagram as ReactArkDiagram } from "@tooark/react/diagram";
 import { ArkWysiwygEditor as ReactArkWysiwygEditor } from "@tooark/react/wysiwyg";
 import {
   type ArkDataViewVueColumn,
@@ -142,6 +143,7 @@ import {
 import { ArkChart as VueArkChart } from "@tooark/vue/chart";
 import { ArkChart as VueArkChartCore } from "@tooark/vue/chart-core";
 import { ArkCodeEditor as VueArkCodeEditor } from "@tooark/vue/code";
+import { ArkDiagram as VueArkDiagram } from "@tooark/vue/diagram";
 import { ArkWysiwygEditor as VueArkWysiwygEditor } from "@tooark/vue/wysiwyg";
 import type {
   ArkButton as ArkButtonElement,
@@ -161,6 +163,8 @@ import { CHART_CORE_OPTION, expectChartCoreWrapper } from "./chart-core-wrapper"
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { CODE_BLOCK_SOURCE, codeBlockHighlight, expectCodeBlockWrapper } from "./code-block-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
+import { SAMPLE_SPEC, SAMPLE_STEPS } from "./diagram-sample";
+import { expectDiagramWrapper } from "./diagram-wrapper";
 import { expectFormDefaultsWrapper } from "./form-default-wrapper";
 import { expectFormNameWrapper } from "./form-name-wrapper";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
@@ -3834,6 +3838,91 @@ export const VueCodeBlock = {
     app.mount(host);
     await nextTick();
     await expectCodeBlockWrapper(host);
+    await expect(problems).toEqual([]);
+    app.unmount();
+  }
+};
+
+// Os wrappers da subpath diagram: objetos pela propriedade (o `spec` não é reatribuído num novo render), seleção pelo
+// estado do app e só os eventos do próprio elemento (diagram-wrapper.ts).
+let setDiagramStep: (step: number) => void = () => undefined;
+
+function DiagramScreen({ log }: { log: string[] }): ReactNode {
+  const [step, setStep] = useState(1);
+  const [selection, setSelection] = useState<{ id: string | null; kind: string | null }>({ id: null, kind: null });
+  setDiagramStep = setStep;
+  return createElement(ReactArkDiagram, {
+    spec: SAMPLE_SPEC,
+    highlight: SAMPLE_STEPS[step],
+    interactive: true,
+    selectableEdges: true,
+    edgeRouting: "orthogonal",
+    selected: selection.kind === "node" ? selection.id : null,
+    selectedEdge: selection.kind === "edge" ? selection.id : null,
+    "aria-label": "Rede",
+    lang: "pt",
+    testid: "rede",
+    onSelect: (event) => {
+      log.push(`select:${event.detail.kind}:${event.detail.id}`);
+      setSelection(event.detail);
+    },
+    onHover: (event) => {
+      log.push(`hover:${event.detail.kind}:${event.detail.id}`);
+    }
+  });
+}
+
+export const ReactDiagram = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const log: string[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const root = render(createElement(DiagramScreen, { log }));
+    await expect(errors).toEqual([]);
+    await expectDiagramWrapper(canvasElement, log, () => setDiagramStep(2));
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueDiagram = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const log: string[] = [];
+    const step = ref(1);
+    const selection = ref<{ id: string | null; kind: string | null }>({ id: null, kind: null });
+    const app = createApp({
+      render: () =>
+        h(VueArkDiagram, {
+          spec: SAMPLE_SPEC,
+          highlight: SAMPLE_STEPS[step.value],
+          interactive: true,
+          selectableEdges: true,
+          edgeRouting: "orthogonal",
+          selected: selection.value.kind === "node" ? selection.value.id : null,
+          selectedEdge: selection.value.kind === "edge" ? selection.value.id : null,
+          "aria-label": "Rede",
+          lang: "pt",
+          testid: "rede",
+          onArkSelect: (event: CustomEvent<{ id: string | null; kind: string | null }>) => {
+            log.push(`select:${event.detail.kind}:${event.detail.id}`);
+            selection.value = event.detail;
+          },
+          onArkHover: (event: CustomEvent<{ id: string | null; kind: string | null }>) => {
+            log.push(`hover:${event.detail.kind}:${event.detail.id}`);
+          }
+        })
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expectDiagramWrapper(host, log, async () => {
+      step.value = 2;
+      await nextTick();
+    });
     await expect(problems).toEqual([]);
     app.unmount();
   }

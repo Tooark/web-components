@@ -83,6 +83,8 @@ One standalone component per element: `ark-button` → `ArkButtonComponent` (`<a
 
 `@tooark/angular/chart-core` is the same `ArkChartComponent` without the registration, for an app that registers `<ark-chart>` with the ECharts it assembles from `echarts/core` (`registerTooarkChart(echarts)` from `@tooark/chart/core`, @tooark/chart 1.12+, before bootstrapping the app): same `<ark-chart-wrapper>` selector; nothing in it imports `@tooark/chart` as a value, so the whole `echarts` package stays out of the bundle. On both subpaths `table` (`"sr-only"` | `"visible"`) turns on the chart's data table, with its headers in `lang` and `localeJson` (@tooark/chart 1.12+).
 
+`@tooark/angular/diagram` (`ArkDiagramComponent`, `<ark-diagram-wrapper>`) does the same for `@tooark/diagram` (optional peer, no dependency of its own): `[spec]` and `[highlight]` are property bindings, reassigned only with a new value, and `[selected]`, `[selectedEdge]`, `[interactive]`, `[selectableEdges]`, `edgeRouting`, `[noFlow]`, `theme`, `lang`, `localeJson` and `ariaLabel` are inputs; outputs `(arkSelect)` and `(arkHover)` (`$event.detail.id` and `$event.detail.kind`, `node` or `edge`), only from the diagram itself.
+
 Full attribute reference, theming guide and E2E hooks: [https://github.com/Tooark/web-components#readme](https://github.com/Tooark/web-components#readme) · live examples with interaction tests: [Storybook](https://tooark.com/web-components/).
 
 ---
@@ -228,16 +230,18 @@ export class SalesComponent implements AfterViewInit {
 
 Installed automatically unless marked as peer; peer dependencies are yours to install (the ranges are what the package declares).
 
-| Package                                                                          | Version                 | Description                                                      |
-| -------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------- |
-| [`@tooark/core`](https://www.npmjs.com/package/@tooark/core)                     | ^1.11.0                 | Types, i18n, toast/announce services, motion and overlay helpers |
-| [`@tooark/web-components`](https://www.npmjs.com/package/@tooark/web-components) | ^1.11.0                 | The `ark-*` Custom Elements and their stylesheet                 |
-| [`tslib`](https://www.npmjs.com/package/tslib)                                   | ^2.9.1                  | TypeScript runtime helpers                                       |
-| [`@angular/common`](https://www.npmjs.com/package/@angular/common)               | >=21.2.19 (peer)        | Angular common                                                   |
-| [`@angular/core`](https://www.npmjs.com/package/@angular/core)                   | >=21.2.19 (peer)        | Angular core (security floor of the workspace)                   |
-| [`@tooark/chart`](https://www.npmjs.com/package/@tooark/chart)                   | >=1.0.0 (optional peer) | ark-chart, for the `/chart` and `/chart-core` subpaths           |
-| [`@tooark/code`](https://www.npmjs.com/package/@tooark/code)                     | >=1.6.0 (optional peer) | ark-code-editor, for the `/code` subpath                         |
-| [`@tooark/wysiwyg`](https://www.npmjs.com/package/@tooark/wysiwyg)               | >=1.0.0 (optional peer) | ark-wysiwyg-*, for the `/wysiwyg` subpath                        |
+| Package                                                                          | Version                  | Description                                                      |
+| -------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------- |
+| [`@tooark/core`](https://www.npmjs.com/package/@tooark/core)                     | ^1.11.0                  | Types, i18n, toast/announce services, motion and overlay helpers |
+| [`@tooark/web-components`](https://www.npmjs.com/package/@tooark/web-components) | ^1.11.0                  | The `ark-*` Custom Elements and their stylesheet                 |
+| [`tslib`](https://www.npmjs.com/package/tslib)                                   | ^2.9.1                   | TypeScript runtime helpers                                       |
+| [`@angular/common`](https://www.npmjs.com/package/@angular/common)               | >=21.2.19 (peer)         | Angular common                                                   |
+| [`@angular/core`](https://www.npmjs.com/package/@angular/core)                   | >=21.2.19 (peer)         | Angular core (security floor of the workspace)                   |
+| [`@tooark/chart`](https://www.npmjs.com/package/@tooark/chart)                   | >=1.0.0 (optional peer)  | ark-chart, for the `/chart` and `/chart-core` subpaths           |
+| [`@tooark/code`](https://www.npmjs.com/package/@tooark/code)                     | >=1.6.0 (optional peer)  | ark-code-editor, for the `/code` subpath                         |
+| -------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------- |
+| [`@tooark/diagram`](https://www.npmjs.com/package/@tooark/diagram)               | >=1.12.0 (optional peer) | ark-diagram, for the `/diagram` subpath                          |
+| [`@tooark/wysiwyg`](https://www.npmjs.com/package/@tooark/wysiwyg)               | >=1.0.0 (optional peer)  | ark-wysiwyg-*, for the `/wysiwyg` subpath                        |
 
 ---
 
