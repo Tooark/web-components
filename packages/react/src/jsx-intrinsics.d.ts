@@ -905,6 +905,18 @@ interface ArkIntrinsicElements {
     duration?: number;
     lang?: ArkLang;
   };
+  "ark-code-block": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+    testid?: string;
+    theme?: ArkTheme;
+    code?: string;
+    language?: string;
+    filename?: string;
+    "line-numbers"?: boolean;
+    "highlight-lines"?: string;
+    wrap?: boolean;
+    "max-height"?: string;
+    copy?: boolean;
+  };
   "ark-chart": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
     theme?: ArkTheme;

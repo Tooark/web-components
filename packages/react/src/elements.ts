@@ -21,6 +21,8 @@ export type { ArkCheckboxProps } from "./ark-checkbox.js";
 export { ArkCheckbox } from "./ark-checkbox.js";
 export type { ArkClockProps } from "./ark-clock.js";
 export { ArkClock } from "./ark-clock.js";
+export type { ArkCodeBlockProps } from "./ark-code-block.js";
+export { ArkCodeBlock } from "./ark-code-block.js";
 export type { ArkColorSwatchesProps } from "./ark-color-swatches.js";
 export { ArkColorSwatches } from "./ark-color-swatches.js";
 export type { ArkComboboxProps } from "./ark-combobox.js";

@@ -14,6 +14,7 @@ import type {
   ArkCarousel,
   ArkCheckbox,
   ArkClock,
+  ArkCodeBlock,
   ArkColorSwatches,
   ArkCombobox,
   ArkCommandItem,
@@ -87,6 +88,7 @@ declare global {
     "ark-color-swatches": ArkColorSwatches;
     "ark-combobox": ArkCombobox;
     "ark-command-item": ArkCommandItem;
+    "ark-code-block": ArkCodeBlock;
     "ark-command-palette": ArkCommandPalette;
     "ark-copy-button": ArkCopyButton;
     "ark-data-view": ArkDataView;

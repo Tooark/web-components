@@ -12,6 +12,7 @@ export * from "./ark-card";
 export * from "./ark-carousel";
 export * from "./ark-checkbox";
 export * from "./ark-clock";
+export * from "./ark-code-block";
 export * from "./ark-color-swatches";
 export * from "./ark-combobox";
 export * from "./ark-command-item";

@@ -1,4 +1,4 @@
-export type { ArkDuration, ArkEasing } from "@tooark/tokens";
+export type { ArkCodeHighlighter, ArkCodeHighlightRange, ArkDuration, ArkEasing, ArkSyntaxType } from "@tooark/tokens";
 export { ARK_DURATION_MS, ARK_EASING_CSS, ARK_MOTION_DISTANCE } from "@tooark/tokens";
 export { coerceBooleanAttr } from "./attributes";
 export type { ArkLocaleSetting } from "./i18n";
@@ -62,6 +62,7 @@ export type {
   ArkCheckboxStyleOptions,
   ArkChoiceVariant,
   ArkClockStyleOptions,
+  ArkCodeBlockStyleOptions,
   ArkColorSwatch,
   ArkColorSwatchesStyleOptions,
   ArkComboboxChangeDetail,

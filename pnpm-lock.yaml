@@ -300,6 +300,12 @@ importers:
       '@codemirror/view':
         specifier: ^6.44.2
         version: 6.44.2
+      '@lezer/javascript':
+        specifier: ^1.5.4
+        version: 1.5.4
+      '@lezer/json':
+        specifier: ^1.0.3
+        version: 1.0.3
       echarts:
         specifier: ^6.1.0
         version: 6.1.0

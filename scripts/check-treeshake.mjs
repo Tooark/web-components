@@ -16,7 +16,7 @@
 // quando falta um texto de `--with` (a entrada principal dos wrappers, que tem de continuar registrando todos). O FESM
 // do Angular é um módulo só, com blocos estáticos que o Rollup não descarta: lá vale só o `--without` (a entrada
 // `elements` não cita o registro de todos), e o descarte dos wrappers não usados fica com o otimizador do Angular CLI.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { rollup } from "rollup";
 
@@ -49,7 +49,11 @@ const target = JSON.stringify(path.resolve(file));
 // O `sideEffects` do package.json do pacote (o diretório acima do dist), lido como o bundler do app o lê: `false`, ou
 // uma lista só de CSS, deixa descartar inteiro um módulo JS de que nada foi importado; uma lista com arquivos JS (a
 // entrada principal dos wrappers, que injeta o registro de todos) marca só esses como tendo efeito colateral.
-const manifestDir = path.resolve(path.dirname(file), "..");
+// Numa subpath em subpasta do dist (`dist/highlight/index.js`) o package.json fica mais acima: sobe até ele.
+let manifestDir = path.resolve(path.dirname(file), "..");
+while (!existsSync(path.join(manifestDir, "package.json")) && path.dirname(manifestDir) !== manifestDir) {
+  manifestDir = path.dirname(manifestDir);
+}
 const manifest = JSON.parse(readFileSync(path.join(manifestDir, "package.json"), "utf8"));
 const declared = manifest.sideEffects;
 const listed = Array.isArray(declared) ? declared.filter((glob) => !glob.endsWith(".css")) : [];

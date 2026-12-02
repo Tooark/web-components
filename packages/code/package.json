@@ -53,6 +53,23 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./highlight": {
+      "import": {
+        "types": "./dist/highlight/index.d.ts",
+        "default": "./dist/highlight/index.js"
+      },
+      "require": {
+        "types": "./dist/highlight/index.d.cts",
+        "default": "./dist/highlight/index.cjs"
+      }
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "highlight": [
+        "./dist/highlight/index.d.ts"
+      ]
     }
   },
   "files": [
@@ -66,7 +83,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
-    "build": "rollup -c && node ../../scripts/check-treeshake.mjs dist/index.js --export createCodeEditor --without ArkCodeEditor",
+    "build": "rollup -c && node ../../scripts/check-treeshake.mjs dist/index.js --export createCodeEditor --without ArkCodeEditor && node ../../scripts/check-treeshake.mjs dist/highlight/index.js --export highlightCode --export createCodeHighlighter --without \"@codemirror/\"",
     "dev": "rollup -c -w",
     "clean": "rimraf dist"
   },

@@ -43,6 +43,11 @@ for (const pkg of ["tokens", "core", "web-components", "chart", "wysiwyg", "code
 // A entrada core do chart, nos dois formatos.
 await check("chart/core (ESM)", () => import(distUrl("chart", "core.js")));
 await check("chart/core (CJS)", () => requireFrom("chart")(path.join(packagesDir, "chart", "dist", "core.cjs")));
+// A entrada de realce do code (sem o CodeMirror), nos dois formatos.
+await check("code/highlight (ESM)", () => import(distUrl("code", "highlight/index.js")));
+await check("code/highlight (CJS)", () =>
+  requireFrom("code")(path.join(packagesDir, "code", "dist", "highlight", "index.cjs"))
+);
 
 // No servidor não há customElements: registrar é no-op, sem ReferenceError.
 await check("registerTooark*() no servidor", async () => {
