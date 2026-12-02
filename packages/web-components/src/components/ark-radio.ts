@@ -46,7 +46,10 @@ export class ArkRadio extends HTMLElementBase {
   /** Raiz do grupo no último connect (o ark-radio-group, o form ou o documento), para ressincronizar os que ficam. */
   private groupRoot: ParentNode | null = null;
   /** `checked` do HTML ao conectar pela primeira vez: o estado a que um `reset` do formulário volta. */
-  private defaultChecked: boolean | null = null;
+  /** O `checked` do primeiro connect: o padrão do `reset` quando o app não dá um `defaultChecked`. */
+  private firstChecked: boolean | null = null;
+  /** O `defaultChecked` dado pelo app (`null` = não dado). */
+  private explicitDefaultChecked: boolean | null = null;
   private resetForm: HTMLFormElement | null = null;
   /** Se o ponto já apareceu; a marcação depois do primeiro render entra com scale-in. */
   private dotShown: boolean | null = null;
@@ -86,7 +89,7 @@ export class ArkRadio extends HTMLElementBase {
       this.observer = new MutationObserver(() => this.syncName());
       this.observer.observe(this, { childList: true });
     }
-    if (this.defaultChecked === null) this.defaultChecked = this.checked;
+    if (this.firstChecked === null) this.firstChecked = this.checked;
     this.updateAppearance();
     this.groupRoot = this.resolveGroupRoot();
     if (this.checked) this.uncheckSiblings();
@@ -221,14 +224,32 @@ export class ArkRadio extends HTMLElementBase {
   // devolve o estado é o grupo (um dono só, senão a ordem dos dois decidiria). Um reset cancelado não muda nada.
   private readonly handleFormReset = (event: Event): void => {
     setTimeout(() => {
-      if (event.defaultPrevented || !this.getAttribute("name") || this.closest("ark-radio-group")) return;
+      if (event.defaultPrevented) return;
+      if (!this.getAttribute("name")) {
+        if (this.inputEl) this.inputEl.checked = this.checked;
+        return;
+      }
+      if (this.closest("ark-radio-group")) return;
       this.restoreDefault();
     }, 0);
   };
 
-  /** Volta ao `checked` do HTML (o do primeiro connect), sem `change`; nada antes de conectar. */
+  /** Volta ao `defaultChecked` (o dado pelo app, senão o do primeiro connect), sem `change`; nada antes de conectar. */
   private restoreDefault(): void {
-    if (this.defaultChecked !== null) this.checked = this.defaultChecked;
+    if (this.explicitDefaultChecked !== null || this.firstChecked !== null) this.checked = this.defaultChecked;
+  }
+
+  /**
+   * Estado que um `reset` do formulário devolve: o dado pelo app, senão o `checked` do primeiro connect. `null` ou
+   * `undefined` voltam a esse (o Angular grava o binding mesmo vazio).
+   */
+  get defaultChecked(): boolean {
+    return this.explicitDefaultChecked ?? this.firstChecked ?? this.checked;
+  }
+
+  set defaultChecked(value: boolean | string | null | undefined) {
+    this.explicitDefaultChecked = value === null || value === undefined ? null : coerceBooleanAttr(value);
+    if (this.inputEl) this.inputEl.defaultChecked = this.defaultChecked;
   }
 
   /** O ark-radio-group devolve cada rádio ao estado do HTML num `reset` sem `value` próprio para restaurar. */

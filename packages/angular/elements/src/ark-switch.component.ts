@@ -20,6 +20,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.size]="size"
     [attr.color]="color"
     [attr.name]="name"
+    [defaultChecked]="defaultChecked"
     [attr.value]="value"
     [attr.label]="label"
     [attr.label-on]="labelOn"
@@ -54,6 +55,8 @@ export class ArkSwitchComponent {
   @Input() size: ArkSize = "md";
   @Input() color: string | undefined;
   @Input() name: string | undefined;
+  /** Estado que um `reset` do formulário devolve; sem ela, o `checked` do primeiro connect. */
+  @Input() defaultChecked: boolean | undefined;
   @Input() value: string | undefined;
   @Input() label: string | undefined;
   @Input() labelOn: string | undefined;

@@ -30,6 +30,13 @@ export const ArkRadio = forwardRef<ArkRadioElement, ArkRadioProps>(
     const { children, className, checked, disabled, onChange, ...rest } = props;
     const [ref, setRef] = useForwardedRef<ArkRadioElement>(forwardedRef);
 
+    // Pela propriedade (o React 18 gravaria um atributo que o elemento não lê); sem a prop, o padrão volta ao do primeiro
+    // connect.
+    useEffect(() => {
+      const el = ref.current;
+      if (el) el.defaultChecked = props.defaultChecked ?? null;
+    }, [ref, props.defaultChecked]);
+
     useEffect(() => {
       ensureTooarkElementsRegistered(ArkRadioElement);
     }, []);
@@ -46,6 +53,7 @@ export const ArkRadio = forwardRef<ArkRadioElement, ArkRadioProps>(
     const attrs: Record<string, unknown> = {
       ...domAttrs(rest),
       ref: setRef,
+      defaultChecked: undefined,
       class: className,
       checked: checked ? "" : undefined,
       disabled: disabled ? "" : undefined
@@ -92,6 +100,13 @@ export const ArkRadioGroup = forwardRef<ArkRadioGroupElement, ArkRadioGroupProps
 
     const [ref, setRef] = useForwardedRef<ArkRadioGroupElement>(forwardedRef);
 
+    // Pela propriedade (o React 18 gravaria um atributo que o elemento não lê); sem a prop, o padrão volta ao do primeiro
+    // connect.
+    useEffect(() => {
+      const el = ref.current;
+      if (el) el.defaultValue = props.defaultValue ?? null;
+    }, [ref, props.defaultValue]);
+
     useEffect(() => {
       const el = ref.current;
       if (!el || !onChange) return;
@@ -107,6 +122,7 @@ export const ArkRadioGroup = forwardRef<ArkRadioGroupElement, ArkRadioGroupProps
     const attrs: Record<string, unknown> = {
       ...domAttrs(rest),
       ref: setRef,
+      defaultValue: undefined,
       class: className,
       error: error ? "" : undefined,
       "error-message": errorMessage || undefined,

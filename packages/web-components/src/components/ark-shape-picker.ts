@@ -109,6 +109,18 @@ export class ArkShapePicker extends HTMLElementBase {
     else this.removeAttribute("name");
   }
 
+  /**
+   * Valor que um `reset` do formulário devolve: o dado pelo app, senão o `value` do primeiro connect com `name`.
+   * `null` ou `undefined` voltam a esse.
+   */
+  get defaultValue(): string | null {
+    return this.formValue.defaultValue;
+  }
+
+  set defaultValue(value: string | null | undefined) {
+    this.formValue.defaultValue = value;
+  }
+
   /** Forma selecionada; sem atributo ou com valor inválido, nenhuma. */
   get value(): ArkMarkShape | "" {
     const raw = this.getAttribute("value");

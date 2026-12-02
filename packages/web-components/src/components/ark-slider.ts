@@ -62,8 +62,14 @@ export class ArkSlider extends HTMLElementBase {
   /** Valores do início do arraste, para emitir `change` só quando mudaram. */
   private dragStart: number[] = [];
   private formatter: ((value: number) => string) | null = null;
-  /** `value` do HTML ao conectar, devolvido por um `reset` do formulário. */
-  private defaultValue: string | null = null;
+  /** `value` do HTML ao conectar, devolvido por um `reset` do formulário sem um `defaultValue` dado. */
+  private firstValue: string | null = null;
+  /** O `defaultValue` dado pelo app (`undefined` = não dado). */
+  private explicitDefaultValue: string | undefined;
+  /** Desabilitado por um `<fieldset disabled>` em volta (fora do primeiro `<legend>`); o host é form-associated. */
+  private formDisabled = false;
+
+  static readonly formAssociated = true;
   private resetForm: HTMLFormElement | null = null;
 
   static get observedAttributes(): string[] {
@@ -93,7 +99,10 @@ export class ArkSlider extends HTMLElementBase {
     upgradeProperties(this);
     followArkLocale(this);
     if (!this.trackEl) this.render();
-    if (this.defaultValue === null) this.defaultValue = this.getAttribute("value");
+    // Um <label> do slider (em volta ou com `for`) dispara o clique no próprio host: a primeira alça recebe o foco, como
+    // o input de faixa nativo.
+    this.addEventListener("click", this.handleHostClick);
+    if (this.firstValue === null) this.firstValue = this.getAttribute("value");
     this.updateAppearance();
     this.resetForm = this.inputEls[0]?.form ?? null;
     this.resetForm?.addEventListener("reset", this.handleFormReset);
@@ -165,10 +174,29 @@ export class ArkSlider extends HTMLElementBase {
     this.toggleAttribute("disabled", coerceBooleanAttr(value));
   }
 
-  // Cobre o atributo e o <fieldset disabled>, que desabilita os inputs ocultos nativamente (um `type="hidden"` também
-  // casa `:disabled` dentro dele).
+  // Cobre o atributo e o <fieldset disabled>, que chega pelo formDisabledCallback (o host é form-associated: o
+  // navegador já trata o primeiro <legend> e um fieldset de fora). Não lê o :disabled dos inputs ocultos: o próprio
+  // componente grava `disabled` neles, e a leitura o prenderia desligado depois de o fieldset voltar.
   private isDisabled(): boolean {
-    return this.disabled || Boolean(this.inputEls[0]?.matches(":disabled"));
+    return this.disabled || this.formDisabled;
+  }
+
+  /** O `<fieldset disabled>` em volta ligou ou desligou: as alças saem (ou voltam) da ordem de Tab. */
+  formDisabledCallback(disabled: boolean): void {
+    this.formDisabled = disabled;
+    if (this.isConnected && this.trackEl) this.updateAppearance();
+  }
+
+  /**
+   * Valor que um `reset` do formulário devolve: o dado pelo app, senão o `value` do primeiro connect (`null` = sem
+   * `value`). `null` ou `undefined` voltam ao do primeiro connect.
+   */
+  get defaultValue(): string | null {
+    return this.explicitDefaultValue ?? this.firstValue;
+  }
+
+  set defaultValue(value: string | null | undefined) {
+    this.explicitDefaultValue = value === null || value === undefined ? undefined : String(value);
   }
 
   get showValue(): boolean {
@@ -236,6 +264,15 @@ export class ArkSlider extends HTMLElementBase {
     this.formatter = typeof next === "function" ? next : null;
     if (this.isConnected) this.updateAppearance();
   }
+
+  private readonly handleHostClick = (event: MouseEvent): void => {
+    // Dentro de um <label> que rotula o próprio slider, o Firefox repete no host o clique feito nele (a ativação do
+    // rótulo de um elemento form-associated, medida nos três motores; Chromium e WebKit não repetem). Um clique
+    // cancelado não ativa o rótulo, e a primeira alça roubaria o foco da que foi clicada. O clique no texto do rótulo continua
+    // chegando ao host, uma vez.
+    if (this.closest("label")?.control === this) event.preventDefault();
+    if (event.target === this && !this.isDisabled()) this.focus();
+  };
 
   /** A primeira alça recebe o foco. */
   focus(options?: FocusOptions): void {
@@ -456,8 +493,9 @@ export class ArkSlider extends HTMLElementBase {
     // Depois do reset (o navegador mexe nos inputs depois do evento); um reset cancelado não muda nada.
     setTimeout(() => {
       if (event.defaultPrevented) return;
-      if (this.defaultValue === null) this.removeAttribute("value");
-      else this.setAttribute("value", this.defaultValue);
+      const target = this.defaultValue;
+      if (target === null) this.removeAttribute("value");
+      else this.setAttribute("value", target);
     }, 0);
   };
 

@@ -428,6 +428,104 @@ export const FieldsetDisabled = {
     await expect(group.value).toBe("grade");
     await expect(alone.pressed).toBe(true);
     await expect(changes).toBe(2);
+    await expect(alone).toHaveAttribute("tabindex", "0");
+  }
+};
+
+// `defaultValue` num grupo com `name`: o valor que o reset devolve, dado pelo app; `null` volta ao do primeiro connect.
+export const GroupDefaultValue = {
+  tags: ["!autodocs"],
+  render: () => {
+    const form = document.createElement("form");
+    const group = document.createElement("ark-toggle-group");
+    group.setAttribute("name", "vista");
+    group.setAttribute("value", "lista");
+    group.setAttribute("aria-label", "Vista");
+    for (const [value, label] of [
+      ["lista", "Lista"],
+      ["grade", "Grade"]
+    ]) {
+      const toggle = document.createElement("ark-toggle");
+      toggle.setAttribute("value", value);
+      toggle.textContent = label;
+      group.append(toggle);
+    }
+    form.append(group);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const group = canvasElement.querySelector("ark-toggle-group") as HTMLElement & {
+      value: string;
+      defaultValue: string | null;
+    };
+    await expect(group.defaultValue).toBe("lista");
+    group.defaultValue = "grade";
+    form.reset();
+    await waitFor(() => expect(group.value).toBe("grade"));
+    group.defaultValue = null;
+    form.reset();
+    await waitFor(() => expect(group.value).toBe("lista"));
+  }
+};
+
+// O toggle é form-associated: um `<fieldset disabled>` de fora (aninhado) também o desliga e o tira do Tab, e o primeiro
+// `<legend>` fica ativo, como num botão nativo. Um `<label>` em volta (ou com `for`) aciona o toggle, também como num
+// botão nativo.
+export const NestedFieldsetLegendAndLabel = {
+  tags: ["!autodocs"],
+  render: () => {
+    const form = document.createElement("form");
+    const outer = document.createElement("fieldset");
+    outer.disabled = true;
+    const legend = document.createElement("legend");
+    const inLegend = document.createElement("ark-toggle");
+    inLegend.textContent = "No legend";
+    legend.append(inLegend);
+    const inner = document.createElement("fieldset");
+    const nested = document.createElement("ark-toggle");
+    nested.textContent = "Aninhado";
+    inner.append(nested);
+    outer.append(legend, inner);
+    const label = document.createElement("label");
+    label.append("Negrito ");
+    const labelled = document.createElement("ark-toggle");
+    labelled.setAttribute("aria-label", "Negrito");
+    labelled.textContent = "B";
+    label.append(labelled);
+    form.append(outer, label);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const outer = canvasElement.querySelector("fieldset") as HTMLFieldSetElement;
+    const [inLegend, nested, labelled] = Array.from(canvasElement.querySelectorAll("ark-toggle")) as Array<
+      HTMLElement & { pressed: boolean }
+    >;
+    await expect(nested).toHaveAttribute("aria-disabled", "true");
+    await expect(nested).toHaveAttribute("tabindex", "-1");
+    nested.click();
+    await expect(nested.pressed).toBe(false);
+    await expect(inLegend).not.toHaveAttribute("aria-disabled", "true");
+    await expect(inLegend).toHaveAttribute("tabindex", "0");
+    inLegend.click();
+    await expect(inLegend.pressed).toBe(true);
+
+    outer.disabled = false;
+    await waitFor(() => expect(nested).toHaveAttribute("tabindex", "0"));
+    nested.click();
+    await expect(nested.pressed).toBe(true);
+
+    // O clique do rótulo (não o do próprio toggle): a ativação do <label> dispara o clique no controle.
+    (canvasElement.querySelector("label") as HTMLLabelElement).click();
+    await expect(labelled.pressed).toBe(true);
+    // O clique no próprio toggle dentro do <label> alterna uma vez só: o rótulo não repete o clique no controle.
+    labelled.click();
+    await expect(labelled.pressed).toBe(false);
+    await expect(Array.from((canvasElement.querySelector("form") as HTMLFormElement).elements)).toContain(labelled);
+    // O clique dentro do toggle sai cancelado: o Firefox não o repete pelo rótulo (só ele repete, e alternaria duas
+    // vezes; o CI roda no Chromium, então a story confere o cancelamento).
+    await expect(labelled.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))).toBe(false);
+    await expect(labelled.pressed).toBe(true);
   }
 };
 

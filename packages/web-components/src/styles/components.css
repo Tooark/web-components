@@ -1491,10 +1491,9 @@
 
   /* ---------- ark-toggle: dentro de um <fieldset disabled> ---------- */
 
-  /* O host é o controle e não tem nativo por baixo: o fieldset o esmaece daqui (o JS ignora clique e teclas), e a
-     regra segue o fieldset ligando e desligando sem o componente redesenhar. O primeiro <legend>, que o nativo
-     isenta, não é tratado. */
-  fieldset:disabled ark-toggle {
+  /* O host é form-associated: casa :disabled dentro de um <fieldset disabled> (o primeiro <legend> fica fora, como no
+     nativo), e esta regra o esmaece sem esperar o componente redesenhar. */
+  ark-toggle:disabled {
     opacity: 0.5;
     cursor: not-allowed;
   }

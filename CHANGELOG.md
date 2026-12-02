@@ -9,6 +9,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- `defaultChecked` on `ark-checkbox`, `ark-radio` and `ark-switch`, and `defaultValue` on `ark-slider`,
+  `ark-radio-group`, `ark-toggle-group`, `ark-shape-picker` and `ark-color-swatches` (JS properties, also on the
+  React, Vue and Angular wrappers): the state a form `reset` brings back. Without them it is still the state the
+  element connected with; a framework that writes `checked` or `value` after connecting no longer moves the default by
+  accident when it sets the default too. `null` returns to the connect one.
+
 ### Changed
 
 - `locale-json` replaces strings key by key over any `lang`, not only `custom`, as the Docs table already described:
@@ -17,6 +25,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   the default of `setArkLocale()` (the strings given to `setArkLocale(lang, localeJson)` also work with any language
   now). Unknown keys, empty strings and invalid JSON are ignored; before, an invalid `locale-json` with `custom` threw
   while the element rendered.
+- `ark-toggle` and `ark-slider` are form-associated custom elements. Inside a `<fieldset disabled>` they now follow
+  the native rule: an outer fieldset disables them too, the first `<legend>` does not, and they leave the Tab order
+  (the toggle stayed in it, and the slider's thumbs stayed after the fieldset was switched at runtime). Two visible
+  effects: a `<label>` around the toggle (or with `for`) presses it, as it would a native button, and a label of the
+  slider focuses its first thumb; both are listed in `form.elements`. Neither adds anything to `FormData`. A click
+  inside them is cancelled when a wrapping `<label>` labels them, because Firefox would repeat it through the label
+  (the toggle would flip twice).
+
+### Fixed
+
+- A drawn checkbox, radio or switch without `name` (the boxes inside `ark-data-view` and `ark-kv-editor`) keeps its
+  state on a form `reset`, as before, and its hidden input, which the browser put back to the default, follows it
+  again instead of disagreeing with the box.
 
 ## [1.11.0] - 2026-12-01
 

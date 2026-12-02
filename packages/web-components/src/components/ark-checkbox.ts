@@ -48,7 +48,10 @@ export class ArkCheckbox extends HTMLElementBase {
   private inputEl: HTMLInputElement | null = null;
   private observer: MutationObserver | null = null;
   /** `checked` do HTML ao conectar pela primeira vez: o estado a que um `reset` do formulário volta. */
-  private defaultChecked: boolean | null = null;
+  /** O `checked` do primeiro connect: o padrão do `reset` quando o app não dá um `defaultChecked`. */
+  private firstChecked: boolean | null = null;
+  /** O `defaultChecked` dado pelo app (`null` = não dado). */
+  private explicitDefaultChecked: boolean | null = null;
   private resetForm: HTMLFormElement | null = null;
   /** Glifo em exibição; a troca depois do primeiro render entra com scale-in. */
   private iconKind: "none" | "check" | "mixed" | null = null;
@@ -90,7 +93,7 @@ export class ArkCheckbox extends HTMLElementBase {
       this.observer = new MutationObserver(() => this.syncName());
       this.observer.observe(this, { childList: true });
     }
-    if (this.defaultChecked === null) this.defaultChecked = this.checked;
+    if (this.firstChecked === null) this.firstChecked = this.checked;
     this.updateAppearance();
     this.resetForm = this.inputEl?.form ?? null;
     this.resetForm?.addEventListener("reset", this.handleFormReset);
@@ -105,15 +108,33 @@ export class ArkCheckbox extends HTMLElementBase {
   }
 
   // O navegador devolve o input oculto ao `defaultChecked` depois do evento `reset`, sem avisar; a caixa desenhada
-  // segue junto, sem `change` (como no input nativo). Só um controle com `name` participa do formulário: sem ele,
-  // nada muda (as caixas internas de um componente composto ficam com o estado dele). Um reset cancelado não muda nada.
+  // segue junto, sem `change` (como no input nativo). Só um controle com `name` participa do formulário: sem ele, a
+  // caixa fica com o estado que tinha (as caixas internas de um componente composto espelham o estado dele) e o input
+  // oculto volta a acompanhá-la. Um reset cancelado não muda nada.
   private readonly handleFormReset = (event: Event): void => {
     setTimeout(() => {
-      if (event.defaultPrevented || !this.getAttribute("name") || this.defaultChecked === null) return;
+      if (event.defaultPrevented) return;
+      if (!this.getAttribute("name")) {
+        if (this.inputEl) this.inputEl.checked = this.checked;
+        return;
+      }
       this.removeAttribute("indeterminate");
       this.checked = this.defaultChecked;
     }, 0);
   };
+
+  /**
+   * Estado que um `reset` do formulário devolve: o dado pelo app, senão o `checked` do primeiro connect. `null` ou
+   * `undefined` voltam a esse (o Angular grava o binding mesmo vazio).
+   */
+  get defaultChecked(): boolean {
+    return this.explicitDefaultChecked ?? this.firstChecked ?? this.checked;
+  }
+
+  set defaultChecked(value: boolean | string | null | undefined) {
+    this.explicitDefaultChecked = value === null || value === undefined ? null : coerceBooleanAttr(value);
+    if (this.inputEl) this.inputEl.defaultChecked = this.defaultChecked;
+  }
 
   attributeChangedCallback(name: string): void {
     if (name === "class") {

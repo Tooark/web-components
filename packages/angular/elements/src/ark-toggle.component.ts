@@ -61,6 +61,7 @@ export class ArkToggleComponent {
     [attr.testid]="testid"
     [attr.value]="value"
     [attr.name]="name"
+    [defaultValue]="defaultValue"
     [attr.multiple]="multiple ? '' : null"
     [attr.disabled]="disabled ? '' : null"
     [attr.orientation]="orientation"
@@ -88,6 +89,8 @@ export class ArkToggleGroupComponent {
   @Input() value: string | undefined;
   /** Nome com que o valor vai ao FormData do formulário. Padrão: fora do formulário. */
   @Input() name: string | undefined;
+  /** Valor que um `reset` do formulário devolve; sem ela, o `value` do primeiro connect. */
+  @Input() defaultValue: string | undefined;
   @Input() multiple = false;
   /** `vertical` empilha os itens numa coluna. Padrão: "horizontal". */
   @Input() orientation: ArkOrientation | undefined;

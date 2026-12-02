@@ -155,6 +155,7 @@ import { expectAccordionAnimatedWrapper } from "./accordion-animated-wrapper";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
+import { expectFormDefaultsWrapper } from "./form-default-wrapper";
 import { expectFormNameWrapper } from "./form-name-wrapper";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
@@ -3621,6 +3622,56 @@ export const VueFormName = {
     app.mount(host);
     await nextTick();
     await expectFormNameWrapper(host);
+    await expect(problems).toEqual([]);
+    app.unmount();
+  }
+};
+
+// defaultChecked e defaultValue pelos wrappers: chegam ao elemento como propriedade e valem no reset
+// (form-default-wrapper.ts).
+export const ReactFormDefaults = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const root = render(
+      createElement(
+        "form",
+        null,
+        createElement(ReactArkCheckbox, { name: "aceite", defaultChecked: true, label: "Aceito" }),
+        createElement(
+          ReactArkToggleGroup,
+          { name: "vista", value: "lista", defaultValue: "grade", "aria-label": "Vista" },
+          createElement(ReactArkToggle, { value: "lista" }, "Lista"),
+          createElement(ReactArkToggle, { value: "grade" }, "Grade")
+        )
+      )
+    );
+    await expect(errors).toEqual([]);
+    await expectFormDefaultsWrapper(canvasElement);
+    root.unmount();
+  }
+};
+
+export const VueFormDefaults = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const app = createApp({
+      render: () =>
+        h("form", null, [
+          h(VueArkCheckbox, { name: "aceite", defaultChecked: true, label: "Aceito" }),
+          h(VueArkToggleGroup, { name: "vista", value: "lista", defaultValue: "grade", "aria-label": "Vista" }, () => [
+            h(VueArkToggle, { value: "lista" }, () => "Lista"),
+            h(VueArkToggle, { value: "grade" }, () => "Grade")
+          ])
+        ])
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expectFormDefaultsWrapper(host);
     await expect(problems).toEqual([]);
     app.unmount();
   }

@@ -205,6 +205,8 @@ export type ArkChoiceVariant = "default" | "card";
 
 /** Props de estilo e comportamento do ark-checkbox. */
 export type ArkCheckboxStyleOptions = {
+  /** Estado que um `reset` do formulário devolve; sem ela, o `checked` do primeiro connect. `null` volta a esse. */
+  defaultChecked?: boolean | null;
   /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
   testid?: string;
   /** Intenção semântica de cor da caixa marcada. Padrão: "primary". */
@@ -225,6 +227,8 @@ export type ArkCheckboxStyleOptions = {
 
 /** Props de estilo e comportamento do ark-radio. */
 export type ArkRadioStyleOptions = {
+  /** Estado que um `reset` do formulário devolve; sem ela, o `checked` do primeiro connect. `null` volta a esse. */
+  defaultChecked?: boolean | null;
   /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
   testid?: string;
   /** Intenção semântica de cor da opção marcada. Padrão: "primary". */
@@ -278,6 +282,8 @@ export type ArkColorSwatch = {
 
 /** Props de estilo do ark-color-swatches. */
 export type ArkColorSwatchesStyleOptions = {
+  /** Valor que um `reset` do formulário devolve; sem ela, o `value` do primeiro connect. `null` volta a esse. */
+  defaultValue?: string | null;
   /** Propagado como data-testid ao host e sufixado nas amostras. */
   testid?: string;
   /** Nome com que a cor selecionada vai ao `FormData` do formulário; no `reset` volta o valor inicial. Padrão: fora do formulário. */
@@ -290,6 +296,8 @@ export type ArkColorSwatchesStyleOptions = {
 
 /** Props de estilo do ark-shape-picker. */
 export type ArkShapePickerStyleOptions = {
+  /** Valor que um `reset` do formulário devolve; sem ela, o `value` do primeiro connect. `null` volta a esse. */
+  defaultValue?: string | null;
   /** Propagado como data-testid ao host e sufixado nas opções. */
   testid?: string;
   /** Nome com que a forma selecionada vai ao `FormData` do formulário; no `reset` volta o valor inicial. Padrão: fora do formulário. */
@@ -631,6 +639,8 @@ export type ArkSpinnerStyleOptions = {
 
 /** Props de estilo e comportamento do ark-switch. */
 export type ArkSwitchStyleOptions = {
+  /** Estado que um `reset` do formulário devolve; sem ela, o `checked` do primeiro connect. `null` volta a esse. */
+  defaultChecked?: boolean | null;
   /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
   testid?: string;
   /** Intenção semântica de cor do trilho ligado. Padrão: "primary". */
@@ -705,6 +715,8 @@ export type ArkButtonGroupStyleOptions = {
 
 /** Props de estilo do ark-radio-group; size, intent e theme valem para todos os rádios dele. */
 export type ArkRadioGroupStyleOptions = {
+  /** Valor que um `reset` do formulário devolve; sem ela, o `value` do primeiro connect. `null` volta a esse. */
+  defaultValue?: string | null;
   /** Propagado como data-testid ao host e sufixado nas partes (`-label`, `-helper`, `-error`). */
   testid?: string;
   /** Direção da lista. Padrão: "vertical". */
@@ -721,6 +733,8 @@ export type ArkRadioGroupStyleOptions = {
 
 /** Props de estilo e comportamento do ark-toggle-group. */
 export type ArkToggleGroupStyleOptions = {
+  /** Valor que um `reset` do formulário devolve; sem ela, o `value` do primeiro connect. `null` volta a esse. */
+  defaultValue?: string | null;
   /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
   testid?: string;
   /** Nome com que os valores pressionados vão ao `FormData` do formulário; no `reset` volta o valor inicial. Padrão: fora do formulário. */
@@ -1451,6 +1465,8 @@ export type ArkSliderMark = {
 
 /** Props de estilo e comportamento do ark-slider. */
 export type ArkSliderStyleOptions = {
+  /** Valor que um `reset` do formulário devolve; sem ela, o `value` do primeiro connect. `null` volta a esse. */
+  defaultValue?: string | null;
   /** Propagado como data-testid ao host e sufixado nas partes (label, track, fill, thumb, marks). */
   testid?: string;
   /** Mínimo. Padrão: 0. */

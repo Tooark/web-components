@@ -36,6 +36,13 @@ export const ArkSlider = forwardRef<ArkSliderElement, ArkSliderProps>(
       props;
     const [ref, setRef] = useForwardedRef<ArkSliderElement>(forwardedRef);
 
+    // Pela propriedade (o React 18 gravaria um atributo que o elemento não lê); sem a prop, o padrão volta ao do primeiro
+    // connect.
+    useEffect(() => {
+      const el = ref.current;
+      if (el) el.defaultValue = props.defaultValue ?? null;
+    }, [ref, props.defaultValue]);
+
     useEffect(() => {
       ensureTooarkElementsRegistered(ArkSliderElement);
     }, []);
@@ -66,6 +73,7 @@ export const ArkSlider = forwardRef<ArkSliderElement, ArkSliderProps>(
     const attrs: Record<string, unknown> = {
       ...domAttrs(rest),
       ref: setRef,
+      defaultValue: undefined,
       class: className,
       value: Array.isArray(value) ? value.join(",") : value,
       range: range ? "" : undefined,

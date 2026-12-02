@@ -989,10 +989,27 @@ export const PROPS: Record<string, Record<string, Doc>> = {
   "ark-input": { inputElement: "O `<input>` nativo interno.", "focus()": "Foca o campo." },
   "ark-textarea": { textareaElement: "O `<textarea>` nativo interno." },
   "ark-select": { selectElement: "O `<select>` nativo interno.", options: "As opções como array (vence o atributo)." },
-  "ark-checkbox": { "toggle()": "Alterna como um clique." },
-  "ark-radio": { "select()": "Marca como um clique." },
-  "ark-radio-group": { radios: "Os `ark-radio` do grupo." },
-  "ark-slider": { values: "Os valores como números.", format: "`(value) => string` para o valor mostrado e lido." },
+  "ark-checkbox": {
+    defaultChecked:
+      "Estado que um `reset` do formulário devolve; sem ele, o `checked` do primeiro connect. `null` volta a esse.",
+    "toggle()": "Alterna como um clique."
+  },
+  "ark-radio": {
+    defaultChecked:
+      "Estado que um `reset` do formulário devolve; sem ele, o `checked` do primeiro connect. `null` volta a esse.",
+    "select()": "Marca como um clique."
+  },
+  "ark-radio-group": {
+    defaultValue:
+      "Valor que um `reset` do formulário devolve; sem ele, o `value` do primeiro connect. `null` volta a esse.",
+    radios: "Os `ark-radio` do grupo."
+  },
+  "ark-slider": {
+    defaultValue:
+      "Valor que um `reset` do formulário devolve; sem ele, o `value` do primeiro connect. `null` volta a esse.",
+    values: "Os valores como números.",
+    format: "`(value) => string` para o valor mostrado e lido."
+  },
   "ark-file-input": {
     files: "Os arquivos escolhidos.",
     paths: "O caminho de cada arquivo (com `directory`).",
@@ -1036,9 +1053,18 @@ export const PROPS: Record<string, Record<string, Doc>> = {
   "ark-kv-editor": { rows: "As linhas (a fonte da verdade).", valueField: "Célula de valor própria do app." },
   "ark-split-pane": { sizes: "Os tamanhos como array de números." },
   "ark-carousel": { index: "Slide atual.", slides: "Os slides.", "next()": "Próximo.", "prev()": "Anterior." },
-  "ark-color-swatches": { colors: "As amostras como array.", "select(value)": "Seleciona como o usuário faria." },
+  "ark-color-swatches": {
+    defaultValue:
+      "Valor que um `reset` do formulário devolve; sem ele, o `value` do primeiro connect. `null` volta a esse.",
+    colors: "As amostras como array.",
+    "select(value)": "Seleciona como o usuário faria."
+  },
   "ark-toggle": { "toggle()": "Alterna." },
-  "ark-toggle-group": { values: "Os valores selecionados (só leitura)." },
+  "ark-toggle-group": {
+    defaultValue:
+      "Valor que um `reset` do formulário devolve; sem ele, o `value` do primeiro connect. `null` volta a esse.",
+    values: "Os valores selecionados (só leitura)."
+  },
   "ark-tree": { values: "Os valores selecionados ou marcados." },
   "ark-tree-item": { parentItem: "O nó pai.", childItems: "Os subnós.", isBranch: "Tem filhos (ou `lazy`)." },
   "ark-time": { datetime: "Aceita `Date` ou milissegundos e grava o ISO." },
@@ -1060,5 +1086,13 @@ export const PROPS: Record<string, Record<string, Doc>> = {
     editor: "A instância do Tiptap.",
     "insertFile(file)": "Insere um arquivo."
   },
-  "ark-wysiwyg-viewer": { content: "JSON do Tiptap, sanitizado." }
+  "ark-wysiwyg-viewer": { content: "JSON do Tiptap, sanitizado." },
+  "ark-switch": {
+    defaultChecked:
+      "Estado que um `reset` do formulário devolve; sem ele, o `checked` do primeiro connect. `null` volta a esse."
+  },
+  "ark-shape-picker": {
+    defaultValue:
+      "Valor que um `reset` do formulário devolve; sem ele, o `value` do primeiro connect. `null` volta a esse."
+  }
 };

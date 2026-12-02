@@ -18,6 +18,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.size]="size"
     [attr.variant]="variant"
     [attr.name]="name"
+    [defaultChecked]="defaultChecked"
     [attr.value]="value"
     [attr.label]="label"
     [attr.helper]="helper"
@@ -49,6 +50,8 @@ export class ArkRadioComponent {
   @Input() variant: ArkChoiceVariant | undefined;
   /** Nome do grupo: agrupa no formulário e para setas/roving tabindex. */
   @Input() name: string | undefined;
+  /** Estado que um `reset` do formulário devolve; sem ela, o `checked` do primeiro connect. */
+  @Input() defaultChecked: boolean | undefined;
   /** Valor submetido e publicado em `change` quando marcado. Padrão: "on". */
   @Input() value: string | undefined;
   /** Rótulo próprio (<label for>); sem ele use aria-label ou o conteúdo projetado como rótulo livre. */
@@ -73,6 +76,7 @@ export class ArkRadioComponent {
     [attr.aria-label]="ariaLabel"
     [attr.value]="value"
     [attr.name]="name"
+    [defaultValue]="defaultValue"
     [attr.label]="label"
     [attr.helper]="helper"
     [attr.error]="error ? '' : null"
@@ -107,6 +111,8 @@ export class ArkRadioGroupComponent {
   @Input() value: string | undefined;
   /** `name` gravado em cada rádio, para o formulário. */
   @Input() name: string | undefined;
+  /** Valor que um `reset` do formulário devolve; sem ela, o `value` do primeiro connect. */
+  @Input() defaultValue: string | undefined;
   /** Legenda própria do grupo. */
   @Input() label: string | undefined;
   @Input() helper: string | undefined;

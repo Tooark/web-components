@@ -258,5 +258,57 @@ export const FieldsetDisabled = {
     await waitFor(() => expect(getComputedStyle(slider).opacity).toBe("1"));
     press("ArrowRight");
     await expect(slider.value).toBe("41");
+
+    // O host é form-associated: o fieldset ligando e desligando tira e devolve as alças da ordem de Tab.
+    await expect(thumb.tabIndex).toBe(0);
+    fieldset.disabled = true;
+    await waitFor(() => expect(thumb.tabIndex).toBe(-1));
+    fieldset.disabled = false;
+    await waitFor(() => expect(thumb.tabIndex).toBe(0));
+  }
+};
+
+// No primeiro `<legend>` de um `<fieldset disabled>` o slider continua ativo, como um input nativo; um `<label for>`
+// leva o foco à primeira alça. `defaultValue` é o valor que o `reset` devolve.
+export const LegendLabelAndDefault = {
+  tags: ["!autodocs"],
+  render: () => {
+    const form = document.createElement("form");
+    const fieldset = document.createElement("fieldset");
+    fieldset.disabled = true;
+    const legend = document.createElement("legend");
+    const inLegend = createSlider({ label: "No legend", value: "10", name: "a" });
+    legend.append(inLegend);
+    const label = document.createElement("label");
+    label.htmlFor = "volume-slider";
+    label.textContent = "Volume";
+    const outside = createSlider({ value: "40", name: "volume", "aria-label": "Volume" });
+    outside.id = "volume-slider";
+    fieldset.append(legend);
+    form.append(fieldset, label, outside);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const [inLegend, outside] = Array.from(canvasElement.querySelectorAll("ark-slider")) as Array<
+      ArkSlider & { defaultValue: string | null }
+    >;
+    const thumbOf = (el: HTMLElement) => el.querySelector('[role="slider"]') as HTMLElement;
+    await expect(thumbOf(inLegend).tabIndex).toBe(0);
+    await expect(inLegend.matches(":disabled")).toBe(false);
+
+    // O clique do user-event no rótulo não dispara a ativação do <label> (o navegador dispara, num clique de verdade);
+    // o click() do próprio rótulo dispara.
+    (canvasElement.querySelector("label") as HTMLLabelElement).click();
+    await expect(document.activeElement).toBe(thumbOf(outside));
+
+    await expect(outside.defaultValue).toBe("40");
+    outside.defaultValue = "75";
+    outside.value = "20";
+    form.reset();
+    await waitFor(() => expect(outside.value).toBe("75"));
+    outside.defaultValue = null;
+    form.reset();
+    await waitFor(() => expect(outside.value).toBe("40"));
   }
 };

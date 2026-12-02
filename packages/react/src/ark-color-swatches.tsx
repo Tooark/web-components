@@ -26,6 +26,13 @@ export const ArkColorSwatches = forwardRef<ArkColorSwatchesElement, ArkColorSwat
     const { className, colors, disabled, onChange, ...rest } = props;
     const [ref, setRef] = useForwardedRef<ArkColorSwatchesElement>(forwardedRef);
 
+    // Pela propriedade (o React 18 gravaria um atributo que o elemento não lê); sem a prop, o padrão volta ao do primeiro
+    // connect.
+    useEffect(() => {
+      const el = ref.current;
+      if (el) el.defaultValue = props.defaultValue ?? null;
+    }, [ref, props.defaultValue]);
+
     useEffect(() => {
       ensureTooarkElementsRegistered(ArkColorSwatchesElement);
     }, []);
@@ -42,6 +49,7 @@ export const ArkColorSwatches = forwardRef<ArkColorSwatchesElement, ArkColorSwat
     const attrs: Record<string, unknown> = {
       ...domAttrs(rest),
       ref: setRef,
+      defaultValue: undefined,
       class: className,
       colors: colors ? JSON.stringify(colors) : undefined,
       disabled: disabled ? "" : undefined

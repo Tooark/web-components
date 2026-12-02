@@ -22,6 +22,8 @@ export const ArkSwitch = defineComponent({
     icons: { type: Boolean, default: false },
     color: { type: String, default: undefined },
     name: { type: String, default: undefined },
+    /** Estado que um `reset` do formulário devolve; sem ela, o `checked` do primeiro connect. */
+    defaultChecked: { type: Boolean, default: undefined },
     value: { type: String, default: undefined },
     label: { type: String, default: undefined },
     /** Lado do rótulo visível (o slot) em relação ao trilho: "start" põe o texto antes. Padrão: "end". */
@@ -42,6 +44,8 @@ export const ArkSwitch = defineComponent({
           size: props.size,
           color: props.color,
           name: props.name,
+          // Só quando o app passa: o Vue gravaria `undefined` como um padrão explícito.
+          ...(props.defaultChecked !== undefined ? { defaultChecked: props.defaultChecked } : {}),
           ...valueProp(props.value),
           label: props.label,
           "label-on": props.labelOn,

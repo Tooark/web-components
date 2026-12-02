@@ -53,6 +53,8 @@ export const ArkToggleGroup = defineComponent({
     value: { type: String, default: undefined },
     /** Nome com que o valor vai ao FormData do formulário. Padrão: fora do formulário. */
     name: { type: String, default: undefined },
+    /** Valor que um `reset` do formulário devolve; sem ela, o `value` do primeiro connect. */
+    defaultValue: { type: String, default: undefined },
     multiple: { type: Boolean, default: false },
     /** `vertical` empilha os itens numa coluna. Padrão: "horizontal". */
     orientation: { type: String as PropType<ArkOrientation>, default: undefined },
@@ -73,6 +75,8 @@ export const ArkToggleGroup = defineComponent({
           testid: props.testid,
           ...valueProp(props.value),
           name: props.name,
+          // Só quando o app passa: o Vue gravaria `undefined` como um padrão explícito.
+          ...(props.defaultValue !== undefined ? { defaultValue: props.defaultValue } : {}),
           intent: props.intent,
           theme: props.theme,
           size: props.size,

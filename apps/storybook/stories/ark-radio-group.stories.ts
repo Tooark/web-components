@@ -530,5 +530,15 @@ export const FormReset = {
     await expect(checked(byValue)).toEqual(["pro"]);
     await expect(checked(byChecked)).toEqual(["anual"]);
     await expect(changes).toBe(2);
+
+    // `defaultValue`: o valor que o reset devolve, dado pelo app; `null` volta ao do primeiro connect.
+    const withDefault = byValue as ArkRadioGroup & { defaultValue: string | null };
+    await expect(withDefault.defaultValue).toBe("pro");
+    withDefault.defaultValue = "free";
+    form.reset();
+    await waitFor(() => expect(byValue.value).toBe("free"));
+    withDefault.defaultValue = null;
+    form.reset();
+    await waitFor(() => expect(byValue.value).toBe("pro"));
   }
 };

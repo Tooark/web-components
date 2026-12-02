@@ -42,7 +42,10 @@ export class ArkRadioGroup extends HTMLElementBase {
   /** Os aria-* de estado que o componente escreveu no host, pelo mesmo motivo. */
   private appliedAria = new Map<string, string>();
   /** `value` do HTML ao conectar pela primeira vez (`undefined` antes disso): a que um `reset` do formulário volta. */
-  private defaultValue: string | null | undefined;
+  /** O `value` do primeiro connect (`null` = sem valor); `undefined` antes de conectar. */
+  private firstValue: string | null | undefined;
+  /** O `defaultValue` dado pelo app (`undefined` = não dado). */
+  private explicitDefaultValue: string | undefined;
   private resetForm: HTMLFormElement | null = null;
 
   static get observedAttributes(): string[] {
@@ -87,7 +90,7 @@ export class ArkRadioGroup extends HTMLElementBase {
         attributeFilter: ["checked", "disabled", ...PROPAGATED_ATTRS]
       });
     }
-    if (this.defaultValue === undefined) this.defaultValue = this.getAttribute("value");
+    if (this.firstValue === undefined) this.firstValue = this.getAttribute("value");
     this.updateAppearance();
     this.syncRadios();
     this.resetForm = this.closest("form");
@@ -106,17 +109,30 @@ export class ArkRadioGroup extends HTMLElementBase {
   // dentro dele não se restauram sozinhos. Só com `name` (o que vai ao formulário); um reset cancelado não muda nada.
   private readonly handleFormReset = (event: Event): void => {
     setTimeout(() => {
-      if (event.defaultPrevented || !this.getAttribute("name") || this.defaultValue === undefined) return;
-      if (this.defaultValue === null) {
+      const target = this.explicitDefaultValue !== undefined ? this.explicitDefaultValue : this.firstValue;
+      if (event.defaultPrevented || !this.getAttribute("name") || target === undefined) return;
+      if (target === null) {
         for (const radio of this.radios) ArkRadio.restoreDefault(radio);
         this.syncRadios(true);
-      } else if (this.getAttribute("value") === this.defaultValue) {
+      } else if (this.getAttribute("value") === target) {
         this.syncRadios();
       } else {
-        this.setAttribute("value", this.defaultValue);
+        this.setAttribute("value", target);
       }
     }, 0);
   };
+
+  /**
+   * Valor que um `reset` do formulário devolve: o dado pelo app, senão o `value` do primeiro connect (`null` = cada
+   * rádio volta ao próprio `checked`). `null` ou `undefined` voltam ao do primeiro connect.
+   */
+  get defaultValue(): string | null {
+    return this.explicitDefaultValue ?? this.firstValue ?? null;
+  }
+
+  set defaultValue(value: string | null | undefined) {
+    this.explicitDefaultValue = value === null || value === undefined ? undefined : String(value);
+  }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
     if (name === "class") {
