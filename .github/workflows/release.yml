@@ -41,13 +41,21 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           if [[ "$VERSION" == *-* ]]; then echo "tag=next" >> "$GITHUB_OUTPUT"; else echo "tag=latest" >> "$GITHUB_OUTPUT"; fi
 
-      # A versao raiz e a fonte da verdade (scripts/sync-versions.mjs): basta olhar um pacote.
+      # A versao raiz e a fonte da verdade (scripts/sync-versions.mjs). A versao so conta como publicada com o
+      # @tooark/web-components no npm e a tag vX.Y.Z no repositorio: a tag e criada depois de um publish completo, entao
+      # um publish que parou no meio (um pacote novo que o token nao cobre, uma falha de rede) roda de novo no re-run ou
+      # no proximo push, e o `pnpm -r publish` pula as versoes que o registro ja tem (o `--force` e que publicaria por
+      # cima). Um pacote novo mesclado antes do release, com a versao ainda igual a publicada, nao publica nada: a tag
+      # dessa versao ja existe.
       - name: Check if already published
         id: check
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          if npm view "@tooark/web-components@${{ steps.version.outputs.version }}" version >/dev/null 2>&1; then
+          if npm view "@tooark/web-components@$VERSION" version >/dev/null 2>&1 &&
+            git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null 2>&1; then
             echo "published=true" >> "$GITHUB_OUTPUT"
-            echo "Version ${{ steps.version.outputs.version }} is already on npm"
+            echo "Version $VERSION is already on npm and tagged"
           else
             echo "published=false" >> "$GITHUB_OUTPUT"
           fi

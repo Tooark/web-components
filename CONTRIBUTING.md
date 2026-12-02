@@ -198,7 +198,7 @@ fails with the list of unsigned commits; fix them with
 - Releases are cut by the maintainers: bump the root version (`X.Y.Z`, or `X.Y.Z-next.N`
   for a prerelease) and run `pnpm version:sync`, then a `chore(release): X.Y.Z` commit that
   also adds the `## [X.Y.Z]` section to `CHANGELOG.md`, and a PR to `main`. The `release.yml` workflow sees a version
-  that is not on npm yet, runs lint, build, `pnpm check:publish`, `pnpm check:ssr` and the test suite, publishes
+  that is not on npm yet (or not tagged yet: a publish that stopped midway runs again), runs lint, build, `pnpm check:publish`, `pnpm check:ssr` and the test suite, publishes
   every package (`latest`, or `next` for prereleases) with provenance, creates the `vX.Y.Z`
   tag and a GitHub Release with that changelog section. Contributors do not bump versions in PRs.
 - `pnpm check:publish` packs every package and runs publint + attw on the tarballs; run it
