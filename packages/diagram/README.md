@@ -182,7 +182,7 @@ Installed automatically; the package has no peer dependency.
 
 | Package                                                          | Version | Description                                               |
 | ---------------------------------------------------------------- | ------- | --------------------------------------------------------- |
-| [`@tooark/tokens`](https://www.npmjs.com/package/@tooark/tokens) | ^1.11.0 | Design tokens (colors, sizes, motion) and primitive types |
+| [`@tooark/tokens`](https://www.npmjs.com/package/@tooark/tokens) | ^1.12.0 | Design tokens (colors, sizes, motion) and primitive types |
 | [`tslib`](https://www.npmjs.com/package/tslib)                   | ^2.9.1  | TypeScript runtime helpers                                |
 
 ---
