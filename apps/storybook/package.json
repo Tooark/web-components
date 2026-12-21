@@ -23,20 +23,20 @@
     "@tooark/wysiwyg": "workspace:*"
   },
   "devDependencies": {
-    "@angular/common": "~21.2.26",
-    "@angular/compiler": "~21.2.26",
-    "@angular/core": "~21.2.26",
-    "@angular/platform-browser": "21.2.26",
+    "@angular/common": "~21.2.28",
+    "@angular/compiler": "~21.2.28",
+    "@angular/core": "~21.2.28",
+    "@angular/platform-browser": "21.2.28",
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.44.2",
-    "@lezer/javascript": "^1.5.7",
+    "@codemirror/view": "^6.44.3",
+    "@lezer/javascript": "^1.5.8",
     "@lezer/json": "^1.0.3",
     "echarts": "^6.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "rxjs": "^7.8.2",
-    "vite": "^8.4.0",
-    "vue": "^3.5.46"
+    "vite": "^8.4.4",
+    "vue": "^3.5.48"
   }
 }
