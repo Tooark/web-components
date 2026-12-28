@@ -417,11 +417,12 @@ import "@tooark/web-components/styles.css";
 registerTooarkComponents();
 ```
 
-O `styles.css` pode conviver com o seu framework CSS:
+O `styles.css` foi feito para conviver com o seu framework CSS:
 
-- **Sem reset global.** O preflight do Tailwind não é distribuído; um reset com escopo se aplica apenas dentro dos elementos `ark-*`.
-- **Utilitários e variáveis com prefixo.** Toda classe de componente é `ark:*` (ex.: `ark:inline-flex`) e as variáveis de tema são `--ark-*` (ex.: `--ark-color-primary`), então nada colide com um setup Tailwind v3/v4 no seu app.
+- **Sem reset global.** O preflight do Tailwind não é distribuído; um reset com escopo se aplica apenas dentro dos elementos `ark-*`, inclusive ao HTML que você escreve neles.
+- **Utilitários e variáveis com prefixo.** Toda classe de componente é `ark:*` (ex.: `ark:inline-flex`) e as variáveis de tema são `--ark-*` (ex.: `--ark-color-primary`), então nenhuma classe nem variável de tema colide com um setup Tailwind v3/v4 no seu app.
 - **Suas classes num host `ark-*` vencem.** A folha usa os nomes das cascade layers do Tailwind v4 (`theme`, `base`, `components`, `utilities`), que se juntam entre folhas, e guarda os próprios utilitários numa subcamada de `components` (`components.ark-utilities`, depois de `components.ark-structure`, que tem as regras estruturais). Então, quando um utilitário Tailwind v4 seu e uma classe do componente definem a mesma propriedade no mesmo host (`hidden` contra `ark:inline-flex`, `p-0` contra `ark:px-4`, `w-full`, `items-start`), o seu vence em qualquer ordem de import, também quando os elementos carregam num chunk lazy. Regras suas em `@layer components` e CSS fora de qualquer layer (Tailwind v3, CSS puro seu) também vencem. Antes da 1.10.0 os utilitários da biblioteca ficavam na layer `utilities`, e vencia a folha que carregava depois. Uma exceção, de propósito: um overlay fechado continua oculto com qualquer utilitário de `display` que você der a ele. `class="flex flex-col"` num `ark-dialog`, `ark-drawer`, `ark-menu`, `ark-popover` ou `ark-command-palette`, ou no nó `slot="content"` de um `ark-tooltip`, vale enquanto o overlay está aberto e nunca mostra o painel fechado na página.
+- **O seu CSS global precisa de uma camada.** Pela mesma regra, um reset seu fora de qualquer layer (um `* { margin: 0; padding: 0 }` escrito à mão, ou a base do Tailwind v3, ligada por padrão) alcança o interior de todo componente e tira o recuo, as bordas e o anel de foco dele. [CSS global e estilos do navegador](#css-global-e-estilos-do-navegador) traz a correção.
 
 Um formulário com um campo, um select, um diálogo de confirmação e um toast — o mesmo cenário que as seções de framework abaixo reproduzem:
 
@@ -940,7 +941,7 @@ Mais duas escalas são compartilhadas pelos controles de formulário:
 
 Se o seu app já tem as próprias variáveis de design (um tema gerado, outro design system), faça a ponte delas para os tokens `--ark-*` em vez de duplicar valores. Três coisas decidem a aparência dos componentes:
 
-1. **`color-scheme` na página.** Os tokens são valores `light-dark()`, então os componentes leem o `color-scheme` da página e nada mais: sem uma declaração todo componente renderiza claro, seja qual for a preferência do sistema. Declare-o onde o seu app alterna o tema:
+1. **`color-scheme` na página.** Os tokens são valores `light-dark()`, então os componentes leem o `color-scheme` da página e nada mais: sem uma declaração todo componente renderiza claro, seja qual for a preferência do sistema. Declare-o onde o seu app alterna o tema (e, com o Vite 8, leia [Build com o Vite 8](#build-com-o-vite-8)):
 
    ```css
    html {
@@ -993,6 +994,68 @@ Para reaproveitar os mesmos tokens como utilities (`bg-primary`, `text-fg-muted`
 
 Isso é independente da folha de estilo dos componentes: eles carregam a própria cópia prefixada do theme, então a configuração do Tailwind do seu app nunca altera a aparência dos componentes.
 
+#### CSS global e estilos do navegador
+
+Os componentes ficam em cascade layers, e CSS fora de qualquer layer vence CSS em layer, seja qual for o seletor. É o que faz uma classe sua num host vencer, e é também o que deixa um reset global seu alcançar os nós de dentro dos componentes. Ponha o reset em `base.app`, uma subcamada de `base`: os componentes voltam a vencer, em qualquer ordem de carga.
+
+```css
+/* Tailwind v3 */
+@layer base.app {
+  @tailwind base;
+}
+@tailwind components;
+@tailwind utilities;
+```
+
+```css
+/* Um reset seu */
+@import url("reset.css") layer(base.app);
+```
+
+Mantenha o `.app`: o Tailwind v3 descarta uma base escrita em `@layer base` puro, e uma layer com nome próprio (`reset`) só perde para os componentes quando carrega antes da folha. O Tailwind v4 não precisa de nada, porque o preflight dele já fica em `base`.
+
+O reset da própria biblioteca vale também para o HTML que você escreve dentro de um componente. No corpo de um `ark-card` ou de um `ark-dialog`, títulos, listas, links e campos nativos perdem o estilo padrão do navegador, um `<hr>` fica sem linha, e um `border` do Tailwind v3 sem cor sai na cor do texto (escreva `border border-gray-200`). Um app com o preflight do Tailwind já funciona assim. Se o seu não tem reset e conta com os estilos do navegador, devolva-os ao conteúdo que você escolher, aqui tudo o que estiver em `.conteudo`:
+
+```css
+@layer base {
+  @scope (.conteudo) to ([data-ark]) {
+    :where(h1, h2, h3, h4, p, ul, ol, dl, dd, blockquote, pre, hr, a),
+    :where(table, th, td, fieldset, legend, button, input, select, textarea) {
+      margin: revert;
+      padding: revert;
+      border: revert;
+      border-radius: revert;
+      background-color: revert;
+      font: revert;
+      letter-spacing: revert;
+      color: revert;
+      text-decoration: revert;
+    }
+    :where(img, svg, video, canvas) {
+      display: revert;
+      vertical-align: revert;
+    }
+  }
+}
+```
+
+O bloco usa `@scope` (Chrome 118, Safari 17.4, Firefox 146); um navegador mais antigo o ignora.
+
+#### Build com o Vite 8
+
+Para os navegadores que mira por padrão, o Vite 8 minifica o CSS com o Lightning CSS, que troca cada `light-dark()` por um substituto resolvido uma vez só, no `:root`. Os componentes continuam com cor e seguem o `color-scheme` da página, mas `theme="light|dark"` num elemento e uma seção com `color-scheme` próprio deixam de ter efeito, e só no build de produção. Mantenha a função nativa no `vite.config.ts`:
+
+```ts
+import { Features } from "lightningcss";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  css: { lightningcss: { exclude: Features.LightDark } }
+});
+```
+
+O `lightningcss` é o pacote que o Vite 8 já usa; com o pnpm, acrescente-o às suas `devDependencies` para poder importá-lo. Sem o import, `build: { cssTarget: ["chrome123", "edge123", "firefox120", "safari17.5"] }` (as primeiras versões com `light-dark()`, que a folha publicada usa de todo modo) faz o mesmo, a não ser que você use `css.transformer: "lightningcss"`.
+
 ---
 
 ## 🛠️ Desenvolvimento
@@ -1005,12 +1068,13 @@ pnpm build            # compila todos os pacotes
 pnpm dev:storybook    # roda o Storybook em http://localhost:6006
 pnpm check:publish    # empacota cada pacote e valida os tarballs (publint + attw)
 pnpm check:ssr        # importa cada build num Node sem DOM e renderiza os wrappers React/Vue para string
+pnpm check:consumer   # constrói um app pequeno com o Vite a partir dos pacotes e o compara, no Chromium, com a folha publicada
 pnpm clean            # remove os artefatos de build
 pnpm check            # lint, formatação e ordem de imports (Biome)
 pnpm check:fix        # aplica as correções e a formatação do Biome
 ```
 
-Os pacotes de biblioteca compilam com Rollup (`tsc` nos wrappers React e Vue, `ng-packagr` no Angular). `@tooark/core` e `@tooark/web-components` também compilam seu entry CSS (`src/styles/index.css`) com o Tailwind CLI para `dist/styles.css` e em seguida rodam `scripts/check-css.mjs`, um smoke test que derruba o build se a folha de estilo não foi compilada ou não contém as classes esperadas. As classes dos componentes devem ser escritas com o prefixo `ark:` (`ark:flex`, `ark:hover:bg-surface-muted`); utilities sem prefixo não são geradas. O Storybook processa o mesmo CSS pelo plugin `@tailwindcss/vite`, então não existe configuração de PostCSS no repositório.
+Os pacotes de biblioteca compilam com Rollup (`tsc` nos wrappers React e Vue, `ng-packagr` no Angular). `@tooark/core` e `@tooark/web-components` também compilam seu entry CSS (`src/styles/index.css`) com o Tailwind CLI para `dist/styles.css` e em seguida rodam `scripts/check-css.mjs`, um smoke test que derruba o build se a folha de estilo não foi compilada, não começa pela ordem das layers ou não contém uma classe que os componentes usam. As classes dos componentes devem ser escritas com o prefixo `ark:` (`ark:flex`, `ark:hover:bg-surface-muted`); utilities sem prefixo não são geradas. O Storybook processa o mesmo CSS pelo plugin `@tailwindcss/vite`, então não existe configuração de PostCSS no repositório.
 
 Lint, formatação e ordenação de imports ficam a cargo do [Biome](https://biomejs.dev/) (`biome.json` na raiz: linhas de 120 colunas, aspas duplas, sem vírgulas finais). O CI roda `biome ci` antes do build, então rode `pnpm check:fix` antes de commitar.
 
@@ -1024,7 +1088,7 @@ pnpm --filter storybook test                 # roda a suíte
 pnpm --filter storybook exec vitest run --project storybook --coverage
 ```
 
-Os testes também podem ser disparados pela UI do Storybook (widget "Run tests"). O CI roda o lint, compila todos os pacotes (incluindo o smoke test do CSS), confere os tarballs e os imports em SSR (`pnpm check:publish`, `pnpm check:ssr`) e depois roda a mesma suíte em cada push na `main` e em todo pull request via [GitHub Actions](.github/workflows/tests.yml).
+Os testes também podem ser disparados pela UI do Storybook (widget "Run tests"). O CI roda o lint, compila todos os pacotes (incluindo o smoke test do CSS), confere os tarballs, os imports em SSR e um app construído com o Vite (`pnpm check:publish`, `pnpm check:ssr`, `pnpm check:consumer`) e depois roda a mesma suíte em cada push na `main` e em todo pull request via [GitHub Actions](.github/workflows/tests.yml).
 
 ### Hooks para testes e2e
 

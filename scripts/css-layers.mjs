@@ -1,0 +1,33 @@
+// Acerta as camadas (@layer) do CSS publicado, depois do --minify do Tailwind. São dois ajustes, e nenhum muda a
+// cascata: os dois protegem a folha das ferramentas do app.
+//
+// 1. A ordem das camadas vira a primeira regra. O index.css já a declara, mas o --minify a desfaz: junta cada `@layer`
+//    ao primeiro bloco dela e deixa solta, no meio do arquivo, só a parte que sobrou (`@layer components,utilities;`).
+//    Quando um app importa a folha por `@import` num CSS dele, com o Vite, o postcss-import sobe toda `@layer` sem bloco
+//    para o começo, `components` passa a vir antes de `base`, e o reset escopado vence as classes dos componentes.
+// 2. O bloco `@layer base` sai com o nome escapado, `b\61se`, que para o navegador é o mesmo nome. O Tailwind v3, como
+//    plugin do PostCSS, toma para si todo bloco chamado exatamente `base`, `components` ou `utilities`: sem um
+//    `@tailwind base` no mesmo arquivo o build do app falha, e com ele o reset sai fora de camada.
+//
+// Uso: node scripts/css-layers.mjs <arquivo.css> "properties, theme, base, components, utilities"
+
+import fs from "node:fs";
+
+const [file, order] = process.argv.slice(2);
+
+if (!file || !order) {
+  console.error('css-layers: uso: css-layers.mjs <arquivo.css> "camada, camada, ..."');
+  process.exit(2);
+}
+
+const css = fs.readFileSync(file, "utf8");
+const statement = `@layer ${order
+  .split(",")
+  .map((name) => name.trim())
+  .join(",")};`;
+// O comentário de licença do Tailwind continua na primeira linha.
+const banner = css.match(/^\s*(?:\/\*![\s\S]*?\*\/\s*)?/)[0];
+const rules = css.slice(banner.length).replace(/@layer base\s*\{/g, "@layer b\\61se{");
+
+fs.writeFileSync(file, `${banner}${rules.startsWith(statement) ? "" : statement}${rules}`);
+console.log(`css-layers: ${file} começa por ${statement}`);

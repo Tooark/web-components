@@ -65,6 +65,8 @@ Nos dois casos, declare o `color-scheme` da página (as cores são `light-dark()
 }
 ```
 
+Num build de produção com o Vite 8, essa declaração dá cor à página, mas não a uma seção com `color-scheme` próprio: para os navegadores que mira por padrão, o Vite troca o `light-dark()` por um substituto resolvido no `:root`. Mantenha a função nativa com `css: { lightningcss: { exclude: Features.LightDark } }` (`Features` vem do `lightningcss`); o [README da raiz](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#build-com-o-vite-8) tem o exemplo inteiro.
+
 ---
 
 ## 📦 Componentes

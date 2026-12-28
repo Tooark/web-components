@@ -146,6 +146,21 @@
 }
 
 /*
+ * Build do app com o Vite 8: para o alvo de navegadores padrão, o minificador dele (Lightning CSS) troca cada
+ * light-dark(a, b) por `var(--lightningcss-light, a) var(--lightningcss-dark, b)` e só define as duas variáveis onde o
+ * CSS do app declara `color-scheme`. Sem essa declaração, toda cor saía inválida, e os componentes, transparentes. O
+ * valor inicial abaixo é o do lado claro, o mesmo que o navegador dá à página que não declara nada; em `@layer theme`,
+ * o `color-scheme` do app continua mandando. Os nomes são internos do Lightning CSS, e nada os lê onde o build mantém
+ * o light-dark().
+ */
+@layer theme {
+  :root {
+    --lightningcss-light: initial;
+    --lightningcss-dark: ;
+  }
+}
+
+/*
  * Tokens fora do @theme: custom properties puras, com o mesmo nome em
  * qualquer build (consumidas pelos presets do @tooark/core e por WAAPI).
  */
