@@ -374,7 +374,7 @@ Curvas de easing (`ArkEasing` no TypeScript, `--ark-ease-*` no CSS, `ARK_EASING_
 | `overshoot` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Entradas lúdicas que passam do ponto e acomodam (`backOut` do Motion). Para física de mola real use o `@tooark/motion`. |
 | `sheet`     | `cubic-bezier(0.32, 0.72, 0, 1)`    | Sheets e gavetas deslizando de uma borda: começo rápido, acomodação longa (entrada do `ark-drawer`).                    |
 
-Os motion tokens são sobrescritos como os tokens de cor, com uma regra: mantenha overrides de duração dentro de `@media (prefers-reduced-motion: no-preference)`. Sob `reduce` tudo o que a lib anima para: os presets `.ark-animate-*` e os helpers JS rodam a 0 ms independentemente de `--ark-animate-duration` ou de um token redefinido em uma subárvore, e os tokens da raiz são zerados com `!important`, então um override em `:root` escrito fora dessa media query não reativa o seu próprio CSS baseado em tokens por acidente. Para manter movimento de propósito sob movimento reduzido, declare o token com `!important` (ou sobrescreva o `animation-duration` do preset) dentro do seu próprio bloco `@media (prefers-reduced-motion: reduce)`.
+Os motion tokens são sobrescritos como os tokens de cor, com uma regra: mantenha overrides de duração dentro de `@media (prefers-reduced-motion: no-preference)`. Sob `reduce` tudo o que a lib anima para: as transições dos controles (cor, anel, a alça do `ark-switch`) duram `--ark-duration-quick`, que vira 0, os presets `.ark-animate-*` e os helpers JS rodam a 0 ms independentemente de `--ark-animate-duration` ou de um token redefinido em uma subárvore, e os tokens da raiz são zerados com `!important`, então um override em `:root` escrito fora dessa media query não reativa o seu próprio CSS baseado em tokens por acidente. Para manter movimento de propósito sob movimento reduzido, declare o token com `!important` (ou sobrescreva o `animation-duration` do preset) dentro do seu próprio bloco `@media (prefers-reduced-motion: reduce)`.
 
 ```css
 @media (prefers-reduced-motion: no-preference) {
@@ -1301,7 +1301,7 @@ Prefira sempre seletores semânticos (`getByRole("switch", { name: "..." })`) qu
 - **Nomes**: elementos `ark-*`, tipos/classes TypeScript `Ark*`, helpers de animação `ark*` (`arkEnter`, `arkStaggerEnter`…; os demais helpers, como `trapFocus`, `openPopover` ou `resolveLocale`, não levam prefixo), custom properties CSS `--ark-*`, pacotes `@tooark/*`.
 - **Camadas**: um pacote só pode depender das camadas abaixo dele. Bibliotecas de animação nunca entram em `@tooark/core` ou `@tooark/web-components`.
 - **Light DOM**: os componentes nunca movem nem envolvem os filhos que você declara. O host é o próprio controle ou container estilizado (`ark-button`, `ark-toggle`, `ark-toggle-group`, `ark-input`, `ark-carousel`), então os frameworks continuam donos dos filhos.
-- **Acessibilidade**: `prefers-reduced-motion` é respeitado globalmente pelos motion tokens; as stories rodam checagens do axe-core.
+- **Acessibilidade**: `prefers-reduced-motion` é respeitado globalmente pelos motion tokens; nas cores forçadas (alto contraste do Windows), em que o navegador apaga as sombras que desenham o anel de foco, o controle com foco ganha um contorno na cor de destaque do sistema; as stories rodam checagens do axe-core.
 
 ---
 

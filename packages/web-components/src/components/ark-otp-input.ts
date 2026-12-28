@@ -241,7 +241,10 @@ export class ArkOtpInput extends HTMLElementBase {
       box.className = [
         "ark:inline-flex ark:items-center ark:justify-center ark:rounded-md ark:border ark:bg-surface ark:font-semibold ark:tabular-nums ark:text-fg ark:transition-colors",
         BOX[size],
-        isActive ? ACTIVE[intent] : "ark:border-border-strong"
+        // Quem tem o foco é o campo invisível por cima: nas cores forçadas o contorno vai na caixa, como o anel.
+        isActive
+          ? `${ACTIVE[intent]} ark:forced-colors:outline-2 ark:forced-colors:outline-offset-2 ark:forced-colors:outline-[color:Highlight]`
+          : "ark:border-border-strong"
       ].join(" ");
     });
   }

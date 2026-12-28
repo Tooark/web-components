@@ -374,7 +374,7 @@ Easing curves (`ArkEasing` in TypeScript, `--ark-ease-*` in CSS, `ARK_EASING_CSS
 | `overshoot` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Playful enters that overshoot and settle (Motion's `backOut`). For real spring physics use `@tooark/motion`. |
 | `sheet`     | `cubic-bezier(0.32, 0.72, 0, 1)`    | Sheets and drawers sliding in from an edge: fast start, long settle (`ark-drawer` enter).                    |
 
-Motion tokens are overridden like the color tokens, with one rule: keep duration overrides inside `@media (prefers-reduced-motion: no-preference)`. Under `reduce` everything the library animates stops: the `.ark-animate-*` presets and the JS helpers run at 0 ms regardless of `--ark-animate-duration` or of a token redefined on a subtree, and the root tokens are zeroed with `!important`, so a `:root` override written outside that media query cannot re-enable your own token-driven CSS by accident. To deliberately keep motion under reduced motion, declare the token with `!important` (or override the preset's `animation-duration`) inside your own `@media (prefers-reduced-motion: reduce)` block.
+Motion tokens are overridden like the color tokens, with one rule: keep duration overrides inside `@media (prefers-reduced-motion: no-preference)`. Under `reduce` everything the library animates stops: the transitions of the controls (color, ring, the `ark-switch` thumb) last `--ark-duration-quick`, which becomes 0, the `.ark-animate-*` presets and the JS helpers run at 0 ms regardless of `--ark-animate-duration` or of a token redefined on a subtree, and the root tokens are zeroed with `!important`, so a `:root` override written outside that media query cannot re-enable your own token-driven CSS by accident. To deliberately keep motion under reduced motion, declare the token with `!important` (or override the preset's `animation-duration`) inside your own `@media (prefers-reduced-motion: reduce)` block.
 
 ```css
 @media (prefers-reduced-motion: no-preference) {
@@ -1301,7 +1301,7 @@ Always prefer semantic selectors (`getByRole("switch", { name: "..." })`) when p
 - **Naming**: elements `ark-*`, TypeScript types/classes `Ark*`, animation helpers `ark*` (`arkEnter`, `arkStaggerEnter`…; other helpers such as `trapFocus`, `openPopover` or `resolveLocale` carry no prefix), CSS custom properties `--ark-*`, packages `@tooark/*`.
 - **Layering**: a package may only depend on layers below it. Animation libraries never enter `@tooark/core` or `@tooark/web-components`.
 - **Light DOM**: components never move or wrap the children you declare. The host element is the styled control or container (`ark-button`, `ark-toggle`, `ark-toggle-group`, `ark-input`, `ark-carousel`), so frameworks keep full ownership of their children.
-- **Accessibility**: `prefers-reduced-motion` is honored globally through the motion tokens; stories run axe-core checks.
+- **Accessibility**: `prefers-reduced-motion` is honored globally through the motion tokens; under forced colors (Windows high contrast), where the browser drops the shadows that draw the focus ring, the focused control gets an outline in the system highlight color; stories run axe-core checks.
 
 ---
 
