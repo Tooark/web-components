@@ -36,7 +36,8 @@ jobs:
 
       # Build de todos os pacotes: além de validar TypeScript/rollup, roda o
       # smoke test do CSS gerado (scripts/check-css.mjs) — garante que o
-      # styles.css publicado foi compilado pelo Tailwind e contém as classes.
+      # styles.css publicado foi compilado pelo Tailwind, começa pela ordem das
+      # camadas e contém toda classe escrita nos componentes.
       - name: Build packages
         run: pnpm -r build
 
@@ -50,6 +51,11 @@ jobs:
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install chromium --with-deps
+
+      # Constrói um app mínimo com o Vite na configuração padrão, a partir do dist, e compara no Chromium: a suíte roda
+      # no código-fonte e não vê o que o build do app faz com a folha publicada.
+      - name: Check the published CSS in an app built with Vite
+        run: pnpm check:consumer
 
       - name: Run Storybook component tests
         run: pnpm --filter storybook exec vitest run --project storybook --coverage

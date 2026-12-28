@@ -1157,7 +1157,18 @@
     min-width: 0;
     scroll-snap-align: start;
     cursor: grab;
-    @apply ark:rounded-xl ark:border ark:border-border ark:bg-linear-to-br ark:from-surface ark:via-surface-muted ark:to-surface-strong ark:p-6 ark:text-fg;
+    /*
+     * Degradê escrito por extenso, e não com ark:from-* e ark:via-*: as utilities registram `@property` com tipo para
+     * as variáveis --tw-gradient-*, o registro vale para o documento inteiro, e o degradê de um app em Tailwind v3,
+     * que grava cor e posição juntas nelas, saía transparente.
+     */
+    background-image: linear-gradient(
+      to bottom right in oklab,
+      var(--ark-color-surface),
+      var(--ark-color-surface-muted),
+      var(--ark-color-surface-strong)
+    );
+    @apply ark:rounded-xl ark:border ark:border-border ark:p-6 ark:text-fg;
   }
 
   /*

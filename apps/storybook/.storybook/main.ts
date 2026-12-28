@@ -28,8 +28,8 @@ const config: StorybookConfig = {
 
     // Os tokens de cor são light-dark(). No `storybook build` o Vite 8 minifica o CSS com o Lightning CSS mirando
     // "baseline-widely-available" (Chrome 107, Safari 16...), que não conhece light-dark() e a troca pelo polyfill
-    // `var(--lightningcss-light, a) var(--lightningcss-dark, b)`; ele só funciona onde há um `color-scheme`
-    // declarado, e a lib só o declara em theme="light|dark", então todo host sem o atributo ficava sem cor.
+    // `var(--lightningcss-light, a) var(--lightningcss-dark, b)`. As cores são variáveis do :root, resolvidas ali: com
+    // o polyfill elas saem todas do lado claro (o valor inicial do tokens.css) e o `theme` de um host não muda nada.
     // Declarar os navegadores que já suportam light-dark() mantém a função nativa, como no dist/styles.css.
     viteConfig.build = {
       ...viteConfig.build,

@@ -105,3 +105,51 @@ export const ClosedOverlaysStayHidden = {
     await waitFor(() => expect(display(bubble())).toBe("none"), { timeout: 3000 });
   }
 };
+
+// CSS do app fora de camada vence as camadas da lib, qualquer que seja o seletor: um reset global alcança os nós de
+// dentro dos componentes. Em `base.app`, a receita dos READMEs, os componentes voltam a vencer, mesmo com a folha do app
+// carregada depois da lib, como aqui.
+export const GlobalResetInBaseApp = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <ark-button>Salvar</ark-button>
+      <ark-input label="Nome" value="Ana"></ark-input>
+      <ark-checkbox label="Aceito"></ark-checkbox>
+      <ark-switch label="Avisos" checked></ark-switch>
+      <ark-badge>Novo</ark-badge>
+      <ark-card heading="Título">Conteúdo</ark-card>
+      <button type="button" class="border p-4" data-case="do-app">Do app</button>`;
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    // O reset escrito à mão e a parte da base do Tailwind v3 que apagava os controles.
+    const reset = `
+      *, ::before, ::after { margin: 0; padding: 0; border: 0 solid; --tw-ring-shadow: 0 0 #0000; --tw-shadow: 0 0 #0000 }
+      button, input, select { background-color: transparent; background-image: none; color: inherit }`;
+    const props = ["padding", "margin", "border-width", "background-color", "color", "box-shadow"];
+    const look = async (): Promise<string[]> => {
+      await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
+      const nodes = canvasElement.querySelectorAll("[class*='ark:'], [class*='ark:'] *");
+      return [...nodes].map((node) => {
+        const style = getComputedStyle(node);
+        return `${node.localName}: ${props.map((prop) => style.getPropertyValue(prop)).join(" | ")}`;
+      });
+    };
+    await waitFor(() => expect(canvasElement.querySelector("ark-switch button")).not.toBeNull());
+    const before = await look();
+    await expect(before.length).toBeGreaterThan(10);
+
+    const sheet = document.createElement("style");
+    canvasElement.append(sheet);
+    sheet.textContent = reset;
+    await expect(await look()).not.toEqual(before);
+
+    sheet.textContent = `@layer base.app { ${reset} }`;
+    await expect(await look()).toEqual(before);
+    // E continua valendo no app, abaixo das classes dele.
+    const own = getComputedStyle(canvasElement.querySelector("[data-case='do-app']") as HTMLElement);
+    await expect(own.marginTop).toBe("0px");
+    await expect(own.paddingTop).toBe("16px");
+  }
+};

@@ -57,11 +57,12 @@ Shared, repo-wide files:
   [`docs/claude/`](docs/claude/)
 - [`biome.json`](biome.json) — lint, formatting and import order
 - [`pnpm-workspace.yaml`](pnpm-workspace.yaml) — workspace and dependency policy (security floors)
-- [`scripts/`](scripts/) — `check-css.mjs` (CSS smoke test), `check-publish.mjs` (publint + attw on the
-  tarballs), `check-ssr.mjs` (imports every build without a DOM), `sync-versions.mjs` (lockstep versioning),
-  `changelog-section.mjs` (release notes from `CHANGELOG.md`)
-- [`.github/workflows/`](.github/workflows/) — `tests.yml` (lint, build, `check:publish`, `check:ssr`, test
-  suite), `release.yml` (publish on `main`), `docs.yml` (Storybook on GitHub Pages), `dco.yml` (sign-off check)
+- [`scripts/`](scripts/) — `css-layers.mjs` and `check-css.mjs` (layers and smoke test of the
+  published CSS), `check-publish.mjs` (publint + attw on the tarballs), `check-ssr.mjs` (imports every build
+  without a DOM), `check-consumer.mjs` (a small app built with Vite, compared in Chromium), `sync-versions.mjs`
+  (lockstep versioning), `changelog-section.mjs` (release notes from `CHANGELOG.md`)
+- [`.github/workflows/`](.github/workflows/) — `tests.yml` (lint, build, `check:publish`, `check:ssr`,
+  `check:consumer`, test suite), `release.yml` (publish on `main`), `docs.yml` (Storybook on GitHub Pages), `dco.yml` (sign-off check)
 
 ---
 
@@ -208,6 +209,8 @@ fails with the list of unsigned commits; fix them with
 - `pnpm check:ssr` imports every built package in Node without a DOM and renders the React and
   Vue wrappers to string; run it after `pnpm build` when you add an element or anything that
   runs at module load. Elements extend `HTMLElementBase`, never `HTMLElement` directly.
+- `pnpm check:consumer` builds a small app with Vite from the built packages and compares it in Chromium with
+  the published stylesheet; run it after `pnpm build` when you touch the CSS pipeline or the tokens.
 - Breaking changes must be called out in the PR ("Notes for reviewers") and in
   the commit body (`BREAKING CHANGE:` footer).
 

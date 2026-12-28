@@ -417,11 +417,12 @@ import "@tooark/web-components/styles.css";
 registerTooarkComponents();
 ```
 
-`styles.css` is safe to load next to your own CSS framework:
+`styles.css` is made to live next to your own CSS framework:
 
-- **No global reset.** Tailwind's preflight is not shipped; a scoped reset applies only inside `ark-*` elements.
-- **Prefixed utilities and variables.** Every component class is `ark:*` (e.g. `ark:inline-flex`) and theme variables are `--ark-*` (e.g. `--ark-color-primary`), so nothing collides with a Tailwind v3/v4 setup in your app.
+- **No global reset.** Tailwind's preflight is not shipped; a scoped reset applies only inside `ark-*` elements, the HTML you write in them included.
+- **Prefixed utilities and variables.** Every component class is `ark:*` (e.g. `ark:inline-flex`) and theme variables are `--ark-*` (e.g. `--ark-color-primary`), so no class or theme variable collides with a Tailwind v3/v4 setup in your app.
 - **Your classes on an `ark-*` host win.** The stylesheet uses Tailwind v4's cascade layer names (`theme`, `base`, `components`, `utilities`), which merge across stylesheets, and keeps its own utilities in a sublayer of `components` (`components.ark-utilities`, after `components.ark-structure`, which holds the structural rules). So when a Tailwind v4 utility of yours and a component class set the same property on the same host (`hidden` against `ark:inline-flex`, `p-0` against `ark:px-4`, `w-full`, `items-start`), yours wins in any import order, also when the elements load in a lazy chunk. Rules of yours in `@layer components` and CSS outside any layer (Tailwind v3, plain CSS of yours) win too. Before 1.10.0 the library's utilities were in the `utilities` layer, and the stylesheet that loaded later won. One exception, on purpose: a closed overlay stays hidden whatever `display` utility you give it. `class="flex flex-col"` on an `ark-dialog`, `ark-drawer`, `ark-menu`, `ark-popover` or `ark-command-palette`, or on the `slot="content"` node of an `ark-tooltip`, applies while the overlay is open and never shows the closed panel in the page.
+- **Your global CSS needs a layer.** By the same rule, a reset of yours outside any layer (a hand-written `* { margin: 0; padding: 0 }`, or the base styles of Tailwind v3, on by default) reaches inside every component and takes its padding, borders and focus ring away. [Global CSS and browser defaults](#global-css-and-browser-defaults) has the fix.
 
 A form with a field, a select, a confirmation dialog and a toast — the same scenario the framework sections below reproduce:
 
@@ -940,7 +941,7 @@ Two more scales are shared by the form controls:
 
 If your app already has its own design variables (a generated theme, another design system), bridge them to the `--ark-*` tokens instead of duplicating values. Three things decide how the components look:
 
-1. **`color-scheme` on the page.** The tokens are `light-dark()` values, so the components read the page's `color-scheme` and nothing else: without a declaration every component renders light, whatever the OS preference. Declare it wherever your app toggles its theme:
+1. **`color-scheme` on the page.** The tokens are `light-dark()` values, so the components read the page's `color-scheme` and nothing else: without a declaration every component renders light, whatever the OS preference. Declare it wherever your app toggles its theme (and, with Vite 8, read [Building with Vite 8](#building-with-vite-8)):
 
    ```css
    html {
@@ -993,6 +994,68 @@ To reuse the same tokens as utilities (`bg-primary`, `text-fg-muted`, …) in yo
 
 This is independent from the component stylesheet: the components carry their own prefixed copy of the theme, so your app's Tailwind configuration never changes how the components look.
 
+#### Global CSS and browser defaults
+
+The components live in cascade layers, and CSS outside any layer beats layered CSS whatever its selector. That lets a class of yours on a host win, and it also lets a global reset of yours reach the nodes inside the components. Put the reset in `base.app`, a sublayer of `base`: the components win again, in any load order.
+
+```css
+/* Tailwind v3 */
+@layer base.app {
+  @tailwind base;
+}
+@tailwind components;
+@tailwind utilities;
+```
+
+```css
+/* A reset of your own */
+@import url("reset.css") layer(base.app);
+```
+
+Keep the `.app`: Tailwind v3 drops a base written in plain `@layer base`, and a layer with a name of its own (`reset`) only loses to the components when it loads before the stylesheet. Tailwind v4 needs nothing, because its preflight is already in `base`.
+
+The library's own reset covers the HTML you write inside a component too. In the body of an `ark-card` or an `ark-dialog`, headings, lists, links and native fields lose the browser's default style, an `<hr>` has no line, and a Tailwind v3 `border` without a color takes the text color (write `border border-gray-200`). An app under Tailwind's preflight already works like this. If yours has no reset and counts on the browser defaults, give them back to the content you choose, here everything inside `.content`:
+
+```css
+@layer base {
+  @scope (.content) to ([data-ark]) {
+    :where(h1, h2, h3, h4, p, ul, ol, dl, dd, blockquote, pre, hr, a),
+    :where(table, th, td, fieldset, legend, button, input, select, textarea) {
+      margin: revert;
+      padding: revert;
+      border: revert;
+      border-radius: revert;
+      background-color: revert;
+      font: revert;
+      letter-spacing: revert;
+      color: revert;
+      text-decoration: revert;
+    }
+    :where(img, svg, video, canvas) {
+      display: revert;
+      vertical-align: revert;
+    }
+  }
+}
+```
+
+The block uses `@scope` (Chrome 118, Safari 17.4, Firefox 146); an older browser ignores it.
+
+#### Building with Vite 8
+
+For its default browser targets, Vite 8 minifies the CSS with Lightning CSS, which replaces every `light-dark()` with a fallback resolved once, on `:root`. The components keep their colors and follow the `color-scheme` of the page, but `theme="light|dark"` on an element and a section with its own `color-scheme` stop having an effect, in the production build only. Keep the native function in `vite.config.ts`:
+
+```ts
+import { Features } from "lightningcss";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  css: { lightningcss: { exclude: Features.LightDark } }
+});
+```
+
+`lightningcss` is the package Vite 8 already uses; with pnpm, add it to your `devDependencies` to import it. Without the import, `build: { cssTarget: ["chrome123", "edge123", "firefox120", "safari17.5"] }` (the first versions with `light-dark()`, which the published stylesheet uses in any case) does the same, unless you set `css.transformer: "lightningcss"`.
+
 ---
 
 ## 🛠️ Development
@@ -1005,12 +1068,13 @@ pnpm build            # build every package
 pnpm dev:storybook    # run Storybook at http://localhost:6006
 pnpm check:publish    # pack every package and lint the tarballs (publint + attw)
 pnpm check:ssr        # import every build in Node without a DOM and render the React/Vue wrappers to string
+pnpm check:consumer   # build a small app with Vite from the packages and compare it in Chromium with the published stylesheet
 pnpm clean            # remove build outputs
 pnpm check            # lint, formatting and import order (Biome)
 pnpm check:fix        # apply Biome fixes and formatting
 ```
 
-Library packages build with Rollup (`tsc` for the React and Vue wrappers, `ng-packagr` for Angular). `@tooark/core` and `@tooark/web-components` additionally compile their CSS entry (`src/styles/index.css`) with the Tailwind CLI into `dist/styles.css`, then run `scripts/check-css.mjs`, a smoke test that fails the build if the stylesheet was not compiled or is missing expected classes. Component classes must be written with the `ark:` prefix (`ark:flex`, `ark:hover:bg-surface-muted`); unprefixed utilities are not generated. Storybook processes the same CSS through the `@tailwindcss/vite` plugin, so there is no PostCSS configuration in the repo.
+Library packages build with Rollup (`tsc` for the React and Vue wrappers, `ng-packagr` for Angular). `@tooark/core` and `@tooark/web-components` additionally compile their CSS entry (`src/styles/index.css`) with the Tailwind CLI into `dist/styles.css`, then run `scripts/check-css.mjs`, a smoke test that fails the build if the stylesheet was not compiled, does not start with the order of its layers or is missing a class the components use. Component classes must be written with the `ark:` prefix (`ark:flex`, `ark:hover:bg-surface-muted`); unprefixed utilities are not generated. Storybook processes the same CSS through the `@tailwindcss/vite` plugin, so there is no PostCSS configuration in the repo.
 
 Linting, formatting and import ordering are handled by [Biome](https://biomejs.dev/) (`biome.json` at the root: 120-column lines, double quotes, no trailing commas). CI runs `biome ci` before the build, so run `pnpm check:fix` before committing.
 
@@ -1024,7 +1088,7 @@ pnpm --filter storybook test                 # run the suite
 pnpm --filter storybook exec vitest run --project storybook --coverage
 ```
 
-Tests can also be triggered from the Storybook UI ("Run tests" widget). CI lints, builds every package (including the CSS smoke test), checks the tarballs and the SSR imports (`pnpm check:publish`, `pnpm check:ssr`) and then runs the same suite on every push to `main` and every pull request via [GitHub Actions](.github/workflows/tests.yml).
+Tests can also be triggered from the Storybook UI ("Run tests" widget). CI lints, builds every package (including the CSS smoke test), checks the tarballs, the SSR imports and an app built with Vite (`pnpm check:publish`, `pnpm check:ssr`, `pnpm check:consumer`) and then runs the same suite on every push to `main` and every pull request via [GitHub Actions](.github/workflows/tests.yml).
 
 ### E2E test hooks
 

@@ -67,6 +67,8 @@ A JS property your framework assigns to a raw tag before this call is picked up 
 
 Declare the page's `color-scheme` to pick the theme (`light`, `dark` or `light dark` to follow the system); set `theme="light|dark"` on an element to force one side, and `lang="en|pt|es"` (or `lang="custom"` with `locale-json`) on the elements that show text; a tag with a region (`pt-BR`, `es-419`) uses its base language. To set it once for the app, call `setArkLocale("pt-BR")` from `@tooark/core`: every element without its own `lang` follows it, mounted ones included.
 
+Two cases need a line in your app, both in the [root README](https://github.com/Tooark/web-components#theming-and-design-tokens): a global reset, or the base styles of Tailwind v3, goes into `@layer base.app`, because CSS outside any layer beats the components; and a production build with Vite 8 only honors `theme` on an element with `css: { lightningcss: { exclude: Features.LightDark } }`.
+
 ---
 
 ## 📦 Components

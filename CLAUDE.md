@@ -24,6 +24,7 @@ pnpm check:fix                                 # apply Biome safe fixes and form
 pnpm check:publish                             # publint + attw on packed tarballs (CI runs it too)
 pnpm --filter storybook typecheck              # tsc --noEmit over the stories (CI runs it too; no build needed)
 pnpm check:ssr                                 # import every dist in Node without a DOM (CI runs it too; build first)
+pnpm check:consumer                            # build a small app with the workspace Vite from the dist and compare it in Chromium with the published CSS (CI runs it too; build first)
 pnpm version:sync                              # copy the root package.json version to every packages/*/package.json
 ```
 
@@ -35,7 +36,7 @@ pnpm --filter storybook exec vitest run --project storybook stories/ark-switch.s
 pnpm --filter storybook exec vitest run --project storybook stories/ark-switch.stories.ts -t "Toggles On Click"  # one story by display name
 ```
 
-CI (`.github/workflows/tests.yml`) runs `biome ci .`, the stories typecheck, `pnpm -r build` (with the CSS and tree-shaking checks), `pnpm check:publish`, `pnpm check:ssr`, then the suite.
+CI (`.github/workflows/tests.yml`) runs `biome ci .`, the stories typecheck, `pnpm -r build` (with the CSS and tree-shaking checks), `pnpm check:publish`, `pnpm check:ssr`, `pnpm check:consumer`, then the suite.
 
 ### Windows notes
 

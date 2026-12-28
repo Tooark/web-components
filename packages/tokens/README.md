@@ -65,6 +65,8 @@ Either way, declare the page's `color-scheme` (the colors are `light-dark()` val
 }
 ```
 
+In a production build with Vite 8, that declaration colors the page but not a section with a `color-scheme` of its own: for its default browser targets, Vite replaces `light-dark()` with a fallback resolved on `:root`. Keep the native function with `css: { lightningcss: { exclude: Features.LightDark } }` (`Features` comes from `lightningcss`); the [root README](https://github.com/Tooark/web-components#building-with-vite-8) has the whole example.
+
 ---
 
 ## 📦 Components
