@@ -15,7 +15,8 @@ concurrency:
 
 permissions:
   contents: write
-  # Provenance (attestation assinada pelo GitHub) do `npm publish`.
+  # A identidade desta execucao: e por ela que o npm aceita o publish (trusted publishing) e que o pnpm assina a
+  # procedencia de cada pacote. Nao ha token do npm guardado.
   id-token: write
 
 jobs:
@@ -43,7 +44,7 @@ jobs:
 
       # A versao raiz e a fonte da verdade (scripts/sync-versions.mjs). A versao so conta como publicada com o
       # @tooark/web-components no npm e a tag vX.Y.Z no repositorio: a tag e criada depois de um publish completo, entao
-      # um publish que parou no meio (um pacote novo que o token nao cobre, uma falha de rede) roda de novo no re-run ou
+      # um publish que parou no meio (um pacote sem cadastro no npm, uma falha de rede) roda de novo no re-run ou
       # no proximo push, e o `pnpm -r publish` pula as versoes que o registro ja tem (o `--force` e que publicaria por
       # cima). Um pacote novo mesclado antes do release, com a versao ainda igual a publicada, nao publica nada: a tag
       # dessa versao ja existe.
@@ -93,13 +94,10 @@ jobs:
         run: pnpm --filter storybook exec vitest run --project storybook
 
       # pnpm publica em ordem topologica, pula os privados (raiz, storybook), troca workspace:^ pela versao e
-      # respeita publishConfig.directory (Angular publica de dist/).
+      # respeita publishConfig.directory (Angular publica de dist/). Cada pacote precisa ter este arquivo cadastrado no
+      # npm como publicador (`npm trust`): sem o cadastro, o log traz "Skipped OIDC" e o npm recusa o envio.
       - name: Publish to npm
         if: steps.check.outputs.published == 'false'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          # Provenance (attestation) so existe para repositorio publico: num privado o npm recusa o publish.
-          NPM_CONFIG_PROVENANCE: ${{ github.event.repository.private == false }}
         run: pnpm -r publish --access public --tag ${{ steps.version.outputs.tag }} --no-git-checks
 
       - name: Tag and GitHub Release
