@@ -166,6 +166,23 @@ export const GroupDynamicItems = {
   }
 };
 
+export const GroupFromHtml = {
+  render: () => document.createElement("div"),
+  // Inserido como texto, o grupo vira componente antes dos itens: o `value` do HTML vale do mesmo jeito.
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const box = canvasElement.firstElementChild as HTMLElement;
+    const pressed = () =>
+      Array.from(box.querySelectorAll('ark-toggle[aria-pressed="true"]')).map((toggle) => toggle.getAttribute("value"));
+    const items = `<ark-toggle value="a">A</ark-toggle><ark-toggle value="b">B</ark-toggle><ark-toggle value="c">C</ark-toggle>`;
+    box.innerHTML = `<ark-toggle-group aria-label="Vista" value="b">${items}</ark-toggle-group>`;
+    await expect(pressed()).toEqual(["b"]);
+    box.innerHTML = `<ark-toggle-group aria-label="Filtros" multiple value="a,c">${items}</ark-toggle-group>`;
+    await expect(pressed()).toEqual(["a", "c"]);
+    await userEvent.click(within(box).getByRole("button", { name: "A" }));
+    await expect(box.firstElementChild).toHaveAttribute("value", "c");
+  }
+};
+
 export const GroupExclusiveSelection = {
   render: Group.render,
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {

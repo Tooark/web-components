@@ -280,6 +280,188 @@ export const TabStopFollowsCollapse = {
   }
 };
 
+export const CollapseFromTheApp = {
+  render: () => createTree({}),
+  // Um "Recolher tudo" do app grava `expanded` direto no item: o tab stop sobe ao ramo que ficou à vista, com o foco
+  // junto quando ele estava lá dentro.
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const tree = canvasElement.querySelector("ark-tree") as ArkTree;
+    const stop = () => tree.items.filter((item) => item.rowElement?.getAttribute("tabindex") === "0");
+    const src = byValue(tree, "src");
+    byValue(tree, "src/components").expanded = true;
+
+    // A pessoa passou pela árvore e saiu.
+    rowOf(tree, "src/components/button.ts").focus();
+    rowOf(tree, "src/components/button.ts").blur();
+    src.removeAttribute("expanded");
+    await waitFor(() => expect(stop()).toEqual([src]));
+    await expect(document.activeElement).toBe(document.body);
+
+    // Com o foco dentro do ramo ele vai para o ramo, e as setas continuam dali.
+    src.expanded = true;
+    rowOf(tree, "src/components/button.ts").focus();
+    for (const item of tree.items) item.expanded = false;
+    await waitFor(() => expect(focused()).toBe("src"));
+    await expect(stop()).toEqual([src]);
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(focused()).toBe("docs");
+  }
+};
+
+export const TabEntersTheChosenItem = {
+  render: () => {
+    const box = document.createElement("div");
+    const before = document.createElement("button");
+    before.type = "button";
+    before.textContent = "Antes";
+    const tree = createTree({ selection: "single" });
+    tree.setAttribute("value", "README.md");
+    box.append(before, tree);
+    return box;
+  },
+  // O escolhido pelo app (o uso controlado dos frameworks) é por onde o Tab entra, como o escolhido por um clique.
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const tree = canvasElement.querySelector("ark-tree") as ArkTree;
+    const enter = async (): Promise<string | null> => {
+      within(canvasElement).getByRole("button", { name: "Antes" }).focus();
+      await userEvent.tab();
+      return focused();
+    };
+    await expect(await enter()).toBe("README.md");
+
+    // Trocado com a pessoa fora da árvore, depois de ela ter passado por outro item.
+    await userEvent.keyboard("{Home}");
+    within(canvasElement).getByRole("button", { name: "Antes" }).focus();
+    tree.value = "docs";
+    await expect(await enter()).toBe("docs");
+
+    // Dentro de um ramo recolhido ele não recebe foco: a parada fica onde estava.
+    within(canvasElement).getByRole("button", { name: "Antes" }).focus();
+    tree.value = "docs/guide.md";
+    await expect(await enter()).toBe("docs");
+
+    // Com a pessoa na árvore, a troca não tira a parada do item em que ela está.
+    tree.value = "README.md";
+    await expect(focused()).toBe("docs");
+    await expect(rowOf(tree, "docs")).toHaveAttribute("tabindex", "0");
+  }
+};
+
+/** HTML de uma árvore pequena, como o que um servidor manda. */
+const treeHtml = (attrs: string): string => `
+  <ark-tree aria-label="Itens" ${attrs}>
+    <ark-tree-item value="a" label="A"></ark-tree-item>
+    <ark-tree-item value="b" label="B"></ark-tree-item>
+    <ark-tree-item value="c" label="C" expanded><ark-tree-item value="c1" label="C1"></ark-tree-item></ark-tree-item>
+  </ark-tree>`;
+
+export const ValueWaitsForItems = {
+  render: () => document.createElement("div"),
+  // O `value` do app vale quando a árvore entra na página antes dos itens prontos: montada por `innerHTML`, vazia
+  // (carregada depois) ou lida pelo parser item a item.
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const box = canvasElement.firstElementChild as HTMLElement;
+    const errors: string[] = [];
+    const onError = (event: ErrorEvent): void => {
+      errors.push(event.message);
+      event.preventDefault();
+    };
+    window.addEventListener("error", onError);
+    const tree = () => box.querySelector("ark-tree") as ArkTree;
+    const events: string[] = [];
+    box.addEventListener("ark-selection-change", (event) => events.push((event.target as ArkTree).value));
+
+    box.innerHTML = treeHtml('selection="single" value="b"');
+    await expect(tree().value).toBe("b");
+    await expect(rowOf(tree(), "b")).toHaveAttribute("aria-selected", "true");
+    await expect(rowOf(tree(), "b")).toHaveAttribute("tabindex", "0");
+
+    box.innerHTML = treeHtml(`selection="multiple" checkboxes value='["a","c1"]'`);
+    await expect(tree().values).toEqual(["a", "c1"]);
+    await expect(rowOf(tree(), "c1")).toHaveAttribute("aria-checked", "true");
+    await expect(rowOf(tree(), "b")).toHaveAttribute("aria-checked", "false");
+
+    // Vazia, com os itens numa tarefa seguinte (a resposta de uma requisição).
+    const source = document.createElement("div");
+    source.innerHTML = treeHtml('selection="single" value="b"');
+    const items = Array.from(source.querySelectorAll(":scope > ark-tree > ark-tree-item"));
+    const late = document.createElement("ark-tree") as ArkTree;
+    late.setAttribute("aria-label", "Itens");
+    late.setAttribute("selection", "single");
+    late.setAttribute("value", "b");
+    box.replaceChildren(late);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await expect(late.value).toBe("b");
+    late.append(...items);
+    await waitFor(() => expect(rowOf(late, "b")).toHaveAttribute("aria-selected", "true"));
+    await expect(late.value).toBe("b");
+
+    // Um item por vez enquanto o documento carrega, como o parser os põe.
+    Object.defineProperty(document, "readyState", { configurable: true, get: () => "loading" });
+    try {
+      late.replaceChildren();
+      late.value = "c";
+      for (const item of items) {
+        late.append(item);
+        await new Promise((resolve) => setTimeout(resolve));
+      }
+      await waitFor(() => expect(rowOf(late, "c")).toHaveAttribute("aria-selected", "true"));
+      await expect(rowOf(late, "c")).toHaveAttribute("tabindex", "0");
+    } finally {
+      // Tira só o getter posto aqui: o do protótipo volta a valer.
+      delete (document as unknown as { readyState?: string }).readyState;
+    }
+
+    // Com os itens no lugar, um valor que não é de nenhum deles sai, como sempre.
+    late.value = "zzz";
+    await waitFor(() => expect(late).not.toHaveAttribute("value"));
+    await expect(late.values).toEqual([]);
+
+    window.removeEventListener("error", onError);
+    await expect(errors).toEqual([]);
+    await expect(events).toEqual([]);
+  }
+};
+
+export const ClickArea = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-wrap gap-6";
+    for (const size of ["xs", "sm", "md", "lg", "xl"] as ArkSize[])
+      wrap.appendChild(createTree({ size, selection: "multiple", checkboxes: true }));
+    wrap.appendChild(createTree({ selection: "single" }));
+    return wrap;
+  },
+  // Chevron e caixa são menores que o dedo e ficam por cima da linha, que faz outra coisa: a área deles tem a altura
+  // da linha e passa dos dois lados do desenho. O lugar vazio do chevron, numa folha, é da linha.
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const trees = Array.from(canvasElement.querySelectorAll("ark-tree")) as ArkTree[];
+    for (const tree of trees) {
+      const item = byValue(tree, "src");
+      const row = rowOf(tree, "src").getBoundingClientRect();
+      for (const piece of [item.toggleElement!, item.checkElement!]) {
+        if (piece.hidden) continue;
+        const box = piece.getBoundingClientRect();
+        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+        const points: [number, number][] = [
+          [box.left - 3, y],
+          [x, Math.max(row.top, box.top - 6) + 1],
+          [x, Math.min(row.bottom, box.bottom + 6) - 1]
+        ];
+        for (const point of points) {
+          const hit = document.elementFromPoint(...point);
+          await expect(piece.contains(hit), `${tree.getAttribute("size")} ${point}`).toBe(true);
+        }
+      }
+    }
+
+    const tree = trees[trees.length - 1];
+    const log = record(tree);
+    await userEvent.click(byValue(tree, "README.md").toggleElement!);
+    await expect(log).toEqual(['selection ["README.md"]', "activate README.md"]);
+  }
+};
+
 export const SingleSelection = {
   render: () => createTree({ selection: "single" }),
   // Em single o clique na linha seleciona e ativa (abrir o arquivo); Espaço seleciona; um desabilitado não; o value

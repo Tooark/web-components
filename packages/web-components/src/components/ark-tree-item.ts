@@ -22,6 +22,15 @@ const ICON_SVGS: Record<string, string> = {
   file: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ark:h-full ark:w-full"><path d="M4.25 1.75h4.4a1 1 0 0 1 .7.3l2.6 2.6a1 1 0 0 1 .3.7v7.4a1.5 1.5 0 0 1-1.5 1.5h-6.5a1.5 1.5 0 0 1-1.5-1.5v-9.5a1.5 1.5 0 0 1 1.5-1.5z"></path><path d="M8.75 2v2.25a1 1 0 0 0 1 1H12"></path></svg>`
 };
 
+/**
+ * Ouvinte vazio do chevron e da caixa, cujo clique a árvore trata. No iPhone o WebKit entrega o toque ao elemento
+ * "clicável" mais perto do dedo: sem ouvinte próprio ele escolhe a linha, que recebe foco, e o toque no chevron abriria
+ * o item em vez do ramo. A suíte roda no Chromium e não acusa a falta dele.
+ */
+const claimTap = (): void => {
+  // A decisão é do clique da árvore.
+};
+
 let itemSeq = 0;
 
 /** Estado da caixa de um nó com `checkboxes`. */
@@ -223,9 +232,11 @@ export class ArkTreeItem extends HTMLElementBase {
     const toggle = document.createElement("span");
     toggle.setAttribute("data-ark-chrome", "toggle");
     toggle.setAttribute("aria-hidden", "true");
+    toggle.addEventListener("click", claimTap);
     const check = document.createElement("span");
     check.setAttribute("data-ark-chrome", "check");
     check.setAttribute("aria-hidden", "true");
+    check.addEventListener("click", claimTap);
     const label = document.createElement("span");
     label.setAttribute("data-ark-chrome", "label");
     // O texto já é o nome do treeitem (aria-labelledby resolve nó oculto); visível à leitura, sairia repetido solto.
