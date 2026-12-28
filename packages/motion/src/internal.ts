@@ -13,6 +13,20 @@ export const ARK_EASE_BEZIER: Record<ArkEasing, [number, number, number, number]
   sheet: [0.32, 0.72, 0, 1]
 };
 
+/** Os nomes de curva que a lib Motion conhece. Com outro texto ela anima, mas a promessa da animação não termina. */
+const MOTION_EASE_NAMES = [
+  "easeIn",
+  "easeInOut",
+  "easeOut",
+  "circIn",
+  "circInOut",
+  "circOut",
+  "backIn",
+  "backInOut",
+  "backOut",
+  "anticipate"
+];
+
 /** Valor de uma custom property (token --ark-*) no elemento, ou "" sem elemento ou fora do navegador. */
 function readToken(element: Element | undefined, name: string): string {
   if (!element || typeof getComputedStyle !== "function") return "";
@@ -27,9 +41,13 @@ function parseCssDurationMs(value: string): number | null {
   return match[2] === "s" ? amount * 1000 : amount;
 }
 
-/** "cubic-bezier(a, b, c, d)" ou "linear" como os quatro pontos que a lib Motion aceita; null para o resto. */
-function parseCubicBezier(value: string): [number, number, number, number] | null {
+/** Uma curva do CSS (com nome ou "cubic-bezier(a, b, c, d)") nos quatro pontos que a lib Motion aceita, ou null. */
+function parseCssEase(value: string): [number, number, number, number] | null {
   if (value === "linear") return [0, 0, 1, 1];
+  if (value === "ease") return [0.25, 0.1, 0.25, 1];
+  if (value === "ease-in") return [0.42, 0, 1, 1];
+  if (value === "ease-out") return [0, 0, 0.58, 1];
+  if (value === "ease-in-out") return [0.42, 0, 0.58, 1];
   const match = /^cubic-bezier\(([^)]+)\)$/.exec(value);
   if (!match) return null;
   const points = match[1].split(",").map((part) => Number(part.trim()));
@@ -60,8 +78,8 @@ export function resolveTargets(targets: ArkMotionTargets): HTMLElement[] {
 
 /**
  * Resolve a duração em segundos a partir de um valor em milissegundos ou token ArkDuration (`fallback` quando
- * `duration` falta); 0 com movimento reduzido. O token vem da página (--ark-duration-* no elemento) e cai no espelho
- * JS quando o CSS da lib não está carregado.
+ * `duration` falta ou não é um dos dois); 0 com movimento reduzido. O token vem da página (--ark-duration-* no
+ * elemento) e cai no espelho JS quando o CSS da lib não está carregado.
  */
 export function resolveDurationSec(
   element: Element | undefined,
@@ -74,35 +92,39 @@ export function resolveDurationSec(
   }
 
   // Garante que a duração seja um número válido em segundos.
-  if (typeof duration === "number") {
+  if (typeof duration === "number" && Number.isFinite(duration)) {
     return Math.max(0, duration) / 1000;
   }
 
-  // Token: o valor da página, senão o espelho JS; depois para segundos.
-  const token = duration ?? fallback;
+  // Token: o valor da página, senão o espelho JS; depois para segundos. Sem uma duração de verdade a lib Motion não
+  // termina a animação, e o `await` de quem chamou ficaria preso.
+  const token = Object.keys(ARK_DURATION_MS).includes(duration as string) ? (duration as ArkDuration) : fallback;
   return (parseCssDurationMs(readToken(element, `--ark-duration-${token}`)) ?? ARK_DURATION_MS[token]) / 1000;
 }
 
 /**
- * Resolve a curva de animação a partir de um token ArkEasing, array bezier ou nome; sem valor, o token out. O token
- * vem da página (--ark-ease-* no elemento) e cai no espelho JS quando o CSS da lib não está carregado.
+ * Resolve a curva de animação a partir de um token ArkEasing, array bezier, curva do CSS ou nome da lib Motion; sem
+ * valor, ou com um que não é nenhum deles, o token out. O token vem da página (--ark-ease-* no elemento) e cai no
+ * espelho JS quando o CSS da lib não está carregado.
  */
 export function resolveEase(
   element: Element | undefined,
   ease: ArkEasing | number[] | string | undefined
 ): number[] | string {
-  if (Array.isArray(ease)) {
+  if (Array.isArray(ease) && ease.length === 4 && ease.every(Number.isFinite)) {
     return ease;
   }
 
-  // Token (ou nenhum valor, que é o token out): a curva da página, senão o espelho JS.
-  const token = ease === undefined ? "out" : ease in ARK_EASE_BEZIER ? (ease as ArkEasing) : null;
-  if (token) {
-    return parseCubicBezier(readToken(element, `--ark-ease-${token}`)) ?? ARK_EASE_BEZIER[token];
+  const isToken = typeof ease === "string" && Object.keys(ARK_EASE_BEZIER).includes(ease);
+  if (typeof ease === "string" && !isToken) {
+    // Nome próprio da lib Motion ("easeInOut"...), repassado como veio, ou uma curva do CSS.
+    const known = MOTION_EASE_NAMES.includes(ease) ? ease : parseCssEase(ease);
+    if (known) return known;
   }
 
-  // Nome próprio da lib Motion ("easeInOut"...), repassado como veio.
-  return ease as string;
+  // Token (ou nenhuma curva conhecida, que é o token out): a curva da página, senão o espelho JS.
+  const token = isToken ? (ease as ArkEasing) : "out";
+  return parseCssEase(readToken(element, `--ark-ease-${token}`)) ?? ARK_EASE_BEZIER[token];
 }
 
 /**

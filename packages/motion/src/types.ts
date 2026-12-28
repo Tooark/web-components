@@ -11,7 +11,7 @@ export type ArkMotionPlusOptions = {
   preset?: ArkMotionPreset;
   /** Token de duração ou valor em ms. Padrão: "default". */
   duration?: ArkDuration | number;
-  /** Token de easing ou curva custom (array cubic-bezier ou nome da lib Motion). */
+  /** Token de easing, curva do CSS ("ease-in-out", "cubic-bezier(...)"), array de quatro pontos ou nome da lib Motion. */
   ease?: ArkEasing | number[] | string;
   /** Deslocamento dos presets de slide (ex.: "1rem", "24px"). Padrão: --ark-motion-distance. */
   distance?: string;
@@ -29,7 +29,10 @@ export type ArkStaggerOptions = ArkMotionPlusOptions & {
 export type ArkRevealOptions = ArkMotionPlusOptions & {
   /** Anima apenas na primeira entrada na viewport. Padrão: true. */
   once?: boolean;
-  /** Fração do elemento visível para disparar (0–1 ou "all"). Padrão: 0.25. */
+  /**
+   * Fração do elemento visível para disparar (0–1, "some" ou "all"). Num elemento tão alto que ela não cabe na tela,
+   * basta o começo dele passar do meio. Padrão: 0.25.
+   */
   amount?: number | "some" | "all";
   /** Margem do observer (sintaxe de rootMargin, ex.: "0px 0px -10% 0px"). */
   margin?: string;

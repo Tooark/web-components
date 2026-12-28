@@ -41,23 +41,29 @@ function parseCssDuration(value: string): number | null {
   return match[2] === "s" ? amount * 1000 : amount;
 }
 
-/** Resolve a duração em milissegundos considerando movimento reduzido (0) e valores CSS. */
-function resolveDuration(element: HTMLElement, duration: ArkDuration | number): number {
+/** Resolve a duração em milissegundos: 0 com movimento reduzido, e `fallback` se ela não é número nem token. */
+function resolveDuration(
+  element: HTMLElement,
+  duration: ArkDuration | number | undefined,
+  fallback: ArkDuration
+): number {
   // Se o usuário pediu movimento reduzido, retorna 0.
   if (prefersReducedMotion()) {
     return 0;
   }
 
   // Se a duração for um número, retorna o valor garantidamente não negativo.
-  if (typeof duration === "number") {
+  if (typeof duration === "number" && Number.isFinite(duration)) {
     return Math.max(0, duration);
   }
 
-  // Lê a duração da custom property CSS correspondente ao ArkDuration.
-  const fromCss = parseCssDuration(readToken(element, `--ark-duration-${duration}`));
+  // Lê a duração da custom property CSS correspondente ao ArkDuration. Um texto fora da lista não animava nada, e um
+  // NaN fazia o `animate` do navegador lançar.
+  const token = Object.keys(ARK_DURATION_MS).includes(duration as string) ? (duration as ArkDuration) : fallback;
+  const fromCss = parseCssDuration(readToken(element, `--ark-duration-${token}`));
 
   // Se não houver valor CSS, usa o valor padrão do ArkDuration.
-  return fromCss ?? ARK_DURATION_MS[duration];
+  return fromCss ?? ARK_DURATION_MS[token];
 }
 
 /** Resolve a função de easing considerando valores CSS; o que não é token passa como veio. */
@@ -110,7 +116,7 @@ function runAnimation(
   element: HTMLElement,
   keyframes: Keyframe[],
   options: ArkMotionOptions,
-  defaults: Required<Pick<ArkMotionOptions, "duration" | "easing">>,
+  defaults: { duration: ArkDuration; easing: ArkEasing },
   fill: FillMode
 ): Promise<void> {
   // verifica se o elemento suporta animações Web Animations API
@@ -120,7 +126,7 @@ function runAnimation(
 
   // executa a animação com os keyframes e opções fornecidas
   const animation = element.animate(keyframes, {
-    duration: resolveDuration(element, options.duration ?? defaults.duration),
+    duration: resolveDuration(element, options.duration, defaults.duration),
     easing: resolveEasing(element, options.easing ?? defaults.easing),
     fill
   });

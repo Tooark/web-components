@@ -1,3 +1,4 @@
+import { arkEnter } from "@tooark/core";
 import type { ArkSwipeDirection, ArkSwipeInfo } from "@tooark/motion";
 import { arkFlip, arkReveal, arkStaggerEnter, arkSwipe } from "@tooark/motion";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -81,12 +82,25 @@ async function withReducedMotion(run: () => Promise<void> | void): Promise<void>
   }
 }
 
-// Evento de ponteiro sintético: o swipe exige `isPrimary` e o mouse (pointerId 1) é sempre um ponteiro ativo, então
-// setPointerCapture não lança.
+// Relógio dos gestos. O swipe tira a velocidade do `timeStamp` dos eventos, e uma espera de verdade entre eles dura mais
+// numa máquina ocupada. O construtor do evento não aceita o valor; a propriedade própria, sim.
+let gestureTime = 0;
+const pass = (ms: number): void => {
+  gestureTime += ms;
+};
+
+// Evento de ponteiro sintético: o swipe exige `isPrimary`. No Firefox nenhum id vale antes do primeiro evento real do
+// mouse, e o setPointerCapture lança; o helper segue sem a captura.
 function pointer(target: HTMLElement, type: string, x: number, y: number, init: PointerEventInit = {}): void {
-  target.dispatchEvent(
-    new PointerEvent(type, { pointerId: 1, isPrimary: true, clientX: x, clientY: y, bubbles: true, ...init })
-  );
+  const event = new PointerEvent(type, {
+    pointerId: 1,
+    isPrimary: true,
+    clientX: x,
+    clientY: y,
+    bubbles: true,
+    ...init
+  });
+  target.dispatchEvent(Object.defineProperty(event, "timeStamp", { value: gestureTime }));
 }
 
 export const Stagger = {
@@ -413,7 +427,7 @@ export const Swipe = {
     // Arrasto curto e lento: o cartão acompanha com resistência (0.4 -> 60% do delta), não é swipe e volta com
     // spring até a posição original.
     pointer(card, "pointerdown", x0, y0);
-    await tick(20);
+    pass(20);
     pointer(card, "pointermove", x0 + 20, y0);
     expect(card.style.transform).toBe("translateX(12px)");
     // Outro ponteiro e um evento com id diferente são ignorados enquanto o gesto está ativo.
@@ -421,7 +435,7 @@ export const Swipe = {
     pointer(card, "pointermove", x0 + 200, y0, { pointerId: 2 });
     pointer(card, "pointerup", x0 + 200, y0, { pointerId: 2 });
     expect(card.style.transform).toBe("translateX(12px)");
-    await tick(300);
+    pass(300);
     pointer(card, "pointermove", x0 + 21, y0);
     pointer(card, "pointerup", x0 + 21, y0);
     expect(status.textContent).toBe("Arraste o cartão para os lados");
@@ -431,22 +445,40 @@ export const Swipe = {
 
     // Distância acima do threshold (48px) com velocidade baixa: swipe para a direita.
     pointer(card, "pointerdown", x0, y0);
-    await tick(20);
+    pass(20);
     pointer(card, "pointermove", x0 + 80, y0);
-    await tick(300);
+    pass(300);
     pointer(card, "pointermove", x0 + 81, y0);
     pointer(card, "pointerup", x0 + 81, y0);
     expect(status.textContent).toMatch(/^Swipe → #1 \(delta 81px, \d+px\/s\)$/);
     await waitFor(() => expect(card.style.transform).toBe("none"), { timeout: 3000 });
 
-    // Abaixo do threshold mas rápido (>= 500px/s): swipe para a esquerda pela velocidade; pointercancel encerra
-    // como pointerup.
+    // Abaixo do threshold mas rápido (>= 500px/s): swipe para a esquerda pela velocidade.
     pointer(card, "pointerdown", x0, y0);
-    await tick(5);
+    pass(5);
     pointer(card, "pointermove", x0 - 40, y0);
-    pointer(card, "pointercancel", x0 - 40, y0);
+    pointer(card, "pointerup", x0 - 40, y0);
     expect(status.textContent).toMatch(/^Swipe ← #2 \(delta -40px, -\d+px\/s\)$/);
     await waitFor(() => expect(card.style.transform).toBe("none"), { timeout: 3000 });
+
+    // O mesmo gesto num pointercancel: o navegador assumiu o ponteiro para rolar a página e ninguém soltou nada. O
+    // cartão volta ao lugar sem swipe.
+    pointer(card, "pointerdown", x0, y0);
+    pass(5);
+    pointer(card, "pointermove", x0 - 40, y0);
+    expect(card.style.transform).toBe("translateX(-24px)");
+    pointer(card, "pointercancel", x0 - 40, y0);
+    expect(status.textContent).toMatch(/#2 /);
+    await waitFor(() => expect(card.style.transform).toBe("none"), { timeout: 10_000 });
+
+    // Rápido, mas parado antes de soltar: a velocidade do último movimento já não vale.
+    pointer(card, "pointerdown", x0, y0);
+    pass(5);
+    pointer(card, "pointermove", x0 - 40, y0);
+    pass(160);
+    pointer(card, "pointerup", x0 - 40, y0);
+    expect(status.textContent).toMatch(/#2 /);
+    await waitFor(() => expect(card.style.transform).toBe("none"), { timeout: 10_000 });
 
     // Ponteiro não primário não inicia gesto.
     pointer(card, "pointerdown", x0, y0, { isPrimary: false });
@@ -458,7 +490,7 @@ export const Swipe = {
     // Com movimento reduzido o retorno é imediato, sem spring.
     await withReducedMotion(async () => {
       pointer(card, "pointerdown", x0, y0);
-      await tick(20);
+      pass(20);
       pointer(card, "pointermove", x0 + 10, y0);
       pointer(card, "pointerup", x0 + 10, y0);
       expect(card.style.transform).toBe("");
@@ -487,7 +519,7 @@ export const Swipe = {
     const cx0 = cy.left + cy.width / 2;
     const cy0 = cy.top + cy.height / 2;
     pointer(column, "pointerdown", cx0, cy0);
-    await tick(20);
+    pass(20);
     pointer(column, "pointermove", cx0, cy0 - 50);
     expect(column.style.transform).toBe("");
     pointer(column, "pointerup", cx0, cy0 - 50);
@@ -495,7 +527,7 @@ export const Swipe = {
     expect(swipes[0][0]).toBe("up");
     expect(swipes[0][1].delta).toBe(-50);
     pointer(column, "pointerdown", cx0, cy0);
-    await tick(20);
+    pass(20);
     pointer(column, "pointermove", cx0, cy0 + 40);
     pointer(column, "pointerup", cx0, cy0 + 40);
     expect(swipes[1][0]).toBe("down");
@@ -503,11 +535,179 @@ export const Swipe = {
     stop();
     expect(column.style.touchAction).toBe("manipulation");
     pointer(column, "pointerdown", cx0, cy0);
-    await tick(20);
+    pass(20);
     pointer(column, "pointermove", cx0, cy0 + 80);
     pointer(column, "pointerup", cx0, cy0 + 80);
     expect(swipes).toHaveLength(2);
     column.remove();
+  }
+};
+
+export const SwipeKeepsTheControlsInside = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Uma linha com arkSwipe e um botão, um link e um campo dentro: o clique e a seleção de texto continuam valendo, porque o aperto só vira gesto depois de 4 px."
+      }
+    }
+  },
+  render: (): HTMLElement => {
+    const row = createCard("", 200);
+    row.classList.add("mx-auto", "max-w-md", "gap-3", "px-4");
+    row.innerHTML = `<span>Relatório mensal</span><button type="button">Abrir</button><a href="#relatorio">Link</a>
+      <input aria-label="Nota" value="texto" class="w-24"><img alt="" width="24" height="24">`;
+    return row;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const row = canvasElement.firstElementChild as HTMLElement;
+    const button = row.querySelector("button")!;
+    const swipes: ArkSwipeDirection[] = [];
+    const captures: number[] = [];
+    const clicks: string[] = [];
+    row.setPointerCapture = (id) => captures.push(id);
+    button.addEventListener("click", () => clicks.push("botão"));
+    row.addEventListener("click", () => clicks.push("linha"));
+    const stop = arkSwipe(row, { onSwipe: (direction) => swipes.push(direction) });
+    const mouse = (target: HTMLElement, type: string, x: number): void =>
+      pointer(target, type, x, 20, { pointerType: "mouse", buttons: type === "pointerup" ? 0 : 1 });
+
+    // Até 4 px é um clique: capturar já no aperto levava o click para a linha, e o botão não respondia.
+    mouse(button, "pointerdown", 200);
+    mouse(button, "pointermove", 197);
+    mouse(button, "pointerup", 197);
+    button.click();
+    expect(captures).toEqual([]);
+    expect(row.style.transform).toBe("");
+    expect(clicks).toEqual(["botão", "linha"]);
+
+    // Dali em diante é gesto: captura uma vez, não marca texto e não vira clique ao soltar.
+    mouse(button, "pointerdown", 200);
+    mouse(button, "pointermove", 190);
+    mouse(button, "pointermove", 130);
+    expect(captures).toEqual([1]);
+    expect(row.style.webkitUserSelect).toBe("none");
+    mouse(button, "pointerup", 130);
+    button.click();
+    expect(swipes).toEqual(["left"]);
+    expect(clicks).toEqual(["botão", "linha"]);
+    expect(row.style.webkitUserSelect).toBe("");
+    await tick(20);
+    button.click();
+    expect(clicks).toEqual(["botão", "linha", "botão", "linha"]);
+
+    // Num campo o mouse marca o texto, e um filho que captura o ponteiro (um slider) fica com o gesto.
+    mouse(row.querySelector("input")!, "pointerdown", 200);
+    mouse(row.querySelector("input")!, "pointermove", 100);
+    expect(captures).toEqual([1]);
+    mouse(button, "pointerdown", 200);
+    pointer(button, "gotpointercapture", 200, 20, { pointerType: "mouse" });
+    mouse(button, "pointermove", 100);
+    mouse(button, "pointerup", 100);
+    expect(captures).toEqual([1]);
+
+    // O arrastar e soltar do navegador numa imagem tomaria o ponteiro no meio do gesto. Fora dele, é da página.
+    const image = row.querySelector("img")!;
+    const nativeDrag = (): boolean =>
+      image.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true }));
+    mouse(image, "pointerdown", 200);
+    expect(nativeDrag()).toBe(false);
+    // Soltou fora antes de virar gesto: o ponteiro volta sem botão apertado, e a linha não o segue.
+    pointer(image, "pointermove", 100, 20, { pointerType: "mouse", buttons: 0 });
+    mouse(image, "pointermove", 60);
+    expect(captures).toEqual([1]);
+    expect(nativeDrag()).toBe(true);
+
+    // Desligado no meio do gesto, a linha não fica fora do lugar.
+    mouse(button, "pointerdown", 200);
+    mouse(button, "pointermove", 150);
+    expect(row.style.transform).toBe("translateX(-30px)");
+    stop();
+    expect(row.style.transform).toBe("");
+    expect(row.style.webkitUserSelect).toBe("");
+    expect(swipes).toEqual(["left"]);
+  }
+};
+
+// Com mais de quatro telas de altura, 25% do alvo nunca cabe na tela: ele ficava invisível para sempre, sem erro.
+export const RevealTallBlock = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  parameters: { layout: "fullscreen" },
+  render: (): HTMLElement => {
+    const page = document.createElement("div");
+    for (const name of ["alto", "que cresce", "inteiro"]) {
+      const spacer = document.createElement("div");
+      spacer.style.height = "150vh";
+      const block = createCard(name, 200);
+      block.style.height = name === "alto" ? "500vh" : "60vh";
+      page.append(spacer, block);
+    }
+    return page;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [tall, growing, whole] = Array.from(canvasElement.querySelectorAll<HTMLElement>(".rounded-xl"));
+    const stops = [arkReveal(tall), arkReveal(growing), arkReveal(whole, { amount: "all" })];
+    // Quanto do alvo já entrou na tela, em alturas dela.
+    const enter = (el: HTMLElement, screens: number): void => {
+      window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * (1 - screens));
+    };
+
+    enter(tall, 0.4);
+    await tick(150);
+    expect(tall.style.opacity).toBe("0");
+    enter(tall, 0.6);
+    await settled(tall);
+
+    // O bloco que cresce depois da chamada (uma lista que chega da rede) também passa dos quatro.
+    growing.style.height = "500vh";
+    enter(growing, 0.6);
+    await settled(growing);
+
+    // O que cabe na tela segue o `amount` pedido: inteiro é inteiro.
+    enter(whole, 0.55);
+    await tick(150);
+    expect(whole.style.opacity).toBe("0");
+    enter(whole, 0.65);
+    await settled(whole);
+
+    for (const stop of stops) stop();
+    window.scrollTo(0, 0);
+  }
+};
+
+// Com uma curva ou uma duração que a lib Motion não conhece a lista aparecia, mas a promessa não terminava, e o código
+// depois do `await` nunca rodava.
+export const UnknownOptionsStillFinish = {
+  render: (): HTMLElement => {
+    const container = document.createElement("div");
+    container.className = "mx-auto grid max-w-md grid-cols-2 gap-3";
+    for (let i = 0; i < 2; i++) container.appendChild(createCard(`Item ${i + 1}`, 60 + i * 30));
+    return container;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const cards = Array.from(canvasElement.querySelectorAll<HTMLElement>(".grid > div"));
+    const finishes = async (options: object): Promise<boolean> => {
+      const run = arkStaggerEnter(cards, { interval: 0, duration: 60, ...options }).then(() => true);
+      // Prazo folgado: o WebKit sem placa de vídeo leva segundos para desenhar o quadro que encerra uma animação.
+      return Promise.race([run, tick(10_000).then(() => false)]);
+    };
+    // As curvas do CSS, que o arkEnter do core aceita, os nomes da lib e os que não existem.
+    for (const ease of ["ease-in-out", "cubic-bezier(0.2, 0, 0, 1)", "backOut", "foo", "constructor", [0, 1]]) {
+      expect(await finishes({ ease }), `curva ${ease}`).toBe(true);
+    }
+    for (const duration of ["fast", "300", "constructor", Number.NaN]) {
+      expect(await finishes({ duration }), `duração ${duration}`).toBe(true);
+    }
+    await settled(...cards);
+
+    // No core, um texto fora da lista não animava, e um NaN lançava erro.
+    for (const duration of ["fast", Number.NaN]) {
+      void arkEnter(cards[0], "fade", { duration: duration as number });
+      const [animation] = cards[0].getAnimations();
+      expect(animation.effect!.getTiming().duration).toBe(250);
+      animation.finish();
+    }
   }
 };
 
