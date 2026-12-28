@@ -498,8 +498,21 @@
     @apply ark:text-sm ark:text-fg-muted;
   }
 
+  /* O papel e o nome das opções dependem deste nó, que é o dono delas pelo aria-owns. Recortado em 1 px, e não em
+     display: none: o Chromium ignora o aria-owns de um nó assim, e o leitor de tela recebia a opção ativa sem papel,
+     nome nem seleção. */
   ark-command-palette > [data-ark-chrome="list"] {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* A coluna não encolhe as opções quando há mais do que cabem: uma descrição de duas linhas ficava presa na altura
+     mínima, com o texto por cima da opção de baixo. */
+  ark-command-palette ark-command-item {
+    flex-shrink: 0;
   }
 
   /* Atalho ou badge do item vai para a direita. */

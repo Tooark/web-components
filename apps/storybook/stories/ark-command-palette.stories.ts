@@ -9,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Paleta de comandos sobre a Popover API. O host `ark-command-palette` é o painel (role=dialog, scrim, focus trap); o campo de busca é um `ark-input` próprio (combobox) e os filhos `ark-command-item` ficam onde estão, agrupados por `group` com cabeçalhos próprios ordenados por CSS. `filter` filtra localmente pelo label; `ark-query` sai com debounce para busca assíncrona. `hotkey` abre de qualquer lugar da página."
+          "Paleta de comandos sobre a Popover API. O host `ark-command-palette` é o painel (role=dialog, scrim, focus trap); o campo de busca é um `ark-input` próprio (combobox) e os filhos `ark-command-item` ficam onde estão, agrupados por `group` com cabeçalhos próprios ordenados por CSS. `filter` filtra localmente pelo label; `ark-query` sai com debounce para busca assíncrona. `hotkey` abre de qualquer lugar da página. As setas e o leitor de tela seguem a ordem da tela, e uma pausa na digitação anuncia quantas opções sobraram."
       }
     }
   },
@@ -427,6 +427,326 @@ export const OpenSettlesAfterTheCurrentStep = {
   }
 };
 
+const activeValue = (palette: HTMLElement) =>
+  palette.querySelector("ark-command-item[data-ark-active]")?.getAttribute("value");
+
+// Uma busca por relevância devolve os grupos misturados. Setas, Home, End, a primeira ativa e o `aria-owns` seguem a
+// ordem da tela, e não a dos itens no DOM: a seta para baixo subia na lista.
+export const MixedGroups = {
+  tags: ["!autodocs"],
+  render: () =>
+    createScene(
+      createPalette({ lang: "pt", testid: "mista" }, [
+        { value: "ana", label: "Ana Lima", group: "Pessoas" },
+        { value: "site", label: "Site novo", group: "Projetos" },
+        { value: "bruno", label: "Bruno Reis", group: "Pessoas" },
+        { value: "app", label: "Aplicativo", group: "Projetos" },
+        { value: "ajuda", label: "Central de ajuda" }
+      ]),
+      "Pessoas e projetos misturados, e um item sem grupo no fim."
+    ),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const palette = canvasElement.querySelector("ark-command-palette") as PaletteEl;
+    palette.show();
+    await settled(palette);
+    const nodes = Array.from(palette.querySelectorAll<HTMLElement>('ark-command-item, [data-ark-chrome="group"]')).sort(
+      (a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top
+    );
+    await expect(nodes.map((node) => node.getAttribute("value") ?? node.textContent)).toEqual([
+      "ajuda",
+      "Pessoas",
+      "ana",
+      "bruno",
+      "Projetos",
+      "site",
+      "app"
+    ]);
+    // Uma sequência só: um grupo grande não invade o seguinte.
+    await expect(nodes.map((node) => node.style.order)).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
+
+    const walked = [activeValue(palette)];
+    for (let i = 0; i < 4; i++) {
+      await userEvent.keyboard("{ArrowDown}");
+      walked.push(activeValue(palette));
+    }
+    await expect(walked).toEqual(["ajuda", "ana", "bruno", "site", "app"]);
+    await userEvent.keyboard("{Home}");
+    await expect(activeValue(palette)).toBe("ajuda");
+    await userEvent.keyboard("{End}");
+    await expect(activeValue(palette)).toBe("app");
+    // O leitor de tela percorre a mesma ordem, com uma seção nomeada por grupo.
+    const list = palette.querySelector('[data-testid="mista-list"]') as HTMLElement;
+    const owned = (el: Element): Element[] =>
+      (el.getAttribute("aria-owns") ?? "").split(" ").flatMap((id) => document.getElementById(id) ?? []);
+    await expect(list).toHaveAttribute("aria-label", "Comandos");
+    await expect(owned(list).map((el) => el.getAttribute("value") ?? el.getAttribute("aria-label"))).toEqual([
+      "ajuda",
+      "Pessoas",
+      "Projetos"
+    ]);
+    const heard = owned(list).flatMap((el) => (el.getAttribute("role") === "group" ? owned(el) : [el]));
+    await expect(heard.map((el) => el.getAttribute("value"))).toEqual(walked);
+    // Os itens de um grupo saem: a seção dele também.
+    for (const value of ["site", "app"]) palette.querySelector(`[value="${value}"]`)?.remove();
+    await waitFor(() => expect(owned(list).at(-1)).toHaveAttribute("aria-label", "Pessoas"));
+    await expect(list.children).toHaveLength(1);
+    palette.close();
+  }
+};
+
+const press = (target: EventTarget, init: KeyboardEventInit): boolean =>
+  target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, composed: true, cancelable: true, ...init }));
+
+// Um atalho sem Ctrl, Cmd nem Alt é texto: num campo ele é digitado, também na busca da paleta aberta e dentro do
+// shadow root de outra biblioteca. O sinal já traz o Shift que o teclado pediu, e a tecla segurada não alterna.
+export const CharacterHotkey = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = createScene(createPalette({ hotkey: "/", lang: "pt" }), "Atalho de uma tecla só.");
+    const foreign = document.createElement("div");
+    foreign.setAttribute("data-foreign", "");
+    const field = document.createElement("input");
+    field.setAttribute("aria-label", "Campo de outra biblioteca");
+    foreign.attachShadow({ mode: "open" }).append(field);
+    wrap.append(foreign);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const palette = canvasElement.querySelector("ark-command-palette") as PaletteEl;
+    const foreign = canvasElement.querySelector("[data-foreign]")?.shadowRoot?.querySelector("input") as HTMLElement;
+    const opens = async (hotkey: string, init: KeyboardEventInit): Promise<boolean> => {
+      palette.setAttribute("hotkey", hotkey);
+      press(document.body, init);
+      const opened = palette.open;
+      palette.close();
+      await waitFor(() => expect(palette).not.toHaveAttribute("data-ark-state"));
+      return opened;
+    };
+
+    await expect(press(foreign, { key: "/" }), "campo em shadow root").toBe(true);
+    await expect(palette.open).toBe(false);
+
+    // Segurada: abre uma vez, e a repetição não fecha nem escreve na busca, que acabou de receber o foco.
+    await expect(press(document.body, { key: "/" })).toBe(false);
+    const search = await canvas.findByRole("combobox");
+    await waitFor(() => expect(search).toHaveFocus());
+    await expect(press(search, { key: "/", repeat: true })).toBe(false);
+    await expect(palette.open).toBe(true);
+
+    // Solta e apertada de novo, já na busca: é texto.
+    await userEvent.keyboard("a/b");
+    await expect(palette.query).toBe("a/b");
+    await expect(press(search, { key: "/", repeat: true })).toBe(true);
+    await expect(palette.open).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(palette).not.toHaveAttribute("data-ark-state"));
+
+    // Com Ctrl o atalho continua fechando a paleta com o foco na busca, uma vez por aperto.
+    palette.setAttribute("hotkey", "mod+k");
+    press(document.body, { key: "k", ctrlKey: true });
+    await waitFor(() => expect(search).toHaveFocus());
+    press(search, { key: "k", ctrlKey: true, repeat: true });
+    await expect(palette.open).toBe(true);
+    await expect(press(search, { key: "k", ctrlKey: true })).toBe(false);
+    press(search, { key: "k", ctrlKey: true, repeat: true });
+    await expect(palette.open).toBe(false);
+    await waitFor(() => expect(palette).not.toHaveAttribute("data-ark-state"));
+
+    // "?" pede Shift em quase todo teclado; "/" pede no espanhol, no alemão e no francês. Numa letra o Shift conta.
+    await expect(await opens("?", { key: "?", shiftKey: true })).toBe(true);
+    await expect(await opens("shift+?", { key: "?", shiftKey: true })).toBe(true);
+    await expect(await opens("/", { key: "/", shiftKey: true })).toBe(true);
+    await expect(await opens("k", { key: "k" })).toBe(true);
+    await expect(await opens("k", { key: "K", shiftKey: true })).toBe(false);
+    await expect(await opens("shift+k", { key: "K", shiftKey: true })).toBe(true);
+    await expect(await opens("f2", { key: "F2", shiftKey: true })).toBe(false);
+  }
+};
+
+// Quem não vê a tela ouve o que a busca deixou: a contagem, "Nenhum resultado" ou, durante o `busy`, só "Buscando…".
+export const AnnouncesResults = {
+  tags: ["!autodocs"],
+  render: () => createScene(createPalette({ filter: true, lang: "pt" }), "O resultado da busca é anunciado."),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const palette = canvasElement.querySelector("ark-command-palette") as PaletteEl & { busy: boolean };
+    const heard: string[] = [];
+    // A região viva é uma só na página e nasce no primeiro anúncio.
+    const listener = new MutationObserver((records) => {
+      const region = document.querySelector('[data-ark="announcer-polite"]');
+      if (region?.textContent && records.some((record) => record.target === region)) heard.push(region.textContent);
+    });
+    listener.observe(document.body, { childList: true, subtree: true });
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 600));
+
+    palette.show();
+    await settled(palette);
+    await pause();
+    await expect(heard, "abrir não anuncia").toEqual([]);
+
+    const search = canvas.getByRole("combobox");
+    await userEvent.type(search, "work");
+    await waitFor(() => expect(heard).toEqual(["Resultados: 3"]));
+    await userEvent.type(search, "s");
+    await waitFor(() => expect(heard).toEqual(["Resultados: 3", "Resultados: 3"]));
+    await userEvent.type(search, "zz");
+    await waitFor(() => expect(heard.at(-1)).toBe("Nenhum resultado"));
+
+    // Busca do app: a contagem espera o `busy` desligar.
+    heard.length = 0;
+    palette.removeAttribute("filter");
+    palette.busy = true;
+    await userEvent.type(search, "z");
+    await waitFor(() => expect(heard).toEqual(["Buscando…"]));
+    palette.querySelector("ark-command-item")?.remove();
+    await pause();
+    await expect(heard).toEqual(["Buscando…"]);
+    palette.busy = false;
+    await waitFor(() => expect(heard).toEqual(["Buscando…", "Resultados: 6"]));
+
+    // Os itens mudam sem `busy`: a contagem nova também é dita, uma vez.
+    palette.querySelector("ark-command-item")?.remove();
+    await waitFor(() => expect(heard.at(-1)).toBe("Resultados: 5"));
+    await userEvent.type(search, "y");
+    palette.close();
+    await pause();
+    await expect(heard, "fechada não anuncia").toHaveLength(3);
+    listener.disconnect();
+  }
+};
+
+// Um campo e um botão do app dentro da paleta ficam com as teclas deles, e o foco que o app já pôs ali não é tirado.
+export const AppControlsInside = {
+  tags: ["!autodocs"],
+  render: () => {
+    const palette = createPalette({ filter: true, lang: "pt" });
+    const team = document.createElement("input");
+    team.setAttribute("aria-label", "Time");
+    team.value = "Produto";
+    const all = document.createElement("button");
+    all.type = "button";
+    all.textContent = "Ver todos os atalhos";
+    palette.prepend(team, all);
+    return createScene(palette, "Um campo e um botão do app dentro da paleta.");
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const palette = canvasElement.querySelector("ark-command-palette") as PaletteEl;
+    const opener = canvas.getByText("Abrir paleta");
+    const team = palette.querySelector('input[aria-label="Time"]') as HTMLInputElement;
+    const events: string[] = [];
+    palette.addEventListener("ark-select", () => events.push("select"));
+    const closed = () => waitFor(() => expect(palette).not.toHaveAttribute("data-ark-state"));
+
+    opener.focus();
+    palette.show();
+    team.focus();
+    await settled(palette);
+    await expect(team).toHaveFocus();
+    const active = activeValue(palette);
+    for (const key of ["ArrowDown", "End", "Home", "Enter"]) {
+      await expect(press(team, { key }), `${key} fica com o campo`).toBe(true);
+    }
+    await expect(activeValue(palette)).toBe(active);
+
+    const all = canvas.getByRole("button", { name: "Ver todos os atalhos" });
+    all.addEventListener("click", () => events.push("click"));
+    await userEvent.tab();
+    await expect(all).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(events).toEqual(["click"]);
+    await expect(palette.open).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await closed();
+    await waitFor(() => expect(opener).toHaveFocus());
+
+    // Com `autofocus` o navegador leva o foco ao campo assim que o painel aparece; ao fechar, volta a quem abriu.
+    team.autofocus = true;
+    palette.show();
+    await waitFor(() => expect(team).toHaveFocus());
+    palette.close();
+    await closed();
+    await waitFor(() => expect(opener).toHaveFocus());
+    await expect(events).toEqual(["click"]);
+  }
+};
+
+// No celular o leitor de tela não tem o Esc nem alcança o fundo: o botão de fechar existe só para ele, fora da tela e
+// do Tab. E as opções só têm papel e nome no Chromium se a lista que é dona delas for desenhada.
+export const ScreenReaderExit = {
+  tags: ["!autodocs"],
+  render: () => createScene(createPalette({ lang: "pt", testid: "saida" }), "Botão de fechar para o leitor de tela."),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const palette = canvasElement.querySelector("ark-command-palette") as PaletteEl;
+    const opener = canvas.getByText("Abrir paleta");
+    opener.focus();
+    palette.show();
+    await settled(palette);
+    const list = palette.querySelector('[data-testid="saida-list"]') as HTMLElement;
+    await expect(getComputedStyle(list).display).not.toBe("none");
+    await expect(list.getBoundingClientRect().height).toBeLessThanOrEqual(1);
+
+    const close = canvas.getByRole("button", { name: "Fechar" });
+    await expect(close).toHaveAttribute("data-ark", "command-palette-close");
+    await expect(close.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    await expect(canvas.getByRole("combobox")).toHaveFocus();
+    await userEvent.tab();
+    await expect(close).not.toHaveFocus();
+    close.click();
+    await waitFor(() => expect(palette).not.toHaveAttribute("data-ark-state"));
+    await waitFor(() => expect(opener).toHaveFocus());
+    palette.setAttribute("lang", "es");
+    await expect(close.textContent).toBe("Cerrar");
+  }
+};
+
+// Mais comandos do que cabem, com descrição que quebra de linha: a coluna encolhia cada opção até 36 px, e o texto de
+// uma saía por cima da seguinte.
+export const LongDescriptions = {
+  render: () => {
+    const palette = createPalette({ lang: "pt" }, []);
+    for (const name of [
+      "Publicar",
+      "Duplicar",
+      "Arquivar",
+      "Exportar",
+      "Compartilhar",
+      "Mover",
+      "Renomear",
+      "Bloquear"
+    ]) {
+      const item = createItem({ value: name.toLowerCase(), label: "", group: "Página" });
+      const text = document.createElement("div");
+      const title = document.createElement("div");
+      title.textContent = `${name} esta página`;
+      const detail = document.createElement("div");
+      detail.style.color = "var(--ark-color-fg-muted)";
+      detail.textContent =
+        "Vale para a página aberta e para todas as que estão dentro dela, e quem tem acesso recebe um aviso por e-mail com o nome de quem fez a mudança.";
+      text.append(title, detail);
+      item.replaceChildren(text);
+      item.setAttribute("label", title.textContent);
+      palette.append(item);
+    }
+    return createScene(palette, "Cada opção tem a altura do próprio texto, e a lista rola.");
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const palette = canvasElement.querySelector("ark-command-palette") as PaletteEl;
+    palette.show();
+    await settled(palette);
+    const items = Array.from(palette.querySelectorAll<HTMLElement>("ark-command-item"));
+    await expect(palette.scrollHeight).toBeGreaterThan(palette.clientHeight);
+    items.forEach((item, index) => {
+      expect(item.scrollHeight, item.getAttribute("value") ?? "").toBeLessThanOrEqual(item.clientHeight);
+      const next = items[index + 1]?.getBoundingClientRect().top;
+      if (next !== undefined) expect(item.getBoundingClientRect().bottom).toBeLessThanOrEqual(next + 0.5);
+    });
+    palette.close();
+  }
+};
+
 export const TestHooks = {
   render: () =>
     createScene(createPalette({ lang: "pt", testid: "paleta" }), "Hooks: abra a paleta e inspecione os data-ark."),
@@ -434,7 +754,7 @@ export const TestHooks = {
     const palette = canvasElement.querySelector("ark-command-palette") as PaletteEl;
     palette.show();
     await expect(palette).toHaveAttribute("data-testid", "paleta");
-    for (const part of ["input", "list", "group", "empty"]) {
+    for (const part of ["input", "close", "list", "group", "empty"]) {
       await expect(canvasElement.querySelector(`[data-ark="command-palette-${part}"]`)).toHaveAttribute(
         "data-testid",
         `paleta-${part}`

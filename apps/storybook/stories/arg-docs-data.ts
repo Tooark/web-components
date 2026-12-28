@@ -658,7 +658,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   },
   "ark-command-palette": {
     placeholder: "Texto do campo de busca; padrão a string `search`.",
-    hotkey: { description: "Atalho que abre e fecha de qualquer lugar (`mod+k`, `/`).", type: "string" },
+    hotkey: {
+      description:
+        "Atalho que abre e fecha de qualquer lugar (`mod+k`, `/`). Sem Ctrl, Cmd nem Alt ele é digitado num campo de texto, e o app precisa deixar a pessoa desligá-lo.",
+      type: "string"
+    },
     filter: "Filtra os itens aqui pelo `label` (sem ele só emite `ark-query`).",
     "query-delay": { description: "Debounce de `ark-query` em ms.", type: "number", default: "150" },
     label: 'Nome do painel (`role="dialog"`).',

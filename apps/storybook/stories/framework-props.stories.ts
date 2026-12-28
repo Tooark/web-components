@@ -115,15 +115,18 @@ function probe(tag: string): Mismatch[] {
   const mismatches: Mismatch[] = [];
 
   for (const attr of ctor.observedAttributes ?? []) {
-    // Atributos com hífen nunca colidem com uma propriedade; os nativos (lang, title, hidden...) refletem sozinhos.
-    if (attr.includes("-") || attr in HTMLElement.prototype) continue;
+    // Um atributo com hífen tem a propriedade em camelCase (`query-delay`, `queryDelay`): os wrappers gravam o atributo,
+    // mas a tag crua do React e do Vue grava a propriedade. Os nativos (lang, title, hidden...) refletem sozinhos.
+    const prop = attr.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
+    if (prop in HTMLElement.prototype) continue;
     const el = document.createElement(tag) as HTMLElement & Record<string, unknown>;
-    if (!(attr in el)) continue;
+    // Um método interno de mesmo nome (o `maxSize()` do ark-file-input) não é propriedade do elemento.
+    if (!(prop in el) || typeof el[prop] === "function") continue;
 
     // Booleanos: o wrapper entrega "" para presente, e o setter (coerceBooleanAttr) precisa ligar o atributo.
-    const sample = typeof el[attr] === "boolean" ? "" : (SAMPLES[attr] ?? FALLBACK);
+    const sample = typeof el[prop] === "boolean" ? "" : (SAMPLES[attr] ?? FALLBACK);
     try {
-      el[attr] = sample;
+      el[prop] = sample;
     } catch (error) {
       mismatches.push({ tag, attr, problem: `lança ${(error as Error).name}` });
       continue;
@@ -133,7 +136,7 @@ function probe(tag: string): Mismatch[] {
     // lê o mesmo que leria do atributo gravado direto.
     const viaAttribute = document.createElement(tag) as HTMLElement & Record<string, unknown>;
     viaAttribute.setAttribute(attr, sample);
-    if (JSON.stringify(el[attr]) !== JSON.stringify(viaAttribute[attr])) {
+    if (JSON.stringify(el[prop]) !== JSON.stringify(viaAttribute[prop])) {
       mismatches.push({ tag, attr, problem: `atributo ficou ${JSON.stringify(el.getAttribute(attr))}` });
     }
   }
