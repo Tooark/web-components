@@ -36,6 +36,12 @@ export interface ArkLocale {
   openCalendar: string;
   /** Título da coluna de horas. */
   hours: string;
+  /** Título da coluna que escolhe entre antes e depois do meio-dia, no formato de 12 horas. */
+  dayPeriod: string;
+  /** Antes do meio-dia, no formato de 12 horas. */
+  am: string;
+  /** Depois do meio-dia, no formato de 12 horas. */
+  pm: string;
   /** Título da coluna de minutos. */
   minutes: string;
   /** Título da coluna de segundos. */

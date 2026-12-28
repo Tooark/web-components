@@ -1,5 +1,5 @@
-import type { ArkIntent, ArkTheme } from "@tooark/core";
-import { expect, userEvent } from "storybook/test";
+import { type ArkIntent, type ArkTheme, setArkLocale } from "@tooark/core";
+import { expect, userEvent, waitFor } from "storybook/test";
 import { withDocs } from "./arg-docs";
 
 const meta = {
@@ -147,5 +147,216 @@ export const HostWidth = {
     const el = canvasElement.querySelector("ark-clock") as HTMLElement;
     await expect(getComputedStyle(el).display).toBe("inline-block");
     await expect(Math.round(el.getBoundingClientRect().width)).toBe(200);
+  }
+};
+
+/** Um elemento com os atributos dados. */
+function make(tag: string, attrs: Record<string, string>): HTMLElement {
+  const el = document.createElement(tag);
+  for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+  return el;
+}
+
+const column = (root: HTMLElement, name: string) => root.querySelector<HTMLElement>(`[data-ark="clock-${name}"]`)!;
+const option = (root: HTMLElement, name: string, value: number) =>
+  column(root, name).querySelector<HTMLButtonElement>(`button[data-value="${value}"]`)!;
+
+/** A opção escolhida de cada coluna aparece inteira na parte visível dela. */
+function chosenInView(root: HTMLElement): boolean[] {
+  return ["hours", "minutes"].map((name) => {
+    const box = column(root, name).getBoundingClientRect();
+    const chosen = column(root, name).querySelector('[aria-selected="true"]')!.getBoundingClientRect();
+    return box.height > 0 && chosen.top >= box.top && chosen.bottom <= box.bottom;
+  });
+}
+
+// Um minuto fora do passo não marca opção nenhuma, e a coluna ficava fora do Tab: sem ponteiro, não havia como escolher.
+export const MinuteOffTheStep = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex items-start gap-4";
+    wrap.append(
+      make("ark-clock", { value: "10:07", "step-minutes": "15", lang: "pt" }),
+      make("ark-datepicker", { value: "2026-12-28T10:07:00", "step-minutes": "15", lang: "pt" })
+    );
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const host of canvasElement.querySelectorAll<HTMLElement>("ark-datepicker, ark-clock:not(ark-datepicker *)")) {
+      const changes: string[] = [];
+      host.addEventListener("ark-change", (event) => {
+        if (event.target === host) changes.push((event as CustomEvent<{ value: string }>).detail.value);
+      });
+      await expect(column(host, "minutes").querySelector('[aria-selected="true"]')).toBeNull();
+
+      option(host, "hours", 10).focus();
+      await userEvent.tab();
+      await expect(option(host, "minutes", 0)).toHaveFocus();
+      await userEvent.keyboard("{ArrowDown}{Enter}");
+      await expect(option(host, "minutes", 15)).toHaveAttribute("aria-selected", "true");
+      await expect(changes.map((value) => value.slice(-8))).toEqual(["10:15:00"]);
+    }
+  }
+};
+
+// A coluna só se centraliza com altura: a do popup nasce escondida, e a do relógio partia do topo da página na conta.
+export const ChosenTimeInView = {
+  render: () => {
+    const wrap = document.createElement("div");
+    const above = document.createElement("div");
+    above.style.height = "600px";
+    const dialog = make("ark-dialog", { label: "Horário", lang: "pt" });
+    dialog.append(make("ark-clock", { value: "18:45", lang: "pt", "data-case": "dialog" }));
+    wrap.append(
+      above,
+      make("ark-clock", { value: "09:30", lang: "pt", "data-case": "page" }),
+      make("ark-datepicker", { input: "", label: "Início", value: "2026-12-28T18:45:00", lang: "pt" }),
+      dialog
+    );
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const page = canvasElement.querySelector<HTMLElement>('[data-case="page"]')!;
+    await waitFor(() => expect(chosenInView(page)).toEqual([true, true]));
+    page.setAttribute("value", "15:05");
+    await expect(chosenInView(page)).toEqual([true, true]);
+
+    const picker = canvasElement.querySelector<HTMLElement>("ark-datepicker")!;
+    const field = picker.querySelector("input")!;
+    await userEvent.click(field);
+    await waitFor(() => expect(chosenInView(picker)).toEqual([true, true]));
+    // Fechado, o valor muda por fora; a nova abertura mostra o horário novo.
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(column(picker, "hours").clientHeight).toBe(0));
+    picker.setAttribute("value", "2026-12-28T05:10:00");
+    await userEvent.click(field);
+    await waitFor(() => expect(chosenInView(picker)).toEqual([true, true]));
+    await userEvent.keyboard("{Escape}");
+
+    const dialog = canvasElement.querySelector<HTMLElement>("ark-dialog")!;
+    dialog.setAttribute("open", "");
+    await waitFor(() => expect(chosenInView(dialog)).toEqual([true, true]));
+  }
+};
+
+// Mudar cor, idioma ou passo refaz as colunas; quem anda pelas horas com o teclado continua onde estava.
+export const RebuildKeepsTheFocus = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex items-start gap-4";
+    const dialog = make("ark-dialog", { label: "Agendar", lang: "pt" });
+    dialog.append(make("ark-datepicker", { input: "", label: "Início", value: "2026-12-28T09:30:00" }));
+    wrap.append(make("ark-clock", { value: "09:30:00", seconds: "" }), dialog);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const clock = canvasElement.querySelector<HTMLElement>("ark-clock")!;
+    const focused = () => (document.activeElement as HTMLElement).dataset.value;
+    await waitFor(() => expect(chosenInView(clock)).toEqual([true, true]));
+
+    option(clock, "hours", 9).focus();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
+    await expect(focused()).toBe("15");
+    const top = column(clock, "hours").scrollTop;
+    for (const [name, value] of [
+      ["intent", "danger"],
+      ["theme", "dark"],
+      ["testid", "hora"],
+      ["lang", "es"],
+      ["locale-json", '{"hours":"H"}']
+    ]) {
+      clock.setAttribute(name, value);
+      await expect(column(clock, "hours")).toContainElement(document.activeElement as HTMLElement);
+      await expect(focused()).toBe("15");
+    }
+    clock.removeAttribute("lang");
+    clock.removeAttribute("locale-json");
+    setArkLocale("es");
+    await expect(focused()).toBe("15");
+    setArkLocale(null);
+    await expect(focused()).toBe("15");
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await expect(column(clock, "hours").scrollTop).toBe(top);
+
+    // A opção saiu da lista: a parada do Tab da coluna. A coluna saiu: a das horas.
+    option(clock, "minutes", 37).focus();
+    clock.setAttribute("step-minutes", "15");
+    await expect(option(clock, "minutes", 30)).toHaveFocus();
+    option(clock, "seconds", 9).focus();
+    clock.removeAttribute("seconds");
+    await expect(option(clock, "hours", 9)).toHaveFocus();
+
+    // Dentro de um diálogo, o Esc depois da troca fecha só o painel do campo.
+    const dialog = canvasElement.querySelector<HTMLElement>("ark-dialog")!;
+    dialog.setAttribute("open", "");
+    const picker = dialog.querySelector<HTMLElement>("ark-datepicker")!;
+    await waitFor(() => expect(picker.querySelector("input")).toHaveFocus());
+    await userEvent.click(picker.querySelector("input")!);
+    option(picker, "hours", 9).focus();
+    picker.setAttribute("intent", "success");
+    await expect(option(picker, "hours", 9)).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(column(picker, "hours").clientHeight).toBe(0));
+    await expect(dialog).toHaveAttribute("open");
+  }
+};
+
+// A rolagem da coluna recorta o que passa da borda: sem folga, o anel de foco perdia o lado esquerdo e as pontas da lista.
+export const FocusRingFits = {
+  render: () => make("ark-clock", { value: "00:59", lang: "pt" }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const clock = canvasElement.querySelector<HTMLElement>("ark-clock")!;
+    for (const [name, value] of [
+      ["hours", 0],
+      ["hours", 23],
+      ["minutes", 59]
+    ] as const) {
+      const chosen = option(clock, name, value);
+      chosen.focus();
+      await waitFor(() => expect(getComputedStyle(chosen).boxShadow).toContain("0px 0px 0px 2px"));
+      const box = column(clock, name).getBoundingClientRect();
+      const inner = chosen.getBoundingClientRect();
+      const room = [inner.left - box.left, box.left + column(clock, name).clientWidth - inner.right];
+      room.push(value === 0 ? inner.top - box.top : box.bottom - inner.bottom);
+      await expect(room.every((space) => space >= 2)).toBe(true);
+    }
+  }
+};
+
+// AM e PM vêm do dicionário do idioma, no relógio e na agenda, e o `locale-json` os troca.
+export const DayPeriodWords = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col items-start gap-4";
+    const words = JSON.stringify({ dayPeriod: "Turno", am: "manhã", pm: "tarde" });
+    wrap.append(
+      make("ark-clock", { value: "15:45", "hours-format": "12", lang: "en" }),
+      make("ark-clock", { value: "15:45", "hours-format": "12", lang: "es" }),
+      make("ark-clock", { value: "15:45", "hours-format": "12", lang: "pt", "locale-json": words }),
+      make("ark-scheduler", {
+        "hours-format": "12",
+        lang: "es",
+        date: "2026-12-28",
+        view: "day",
+        "hour-start": "11",
+        "hour-end": "13"
+      })
+    );
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const clocks = [...canvasElement.querySelectorAll<HTMLElement>("ark-clock")].map((clock) => {
+      const list = column(clock, "meridiem");
+      return [list.getAttribute("aria-label"), ...[...list.children].map((item) => item.textContent)];
+    });
+    await expect(clocks).toEqual([
+      ["AM/PM", "AM", "PM"],
+      ["Período", "a. m.", "p. m."],
+      ["Turno", "manhã", "tarde"]
+    ]);
+    const scheduler = canvasElement.querySelector("ark-scheduler") as HTMLElement;
+    await waitFor(() => expect(scheduler.textContent).toContain("11 a. m."));
+    await expect(scheduler.textContent).toContain("12 p. m.");
+    await expect(scheduler.textContent).not.toMatch(/\d (AM|PM)/);
   }
 };

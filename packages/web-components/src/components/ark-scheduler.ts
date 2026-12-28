@@ -234,7 +234,8 @@ export class ArkScheduler extends HTMLElementBase {
 
   private formatHour(hour: number, minute = 0): string {
     if (this.getAttribute("hours-format") === "12") {
-      const suffix = hour < 12 ? "AM" : "PM";
+      const loc = this.locale ?? this.getLocale();
+      const suffix = hour < 12 ? loc.am : loc.pm;
       const base = hour % 12 === 0 ? 12 : hour % 12;
       return minute === 0 ? `${base} ${suffix}` : `${base}:${pad2(minute)} ${suffix}`;
     }

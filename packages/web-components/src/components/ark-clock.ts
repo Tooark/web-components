@@ -27,6 +27,9 @@ export class ArkClock extends HTMLElementBase {
   private root: HTMLDivElement | null = null;
   private columnEls = new Map<ArkClockColumn, HTMLDivElement>();
   private syncingValue = false;
+  /** Colunas sem altura (popup, diálogo ou aba fechada): centralizam a hora escolhida quando aparecem. */
+  private readonly unseenColumns = new Set<Element>();
+  private resizeObserver: ResizeObserver | null = null;
 
   static get observedAttributes(): string[] {
     return ["value", "seconds", "step-minutes", "hours-format", "lang", "locale-json", "theme", "intent", "testid"];
@@ -40,11 +43,16 @@ export class ArkClock extends HTMLElementBase {
 
   disconnectedCallback(): void {
     unfollowArkLocale(this);
+    this.resizeObserver?.disconnect();
+    // Fora da página o navegador zera a rolagem das colunas: a volta é uma montagem nova.
+    this.columnEls.clear();
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
     if (oldValue === newValue || !this.root) return;
     if (this.syncingValue && name === "value") return;
+    // O tema é só CSS.
+    if (name === "theme") return;
 
     if (name === "value") {
       // Mudança externa: só re-seleciona, sem reconstruir colunas.
@@ -162,28 +170,61 @@ export class ArkClock extends HTMLElementBase {
   }
 
   /** Atualiza classes/aria das opções sem reconstruir (evita saltos de scroll). */
-  private updateSelection(scrollIntoView: boolean): void {
+  private updateSelection(center: boolean): void {
     const palette = this.getPalette(this.getIntent());
     const base = `ark:w-12 ark:shrink-0 ark:rounded-md ark:px-1 ark:py-1.5 ark:text-center ark:text-sm ark:transition ark:focus:outline-none ark:focus:ring-2 ${palette.focusRing}`;
 
     for (const [column, columnEl] of this.columnEls) {
       const selected = this.selectedValueFor(column);
-      const options = columnEl.querySelectorAll<HTMLButtonElement>("button");
+      const options = Array.from(columnEl.querySelectorAll<HTMLButtonElement>("button"));
+      // Toda coluna tem uma parada do Tab. Um minuto fora do passo (10:07 de 15 em 15) não marca opção nenhuma: a parada é
+      // a mais próxima abaixo dele, sem mudar o valor.
+      const stop = options.filter((option) => Number(option.dataset.value) <= (selected ?? 0)).pop() ?? options[0];
       for (const option of options) {
-        const optionValue = Number(option.dataset.value);
-        const isSelected = selected !== null && optionValue === selected;
+        const isSelected = selected !== null && Number(option.dataset.value) === selected;
         option.className = `${base} ${isSelected ? palette.optionSelected : palette.option}`;
         option.setAttribute("aria-selected", isSelected ? "true" : "false");
-        option.tabIndex = isSelected || (selected === null && optionValue === 0) ? 0 : -1;
-        if (isSelected && scrollIntoView) {
-          this.centerOption(columnEl, option);
-        }
+        option.tabIndex = option === stop ? 0 : -1;
       }
+      if (center && selected !== null) this.centerOption(columnEl);
     }
   }
 
-  private centerOption(columnEl: HTMLElement, option: HTMLElement): void {
-    columnEl.scrollTop = option.offsetTop - columnEl.clientHeight / 2 + option.clientHeight / 2;
+  /** Leva ao meio da coluna a opção escolhida, ou a mais próxima dela. */
+  private centerOption(columnEl: HTMLElement): void {
+    const option = columnEl.querySelector<HTMLElement>('button[tabindex="0"]');
+    if (option) columnEl.scrollTop = option.offsetTop - columnEl.clientHeight / 2 + option.clientHeight / 2;
+  }
+
+  // Uma coluna só rola depois de ter altura, e a do popup do ark-datepicker nasce escondida. O observador avisa quando ela
+  // aparece, antes de ser desenhada, e a cada nova abertura.
+  private observeColumns(): void {
+    if (typeof ResizeObserver === "undefined") return;
+    this.resizeObserver ??= new ResizeObserver((entries) => {
+      for (const { target } of entries) {
+        if (target.clientHeight === 0) this.unseenColumns.add(target);
+        else if (this.unseenColumns.delete(target) && this.parseValue()) this.centerOption(target as HTMLElement);
+      }
+    });
+    for (const columnEl of this.columnEls.values()) this.resizeObserver.observe(columnEl);
+  }
+
+  /** A opção em foco, pela coluna e pelo valor: o nó dela não sobrevive ao `build()`. */
+  private focusedOption(): { column: ArkClockColumn; value: string } | null {
+    for (const [column, columnEl] of this.columnEls) {
+      const option = columnEl.querySelector<HTMLButtonElement>("button:focus");
+      if (option) return { column, value: option.dataset.value ?? "" };
+    }
+    return null;
+  }
+
+  /** Devolve o foco à mesma opção. Se ela saiu da lista, à parada do Tab da coluna; sem a coluna, à das horas. */
+  private restoreFocus({ column, value }: { column: ArkClockColumn; value: string }): void {
+    const columnEl = this.columnEls.get(column);
+    const option =
+      columnEl?.querySelector<HTMLElement>(`button[data-value="${value}"]`) ??
+      (columnEl ?? this.columnEls.get("hours"))?.querySelector<HTMLElement>('button[tabindex="0"]');
+    option?.focus();
   }
 
   private readonly handleColumnKeydown = (event: KeyboardEvent): void => {
@@ -205,8 +246,17 @@ export class ArkClock extends HTMLElementBase {
     const palette = this.getPalette(this.getIntent());
     const loc = resolveLocale(this.getAttribute("lang"), this.getAttribute("locale-json") || undefined);
 
+    // As colunas são refeitas: o foco e a rolagem de quem está usando o relógio voltam para o mesmo lugar no fim.
+    const focused = this.focusedOption();
+    const before = new Map<ArkClockColumn, { scrollTop: number; options: number }>();
+    for (const [column, { clientHeight, scrollTop, childElementCount }] of this.columnEls) {
+      if (clientHeight > 0) before.set(column, { scrollTop, options: childElementCount });
+    }
+
     this.root?.remove();
     this.columnEls.clear();
+    this.unseenColumns.clear();
+    this.resizeObserver?.disconnect();
 
     const container = document.createElement("div");
     container.className = palette.container;
@@ -253,10 +303,10 @@ export class ArkClock extends HTMLElementBase {
     if (this.is12h()) {
       columns.push({
         column: "meridiem",
-        label: "AM/PM",
+        label: loc.dayPeriod,
         options: [
-          { value: 0, text: "AM" },
-          { value: 1, text: "PM" }
+          { value: 0, text: loc.am },
+          { value: 1, text: loc.pm }
         ]
       });
     }
@@ -273,7 +323,10 @@ export class ArkClock extends HTMLElementBase {
       const list = document.createElement("div");
       list.setAttribute("role", "listbox");
       list.setAttribute("aria-label", label);
-      list.className = "ark:flex ark:h-56 ark:flex-col ark:gap-0.5 ark:overflow-y-auto";
+      // A folga de 2 px (e a margem que a compensa) deixa o anel de foco inteiro: a rolagem recorta o que passa da borda.
+      // `relative`: a conta da centralização parte do começo da coluna.
+      list.className =
+        "ark:relative ark:-mx-0.5 ark:flex ark:h-56 ark:scroll-p-0.5 ark:flex-col ark:gap-0.5 ark:overflow-y-auto ark:p-0.5";
       list.addEventListener("keydown", this.handleColumnKeydown);
       applyTestHooks(this, "clock", list, column);
 
@@ -298,9 +351,13 @@ export class ArkClock extends HTMLElementBase {
     this.root = container;
 
     this.updateSelection(false);
-
-    // Centraliza as seleções após o layout estar disponível.
-    requestAnimationFrame(() => this.updateSelection(true));
+    for (const [column, columnEl] of this.columnEls) {
+      const previous = before.get(column);
+      if (previous?.options === columnEl.childElementCount) columnEl.scrollTop = previous.scrollTop;
+      else this.unseenColumns.add(columnEl);
+    }
+    this.observeColumns();
+    if (focused) this.restoreFocus(focused);
   }
 }
 
