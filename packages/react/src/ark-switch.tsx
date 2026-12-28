@@ -1,10 +1,10 @@
 import type { ArkSwitchStyleOptions } from "@tooark/core";
 import { ArkSwitch as ArkSwitchElement } from "@tooark/web-components";
 import type React from "react";
-import { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
+import { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
-import { textChild } from "./text-child.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkSwitchProps = PropsWithChildren<
@@ -76,6 +76,6 @@ export const ArkSwitch = forwardRef<ArkSwitchElement, ArkSwitchProps>(
     };
 
     // Filhos viram o rótulo visível do switch (o host inteiro alterna ao clique).
-    return createElement("ark-switch", attrs, textChild(children));
+    return useArkHost("ark-switch", attrs, children);
   }
 );

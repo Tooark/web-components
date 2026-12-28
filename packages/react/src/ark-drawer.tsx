@@ -1,10 +1,10 @@
 import type { ArkDrawerCloseReason, ArkDrawerStyleOptions } from "@tooark/core";
 import { ArkDrawer as ArkDrawerElement } from "@tooark/web-components";
 import type React from "react";
-import { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
+import { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
-import { textChild } from "./text-child.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useOwnEvents } from "./use-own-events.js";
 
@@ -67,6 +67,6 @@ export const ArkDrawer = forwardRef<ArkDrawerElement, ArkDrawerProps>(
       "heading-level": headingLevel
     };
 
-    return createElement("ark-drawer", attrs, textChild(children));
+    return useArkHost("ark-drawer", attrs, children);
   }
 );

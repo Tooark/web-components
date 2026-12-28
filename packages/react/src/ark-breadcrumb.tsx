@@ -7,10 +7,10 @@ import {
   ArkBreadcrumb as ArkBreadcrumbElement,
   ArkBreadcrumbItem as ArkBreadcrumbItemElement
 } from "@tooark/web-components";
-import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
+import React, { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
-import { textChild } from "./text-child.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
@@ -56,7 +56,7 @@ export const ArkBreadcrumb = forwardRef<ArkBreadcrumbElement, ArkBreadcrumbProps
       "locale-json": localeJson
     };
 
-    return createElement("ark-breadcrumb", attrs, textChild(children));
+    return useArkHost("ark-breadcrumb", attrs, children);
   }
 );
 
@@ -88,6 +88,6 @@ export const ArkBreadcrumbItem = forwardRef<ArkBreadcrumbItemElement, ArkBreadcr
       current: current ? "" : undefined
     };
 
-    return createElement("ark-breadcrumb-item", attrs, textChild(children));
+    return useArkHost("ark-breadcrumb-item", attrs, children);
   }
 );

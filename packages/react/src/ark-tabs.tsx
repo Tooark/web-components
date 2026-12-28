@@ -4,10 +4,10 @@ import {
   ArkTabPanel as ArkTabPanelElement,
   ArkTabs as ArkTabsElement
 } from "@tooark/web-components";
-import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
+import React, { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
-import { textChild } from "./text-child.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkTabsProps = PropsWithChildren<
@@ -62,7 +62,7 @@ export const ArkTabs = forwardRef<ArkTabsElement, ArkTabsProps>(
       "locale-json": localeJson
     };
 
-    return createElement("ark-tabs", attrs, textChild(children));
+    return useArkHost("ark-tabs", attrs, children);
   }
 );
 
@@ -98,7 +98,7 @@ export const ArkTab = forwardRef<ArkTabElement, ArkTabProps>(function ArkTab(pro
     dirty: dirty ? "" : undefined
   };
 
-  return createElement("ark-tab", attrs, textChild(children));
+  return useArkHost("ark-tab", attrs, children);
 });
 
 export type ArkTabPanelProps = PropsWithChildren<
@@ -128,6 +128,6 @@ export const ArkTabPanel = forwardRef<ArkTabPanelElement, ArkTabPanelProps>(
       for: htmlFor
     };
 
-    return createElement("ark-tab-panel", attrs, textChild(children));
+    return useArkHost("ark-tab-panel", attrs, children);
   }
 );

@@ -1,9 +1,10 @@
 import type { ArkSliderMark, ArkSliderStyleOptions } from "@tooark/core";
 import { ArkSlider as ArkSliderElement } from "@tooark/web-components";
 import type React from "react";
-import { createElement, forwardRef, useEffect } from "react";
+import { forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 /** `detail` do `input` e do `change` do ark-slider: `value` com uma alça, `values` com `range`. */
@@ -83,6 +84,6 @@ export const ArkSlider = forwardRef<ArkSliderElement, ArkSliderProps>(
       "locale-json": localeJson
     };
 
-    return createElement("ark-slider", attrs);
+    return useArkHost("ark-slider", attrs);
   }
 );

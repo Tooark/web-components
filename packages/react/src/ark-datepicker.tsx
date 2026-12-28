@@ -1,8 +1,10 @@
 import type { ArkDatepickerLang, ArkDatepickerStyleOptions, ArkLocale } from "@tooark/core";
 import { ArkDatepicker as ArkDatepickerElement } from "@tooark/web-components";
-import React, { forwardRef, useCallback, useEffect } from "react";
+import type React from "react";
+import { forwardRef, useCallback, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkDatepickerProps = ArkDomProps<
@@ -104,6 +106,6 @@ export const ArkDatepicker = forwardRef<ArkDatepickerElement, ArkDatepickerProps
       "full-width": fullWidth ? "" : undefined
     };
 
-    return React.createElement("ark-datepicker", { ...attrs, ref: setRef });
+    return useArkHost("ark-datepicker", { ...attrs, ref: setRef });
   }
 );

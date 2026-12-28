@@ -9,10 +9,10 @@ import {
   ArkNavGroup as ArkNavGroupElement,
   ArkNavItem as ArkNavItemElement
 } from "@tooark/web-components";
-import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
+import React, { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
-import { textChild } from "./text-child.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 /** `detail` de `ark-navigate`: o destino do item e o seu identificador (`value`, ou o `href`). */
@@ -72,7 +72,7 @@ export const ArkNav = forwardRef<ArkNavElement, ArkNavProps>(function ArkNav(pro
     "locale-json": localeJson
   };
 
-  return createElement("ark-nav", attrs, textChild(children));
+  return useArkHost("ark-nav", attrs, children);
 });
 
 export type ArkNavItemProps = PropsWithChildren<
@@ -125,7 +125,7 @@ export const ArkNavItem = forwardRef<ArkNavItemElement, ArkNavItemProps>(
       divider: divider ? "" : undefined
     };
 
-    return createElement("ark-nav-item", attrs, textChild(children));
+    return useArkHost("ark-nav-item", attrs, children);
   }
 );
 
@@ -174,6 +174,6 @@ export const ArkNavGroup = forwardRef<ArkNavGroupElement, ArkNavGroupProps>(
       open: open ? "" : undefined
     };
 
-    return createElement("ark-nav-group", attrs, textChild(children));
+    return useArkHost("ark-nav-group", attrs, children);
   }
 );

@@ -127,6 +127,19 @@ await check("react (subpaths dos pacotes laterais)", async () => {
   if (!core.includes('<ark-chart table="sr-only" locale-json="{}"')) throw new Error(`chart-core: ${core}`);
 });
 
+// React Server Components: um componente de servidor só importa o wrapper se o módulo dele começar por "use client" (é o
+// postbuild do pacote que põe). As entradas que só reexportam ficam sem: o Next recusa `export *` num módulo de cliente.
+await check("react (use client em cada componente)", () => {
+  const dist = path.join(packagesDir, "react", "dist");
+  const files = readdirSync(dist).filter((file) => file.endsWith(".js"));
+  const isComponent = (file) => file.startsWith("ark-") || /^(chart|chart-core|code|diagram|wysiwyg)\.js$/.test(file);
+  const isClient = (file) => readFileSync(path.join(dist, file), "utf8").startsWith('"use client";');
+  const missing = files.filter((file) => isComponent(file) && !isClient(file));
+  if (missing.length > 0) throw new Error(`sem a diretiva: ${missing.join(", ")}`);
+  const extra = ["index.js", "elements.js"].filter(isClient);
+  if (extra.length > 0) throw new Error(`com a diretiva numa entrada que só reexporta: ${extra.join(", ")}`);
+});
+
 // Vue: o setup roda no servidor e chama o registro, que precisa ser no-op.
 await check("vue (renderToString)", async () => {
   const { createSSRApp, h } = await importFrom("vue", "vue");

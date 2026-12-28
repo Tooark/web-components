@@ -1,9 +1,9 @@
 import type { ArkInputStyleOptions, ArkLang } from "@tooark/core";
 import { ArkInput as ArkInputElement } from "@tooark/web-components";
-import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
+import React, { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
-import { textChild } from "./text-child.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkInputProps = PropsWithChildren<
@@ -114,6 +114,6 @@ export const ArkInput = forwardRef<ArkInputElement, ArkInputProps>(
       spellcheck
     };
 
-    return createElement("ark-input", attrs, textChild(children));
+    return useArkHost("ark-input", attrs, children);
   }
 );

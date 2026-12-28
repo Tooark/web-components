@@ -1,9 +1,10 @@
 import type { ArkTimeFormat, ArkTimeStyleOptions } from "@tooark/core";
 import { ArkTime as ArkTimeElement } from "@tooark/web-components";
 import type React from "react";
-import { createElement, forwardRef, useEffect } from "react";
+import { forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
+import { useArkHost } from "./use-ark-host.js";
 
 export type ArkTimeProps = ArkDomProps<
   ArkTimeStyleOptions & {
@@ -38,6 +39,6 @@ export const ArkTime = forwardRef<ArkTimeElement, ArkTimeProps>(
       datetime: isoOf(datetime)
     };
 
-    return createElement("ark-time", attrs);
+    return useArkHost("ark-time", attrs);
   }
 );

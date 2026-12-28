@@ -1,9 +1,10 @@
 import type { ArkTimerStyleOptions } from "@tooark/core";
 import { ArkTimer as ArkTimerElement } from "@tooark/web-components";
 import type React from "react";
-import { createElement, forwardRef, useEffect } from "react";
+import { forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkTimerProps = ArkDomProps<
@@ -54,6 +55,6 @@ export const ArkTimer = forwardRef<ArkTimerElement, ArkTimerProps>(
       "locale-json": localeJson
     };
 
-    return createElement("ark-timer", attrs);
+    return useArkHost("ark-timer", attrs);
   }
 );

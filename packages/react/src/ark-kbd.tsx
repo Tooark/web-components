@@ -1,10 +1,10 @@
 import type { ArkKbdStyleOptions } from "@tooark/core";
 import { ArkKbd as ArkKbdElement } from "@tooark/web-components";
 import type React from "react";
-import { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
+import { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
-import { textChild } from "./text-child.js";
+import { useArkHost } from "./use-ark-host.js";
 
 export type ArkKbdProps = PropsWithChildren<
   ArkDomProps<
@@ -27,5 +27,5 @@ export const ArkKbd = forwardRef<ArkKbdElement, ArkKbdProps>(function ArkKbd(pro
     class: className
   };
 
-  return createElement("ark-kbd", attrs, textChild(children));
+  return useArkHost("ark-kbd", attrs, children);
 });

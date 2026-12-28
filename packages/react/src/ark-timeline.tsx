@@ -1,9 +1,9 @@
 import type { ArkLang, ArkTimelineItemStyleOptions, ArkTimelineStyleOptions } from "@tooark/core";
 import { ArkTimeline as ArkTimelineElement, ArkTimelineItem as ArkTimelineItemElement } from "@tooark/web-components";
-import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
+import React, { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
-import { textChild } from "./text-child.js";
+import { useArkHost } from "./use-ark-host.js";
 
 export type ArkTimelineProps = PropsWithChildren<
   ArkDomProps<
@@ -22,7 +22,7 @@ export const ArkTimeline = forwardRef<ArkTimelineElement, ArkTimelineProps>(
     }, []);
 
     const attrs: Record<string, unknown> = { ...domAttrs(rest), ref: forwardedRef, class: className };
-    return createElement("ark-timeline", attrs, textChild(children));
+    return useArkHost("ark-timeline", attrs, children);
   }
 );
 
@@ -54,6 +54,6 @@ export const ArkTimelineItem = forwardRef<ArkTimelineItemElement, ArkTimelineIte
       class: className,
       "time-format": timeFormat
     };
-    return createElement("ark-timeline-item", attrs, textChild(children));
+    return useArkHost("ark-timeline-item", attrs, children);
   }
 );

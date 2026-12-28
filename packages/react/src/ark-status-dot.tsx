@@ -1,9 +1,10 @@
 import type { ArkStatusDotStyleOptions } from "@tooark/core";
 import { ArkStatusDot as ArkStatusDotElement } from "@tooark/web-components";
 import type React from "react";
-import { createElement, forwardRef, useEffect } from "react";
+import { forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
+import { useArkHost } from "./use-ark-host.js";
 
 export type ArkStatusDotProps = ArkDomProps<
   ArkStatusDotStyleOptions & {
@@ -27,6 +28,6 @@ export const ArkStatusDot = forwardRef<ArkStatusDotElement, ArkStatusDotProps>(
       class: className
     };
 
-    return createElement("ark-status-dot", attrs);
+    return useArkHost("ark-status-dot", attrs);
   }
 );

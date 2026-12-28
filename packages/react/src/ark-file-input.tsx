@@ -1,9 +1,10 @@
 import type { ArkFileInputStyleOptions, ArkFileRejectDetail } from "@tooark/core";
 import { ArkFileInput as ArkFileInputElement } from "@tooark/web-components";
 import type React from "react";
-import { createElement, forwardRef, useEffect } from "react";
+import { forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkFileInputProps = ArkDomProps<
@@ -91,6 +92,6 @@ export const ArkFileInput = forwardRef<ArkFileInputElement, ArkFileInputProps>(
       transient: transient ? "" : undefined
     };
 
-    return createElement("ark-file-input", attrs);
+    return useArkHost("ark-file-input", attrs);
   }
 );

@@ -11,8 +11,9 @@ import {
   registerTooarkWysiwyg
 } from "@tooark/wysiwyg";
 import type React from "react";
-import { createElement, forwardRef, useEffect, useRef } from "react";
+import { forwardRef, useEffect, useRef } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
@@ -150,7 +151,7 @@ export const ArkWysiwygEditor = forwardRef<ArkWysiwygEditorElement, ArkWysiwygEd
       "max-file-size": maxFileSize
     };
 
-    return createElement("ark-wysiwyg-editor", attrs);
+    return useArkHost("ark-wysiwyg-editor", attrs);
   }
 );
 
@@ -176,6 +177,6 @@ export const ArkWysiwygViewer = forwardRef<ArkWysiwygViewerElement, ArkWysiwygVi
       if (el && content !== undefined && el.content !== content) el.content = content;
     }, [ref, content]);
 
-    return createElement("ark-wysiwyg-viewer", { ...domAttrs(rest), ref: setRef, class: className });
+    return useArkHost("ark-wysiwyg-viewer", { ...domAttrs(rest), ref: setRef, class: className });
   }
 );

@@ -1,9 +1,9 @@
 import type { ArkToggleGroupStyleOptions, ArkToggleStyleOptions } from "@tooark/core";
 import { ArkToggle as ArkToggleElement, ArkToggleGroup as ArkToggleGroupElement } from "@tooark/web-components";
-import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
+import React, { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
-import { textChild } from "./text-child.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkToggleProps = PropsWithChildren<
@@ -46,7 +46,7 @@ export const ArkToggle = forwardRef<ArkToggleElement, ArkToggleProps>(
       disabled: disabled ? "" : undefined
     };
 
-    return createElement("ark-toggle", attrs, textChild(children));
+    return useArkHost("ark-toggle", attrs, children);
   }
 );
 
@@ -98,6 +98,6 @@ export const ArkToggleGroup = forwardRef<ArkToggleGroupElement, ArkToggleGroupPr
       disabled: disabled ? "" : undefined
     };
 
-    return createElement("ark-toggle-group", attrs, textChild(children));
+    return useArkHost("ark-toggle-group", attrs, children);
   }
 );

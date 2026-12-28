@@ -1,9 +1,9 @@
 import type { ArkButtonNavigateDetail, ArkCardStyleOptions } from "@tooark/core";
 import { ArkCard as ArkCardElement } from "@tooark/web-components";
-import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
+import React, { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
-import { textChild } from "./text-child.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
@@ -47,6 +47,6 @@ export const ArkCard = forwardRef<ArkCardElement, ArkCardProps>(
       "wrap-actions": wrapActions ? "" : undefined
     };
 
-    return createElement("ark-card", attrs, textChild(children));
+    return useArkHost("ark-card", attrs, children);
   }
 );

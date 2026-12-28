@@ -1,9 +1,9 @@
 import type { ArkStepperStyleOptions, ArkStepStyleOptions } from "@tooark/core";
 import { ArkStep as ArkStepElement, ArkStepper as ArkStepperElement } from "@tooark/web-components";
-import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
+import React, { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
-import { textChild } from "./text-child.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkStepperProps = PropsWithChildren<
@@ -63,7 +63,7 @@ export const ArkStepper = forwardRef<ArkStepperElement, ArkStepperProps>(
       "locale-json": localeJson
     };
 
-    return createElement("ark-stepper", attrs, textChild(children));
+    return useArkHost("ark-stepper", attrs, children);
   }
 );
 
@@ -94,6 +94,6 @@ export const ArkStep = forwardRef<ArkStepElement, ArkStepProps>(
       disabled: disabled ? "" : undefined
     };
 
-    return createElement("ark-step", attrs, textChild(children));
+    return useArkHost("ark-step", attrs, children);
   }
 );
