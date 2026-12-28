@@ -911,10 +911,11 @@ export class ArkDataView extends HTMLElementBase {
       return;
     }
     const column = this.columnsModel.find((item) => item.key === next.key);
+    const direction = next.direction === "asc" ? locale.sortAscending : locale.sortDescending;
+    // Funções: num texto, o `replace` daria sentido próprio a um `$&` ou `$$` do rótulo. O rótulo entra por último,
+    // para um marcador escrito nele não ser trocado também.
     announce(
-      locale.sortedBy
-        .replace("{column}", column?.label ?? next.key)
-        .replace("{direction}", next.direction === "asc" ? locale.sortAscending : locale.sortDescending)
+      locale.sortedBy.replace("{direction}", () => direction).replace("{column}", () => column?.label ?? next.key)
     );
   }
 

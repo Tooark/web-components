@@ -236,7 +236,9 @@ export class ArkBadge extends HTMLElementBase {
 
   private syncRemoveLabel(): void {
     if (!this.removeEl) return;
-    const label = this.getLocale().removeItem.replace("{label}", (this.textContent || "").trim());
+    const text = (this.textContent || "").trim();
+    // Uma função: num texto, o `replace` daria sentido próprio a um `$&` ou `$$` da etiqueta.
+    const label = this.getLocale().removeItem.replace("{label}", () => text);
     if (this.removeEl.getAttribute("aria-label") !== label) this.removeEl.setAttribute("aria-label", label);
   }
 

@@ -286,7 +286,8 @@ export class ArkStepper extends HTMLElementBase {
       let name = locale.stepOf
         .replace("{current}", String(index + 1))
         .replace("{total}", String(steps.length))
-        .replace("{label}", label);
+        // Uma função: num texto, o `replace` daria sentido próprio a um `$&` ou `$$` do rótulo.
+        .replace("{label}", () => label);
       if (status === "complete") name += `, ${locale.stepCompleted}`;
       else if (status === "error") name += `, ${locale.stepError}`;
       const write = (attr: string, next: string | null): void => {

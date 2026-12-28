@@ -154,6 +154,18 @@
     grid-area: field;
   }
 
+  /* Input nativo de um campo `required` (nos outros ele tem `hidden`): fora da vista, mas no layout e no centro da
+     zona, para o navegador poder dar o foco a ele e apontar o balão de campo obrigatório para o lugar certo. */
+  ark-file-input > [data-ark="file-input"] {
+    grid-area: field;
+    place-self: center;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+
   ark-file-input > [data-ark="file-input-helper"],
   ark-file-input > [data-ark="file-input-error"] {
     grid-area: message;

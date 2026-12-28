@@ -128,6 +128,10 @@ export interface ArkLocale {
   noFolder: string;
   /** Contagem dos arquivos de uma pasta escolhida; `{count}` dá lugar ao número. */
   fileCount: string;
+  /** Texto da lista enquanto uma pasta solta é lida. */
+  readingFolder: string;
+  /** Texto, só para o leitor de tela, que diz que um campo é obrigatório. */
+  required: string;
   /** Rótulo acessível do botão que revela a senha. */
   showPassword: string;
   /** Rótulo acessível do botão que oculta a senha. */
