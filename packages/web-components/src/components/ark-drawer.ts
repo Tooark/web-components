@@ -318,14 +318,17 @@ export class ArkDrawer extends HTMLElementBase {
     return first ?? this.closeEl ?? this;
   }
 
+  // Numa microtarefa: no Angular o `open` chega antes do `label`, e a conferência na hora acusaria um nome que já vem.
   private warnWithoutName(): void {
-    if (this.warned || this.hasAttribute("label") || this.hasAttribute("aria-label")) return;
-    if (this.hasAttribute("aria-labelledby")) return;
-    this.warned = true;
-    console.warn(
-      "[ark-drawer] sem `label`, `aria-label` ou `aria-labelledby`: a gaveta fica sem nome acessível.",
-      this
-    );
+    queueMicrotask(() => {
+      if (this.warned || this.state !== "open" || this.hasAttribute("label") || this.hasAttribute("aria-label")) return;
+      if (this.hasAttribute("aria-labelledby")) return;
+      this.warned = true;
+      console.warn(
+        "[ark-drawer] sem `label`, `aria-label` ou `aria-labelledby`: a gaveta fica sem nome acessível.",
+        this
+      );
+    });
   }
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {

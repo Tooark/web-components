@@ -71,13 +71,12 @@ export class ArkAccordionComponent {
   };
 }
 
-// Entre o accordion e a seção: display: contents, para a moldura e as divisórias verem a ark-accordion-item como se
-// o wrapper não existisse. O accordion acha as seções por descendência.
+// Entre o accordion e a seção, sem caixa própria (components.css): a moldura e as divisórias veem a ark-accordion-item
+// como se o wrapper não existisse. O accordion acha as seções por descendência.
 @Component({
   selector: "ark-accordion-item-wrapper",
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  host: { style: "display: contents" },
   template: `
   <ark-accordion-item
     [attr.testid]="testid"

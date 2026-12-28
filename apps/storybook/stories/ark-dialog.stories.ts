@@ -648,7 +648,7 @@ export const WarnsOnceWithoutName = {
     wrap.append(createOpener(unnamed, "Sem nome"), createOpener(named, "Com aria-label"), unnamed, named);
     return wrap;
   },
-  // Sem label, aria-label ou aria-labelledby o componente avisa uma vez por elemento.
+  // Sem label, aria-label ou aria-labelledby o componente avisa uma vez por elemento, logo depois de abrir.
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const [unnamed, named] = Array.from(canvasElement.querySelectorAll("ark-dialog")) as DialogEl[];
     const original = console.warn;
@@ -659,6 +659,7 @@ export const WarnsOnceWithoutName = {
 
     try {
       unnamed.show();
+      await Promise.resolve();
       expect(calls.length).toBe(1);
       expect(String(calls[0][0])).toContain("ark-dialog");
       expect(unnamed.querySelector('[data-ark="dialog-title"]')).toBeNull();
@@ -667,11 +668,13 @@ export const WarnsOnceWithoutName = {
       await closed(unnamed);
 
       unnamed.show();
+      await Promise.resolve();
       expect(calls.length).toBe(1);
       unnamed.close();
       await closed(unnamed);
 
       named.show();
+      await Promise.resolve();
       expect(calls.length).toBe(1);
       await expect(named).toHaveAttribute("aria-label", "Sem título visível");
       named.close();

@@ -3,6 +3,7 @@ import type { ArkDialogCloseReason, ArkDialogSize, ArkHeadingLevel, ArkLang, Ark
 import { ArkDialog as ArkDialogElement } from "@tooark/web-components";
 import { ensureTooarkElementsRegistered } from "./register";
 
+// `open` por último: o diálogo abre ao recebê-lo, e o `no-scroll-lock` e o nome já precisam estar no elemento.
 @Component({
   selector: "ark-dialog-wrapper",
   standalone: true,
@@ -10,7 +11,6 @@ import { ensureTooarkElementsRegistered } from "./register";
   template: `
   <ark-dialog
     [attr.testid]="testid"
-    [attr.open]="open ? '' : null"
     [attr.label]="label"
     [attr.no-close-button]="noCloseButton ? '' : null"
     [attr.persistent]="persistent ? '' : null"
@@ -23,6 +23,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.lang]="lang"
     [attr.locale-json]="localeJson"
     [attr.aria-label]="ariaLabel"
+    [attr.open]="open ? '' : null"
     (ark-open)="openHandler($event)"
     (ark-close)="closeHandler($event)">
     <ng-content></ng-content>

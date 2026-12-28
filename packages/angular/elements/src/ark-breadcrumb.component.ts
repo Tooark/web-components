@@ -69,13 +69,12 @@ export class ArkBreadcrumbComponent {
   };
 }
 
-// Entre o breadcrumb e o item: display: contents, para a linha do breadcrumb ver o ark-breadcrumb-item como se o
-// wrapper não existisse. O breadcrumb acha os itens por descendência.
+// Entre o breadcrumb e o item, sem caixa própria (components.css): a linha do breadcrumb vê o ark-breadcrumb-item como
+// se o wrapper não existisse. O breadcrumb acha os itens por descendência.
 @Component({
   selector: "ark-breadcrumb-item-wrapper",
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  host: { style: "display: contents" },
   template: `
   <ark-breadcrumb-item
     [attr.testid]="testid"

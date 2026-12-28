@@ -75,12 +75,11 @@ export class ArkNavComponent {
   protected navigateHandler = (event: Event) => this.arkNavigate.emit(event as CustomEvent<ArkNavNavigateDetail>);
 }
 
+// Sem caixa própria (components.css): o item entra no flex do nav (e do grupo), que o ordena e dimensiona.
 @Component({
   selector: "ark-nav-item-wrapper",
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  // Sem caixa própria: o item entra no flex do nav (e do grupo), que o ordena e dimensiona.
-  host: { style: "display: contents" },
   template: `
   <ark-nav-item
     [attr.testid]="testid"
@@ -127,12 +126,11 @@ export class ArkNavItemComponent {
   protected navigateHandler = (event: Event) => this.arkNavigate.emit(event as CustomEvent<ArkNavNavigateDetail>);
 }
 
+// Sem caixa própria (components.css): o grupo entra no flex do nav.
 @Component({
   selector: "ark-nav-group-wrapper",
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  // Sem caixa própria: o grupo entra no flex do nav.
-  host: { style: "display: contents" },
   template: `
   <ark-nav-group
     [attr.testid]="testid"

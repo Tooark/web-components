@@ -1,4 +1,5 @@
 import { type ArkPopoverSide, type ArkPopoverTrigger, coerceBooleanAttr, positionAnchored } from "@tooark/core";
+import { forTarget, isWrapper, nameByTrigger } from "./for-target";
 import { HTMLElementBase } from "./html-element-base";
 import { isComposingKey } from "./key-press";
 import { applyTestHooks } from "./test-hooks";
@@ -49,7 +50,8 @@ export class ArkPopover extends HTMLElementBase {
   private hoverOpened = false;
 
   static get observedAttributes(): string[] {
-    return ["for", "open", "side", "trigger", "label", "theme", "class", "testid"];
+    // aria-label observado: um framework que o grava ou tira depois (o [attr.aria-label] do Angular) refaz o nome.
+    return ["for", "open", "side", "trigger", "label", "theme", "aria-label", "class", "testid"];
   }
 
   constructor() {
@@ -241,14 +243,14 @@ export class ArkPopover extends HTMLElementBase {
 
   private resolveTrigger(): void {
     const id = this.getAttribute("for");
-    const root = this.getRootNode() as Document | ShadowRoot;
-    const found = id && typeof root.getElementById === "function" ? root.getElementById(id) : null;
+    const found = id ? forTarget(this, id) : null;
     this.wireTrigger(found instanceof HTMLElement ? found : null);
 
-    if (id && !found) {
+    // O gatilho ainda não montou, ou é um wrapper do Angular que entrou na página antes do `ark-*` dele.
+    if (id && (!found || isWrapper(found))) {
       if (!this.triggerObserver) {
         this.triggerObserver = new MutationObserver(() => this.resolveTrigger());
-        this.triggerObserver.observe(root, { childList: true, subtree: true });
+        this.triggerObserver.observe(this.getRootNode(), { childList: true, subtree: true });
       }
       return;
     }
@@ -346,19 +348,11 @@ export class ArkPopover extends HTMLElementBase {
 
   // --- Aparência ---
 
-  // Nome: `label`, senão o gatilho (aria-labelledby), a menos que o app tenha dado o seu.
+  // Nome: `label`, senão o que o app deu (aria-label ou aria-labelledby), senão o gatilho.
   private syncName(): void {
     const label = this.getAttribute("label");
-    if (label) {
-      if (this.getAttribute("aria-label") !== label) this.setAttribute("aria-label", label);
-      if (this.triggerEl && this.getAttribute("aria-labelledby") === this.triggerEl.id) {
-        this.removeAttribute("aria-labelledby");
-      }
-      return;
-    }
-    if (this.triggerEl && !this.hasAttribute("aria-label") && !this.hasAttribute("aria-labelledby")) {
-      this.setAttribute("aria-labelledby", this.triggerEl.id);
-    }
+    if (label && this.getAttribute("aria-label") !== label) this.setAttribute("aria-label", label);
+    nameByTrigger(this, this.triggerEl);
   }
 
   private applyOwnClasses(next: string[]): void {

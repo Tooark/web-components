@@ -83,12 +83,12 @@ export class ArkStepperComponent {
   };
 }
 
+// O passo é um item direto do indicador (flex na horizontal): o wrapper não vira uma caixa em volta dele
+// (components.css).
 @Component({
   selector: "ark-step-wrapper",
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  // O passo é um item direto do indicador (flex na horizontal): o wrapper não vira uma caixa em volta dele.
-  host: { style: "display: contents" },
   template: `
   <ark-step
     [attr.testid]="testid"

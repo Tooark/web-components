@@ -10,6 +10,8 @@ import type {
 import { ArkDrawer as ArkDrawerElement } from "@tooark/web-components";
 import { ensureTooarkElementsRegistered } from "./register";
 
+// `open` por último: a gaveta abre ao recebê-lo, e o `mode` (modal ou no fluxo), o `side` e o `no-scroll-lock` já
+// precisam estar no elemento.
 @Component({
   selector: "ark-drawer-wrapper",
   standalone: true,
@@ -17,7 +19,6 @@ import { ensureTooarkElementsRegistered } from "./register";
   template: `
   <ark-drawer
     [attr.testid]="testid"
-    [attr.open]="open ? '' : null"
     [attr.side]="side"
     [attr.mode]="mode"
     [attr.size]="size"
@@ -30,6 +31,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.lang]="lang"
     [attr.locale-json]="localeJson"
     [attr.aria-label]="ariaLabel"
+    [attr.open]="open ? '' : null"
     (ark-open)="openHandler($event)"
     (ark-close)="closeHandler($event)">
     <ng-content></ng-content>

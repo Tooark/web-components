@@ -6,6 +6,7 @@ import {
 } from "@tooark/web-components";
 import { ensureTooarkElementsRegistered } from "./register";
 
+// `open` por último: a paleta abre ao recebê-lo, e o `no-scroll-lock` e o nome já precisam estar no elemento.
 @Component({
   selector: "ark-command-palette-wrapper",
   standalone: true,
@@ -13,7 +14,6 @@ import { ensureTooarkElementsRegistered } from "./register";
   template: `
   <ark-command-palette
     [attr.testid]="testid"
-    [attr.open]="open ? '' : null"
     [attr.placeholder]="placeholder"
     [attr.hotkey]="hotkey"
     [attr.no-scroll-lock]="noScrollLock ? '' : null"
@@ -26,6 +26,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.lang]="lang"
     [attr.locale-json]="localeJson"
     [attr.aria-label]="ariaLabel"
+    [attr.open]="open ? '' : null"
     (ark-select)="selectHandler($event)"
     (ark-query)="queryHandler($event)"
     (ark-open)="openHandler($event)"
@@ -92,12 +93,11 @@ export class ArkCommandPaletteComponent {
   };
 }
 
+// Sem caixa própria (components.css): o item entra no layout da paleta, que o ordena por grupo com `order`.
 @Component({
   selector: "ark-command-item-wrapper",
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  // Sem caixa própria: o item entra no layout da paleta, que o ordena por grupo com `order`.
-  host: { style: "display: contents" },
   template: `
   <ark-command-item
     [attr.testid]="testid"

@@ -1,3 +1,4 @@
+import { forTarget } from "./for-target";
 import { stampGroupAttr } from "./group-attrs";
 
 // Painéis (`ark-tab-panel`) de uma faixa de abas (`ark-tabs`). Os painéis ficam fora do `ark-tabs`, que é o
@@ -29,8 +30,7 @@ const FOCUSABLE = [
 export function tabsOfPanel(panel: Element): HTMLElement | null {
   const id = panel.getAttribute("for");
   if (id) {
-    const root = panel.getRootNode() as Document | ShadowRoot;
-    const target = typeof root.getElementById === "function" ? root.getElementById(id) : null;
+    const target = forTarget(panel, id);
     return target && target.tagName.toLowerCase() === "ark-tabs" ? target : null;
   }
   const level = panel.parentElement?.closest("ark-tab-panel") ?? null;
