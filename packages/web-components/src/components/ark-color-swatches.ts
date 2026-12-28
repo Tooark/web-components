@@ -1,4 +1,5 @@
 import { type ArkColorSwatch, type ArkSize, coerceBooleanAttr } from "@tooark/core";
+import { objectItems } from "./data-items";
 import { FormValue } from "./form-value";
 import { HTMLElementBase } from "./html-element-base";
 import { reflectAttr } from "./reflect-attr";
@@ -109,7 +110,7 @@ export class ArkColorSwatches extends HTMLElementBase {
       this.setAttribute("colors", list);
       return;
     }
-    this.colorsProperty = Array.isArray(list) ? list : null;
+    this.colorsProperty = Array.isArray(list) ? objectItems(list) : null;
     if (this.isConnected) this.updateAppearance();
   }
 

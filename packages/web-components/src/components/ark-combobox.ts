@@ -11,6 +11,7 @@ import {
   positionAnchored,
   resolveLocale
 } from "@tooark/core";
+import { objectItems } from "./data-items";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { isComposingKey } from "./key-press";
@@ -101,7 +102,8 @@ let arkComboboxSeq = 0;
 
 // Comparação da busca: sem caixa e sem acento ("Joao" acha "João").
 function fold(text: string): string {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  // String(): o rótulo de uma opção vinda de uma API pode ser um número (um ano).
+  return String(text).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
 /**
@@ -227,7 +229,7 @@ export class ArkCombobox extends HTMLElementBase {
       this.setAttribute("options", list);
       return;
     }
-    this.optionsProp = Array.isArray(list) ? list : null;
+    this.optionsProp = Array.isArray(list) ? objectItems(list) : null;
     if (!this.inputEl) return;
     this.syncText();
     if (this.popupOpen) this.renderList(this.query !== null);
@@ -300,7 +302,7 @@ export class ArkCombobox extends HTMLElementBase {
     if (!raw) return [];
     try {
       const parsed: unknown = JSON.parse(raw);
-      return Array.isArray(parsed) ? (parsed as ArkComboboxOption[]) : [];
+      return Array.isArray(parsed) ? objectItems(parsed as ArkComboboxOption[]) : [];
     } catch {
       return [];
     }

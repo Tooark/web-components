@@ -35,18 +35,32 @@ function parseLocaleJson(value: string | Partial<ArkLocale> | null | undefined):
   return value && typeof value === "object" ? value : {};
 }
 
-// Copia `base` com as chaves de `partial` por cima, só as que o en conhece e no mesmo formato (texto não vazio, ou
-// lista de textos): uma chave errada não chega a um componente.
+// O valor de uma chave no formato que ela tem no en, ou undefined quando ele não serve: texto não vazio; lista de textos
+// do mesmo tamanho (com um mês a menos, um calendário mostraria "undefined"); e, no `firstDayOfWeek`, a única chave
+// numérica, um inteiro de 0 a 6. Este pode vir em texto (`"1"`), mas sai sempre número: somado à coluna, o texto juntava
+// os dois e punha cada data sob o dia da semana errado.
+function localeValue(reference: unknown, value: unknown): unknown {
+  if (typeof reference === "number") {
+    const day = typeof value === "string" && /^[0-6]$/.test(value.trim()) ? Number(value) : value;
+    return typeof day === "number" && Number.isInteger(day) && day >= 0 && day <= 6 ? day : undefined;
+  }
+  if (Array.isArray(reference)) {
+    const fits =
+      Array.isArray(value) && value.length === reference.length && value.every((item) => typeof item === "string");
+    return fits ? value : undefined;
+  }
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
+
+// Copia `base` com as chaves de `partial` por cima, só as que o en conhece e no mesmo formato: uma chave errada não
+// chega a um componente.
 function mergeLocale(base: ArkLocale, partial: Partial<ArkLocale>): ArkLocale {
   const out = { ...base } as Record<string, unknown>;
   const reference = en as unknown as Record<string, unknown>;
   for (const key of Object.keys(reference)) {
     if (!Object.getOwnPropertyDescriptor(partial, key)) continue;
-    const value = (partial as Record<string, unknown>)[key];
-    const ok = Array.isArray(reference[key])
-      ? Array.isArray(value) && value.every((item) => typeof item === "string")
-      : typeof value === "string" && value !== "";
-    if (ok) out[key] = value;
+    const value = localeValue(reference[key], (partial as Record<string, unknown>)[key]);
+    if (value !== undefined) out[key] = value;
   }
   return out as unknown as ArkLocale;
 }

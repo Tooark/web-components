@@ -391,7 +391,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     value: { description: "`YYYY-MM-DD`, lido na hora local.", type: "string" },
     min: { description: "Primeiro dia selecionável (`YYYY-MM-DD`).", type: "string" },
     max: { description: "Último dia selecionável (`YYYY-MM-DD`).", type: "string" },
-    events: { description: "`{ date, label?, color?, intent? }[]` como JSON ou propriedade JS.", type: "JSON" }
+    events: {
+      description:
+        "`{ date, label?, color?, intent? }[]` como JSON ou propriedade JS. Um item sem `date` em texto é pulado.",
+      type: "JSON"
+    }
   },
   "ark-clock": {
     value: { description: "`HH:mm[:ss]`, sempre 24 h; o componente grava `HH:mm:ss`.", type: "string" },

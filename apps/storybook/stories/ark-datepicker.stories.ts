@@ -839,3 +839,58 @@ export const HostWidth = {
     await expect(Math.round(el.getBoundingClientRect().width)).toBe(200);
   }
 };
+
+// Depois de trocar o mês pelo título, o foco continua no popup e o Esc fecha só ele, também dentro de um diálogo: o foco
+// caía no `body`, o Esc não fechava o calendário e, no diálogo, fechava a janela inteira com o formulário. E a seta para
+// baixo entra no popup mesmo num mês sem nenhum dia para escolher.
+export const PopupKeepsTheKeyboard = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid justify-items-start gap-3";
+    const dialog = document.createElement("ark-dialog");
+    dialog.setAttribute("label", "Agendar");
+    dialog.append(createDatepicker({ input: true, lang: "pt", mode: "date", value: "2026-06-15" }));
+    const closed = createDatepicker({ input: true, lang: "pt", mode: "date", value: "2020-03-10", min: "2020-06-16" });
+    closed.dataset.role = "closed-month";
+    const alone = createDatepicker({ input: true, lang: "pt", mode: "date", value: "2026-06-15" });
+    alone.dataset.role = "alone";
+    wrap.append(alone, closed, dialog);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const dialog = canvasElement.querySelector("ark-dialog") as HTMLElement & { open: boolean };
+    const active = (): HTMLElement => document.activeElement as HTMLElement;
+    const chooseMonthThenEscape = async (picker: HTMLElement): Promise<void> => {
+      const field = picker.querySelector("input:not([type=hidden])") as HTMLInputElement;
+      const popup = picker.querySelector('[data-ark="datepicker-popup"]') as HTMLElement;
+      field.focus();
+      await userEvent.keyboard("{ArrowDown}");
+      await waitFor(() => expect(active()).toHaveAttribute("data-date", "2026-06-15"));
+      (popup.querySelector('[data-ark="calendar-title"]') as HTMLElement).focus();
+      await userEvent.keyboard("{Enter}");
+      (popup.querySelector('[data-month="8"]') as HTMLElement).focus();
+      await userEvent.keyboard("{Enter}");
+      await expect(active()).toHaveTextContent("Setembro 2026");
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(popup.matches(":popover-open")).toBe(false));
+      await waitFor(() => expect(field).toHaveFocus());
+      await expect(picker).toHaveAttribute("value", "2026-06-15");
+    };
+
+    await chooseMonthThenEscape(canvasElement.querySelector('[data-role="alone"]') as HTMLElement);
+
+    const closed = canvasElement.querySelector('[data-role="closed-month"]') as HTMLElement;
+    (closed.querySelector("input:not([type=hidden])") as HTMLElement).focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() => expect(active()).toHaveAttribute("data-ark", "calendar-prev"));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(closed.querySelector('[data-ark="datepicker-popup"]:popover-open')).toBeNull());
+
+    dialog.open = true;
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    await chooseMonthThenEscape(dialog.querySelector("ark-datepicker") as HTMLElement);
+    await expect(dialog.open).toBe(true);
+    dialog.open = false;
+    await waitFor(() => expect(dialog.matches(":popover-open")).toBe(false));
+  }
+};

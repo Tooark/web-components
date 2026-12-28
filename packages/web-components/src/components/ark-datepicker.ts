@@ -729,7 +729,9 @@ export class ArkDatepicker extends HTMLElementBase {
       this.getMode() === "time"
         ? this.popupEl.querySelector<HTMLElement>('[data-ark="clock-hours"] button[tabindex="0"]')
         : this.popupEl.querySelector<HTMLElement>('[data-ark="calendar-day"][tabindex="0"]');
-    target?.focus();
+    // Sem dia para focar (um mês inteiro fora de `min` e `max`, ou a lista de meses aberta), o primeiro controle: a seta
+    // que abriu o popup sempre entra nele.
+    (target ?? this.popupEl.querySelector<HTMLElement>("button:not(:disabled)"))?.focus();
   }
 
   private openPopup(): void {

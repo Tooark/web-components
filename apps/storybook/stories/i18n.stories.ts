@@ -357,3 +357,77 @@ export const DefaultLocaleRules = {
     }
   }
 };
+
+// `firstDayOfWeek` no `locale-json`, em número (a forma do tipo) ou em texto: a semana começa no dia pedido, e cada data
+// fica sob o próprio dia da semana. O número era descartado, e o texto deslocava os nomes. Um valor que não é um dia da
+// semana e uma lista de tamanho errado ficam de fora, e vale o do idioma.
+export const FirstDayOfWeek = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-wrap items-start gap-4";
+    const make = (tag: string, attrs: Record<string, string>): void => {
+      const el = document.createElement(tag);
+      for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+      wrap.append(el);
+    };
+    for (const [lang, json] of [
+      ["pt", '{"firstDayOfWeek":1}'],
+      ["en", '{"firstDayOfWeek":"1"}'],
+      ["es", '{"firstDayOfWeek":0}'],
+      ["pt", '{"firstDayOfWeek":"-700"}'],
+      ["pt", '{"firstDayOfWeek":"14","months":["Jan"]}']
+    ]) {
+      make("ark-calendar", { lang, "locale-json": json, value: "2026-12-15" });
+      make("ark-scheduler", { lang, "locale-json": json, view: "month", date: "2026-12-15" });
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const firstDays = [1, 1, 0, 0, 0];
+    for (const tag of ["ark-calendar", "ark-scheduler"]) {
+      for (const [index, host] of Array.from(canvasElement.querySelectorAll<HTMLElement>(tag)).entries()) {
+        const names = resolveLocale(host.getAttribute("lang")).weekdays;
+        const header = Array.from(host.querySelectorAll<HTMLElement>("[title]"))
+          .map((cell) => cell.title)
+          .filter((title) => names.includes(title));
+        const label = `${host.localName} ${host.getAttribute("locale-json")}`;
+        await expect(header, label).toEqual(names.map((_, day) => names[(firstDays[index] + day) % 7]));
+        // Os 31 dias, cada um na coluna do nome dele.
+        const days = Array.from(host.querySelectorAll<HTMLElement>('[data-date^="2026-12-"]'));
+        await expect(days, label).toHaveLength(31);
+        for (const day of days) {
+          const column = Array.from((day.parentElement as HTMLElement).children).indexOf(day) % 7;
+          const [year, month, date] = (day.dataset.date ?? "").split("-").map(Number);
+          await expect(header[column], `${label} ${day.dataset.date}`).toBe(
+            names[new Date(year, month - 1, date).getDay()]
+          );
+        }
+      }
+    }
+
+    const first = (value: unknown): number =>
+      resolveLocale("es", { firstDayOfWeek: value } as unknown as Parameters<typeof resolveLocale>[1]).firstDayOfWeek;
+    for (const [value, expected] of [
+      [0, 0],
+      [6, 6],
+      ["6", 6],
+      [" 3 ", 3],
+      [7, 1],
+      [-1, 1],
+      [1.5, 1],
+      ["abc", 1],
+      ["", 1],
+      [true, 1],
+      [null, 1]
+    ]) {
+      await expect(first(value), JSON.stringify(value)).toBe(expected);
+    }
+    await expect(resolveLocale("pt", '{"weekdays":["Dom"]}').weekdays).toHaveLength(7);
+    try {
+      setArkLocale("pt", { firstDayOfWeek: 1 });
+      await expect(resolveLocale(undefined).firstDayOfWeek).toBe(1);
+    } finally {
+      setArkLocale(null);
+    }
+  }
+};
