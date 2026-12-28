@@ -82,27 +82,27 @@ export const ClosedOverlaysStayHidden = {
     dialog.show();
     await expect(display(dialog)).toBe("flex");
     dialog.close();
-    await waitFor(() => expect(display(dialog)).toBe("none"), { timeout: 3000 });
+    await waitFor(() => expect(display(dialog)).toBe("none"));
 
     // Popover auto: a transição de saída (allow-discrete) ainda termina escondendo o painel.
     const popover = host("popover");
     await userEvent.click(canvasElement.querySelector("#gatilho-popover") as HTMLElement);
     await waitFor(() => expect(display(popover)).toBe("flex"));
     await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(display(popover)).toBe("none"), { timeout: 3000 });
+    await waitFor(() => expect(display(popover)).toBe("none"));
 
     const menu = host("menu");
     await userEvent.click(canvasElement.querySelector("#gatilho-menu") as HTMLElement);
     await waitFor(() => expect(display(menu)).toBe("flex"));
     await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(display(menu)).toBe("none"), { timeout: 3000 });
+    await waitFor(() => expect(display(menu)).toBe("none"));
 
     // Conteúdo rico do tooltip: aparece no foco do gatilho e some ao sair.
     const trigger = host("tooltip").querySelector("button") as HTMLElement;
     trigger.focus();
-    await waitFor(() => expect(display(bubble())).toBe("flex"), { timeout: 3000 });
+    await waitFor(() => expect(display(bubble())).toBe("flex"));
     trigger.blur();
-    await waitFor(() => expect(display(bubble())).toBe("none"), { timeout: 3000 });
+    await waitFor(() => expect(display(bubble())).toBe("none"));
   }
 };
 

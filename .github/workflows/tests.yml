@@ -9,9 +9,15 @@ on:
 permissions:
   contents: read
 
+# Um push novo no mesmo PR cancela a execucao que ele superou. Na main cada commit tem o proprio grupo e roda ate o fim.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   component-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -59,3 +65,63 @@ jobs:
 
       - name: Run Storybook component tests
         run: pnpm --filter storybook exec vitest run --project storybook --coverage
+
+      # O numero fica no resumo da execucao, para comparar um PR com a main. O minimo esta em vitest.config.ts.
+      - name: Coverage summary
+        run: |
+          {
+            echo "| Coverage | % |"
+            echo "| --- | --- |"
+            jq -r '.total | to_entries[] | select(.key != "branchesTrue") | "| \(.key) | \(.value.pct) |"' coverage/coverage-summary.json
+          } >> "$GITHUB_STEP_SUMMARY"
+        working-directory: apps/storybook
+
+      - name: Keep the screenshots of the failed stories
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: failed-stories-chromium
+          path: apps/storybook/__screenshots__
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # A mesma suite no Firefox e no WebKit (o motor do Safari), sem build: as stories usam o codigo-fonte. Nao e um check
+  # obrigatorio do merge.
+  other-browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Com as dependencias do sistema: sem os plugins de midia, um <video> derruba a pagina no WebKit.
+      - name: Install Playwright ${{ matrix.browser }}
+        run: pnpm exec playwright install ${{ matrix.browser }} --with-deps
+
+      # Duas paginas por vez: com mais, o WebKit sem placa de video passa segundos sem desenhar e as animacoes nao acabam.
+      - name: Run Storybook component tests
+        env:
+          VITEST_BROWSER: ${{ matrix.browser }}
+        run: pnpm --filter storybook exec vitest run --project storybook --maxWorkers=2
+
+      - name: Keep the screenshots of the failed stories
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: failed-stories-${{ matrix.browser }}
+          path: apps/storybook/__screenshots__
+          if-no-files-found: ignore
+          retention-days: 7

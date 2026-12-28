@@ -421,6 +421,18 @@ import "@tooark/web-components/styles.css";
 registerTooarkElements(ArkButton, ArkDialog);
 ```
 
+### Navegadores suportados
+
+| Navegador           | Versão mínima |
+| ------------------- | ------------- |
+| Chrome, Edge        | 123           |
+| Firefox             | 128           |
+| Safari (macOS, iOS) | 17.5          |
+
+São as primeiras versões com tudo de que os componentes dependem: a `light-dark()`, que dá todas as cores, a Popover API, que abre todo painel por cima da página, e o que o Tailwind v4, que gera a folha de estilo, exige. Abaixo delas não há reserva: sem a `light-dark()` os componentes perdem as cores, e sem a Popover API o `ark-menu` e o `ark-popover` não abrem. Numa versão suportada só pode faltar enfeite: o Firefox 128 não tem `@starting-style`, e nele o `ark-menu` e o `ark-popover` abrem e fecham na hora, sem a transição. No iOS e no iPadOS antes do 18.3, tocar fora não fecha nenhum dos dois, um [defeito do WebKit](https://webkit.org/b/267688).
+
+A suíte de testes roda no Chromium, no Firefox e no WebKit atuais, e não nas versões mínimas.
+
 ### Vanilla / qualquer framework
 
 ```ts
@@ -1184,6 +1196,7 @@ Os testes de componente rodam com o **addon Vitest do Storybook**: cada story é
 pnpm exec playwright install chromium        # download do navegador (uma vez)
 pnpm --filter storybook test                 # roda a suíte
 pnpm --filter storybook exec vitest run --project storybook --coverage
+VITEST_BROWSER=firefox pnpm --filter storybook test   # ou webkit, depois de instalar o navegador; o CI roda os três
 ```
 
 Os testes também podem ser disparados pela UI do Storybook (widget "Run tests"). O CI roda o lint, compila todos os pacotes (incluindo o smoke test do CSS), confere os tarballs, os imports em SSR e um app construído com o Vite (`pnpm check:publish`, `pnpm check:ssr`, `pnpm check:consumer`) e depois roda a mesma suíte em cada push na `main` e em todo pull request via [GitHub Actions](.github/workflows/tests.yml).

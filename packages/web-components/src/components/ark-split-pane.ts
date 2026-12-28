@@ -303,7 +303,11 @@ export class ArkSplitPane extends HTMLElementBase {
     const index = this.handles.indexOf(handle);
     if (index < 0) return;
     event.preventDefault();
-    handle.setPointerCapture(event.pointerId);
+    try {
+      handle.setPointerCapture(event.pointerId);
+    } catch {
+      // Ponteiro simulado (testes): sem captura, o arrasto segue enquanto ele está sobre a alça.
+    }
     handle.focus();
     const space = this.panelSpace();
     this.drag = {

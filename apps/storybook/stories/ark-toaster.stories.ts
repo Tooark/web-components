@@ -555,8 +555,8 @@ export const AutoDismissEFila = {
     toast("Segundo");
     toast("Terceiro");
     expect(titlesOf(canvasElement)).toEqual(["Terceiro", "Segundo"]);
-    await waitFor(() => expect(titlesOf(canvasElement)).toEqual(["Primeiro"]), { timeout: 3000, interval: 20 });
-    await waitFor(() => expect(cards()).toBe(0), { timeout: 3000 });
+    await waitFor(() => expect(titlesOf(canvasElement)).toEqual(["Primeiro"]), { interval: 20 });
+    await waitFor(() => expect(cards()).toBe(0));
 
     // Infinity e um atraso maior que o que cabe num timer mantêm o toast, e NaN cai na duração do host: o navegador
     // trataria os três como atraso zero.

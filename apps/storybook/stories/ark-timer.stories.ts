@@ -1,6 +1,7 @@
 import type { ArkTimer } from "@tooark/web-components";
 import { expect, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { controlClock } from "./clock";
 
 const meta = {
   title: "Core/ArkTimer",
@@ -56,16 +57,25 @@ export const CountdownExpires = {
     const events: string[] = [];
     timer.addEventListener("ark-tick", (event) => events.push(`tick:${(event as CustomEvent).detail.seconds}`));
     timer.addEventListener("ark-expire", () => events.push("expire"));
-    timer.start();
-    await waitFor(() => expect(timer).toHaveAttribute("data-ark-warning"), { timeout: 3000 });
-    const region = document.querySelector('[data-ark="announcer"]');
-    await waitFor(() => expect(region?.textContent).toContain("Faltam 2 segundos"));
-    await waitFor(() => expect(events).toContain("expire"), { timeout: 4000 });
-    await expect(text(timer)).toBe("00:00");
-    await expect(timer.running).toBe(false);
-    await expect(timer).toHaveAttribute("data-ark-expired");
-    await expect(events).toEqual(["tick:2", "tick:1", "tick:0", "expire"]);
-    await waitFor(() => expect(region?.textContent).toContain("O tempo acabou"));
+    const clock = controlClock();
+    try {
+      timer.start();
+      clock.advance(1000);
+      await waitFor(() => expect(timer).toHaveAttribute("data-ark-warning"));
+      const region = document.querySelector('[data-ark="announcer"]');
+      await waitFor(() => expect(region?.textContent).toContain("Faltam 2 segundos"));
+      clock.advance(1000);
+      await waitFor(() => expect(text(timer)).toBe("00:01"));
+      clock.advance(1000);
+      await waitFor(() => expect(events).toContain("expire"));
+      await expect(text(timer)).toBe("00:00");
+      await expect(timer.running).toBe(false);
+      await expect(timer).toHaveAttribute("data-ark-expired");
+      await expect(events).toEqual(["tick:2", "tick:1", "tick:0", "expire"]);
+      await waitFor(() => expect(region?.textContent).toContain("O tempo acabou"));
+    } finally {
+      clock.restore();
+    }
   }
 };
 
@@ -75,14 +85,26 @@ export const StopwatchPauseReset = {
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const timer = canvasElement.querySelector<ArkTimer>("ark-timer")!;
     await expect(timer).toHaveAccessibleName("Cronômetro");
-    await waitFor(() => expect(text(timer)).toBe("00:01"), { timeout: 3000 });
-    timer.pause();
-    const paused = text(timer);
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-    await expect(text(timer)).toBe(paused);
-    timer.reset();
-    await expect(text(timer)).toBe("00:00");
-    await expect(timer.seconds).toBe(0);
+    const clock = controlClock();
+    try {
+      // Ele já conta desde o render: volta a zero no relógio do teste.
+      timer.reset();
+      clock.advance(1000);
+      await waitFor(() => expect(text(timer)).toBe("00:01"));
+      timer.pause();
+      clock.advance(5000);
+      // Mais que o intervalo em que ele se redesenha.
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await expect(text(timer)).toBe("00:01");
+      timer.start();
+      clock.advance(1000);
+      await waitFor(() => expect(text(timer)).toBe("00:02"));
+      timer.reset();
+      await expect(text(timer)).toBe("00:00");
+      await expect(timer.seconds).toBe(0);
+    } finally {
+      clock.restore();
+    }
   }
 };
 
@@ -91,7 +113,13 @@ export const Deadline = {
   render: () => createTimer({ deadline: new Date(Date.now() + 2 * 3600 * 1000 + 5000).toISOString() }),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const timer = canvasElement.querySelector<ArkTimer>("ark-timer")!;
-    await waitFor(() => expect(text(timer)).toMatch(/^2:00:0\d$/));
+    const clock = controlClock();
+    try {
+      timer.setAttribute("deadline", new Date(Date.now() + 2 * 3600 * 1000 + 5000).toISOString());
+      await expect(text(timer)).toBe("2:00:05");
+    } finally {
+      clock.restore();
+    }
   }
 };
 

@@ -31,3 +31,16 @@ Pitfalls when writing `play` functions (each one cost a failing run):
 
 - `patches/` (gitignored) holds optional pnpm patches that raise Storybook/addon-vitest test-runner timeouts for slow Windows machines. They are **not** wired into `pnpm-workspace.yaml`; the "Run tests" widget inside the Storybook UI may time out on Windows, the CLI is unaffected. Never commit `patchedDependencies` without committing the patch files.
 - The "Run tests" widget in the Storybook UI keeps every story's axe report (addon-a11y) in the dev server; with full reports the server grew past the 4 GB heap and died with `JavaScript heap out of memory` after ~13 minutes (Node `DEP0205` warnings on startup are unrelated). `preview.ts` limits `a11y.options.resultTypes` to violations and incomplete, which lets the run finish (about 4 minutes, server around 2 GB); the CLI never retains the reports and stays near 1 GB. If the UI run still runs out of heap, run the CLI or start with `NODE_OPTIONS=--max-old-space-size=8192`.
+
+## Firefox and WebKit
+
+CI runs the suite in the three engines: `component-tests` in Chromium, with the coverage and its minimum (`coverage.thresholds` in `vitest.config.ts`, for the whole suite: `--coverage` on one file fails it), and `other-browsers` in Firefox and WebKit, which does not block the merge. `VITEST_BROWSER=firefox` (or `webkit`) switches the engine of any `vitest run`. The screenshots of the stories that fail are kept as artifacts of the run. A story that passes only in Chromium usually hits one of these:
+
+- The arrow keys of user-event do nothing in the `ark-wysiwyg-editor`: after a letter the caret sits beside the text node there, and the simulated key only looks for the next point between elements. Put the caret in place with `moveCaret()` (`stories/move-caret.ts`).
+- Firefox ignores the `clipboardData` given to the `ClipboardEvent` constructor and the paste arrives empty: set it on the event with `Object.defineProperty`.
+- Firefox reads `transform-origin` back with the depth (`left bottom 0px`): match the start of the value.
+- WebKit scrolls to an element that took the focus a moment after `focus()`, while the others do it at once: wait before reading `scrollTop`.
+- WebKit without a GPU goes seconds without painting under load, and an animation only ends when a frame is painted (6.4 s measured for an exit). `preview.ts` gives every `waitFor` and `findBy*` 10 s, so do not pass a shorter `timeout` to one of them, and the CI job runs two pages at a time.
+- The message of a failure in WebKit can belong to another story: Vitest joins the failures with the same stack, and only the first of each group shows its own error. Run the story alone before trusting it.
+
+A state that exists only during a short animation is read frame by frame (`seenInMotion()` in `ark-motion-plus.stories.ts`): `waitFor` looks every 50 ms and, on a busy machine, arrives after the end. Time a component counts (`ark-timer`, `ark-time`) comes from `controlClock()` (`stories/clock.ts`), never from a real wait: a busy machine skips a second. Do not use `spyOn` for `Date.now`: the Storybook instrumentation reads the clock on every call of a spy and recurses.

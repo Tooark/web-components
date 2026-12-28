@@ -168,6 +168,7 @@ import { expectDiagramWrapper } from "./diagram-wrapper";
 import { expectFormDefaultsWrapper } from "./form-default-wrapper";
 import { expectFormNameWrapper } from "./form-name-wrapper";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
+import { moveCaret } from "./move-caret";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOtpWrapper } from "./otp-wrapper";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
@@ -1926,7 +1927,8 @@ const SIDE_OPTION = {
 async function typeInTheMiddle(content: HTMLElement): Promise<void> {
   await userEvent.click(content);
   await userEvent.keyboard("ab");
-  await userEvent.keyboard("{ArrowLeft}X");
+  moveCaret(content, 1);
+  await userEvent.keyboard("X");
   // A tecla seguinte mostra onde o cursor ficou depois de o valor devolvido voltar pelo wrapper.
   await userEvent.keyboard("Y");
 }

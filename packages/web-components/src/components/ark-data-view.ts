@@ -1027,7 +1027,11 @@ export class ArkDataView extends HTMLElementBase {
     const from = rowEl ? this.rowOrder.indexOf(rowEl) : -1;
     if (handle.disabled || from < 0) return;
     event.preventDefault();
-    handle.setPointerCapture(event.pointerId);
+    try {
+      handle.setPointerCapture(event.pointerId);
+    } catch {
+      // Ponteiro simulado (testes): sem captura, o arrasto segue enquanto ele está sobre a alça.
+    }
     handle.focus();
     this.drag = {
       from,

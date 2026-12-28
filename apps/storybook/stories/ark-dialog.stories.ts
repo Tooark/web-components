@@ -118,7 +118,7 @@ function createScene(args: Partial<StoryArgs>, options?: { footer?: boolean; bod
 
 // A saída anima antes de esconder o popover; com a suíte inteira e a cobertura rodando, o fim passou de 1 s uma vez.
 function closed(dialog: HTMLElement): Promise<void> {
-  return waitFor(() => expect(dialog).not.toHaveAttribute("data-ark-state"), { timeout: 3000 });
+  return waitFor(() => expect(dialog).not.toHaveAttribute("data-ark-state"));
 }
 
 // A entrada anima scale(0.95) -> 1: medir o painel só depois da animação.

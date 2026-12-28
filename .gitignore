@@ -24,6 +24,10 @@ apps/storybook/storybook-static/
 coverage/
 .nyc_output/
 
+# Fotos das stories que falham
+__screenshots__/
+.vitest-attachments/
+
 # Logs
 npm-debug.log*
 yarn-debug.log*

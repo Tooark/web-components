@@ -50,7 +50,7 @@ function spaceOn(side: ArkAnchorSide, rect: ArkAnchorRect, viewportWidth: number
   return rect.x;
 }
 
-// Na ordem em que o CSSOM serializa (horizontal, vertical), para o valor lido bater com o escrito.
+// Na ordem em que o CSSOM serializa (horizontal, vertical). No Firefox o valor lido traz também a profundidade (`0px`).
 function transformOrigin(side: ArkAnchorSide, align: ArkAnchorAlign): string {
   if (side === "top" || side === "bottom") {
     const horizontal = align === "start" ? "left" : align === "end" ? "right" : "center";

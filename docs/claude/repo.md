@@ -46,6 +46,7 @@ pnpm --filter storybook test                                           # whole s
 pnpm --filter storybook exec vitest run --project storybook --coverage # what CI runs
 pnpm --filter storybook exec vitest run --project storybook stories/ark-switch.stories.ts           # one file
 pnpm --filter storybook exec vitest run --project storybook stories/ark-switch.stories.ts -t "Toggles On Click" # one story by its display name (export split into words; the export name itself matches nothing and silently skips)
+VITEST_BROWSER=firefox pnpm --filter storybook test                    # or webkit, after `playwright install firefox webkit`; CI runs both in the `other-browsers` job, which does not block the merge
 ```
 
 CI (`.github/workflows/tests.yml`) runs `biome ci .`, `pnpm --filter storybook typecheck` (`tsc --noEmit` over the stories, with `paths` in `apps/storybook/tsconfig.json` mirroring the Storybook aliases so it needs no build; Vite only strips types, so a type error in a story would pass the suite), then `pnpm -r build` (which includes the CSS smoke test and the tree-shaking check), `pnpm check:publish`, `pnpm check:ssr`, `pnpm check:consumer` (the published stylesheet through a default Vite build, which the suite never sees: it runs on the source with its own `cssTarget`), then the suite above.

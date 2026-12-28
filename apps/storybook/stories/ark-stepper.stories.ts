@@ -191,7 +191,7 @@ export const Autoplay = {
     // com o ponteiro em cima, a falha diz por quê em vez de só esgotar o tempo.
     const hovered = () =>
       stepper.matches(":hover") ? "o ponteiro está em cima do indicador e segura a sequência" : "";
-    await waitFor(() => expect(stepper.value, hovered()).toBe(2), { timeout: 3000 });
+    await waitFor(() => expect(stepper.value, hovered()).toBe(2));
     await waitFor(() => expect(stepper.isPlaying).toBe(false));
     await expect(events).toContain("pause");
     const play = within(stepper).getByRole("button", { name: "Reproduzir" });
@@ -201,7 +201,7 @@ export const Autoplay = {
     await expect(stepper.value).toBe(0);
     await expect(stepper.isPlaying).toBe(true);
     await expect(play).toHaveAccessibleName("Pausar");
-    await waitFor(() => expect(stepper.value).toBe(1), { timeout: 2000 });
+    await waitFor(() => expect(stepper.value).toBe(1));
 
     // O foco num passo segura a sequência enquanto ele está lá.
     const step = stepper.querySelectorAll<HTMLButtonElement>('[data-ark-chrome="step"]')[1];

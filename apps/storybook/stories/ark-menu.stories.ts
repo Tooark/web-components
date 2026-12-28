@@ -422,7 +422,8 @@ export const FlipsWhenThereIsNoRoom = {
 
     await userEvent.click(trigger);
     await expect(menu).toHaveAttribute("data-ark-side", "top");
-    expect(menu.style.transformOrigin).toBe("left bottom");
+    // O Firefox acrescenta a profundidade ao ler: `left bottom 0px`.
+    expect(menu.style.transformOrigin).toMatch(/^left bottom/);
     const menuRect = menu.getBoundingClientRect();
     const triggerRect = trigger.getBoundingClientRect();
     expect(menuRect.bottom).toBeLessThanOrEqual(triggerRect.top);

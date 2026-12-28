@@ -2,6 +2,7 @@ import type { ArkTimeFormat } from "@tooark/core";
 import type { ArkTime } from "@tooark/web-components";
 import { expect, waitFor } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { controlClock } from "./clock";
 
 const meta = {
   title: "Core/ArkTime",
@@ -171,38 +172,69 @@ export const Rules = {
 export const RelativeUpdates = {
   render: () => createTime(ago(3600000), { lang: "en" }),
   // O relativo muda sozinho na fronteira seguinte (58 s -> 1 min); fora do documento e com a aba oculta não agenda,
-  // e a volta atualiza na hora. O instante é gravado no play, e não no render: o tempo entre os dois não conta.
+  // e a volta atualiza na hora. O relógio é o do teste.
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const el = canvasElement.querySelector("ark-time") as ArkTime;
-    el.datetime = ago(58000);
-    await expect(text(el)).toMatch(/^5[89] seconds ago$/);
-    await waitFor(() => expect(text(el)).toBe("1 minute ago"), { timeout: 4000 });
-
-    // Aba oculta: o timer para, e a volta à aba atualiza.
-    const descriptor = Object.getOwnPropertyDescriptor(Document.prototype, "hidden")!;
-    let hidden = true;
-    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
-    try {
+    const clock = controlClock();
+    // O que o elemento agenda e cancela durante `change`: dispensa esperar para ver que nada acontece.
+    const timersOf = (change: () => void): { scheduled: unknown[]; cancelled: unknown[] } => {
+      const real = { setTimeout: window.setTimeout, clearTimeout: window.clearTimeout };
+      const scheduled: unknown[] = [];
+      const cancelled: unknown[] = [];
+      Object.assign(window, {
+        setTimeout: (run: () => void, ms: number) => {
+          const id = real.setTimeout.call(window, run, ms);
+          scheduled.push(id);
+          return id;
+        },
+        clearTimeout: (id: number) => {
+          cancelled.push(id);
+          real.clearTimeout.call(window, id);
+        }
+      });
+      change();
+      Object.assign(window, real);
+      return { scheduled, cancelled };
+    };
+    const showSeconds = (): void => {
       el.datetime = ago(58000);
+    };
+    showSeconds();
+    await expect(text(el)).toBe("58 seconds ago");
+    clock.advance(2000);
+    await waitFor(() => expect(text(el)).toBe("1 minute ago"));
+
+    const descriptor = Object.getOwnPropertyDescriptor(Document.prototype, "hidden")!;
+    let hidden = false;
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    const switchTab = (next: boolean): void => {
+      hidden = next;
       document.dispatchEvent(new Event("visibilitychange"));
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      await expect(text(el)).toMatch(/^5[89] seconds ago$/);
-      hidden = false;
-      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    try {
+      // Aba oculta: o timer para, e a volta à aba atualiza.
+      let { scheduled } = timersOf(showSeconds);
+      expect(scheduled).toHaveLength(1);
+      expect(timersOf(() => switchTab(true))).toEqual({ scheduled: [], cancelled: scheduled });
+      expect(timersOf(showSeconds).scheduled).toEqual([]);
+      clock.advance(3000);
+      await expect(text(el)).toBe("58 seconds ago");
+      switchTab(false);
+      await expect(text(el)).toBe("1 minute ago");
+
+      // Fora do documento não atualiza; ao voltar, atualiza na hora.
+      const parent = el.parentElement!;
+      scheduled = timersOf(showSeconds).scheduled;
+      expect(timersOf(() => el.remove())).toEqual({ scheduled: [], cancelled: scheduled });
+      clock.advance(3000);
+      await expect(text(el)).toBe("58 seconds ago");
+      parent.appendChild(el);
       await expect(text(el)).toBe("1 minute ago");
     } finally {
+      clock.restore();
       delete (document as { hidden?: boolean }).hidden;
       expect(Object.getOwnPropertyDescriptor(Document.prototype, "hidden")).toEqual(descriptor);
     }
-
-    // Fora do documento não atualiza; ao voltar, atualiza na hora.
-    el.datetime = ago(58000);
-    const parent = el.parentElement!;
-    el.remove();
-    await new Promise((resolve) => setTimeout(resolve, 3000));
-    await expect(text(el)).toMatch(/^5[89] seconds ago$/);
-    parent.appendChild(el);
-    await expect(text(el)).toBe("1 minute ago");
   }
 };
 

@@ -127,7 +127,7 @@ export const Hover = {
     const popover = canvasElement.querySelector<ArkPopover>("ark-popover")!;
     field.focus();
     await userEvent.hover(term);
-    await waitFor(() => expect(popover.open).toBe(true), { timeout: 2000 });
+    await waitFor(() => expect(popover.open).toBe(true));
     await new Promise((resolve) => setTimeout(resolve, 50));
     await expect(document.activeElement).toBe(field);
 
@@ -139,7 +139,7 @@ export const Hover = {
 
     // Saindo dos dois, fecha, e o foco continua no campo.
     await userEvent.unhover(popover);
-    await waitFor(() => expect(popover.open).toBe(false), { timeout: 2000 });
+    await waitFor(() => expect(popover.open).toBe(false));
     await expect(document.activeElement).toBe(field);
   }
 };
