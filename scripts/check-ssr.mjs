@@ -195,7 +195,7 @@ await check("angular (import + registro)", async () => {
 // Todo wrapper Angular expõe o elemento que renderiza: o getter `element` procura, no host do wrapper, o filho direto
 // com a tag do próprio seletor (`ark-x-wrapper` -> `ark-x`).
 await check("angular (element de cada wrapper)", async () => {
-  const { ElementRef, Injector, runInInjectionContext, ViewContainerRef } = await importFrom(
+  const { ElementRef, Injector, NgZone, runInInjectionContext, ViewContainerRef } = await importFrom(
     "angular",
     "@angular/core"
   );
@@ -218,10 +218,12 @@ await check("angular (element de cada wrapper)", async () => {
     const tag = Wrapper.ɵcmp.selectors[0][0].replace(/-wrapper$/, "");
     const queried = [];
     const host = { querySelector: (selector) => queried.push(selector) && null };
-    // O ViewContainerRef é do wrapper do data-view, que instancia nele os templates de célula.
+    // O ViewContainerRef é do wrapper do data-view, que instancia nele os templates de célula; o NgZone, do editor de
+    // chave e valor, que chama nele a função do app.
     const injector = Injector.create({
       providers: [
         { provide: ElementRef, useValue: new ElementRef(host) },
+        { provide: NgZone, useValue: {} },
         { provide: ViewContainerRef, useValue: {} }
       ]
     });

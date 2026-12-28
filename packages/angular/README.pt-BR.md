@@ -31,7 +31,7 @@ O pacote `@tooark/angular` fornece:
 - um componente standalone por elemento (`ArkButtonComponent`, `ArkInputComponent`, `ArkDialogComponent`, …) com o seletor `<ark-*-wrapper>` e `CUSTOM_ELEMENTS_SCHEMA`;
 - `@Input()` ligados aos atributos do elemento (`[attr.*]`), inputs de objeto serializados para você (`events`, `options` e o `localeJson` do calendário e do datepicker; nos demais o `localeJson` é uma string JSON), e as `rows` do editor chave/valor atribuídas como propriedade;
 - `@Output()` reemitindo os eventos customizados (`arkClose`, `arkSelect`, `changed`, …) como o `CustomEvent` original ou, no calendário, relógio, datepicker, carrossel e agenda (`arkChange`, `arkSlideChange`, `arkEventClick`, …), o `detail` dele;
-- registro no construtor de cada wrapper, pulado sem `customElements` — seguro para SSR e Angular Universal: todos pelo `@tooark/angular`, só o do wrapper pelo `@tooark/angular/elements` (veja [Configuração](#️-configuração));
+- os elementos se registram com o primeiro wrapper, só no navegador, e numa página que veio do servidor depois que o Angular a hidratou: todos pelo `@tooark/angular`, só o do wrapper pelo `@tooark/angular/elements` (veja [Configuração](#️-configuração));
 - compilado com ng-packagr em Ivy parcial: funciona em builds AOT de produção;
 - `toast`, `showToast`, `dismissToast` e `setArkLocale`, `getArkLocale`, `observeArkLocale` (o idioma padrão do app) reexportados do `@tooark/core`.
 
@@ -63,6 +63,22 @@ Adicione a folha de estilo ao `angular.json` (ou importe-a do seu `styles.css` g
 ```ts
 import { ArkButtonComponent, ArkDialogComponent } from "@tooark/angular/elements";
 ```
+
+**Renderização no servidor.** Os wrappers funcionam com `provideClientHydration()`, com a repetição de eventos e a hidratação incremental incluídas. O servidor envia as tags `ark-*` com o seu conteúdo, e cada elemento monta as partes internas no navegador: os wrappers registram os elementos quando o componente raiz e a rota inicial terminam de hidratar, ou um segundo depois do primeiro render se a rota demorar mais. Três casos dependem de você:
+
+- **Métodos do `element` enquanto a página carrega.** Numa página hidratada o elemento ainda não os tem no `ngAfterViewInit`. Espere o registro:
+
+  ```ts
+  afterNextRender(async () => {
+    await customElements.whenDefined("ark-dialog");
+    this.dialog.element?.show();
+  });
+  ```
+
+- **Uma parte que hidrata depois** (uma rota lenta, um `@defer` com `hydrate on …`) encontra os elementos registrados. Um wrapper sem conteúdo (`<ark-input-wrapper>`, `<ark-select-wrapper>`…) hidrata normalmente ali e mantém o que a pessoa já digitou. Um com conteúdo é renderizado de novo no navegador: o resultado sai certo, mas o texto digitado dentro dele antes disso se perde, e num bloco `hydrate on interaction` o primeiro clique só hidrata o bloco.
+- **Tags `ark-*` cruas** (sem wrapper): não chame `registerTooarkComponents()` antes do `bootstrapApplication()`, ou o Angular encontra nós que não espera (NG0500). Chame quando o app estiver estável: `inject(ApplicationRef).whenStable().then(() => registerTooarkComponents())`.
+
+**Com o zone.js** os temporizadores e os ouvintes internos dos elementos rodam fora da zona do Angular, então um relógio ou um carrossel na tela não dispara detecção de mudanças nem deixa o app instável. O seu código continua rodando dentro dela: os outputs, a função `valueField` do editor chave/valor e o que você passa aos pacotes laterais (gráfico, código, diagrama, wysiwyg), cujos elementos ficam na zona.
 
 ---
 

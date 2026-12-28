@@ -79,8 +79,16 @@ export class ArkCarousel extends HTMLElementBase {
     ];
   }
 
-  constructor() {
-    super();
+  private listening = false;
+
+  /**
+   * Liga os ouvintes do host, uma vez, no primeiro connect. No construtor eles entrariam na zona do Angular, que cria o
+   * elemento dentro dela: cada movimento do ponteiro seria uma detecção de mudanças, e o autoplay religado por eles não
+   * deixaria o app estabilizar.
+   */
+  private listen(): void {
+    if (this.listening) return;
+    this.listening = true;
     this.addEventListener("scroll", this.handleScroll, { passive: true });
     this.addEventListener("pointerdown", this.handlePointerDown);
     this.addEventListener("pointermove", this.handlePointerMove);
@@ -111,6 +119,7 @@ export class ArkCarousel extends HTMLElementBase {
 
   connectedCallback(): void {
     upgradeProperties(this);
+    this.listen();
     this.build();
 
     if (!this.observer) {

@@ -6,6 +6,7 @@ import {
   EventEmitter,
   Input,
   inject,
+  NgZone,
   type OnChanges,
   type OnDestroy,
   Output,
@@ -46,6 +47,7 @@ export class ArkKvEditorComponent implements AfterViewInit, OnChanges, OnDestroy
   }
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly zone = inject(NgZone);
 
   /** O `ark-kv-editor` que este wrapper renderiza, com os métodos e propriedades do elemento; `null` antes da view. */
   get element(): ArkKvEditorElement | null {
@@ -119,9 +121,14 @@ export class ArkKvEditorComponent implements AfterViewInit, OnChanges, OnDestroy
     if (el && this.rows) el.rows = this.rows;
   }
 
-  // Função, então propriedade; só é gravada quando o app dá uma, para o editor sem ela não recriar as linhas.
+  // Função, então propriedade; só é gravada quando o app dá uma, para o editor sem ela não recriar as linhas. É código do
+  // app: roda na zona do Angular também quando o editor a chama sozinho (uma linha nova), porque ele está fora da zona.
   private syncValueField(): void {
     const el = this.editorRef?.nativeElement;
-    if (el && (this.valueField || el.valueField)) el.valueField = this.valueField ?? null;
+    const { valueField } = this;
+    if (!el || !(valueField || el.valueField)) return;
+    el.valueField = valueField
+      ? (context) => (NgZone.isInAngularZone() ? valueField(context) : this.zone.run(() => valueField(context)))
+      : null;
   }
 }
