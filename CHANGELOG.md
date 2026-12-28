@@ -9,6 +9,321 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-28
+
+### Added
+
+- `ArkLocale`: `toastSuccess`, `toastInfo`, `toastWarning` and `toastError`, the toast types in words.
+- `createWysiwygEditor`: `setOptions({ label, placeholder, uploadFile, maxFileSize })` changes these options with the
+  editor in place.
+- `ArkLocale` has two new keys: `readingFolder` and `required`.
+- `ArkLocale` has the key `closeTabHint`, the description of a closable tab.
+- `ark-navigate` of `ark-button`, `ark-card` and `ark-breadcrumb-item` also carries `value`, equal to the `href`, so
+  the `onNavigate` of `ArkNav` always has it.
+- `ark-command-palette`: a "Close" button for screen readers, off the screen and out of the tab order (test hook
+  `command-palette-close`), and a named section per group in the list they read.
+- `ArkLocale` keys `dayPeriod`, `am` and `pm`: the title and the options of the AM/PM column of `ark-clock`, and the
+  hours of `ark-scheduler`, with `hours-format="12"`. They follow the language and `locale-json`; in Portuguese and
+  Spanish the column title is now their word for "period", and in Spanish the options are "a. m." and "p. m.".
+
+### Changed
+
+- Enter and Space generate a `click` on `ark-menu-item`, on an `ark-nav-item` without `href`, on `ark-tab` and on
+  `ark-toggle`, and Enter on the active `ark-command-item`, as on a native button: an `onClick` of the app, or an
+  `ark-popover` with `for`, now answers the keyboard too. An app that listens to `click` and to the item's own event
+  gets both from the keyboard, as it already did from the mouse.
+- `ark-carousel` without `loop`: the arrow at the end is `aria-disabled="true"` instead of `disabled`, so it keeps the
+  keyboard focus. A test that uses `toBeDisabled()` on it has to check the attribute instead.
+- `ark-calendar` and `ark-datepicker`: the accessible name of a day starts with its weekday, and the event count comes
+  after the word (`Friday, 12 June 2026, events: 5`). A test that looks for a day by its exact name has to change;
+  `data-date` is the same.
+- `ark-calendar` without a `value` opens on the month nearest to today that has a day allowed by `min` and `max`.
+- `ArkLocale` has four new keys: `previousYear`, `nextYear`, `previousYears` and `nextYears`.
+- `ark-file-input`: the accessible description of the button says that the field is required and which files are in
+  it. With `required`, the native input is out of sight instead of `hidden`.
+- `ark-file-input`: with many files, the sizes show up in the list after `change`. Up to a few dozen files the list is
+  still complete at `change`.
+- `ark-split-pane`: `data-min` and `data-max` hold for what is on the screen from the start, and not only while the
+  handle moves. A panel set to `0` in `sizes` stays collapsed.
+- `ark-tree`: the chevron and the box have an invisible click area as tall as the row and, on touch screens, at least
+  24 px wide; there the label starts 4 px later (10 px with `checkboxes`). On a leaf, the empty place of the chevron
+  is part of the row.
+- `ark-tabs`: with `variant="underline"`, the default, the line under the selected tab is now visible. The CSS hid it
+  in every intent but `warning`.
+- `ark-tab`: the close "x" (`data-ark="tab-close"`) is a `<span>` for the pointer, with a click area of 24 px, and no
+  longer a `<button>` inside the tab. The tab announces the Delete key through `aria-keyshortcuts` and
+  `aria-description`.
+- `ark-scheduler`: in the week and day views a block is at least 24 px tall and counts as such when columns are
+  resolved, so an event that starts right after a 15-minute one shares the width with it instead of covering it.
+  Events and the "+N" in the month view are 24 px tall too. In the `agenda` view a long title wraps instead of being
+  cut.
+- Wrappers: `onChange` of `ArkCheckbox`, `ArkSwitch`, `ArkRadio`, `ArkToggle`, `ArkToggleGroup`, `ArkTabs` and
+  `ArkKvEditor`, and the dismiss event of `ArkAlert`, no longer fire for a control placed inside them (a select in the
+  label of a checkbox, a switch in `slot="actions"` of the tabs). Put the handler on the inner control.
+- `ark-command-palette`: a `hotkey` without Ctrl, Cmd or Alt is typed when the focus is in a text field, the palette's
+  own search included, where it used to close the palette. Esc closes it.
+- `@tooark/angular`: the wrappers of the dialog, drawer, menu, popover and command palette have no box of their own,
+  so a closed panel no longer takes a cell or a `gap` of your grid or flex row, and an `inline` drawer is laid out
+  like the raw tag. Remove the CSS you wrote to compensate for the extra box.
+- `@tooark/angular`: with `for` on the `id` of a wrapper, `aria-haspopup`, `aria-expanded` and `aria-controls` go to
+  the element inside it, not to the wrapper.
+- `ark-code-editor`: a `readonly` editor is in the Tab order and shows the cursor and the focus ring while focused.
+- `ark-code-editor`: setting `fold`, `autocomplete`, `lineNumbers` or `tabIndent` to `null` or `undefined` restores
+  the default (on) instead of turning the feature off.
+- `@tooark/tokens`: `--ark-syntax-string`, `-number`, `-comment` and `-invalid` are slightly darker on the light side,
+  4.5:1 or more on the active line and in `ark-code-block`.
+- `@tooark/angular`: with zone.js, the timers and listeners inside the elements of `@tooark/web-components` run
+  outside Angular's zone. Outputs, and the `valueField` function of the key/value editor, still run inside it. An
+  error thrown inside an element goes to `window` instead of Angular's `ErrorHandler`
+  (`provideBrowserGlobalErrorListeners()` forwards it).
+- A control inside a disabled `ark-menu-item`, `ark-nav-item`, `ark-tab`, `ark-toggle` or `ark-command-item` no longer
+  receives the `click`: the item blocks it in the capture phase.
+
+### Fixed
+
+- The published stylesheet in an app built with Vite 8 on its default configuration: without a `color-scheme` in the
+  app's CSS every color came out invalid and the controls were transparent. `tokens.css` now declares the initial
+  value of the variables Lightning CSS writes in place of `light-dark()`. An app that declares `color-scheme` only
+  inside an `@layer` of its own, loaded before the library, now needs to declare it outside of it. `theme` on one
+  element still needs the Vite option described in the README.
+- `styles.css` imported with `@import` from a CSS file of the app, with Vite: the library's reset won over the
+  component classes. The order of the layers is now the first rule of the file.
+- `styles.css` in an app with Tailwind v3 as a PostCSS plugin no longer fails the build with "`@layer base` is used
+  but no matching `@tailwind base` directive is present", and the app's own gradients no longer turn transparent.
+- `ark-dialog`, `ark-drawer`, `ark-command-palette` and `trapFocus`: after a tap outside the panel the page, and any
+  other overlay opened next, stopped responding to touch until a reload. The touch gesture now ends on `touchend`, and
+  a released trap never holds a new gesture.
+- `lockScroll` writes `--ark-scroll-lock-gap` only when there is a scrollbar to compensate, so opening an overlay on a
+  phone no longer recalculates the style of the whole page. Read it with a fallback:
+  `var(--ark-scroll-lock-gap, 0px)`.
+- `ark-input`: with the value kept in the app's state, a `number` or date field no longer loses what is being typed
+  (`1.5` became `5` in WebKit). The inner field is only written when the value differs from the one it has.
+- `ark-kv-editor`: handing the rows of `change` back through `rows` no longer moves the focus out of the field on
+  every keystroke, nor rewrites the text of the bulk mode. Rows are updated in place, by `id`.
+- `ark-datepicker` with `input`: changing an attribute while someone types (clearing `error-message`, a new `min`) no
+  longer erases the text, and the typed date already counts when the field's native `change` reaches the form. The
+  calendar of a closed popup no longer announces its month to screen readers.
+- A property set to `undefined` or `null` (a prop that goes away in React 19 and Vue) counts as absent instead of
+  writing the word: `value` of `ark-input` and `ark-textarea`, and text properties of `ark-checkbox`, `ark-radio`,
+  `ark-color-swatches`, `ark-copy-button`, `ark-kv-editor`, `ark-mark`, `ark-progress`, `ark-scheduler`,
+  `ark-split-pane` and `ark-code-editor`. `ark-select` goes back to the placeholder or to its first enabled option,
+  also when the `value` attribute is removed.
+- `ark-toaster`: every toast is announced to screen readers, title and description. `error` and `warning` interrupt
+  the current speech and start with the type in words, and toasts fired together are read as one message. If your app
+  calls `announce()` next to `toast()`, remove that call: only one of the two texts is spoken.
+- `ark-toaster`: the stack never grows past the screen; it scrolls, with the newest toast in view. Long words wrap,
+  and with large text in a narrow screen the icon, the text and the buttons stack.
+- `ark-toaster`: a click on a toast button leaves the focus where it was, and a toast closed from the keyboard passes
+  the focus to the next toast or back to where it came from. Over an open dialog the focus was lost in Firefox and
+  Safari.
+- `ark-toaster`: a toast fired with the `id` of one that is still leaving no longer disappears with it, and
+  `duration: Infinity` keeps the toast like `0`.
+- `ark-toaster` with `rich-colors`: every type gets its color, not only `warning`, over an opaque card. In the dark
+  theme the page showed through the `warning` toast.
+- Delays above 2^31 ms (`autoplay-delay`, `autoplay-ms`, `duration`, `delay`, `feedback-ms`, `query-delay`,
+  `search-debounce`) no longer fire at once.
+- Long words without spaces wrap in the titles of `ark-dialog`, `ark-drawer`, `ark-alert` and `ark-accordion`, and in
+  `ark-popover`, `ark-tooltip`, `ark-breadcrumb`, `ark-menu`, `ark-command-palette` and the vertical `ark-stepper`.
+- `ark-wysiwyg-editor`: a new `uploadFile` function on every render (any function declared in a React component body
+  or in a Vue template) no longer rebuilds the editor. Only the first letter got in, and the focus was lost.
+- `ark-wysiwyg-editor`: changing `aria-label`, `placeholder`, `lang`, `locale-json`, `toolbar`, `colors`,
+  `highlights`, `max-file-size` or the page language keeps the focus, the cursor, the undo history and the uploads in
+  progress.
+- `ark-wysiwyg-editor`: after an image or a video is inserted or pasted, the cursor goes to the next paragraph. It
+  used to leave the media selected, and the next letter deleted it.
+- `ark-wysiwyg-editor`: an upload that ends while the person writes elsewhere no longer takes the cursor and the
+  focus, and files pasted or dropped together enter in order. An editor removed from the page during an upload emits
+  `ark-wysiwyg-upload-error`.
+- `ark-wysiwyg-editor`: the style select works in Safari and on phones, and the arrow keys no longer move the focus
+  out of it.
+- `ark-wysiwyg-editor`: toggling `editable` no longer emits `ark-wysiwyg-change`.
+- `ark-wysiwyg-editor`: `locale-json="null"` with `lang`, or an unknown name such as `constructor` in `toolbar`, no
+  longer prevents the editor from rendering. In `ark-diagram`, a `category` with such a name is neutral, not black.
+- `ark-combobox`: the chosen option keeps its label after a search that does not bring it. In `mode="server"`, giving
+  up on a search emptied the field while the form went on sending the previous choice, and `required` blocked the
+  submission.
+- `ark-combobox`: the browser's autofill now picks the option, by its label or by its `value`. The field showed the
+  text, the form sent an empty value, and the list stayed open.
+- `ark-radio-group`: a `value` whose radio has not arrived yet is no longer replaced by the previous one when the
+  radios are redrawn in the meantime.
+- `ark-button` and `ark-toggle`: Space only activates the button it was pressed on. Picking an `ark-menu-item` with
+  Space reopened the menu, or pressed the button of the dialog the item had just opened.
+- A key held on the button that opens a menu or the command palette no longer picks its first option.
+- The Enter that confirms a word in an IME (Japanese, Chinese, Korean) and the Esc that cancels it no longer act on
+  `ark-command-palette`, `ark-dialog`, `ark-drawer`, `ark-popover`, `ark-kv-editor`, the search of `ark-data-view` and
+  `ark-datepicker`, nor, in Safari, on `ark-combobox` and on the implicit submission of a form.
+- `ark-nav-item` and `ark-breadcrumb-item` no longer emit `ark-navigate` for a click the app already canceled. The
+  four components with `href` accept `target` in any letter case, and drop the `rel` when `target` is no longer
+  `_blank`.
+- `ark-carousel`: buttons, links and labels inside a slide answer the mouse again. A press becomes a drag only after 4
+  px, never on a form field, and a child that captures the pointer (an `ark-slider`) keeps the gesture.
+- `ark-carousel`: the mouse drag can start on an image or a link, no longer slides back in Safari when the pointer
+  leaves through the side, and with `drag-free` the strip stays where it stops.
+- `ark-carousel`: activating a dot, reaching the last slide with the arrow, or changing an attribute no longer drops
+  the keyboard focus.
+- `ark-carousel`: the dots have a 24 px target. The current one is solid and the others are hollow, all above 3:1 in
+  both themes; with `intent="danger"` and `"info"` the current dot had the same color as the others.
+- `ark-carousel`: `next()` right after the scroll stops, or on a page that is busy in the middle of the scroll, no
+  longer goes back to the previous slide with extra `ark-slide-change` events.
+- `@tooark/motion`: `arkReveal` shows a target taller than four screens, which stayed invisible forever because a
+  quarter of it never fits on the screen. It enters when its start passes the middle of the screen.
+- `@tooark/motion`: buttons, links and fields inside an `arkSwipe` element answer the mouse again: a press becomes a
+  gesture only after 4 px. Scrolling the page with a fast, slanted finger no longer calls `onSwipe`, nor does a pause
+  before the release, and no text stays selected after a mouse gesture in Firefox and Safari.
+- `@tooark/motion`: the promise of `arkStaggerEnter` always settles. A CSS curve (`"ease-in-out"`,
+  `"cubic-bezier(...)"`) now applies, and an unknown `ease` or `duration` falls back to the default. In
+  `@tooark/core`, `arkEnter` and `arkExit` also fall back instead of throwing with `NaN`.
+- `ark-calendar`: with today outside `min` and `max`, Tab skipped every day, and in a closed range no key could choose
+  a date. The Tab stop is now always a selectable day, and the keys stop at the ends of the range.
+- `ark-calendar`: changing the month or the year through the title keeps the focus. In `ark-datepicker`, Escape closes
+  only the calendar again; inside a dialog it closed the whole dialog.
+- `ark-calendar`: after an arrow key, Tab leaves the grid instead of going back to the day where it started.
+- `ark-calendar`: with `event-display="list"` screen readers get the first three events of a day. The arrows of the
+  month and year lists say what they do, and the chosen and current month and year have a state.
+- `ark-scheduler` and `ark-calendar`: one event with a field of the wrong type no longer empties the component. In
+  `ark-select`, `ark-combobox`, `ark-kv-editor` and `ark-color-swatches`, a `null` in the list no longer breaks the
+  rest.
+- `locale-json`: `firstDayOfWeek` works as a number or as text, from 0 to 6, and the lists need every month or
+  weekday. As text it put each date under the wrong weekday, and a large negative value froze the tab.
+- `ark-calendar`: the `+N` of the chosen day is readable. In `ark-scheduler`, an event and a day outside the month
+  keep their contrast under the pointer.
+- `ark-calendar`: `ark-change` carries a copy of the date, and the calendar no longer takes back the focus that your
+  app moves in that event.
+- `ark-file-input required`: submitting without a file did nothing on the screen. Now the browser's message shows
+  under the zone and the button gets the focus, until a file is chosen. `checkValidity()` alone still shows nothing.
+- `ark-file-input`: choosing or dropping hundreds of files no longer holds the tab while every size is read. With
+  `transient` no size is read.
+- `ark-file-input directory`: a dropped folder is read up to four times faster, the list says that it is being read,
+  and the previous selection stands until the new one is complete, paths included.
+- `ark-file-input directory`: a field taken out of the page during the reading no longer announces the folder nor
+  emits `change`. Another selection and `clear()` also stop the reading.
+- A file name or label with `$&` or `$$` shows as written in the messages of `ark-file-input`, `ark-badge`,
+  `ark-stepper`, `ark-slider` and `ark-data-view`.
+- `ark-file-input`: `ark-reject` carries a copy of the list, so changing it no longer erases the notice.
+- `ark-split-pane` without `sizes`, or with a trailing comma in it, hid one of the panels. The missing sizes share
+  what is left, as the README says.
+- `ark-split-pane`: a panel with a limit in pixels stays within it when the window changes, and goes back to its
+  percentage when there is room, without rewriting `sizes`. The range that screen readers get follows too.
+- `ark-split-pane`: a hidden panel (`hidden`, `v-show`, a class or a media query) takes no track and no handle. Its
+  neighbor used to move into its place and leave the rest empty.
+- `ark-tree` on the iPhone and the iPad: a tap on the chevron opens the branch and a tap on the box checks it. Both
+  went to the row, which activated the item.
+- `ark-tree` and `ark-toggle-group` keep the `value` you set when the items come after it: HTML inserted as text
+  (which also threw `item.syncStructure is not a function`), an empty tree filled later, and Angular templates with
+  fixed children in a route or an `@if`.
+- `ark-tree`: removing `expanded` from a branch that holds the focus or the tab stop moves both to that branch. The
+  tree used to leave the keyboard order.
+- `ark-tree`: Tab enters at the item that your code selected through `value`, and not at the first one.
+- `ark-tabs` keeps the `value` you set when the tabs come after it: Angular templates with fixed tabs, which also
+  received an empty `changed`, and HTML read with the script before the markup.
+- `ark-tabs`: a `value` written later that belongs to no tab no longer makes the strip jump to another tab, with a
+  `change`, on its next update. Taking the `value` away selects the first enabled tab, as on mount.
+- `ark-tabs`: closing the tab that has the focus moves the focus to the active tab.
+- `ark-tabs` and `ark-stepper`: when the active tab or the current step is disabled, Tab reaches the first enabled
+  one. The arrows start from the place of a tab that was disabled while it had the focus.
+- `ark-tabs`: the focus ring is visible on a tab with `fill="solid"` in the dark theme.
+- `ark-scheduler`: a long all-day title no longer widens its column in the header, which moved the day names away from
+  their columns.
+- `ark-scheduler`: the `agenda` view fits a phone in portrait: the title goes under the time instead of out of sight.
+- `ark-scheduler`: the title of a half-hour block is no longer cut in half.
+- `ark-scheduler`: `events` is read once per render instead of twice per day on screen, so changing month with many
+  events is much faster.
+- `ark-scheduler`: clicking the view in use keeps its button pressed.
+- `ark-scheduler`, `ark-drawer` in the page flow, `ark-carousel`, the sidebar `ark-nav` and `ark-breadcrumb`: their
+  parts no longer cover a fixed header of the app. A header needs `z-index: 2` or more.
+- React: `ArkMenu` and `ArkCommandPalette` called `onSelect` twice per choice when rendered before the elements were
+  registered.
+- React: a dialog, drawer, palette, popover or menu closed while a `Suspense` or `Activity` boundary hid the screen
+  now calls `onClose`; the app kept it as open, and the button that opens it stopped working.
+- React 19: `title`, `lang`, `dir`, `id`, `slot`, `translate`, `draggable`, `accessKey`, `inputMode` and
+  `enterKeyHint` that go back to `undefined` remove the attribute instead of leaving the text "undefined", on every
+  `ark-*` element.
+- React 18: `hidden={false}` and `inert={false}` no longer reach the element as a present attribute.
+- `ArkTime` takes `datetime={null}` as no date in React and Vue, where it showed 1970; the prop type accepts `null`.
+- `ark-command-palette`: in Chromium the options reached screen readers without role, name or selected state.
+- `ark-command-palette`: the number of results, the empty message and `searching` are announced after a pause in
+  typing.
+- `ark-command-palette`: arrows, Home, End and the first active option follow the order on the screen when the groups
+  of the items are mixed.
+- `ark-command-palette`: `hotkey="?"`, and `/` on keyboards that need Shift for it, open the palette; a held shortcut
+  toggles it once; a field inside a shadow root keeps the key.
+- `ark-command-palette`: Enter, arrows, Home and End pressed in a control of the app inside the palette stay with it,
+  and the focus goes back to the opener when that control has `autofocus`.
+- `ark-command-item`: an option with a wrapped description keeps the height of its text when the list scrolls.
+- `ark-command-palette`: the `queryDelay` property can be assigned.
+- `@tooark/angular`: `label` reaches the accessible name of the popover, the tree and a command palette mounted open,
+  and `ariaLabel` wins over the trigger's text on the popover and the menu.
+- `@tooark/angular`: `for` with the `id` of a wrapper reaches the element inside it. The menu of a split button opened
+  in the corner of the page, the copy button copied the label of the field instead of its value, and tab panels linked
+  by `for` were all shown.
+- `@tooark/angular`: an `inline` drawer mounted open is no longer modal, and `noScrollLock` is respected by a dialog,
+  drawer or command palette mounted open.
+- `@tooark/angular`: a CSP without `'unsafe-inline'` in `style-src` no longer breaks the layout of the stepper, the
+  tab bar, the command palette and the tab panels, nor logs an error per item.
+- `ark-dialog`, `ark-drawer` and `ark-command-palette`: no console warning about a missing name when the name arrives
+  right after `open`.
+- `@tooark/vue/code`: folding and completions work; both were always off, even with the props set to `true`.
+- `ark-code-editor`: with `readonly` the keyboard scrolls, selects, copies, searches and folds the text; Tab used to
+  skip the editor.
+- `ark-code-editor`: the built-in JSON formatting changes only the whitespace. 64-bit integers, decimals such as
+  `10.50` and repeated keys used to be altered silently.
+- `ark-code-editor`: the native `change` of the search panel fields no longer reaches the app without a `detail`.
+- `ark-code-editor`: `value` and `resolvedLineEnding` follow `line-ending` and `single-line` before the element is in
+  the page.
+- `createCodeEditor`: an invalid `indentSize` counts as 2 in `format()` too, and sizes from 11 to 16 indent the same
+  with Tab and `format()`.
+- `ark-code-editor` and `ark-diagram`: without the tokens stylesheet, the fallback colors match the tokens; the
+  editor's focus ring and placeholder were too faint on the light side.
+- Focus is visible under forced colors (Windows high contrast). The browser drops the shadow that draws the focus
+  ring, so the focused control now gets a 2 px outline in the system highlight color; `ark-tree` also outlines the
+  selected item.
+- `prefers-reduced-motion`: the transitions of every control stop, the `ark-switch` thumb included. They now last
+  `--ark-duration-quick` (still 150 ms), so redefining the token reaches them.
+- `@tooark/angular`: the wrappers work on a server-rendered page. The elements register once Angular has hydrated the
+  page; before, a wrapper with content threw NG0500 in development, and in production its content did not respond to
+  clicks. On a hydrated page the methods of `element` are available after `customElements.whenDefined(...)`, not in
+  `ngAfterViewInit`.
+- `@tooark/angular` with zone.js: a scheduler, a running timer, or a carousel or stepper with autoplay no longer keeps
+  the app unstable (`whenStable()` never resolved), and moving the pointer over a carousel no longer runs change
+  detection.
+- `@tooark/react`: a Server Component can import the wrappers, from the main entry and from `@tooark/react/elements`:
+  each component module starts with `"use client"`. Before, `next build` failed unless the app re-exported them from a
+  client file.
+- `@tooark/react`: a wrapper without `children` in a part of the page that hydrates later (`<Suspense>`, `lazy`,
+  streaming) keeps the text already typed and the focus. React discarded the server's HTML of that part and reported
+  an error.
+- `@tooark/vue`: the wrappers work on a server-rendered page (Nuxt). The elements register once Vue has hydrated the
+  page, pages with `await useFetch()` included; before, Vue removed the nodes of the elements, so the fields lost
+  their `<input>` and the console reported a hydration mismatch.
+- `@tooark/vue`: a wrapper without slot content in a part of the page that hydrates later keeps the text already typed
+  and the focus.
+- `ark-menu-item`, `ark-nav-item`, `ark-tab`, `ark-toggle` and `ark-command-item`: the `click` of a disabled item no
+  longer reaches a listener attached before the element was registered.
+- `ark-clock`: with `step-minutes` and a value off the step (`10:07` every 15 minutes) the minutes column had no Tab
+  stop, so the keyboard could not pick a minute. It now stops at the closest option below, and the value stays as it
+  is until the person picks one.
+- `ark-clock`, also inside `ark-datepicker`: the chosen time opens in the middle of each column, in a popup, dialog or
+  tab that starts closed and with content above the clock.
+- `ark-clock`: changing the intent, language or minute step no longer drops the focus of someone moving through the
+  hours; inside a dialog, the next Esc closed the whole dialog. The focus ring is no longer cut off by the column.
+- `ark-datepicker` with `input`: `aria-expanded` moved from the text field, where ARIA does not allow it and every
+  page got an axe violation, to the calendar button, which also gains `aria-haspopup` and `aria-controls`. App tests
+  that read it on the field should read it on `data-ark="datepicker-toggle"`.
+- `ark-combobox`: the `description` of the highlighted option was hard to read in the light theme (3.15:1 with the
+  default intent). It now uses the color of the option's name, and `fg-muted` on the other options.
+- `ark-wysiwyg-viewer`: screen readers got the text as an edit field with no name. They now get the headings, lists
+  and links of a page, and browser translation reaches the text. `getByRole("textbox")` no longer finds the viewer in
+  app tests.
+
+### Documentation
+
+- READMEs: global CSS outside a layer beats the components, and `@layer base.app` is the recipe for the base styles of
+  Tailwind v3 and for a reset of your own; how to give the browser defaults back to the HTML written inside a
+  component; the Vite 8 configuration that keeps `theme` working.
+- README: a recipe for uploading as soon as a file is chosen, with `transient`.
+- READMEs: the supported browsers, with the minimum versions (Chrome and Edge 123, Firefox 128, Safari 17.5) and what
+  is missing below them. The test suite now runs in Firefox and WebKit too.
+
 ## [1.12.1] - 2026-12-28
 
 ### Security
@@ -1269,7 +1584,8 @@ First public release of the Tooark Web Components family.
   (`ark-code-editor` on CodeMirror 6 with completions, formatting, indentation and line-ending options),
   `@tooark/motion` (stagger, reveal, FLIP and swipe on the Motion library).
 
-[Unreleased]: https://github.com/Tooark/web-components/compare/v1.12.1...HEAD
+[Unreleased]: https://github.com/Tooark/web-components/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/Tooark/web-components/compare/v1.12.1...v1.13.0
 [1.12.1]: https://github.com/Tooark/web-components/compare/v1.12.0...v1.12.1
 [1.12.0]: https://github.com/Tooark/web-components/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/Tooark/web-components/compare/v1.10.1...v1.11.0

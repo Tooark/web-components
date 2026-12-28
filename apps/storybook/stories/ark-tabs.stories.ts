@@ -6,8 +6,6 @@ import { colorContrast } from "./contrast";
 const meta = {
   title: "Core/ArkTabs",
   parameters: {
-    // O botão de fechar ainda fica dentro da aba, que não aceita outro controle: por ora o axe só avisa.
-    a11y: { test: "todo" },
     docs: {
       description: {
         component:
