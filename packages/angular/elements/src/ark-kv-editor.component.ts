@@ -110,7 +110,8 @@ export class ArkKvEditorComponent implements AfterViewInit, OnChanges, OnDestroy
   }
 
   onChange(event: Event): void {
-    this.changed.emit(event as CustomEvent<{ rows: ArkKvRow[] }>);
+    // `change` borbulha: só o do editor chega ao app, não o de um campo de `valueField`.
+    if (event.target === event.currentTarget) this.changed.emit(event as CustomEvent<{ rows: ArkKvRow[] }>);
   }
 
   private syncRows(): void {

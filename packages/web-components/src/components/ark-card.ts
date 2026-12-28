@@ -142,7 +142,12 @@ export class ArkCard extends HTMLElementBase {
     const anchor = this.anchorEl;
     if (!anchor || !isRoutableClick(event, anchor)) return;
     const proceed = this.dispatchEvent(
-      new CustomEvent("ark-navigate", { detail: { href: this.href }, bubbles: true, composed: true, cancelable: true })
+      new CustomEvent("ark-navigate", {
+        detail: { href: this.href, value: this.href },
+        bubbles: true,
+        composed: true,
+        cancelable: true
+      })
     );
     if (!proceed) event.preventDefault();
   };

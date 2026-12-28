@@ -1,4 +1,4 @@
-import type { ArkCardPadding, ArkHeadingLevel, ArkRounded, ArkTheme } from "@tooark/core";
+import type { ArkButtonNavigateDetail, ArkCardPadding, ArkHeadingLevel, ArkRounded, ArkTheme } from "@tooark/core";
 import { ArkCard as ArkCardElement } from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
@@ -29,7 +29,7 @@ export const ArkCard = defineComponent({
 
     // Só o do próprio card: o ark-navigate borbulha e vem também de um ark-button ou ark-nav-item dentro dele.
     const navigateHandler = (event: Event) => {
-      if (event.target === event.currentTarget) emit("ark-navigate", event as CustomEvent<{ href: string }>);
+      if (event.target === event.currentTarget) emit("ark-navigate", event as CustomEvent<ArkButtonNavigateDetail>);
     };
     onMounted(() => elRef.value?.addEventListener("ark-navigate", navigateHandler));
     onBeforeUnmount(() => elRef.value?.removeEventListener("ark-navigate", navigateHandler));

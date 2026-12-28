@@ -2,6 +2,50 @@
 // HTMLElement, e um `extends HTMLElement` no topo do módulo derrubaria o import de quem só renderiza o HTML; lá a
 // base é uma classe vazia, e os elementos só passam a existir no cliente, quando registerTooark*() os define.
 
-/** `HTMLElement` no navegador; fora dele, uma classe vazia para o módulo poder ser importado no servidor. */
-export const HTMLElementBase: typeof HTMLElement =
-  typeof HTMLElement === "undefined" ? (class {} as unknown as typeof HTMLElement) : HTMLElement;
+// Propriedades globais do HTML guardadas como texto. Num custom element o React 19 grava a propriedade em vez do
+// atributo, e o navegador transforma em texto o que receber: um `title` que volta a `undefined` virava a dica
+// "undefined", um `lang` assim passava o componente para o inglês, e `translate="no"` virava "yes". Numa tag nativa o
+// React usa o atributo; aqui a ausência o remove, e um texto vai para ele como veio. O `tabIndex` fica de fora: os
+// controles gravam o próprio `tabindex` no host, e removê-lo os tiraria da ordem do Tab.
+const GLOBAL_TEXT_PROPS = [
+  "accessKey",
+  "dir",
+  "draggable",
+  "enterKeyHint",
+  "id",
+  "inputMode",
+  "lang",
+  "slot",
+  "title",
+  "translate"
+];
+
+function createBase(): typeof HTMLElement {
+  if (typeof HTMLElement === "undefined") return class {} as unknown as typeof HTMLElement;
+
+  class Base extends HTMLElement {}
+  for (const name of GLOBAL_TEXT_PROPS) {
+    const native =
+      Object.getOwnPropertyDescriptor(HTMLElement.prototype, name) ??
+      Object.getOwnPropertyDescriptor(Element.prototype, name);
+    // Um DOM de testes (jsdom) pode não ter a propriedade: sem ela o React já usa o atributo.
+    if (!native?.get || !native.set) continue;
+    const { get, set } = native;
+    Object.defineProperty(Base.prototype, name, {
+      configurable: true,
+      enumerable: true,
+      get(this: HTMLElement): unknown {
+        return get.call(this);
+      },
+      set(this: HTMLElement, value: unknown): void {
+        if (value === undefined || value === null) this.removeAttribute(name.toLowerCase());
+        else if (typeof value === "string") this.setAttribute(name.toLowerCase(), value);
+        else set.call(this, value);
+      }
+    });
+  }
+  return Base;
+}
+
+/** `HTMLElement` no navegador, com a ausência tratada nas propriedades globais; fora dele, uma classe vazia. */
+export const HTMLElementBase: typeof HTMLElement = /* @__PURE__ */ createBase();

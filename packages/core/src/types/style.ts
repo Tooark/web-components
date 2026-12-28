@@ -40,8 +40,8 @@ export type ArkButtonVariant = ArkIntent | ArkStyleVariant;
 /** Feedback do resultado no botão: nada, check de sucesso ou alerta de erro. */
 export type ArkButtonStatus = "idle" | "success" | "error";
 
-/** `detail` de `ark-navigate` do ark-button com `href`: o destino do link. */
-export type ArkButtonNavigateDetail = { href: string };
+/** `detail` de `ark-navigate` do ark-button com `href`: o destino do link, repetido em `value` como no ark-nav-item. */
+export type ArkButtonNavigateDetail = { href: string; value: string };
 
 // Exports types específicos do componente datepicker
 
@@ -1389,6 +1389,8 @@ export type ArkSelectStyleOptions = {
 export type ArkBreadcrumbNavigateDetail = {
   /** O `href` do item. */
   href: string;
+  /** O mesmo `href`, como num ark-nav-item sem `value`. */
+  value: string;
 };
 
 /** Props de estilo do ark-breadcrumb; size e intent valem para todos os itens. */

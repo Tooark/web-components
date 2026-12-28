@@ -36,7 +36,10 @@ export const ArkToggle = defineComponent({
           ...valueProp(props.value),
           pressed: props.pressed ? "" : undefined,
           disabled: props.disabled ? "" : undefined,
-          onChange: (event: CustomEvent<{ pressed: boolean; value: string }>) => emit("change", event)
+          // `change` borbulha: o de um campo no conteúdo do app não é deste elemento.
+          onChange: (event: CustomEvent<{ pressed: boolean; value: string }>) => {
+            if (event.target === event.currentTarget) emit("change", event);
+          }
         },
         slots.default ? slots.default() : []
       );
@@ -84,7 +87,10 @@ export const ArkToggleGroup = defineComponent({
           orientation: props.orientation,
           variant: props.variant,
           disabled: props.disabled ? "" : undefined,
-          onChange: (event: CustomEvent<{ value?: string; values?: string[] }>) => emit("change", event)
+          // `change` borbulha: o de um campo no conteúdo do app não é deste elemento.
+          onChange: (event: CustomEvent<{ value?: string; values?: string[] }>) => {
+            if (event.target === event.currentTarget) emit("change", event);
+          }
         },
         slots.default ? slots.default() : []
       );

@@ -56,7 +56,10 @@ export const ArkTabs = defineComponent({
           label: props.label,
           lang: props.lang,
           "locale-json": props.localeJson,
-          onChange: (event: CustomEvent<{ value: string }>) => emit("change", event)
+          // `change` borbulha: o de um campo em slot="actions" não é das abas.
+          onChange: (event: CustomEvent<{ value: string }>) => {
+            if (event.target === event.currentTarget) emit("change", event);
+          }
         },
         slots.default ? slots.default() : []
       );

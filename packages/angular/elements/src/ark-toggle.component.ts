@@ -48,7 +48,9 @@ export class ArkToggleComponent {
   @Output() changed = new EventEmitter<CustomEvent<{ pressed: boolean; value: string }>>();
 
   onChange(event: Event): void {
-    this.changed.emit(event as CustomEvent<{ pressed: boolean; value: string }>);
+    // `change` borbulha: o de um campo no conteúdo do app não é deste elemento.
+    if (event.target === event.currentTarget)
+      this.changed.emit(event as CustomEvent<{ pressed: boolean; value: string }>);
   }
 }
 
@@ -103,6 +105,8 @@ export class ArkToggleGroupComponent {
   @Output() changed = new EventEmitter<CustomEvent<{ value?: string; values?: string[] }>>();
 
   onChange(event: Event): void {
-    this.changed.emit(event as CustomEvent<{ value?: string; values?: string[] }>);
+    // `change` borbulha: o de um campo no conteúdo do app não é deste elemento.
+    if (event.target === event.currentTarget)
+      this.changed.emit(event as CustomEvent<{ value?: string; values?: string[] }>);
   }
 }

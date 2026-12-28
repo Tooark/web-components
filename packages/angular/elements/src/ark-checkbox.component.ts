@@ -64,6 +64,7 @@ export class ArkCheckboxComponent {
   @Output() changed = new EventEmitter<CustomEvent<{ checked: boolean }>>();
 
   onChange(event: Event): void {
-    this.changed.emit(event as CustomEvent<{ checked: boolean }>);
+    // `change` borbulha: o de um campo no conteúdo do app não é deste elemento.
+    if (event.target === event.currentTarget) this.changed.emit(event as CustomEvent<{ checked: boolean }>);
   }
 }

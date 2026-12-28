@@ -47,7 +47,10 @@ export const ArkCheckbox = defineComponent({
           checked: props.checked ? "" : undefined,
           indeterminate: props.indeterminate ? "" : undefined,
           disabled: props.disabled ? "" : undefined,
-          onChange: (event: CustomEvent<{ checked: boolean }>) => emit("change", event)
+          // `change` borbulha: o de um campo no conteúdo do app não é deste elemento.
+          onChange: (event: CustomEvent<{ checked: boolean }>) => {
+            if (event.target === event.currentTarget) emit("change", event);
+          }
         },
         slots.default ? slots.default() : []
       );

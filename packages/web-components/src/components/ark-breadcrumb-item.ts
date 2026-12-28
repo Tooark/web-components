@@ -126,7 +126,12 @@ export class ArkBreadcrumbItem extends HTMLElementBase {
   private readonly handleClick = (event: MouseEvent): void => {
     if (!this.anchorEl || !isRoutableClick(event, this.anchorEl)) return;
     const accepted = this.dispatchEvent(
-      new CustomEvent("ark-navigate", { detail: { href: this.href }, bubbles: true, composed: true, cancelable: true })
+      new CustomEvent("ark-navigate", {
+        detail: { href: this.href, value: this.href },
+        bubbles: true,
+        composed: true,
+        cancelable: true
+      })
     );
     if (!accepted) event.preventDefault();
   };
