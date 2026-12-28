@@ -1,5 +1,6 @@
 import {
   type ArkLocale,
+  announce,
   closePopover,
   coerceBooleanAttr,
   openPopover,
@@ -13,6 +14,7 @@ import { ArkInput } from "./ark-input";
 import { HTMLElementBase } from "./html-element-base";
 import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { timerDelay } from "./timer-delay";
 import { upgradeProperties } from "./upgrade-properties";
@@ -20,6 +22,11 @@ import { upgradeProperties } from "./upgrade-properties";
 let paletteSeq = 0;
 
 type ArkPaletteState = "closed" | "open" | "closing";
+
+/** Pausa na digitação antes de anunciar o resultado, a mesma do ark-combobox. */
+const ANNOUNCE_DELAY_MS = 400;
+
+const TEXT_FIELDS = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 
 /** Texto comparável no filtro: minúsculas, sem acentos. */
 function normalize(text: string): string {
@@ -31,16 +38,19 @@ function normalize(text: string): string {
  * `role="dialog"`, scrim, trap de foco, Esc), centrado no topo. Os filhos
  * `ark-command-item` do usuário ficam onde estão; o componente põe o próprio
  * chrome nas pontas: o campo de busca (um ark-input, `role="combobox"`,
- * sticky) no início e, ao fim, um cabeçalho por `group`, a mensagem de vazio
- * e um listbox oculto que é dono das opções visíveis por `aria-owns`. Itens
- * e cabeçalhos se ordenam por `order` no CSS, então nada é inserido entre os
- * filhos. Com `filter` o texto filtra localmente pelo `label` dos itens; em
+ * sticky) no início, com um botão de fechar só para o leitor de tela (no
+ * celular ele não tem o Esc), e, ao fim, um cabeçalho por `group`, a mensagem
+ * de vazio e um listbox oculto que é dono das opções visíveis por
+ * `aria-owns`. Itens e cabeçalhos se ordenam por `order` no CSS, então nada é
+ * inserido entre os filhos; setas e leitor de tela seguem a ordem da tela.
+ * Com `filter` o texto filtra localmente pelo `label` dos itens; em
  * qualquer caso `ark-query` sai com debounce para busca assíncrona. Sem opções
  * visíveis a mensagem é `noResults`; `hint` a troca enquanto o campo está
  * vazio e `busy` (busca em andamento) a troca por `searching`. O foco
  * fica sempre no campo; setas movem a opção ativa (`aria-activedescendant`),
- * Enter seleciona, Esc fecha; `hotkey` abre de qualquer lugar da página. A
- * página para de rolar enquanto aberta, salvo com `no-scroll-lock`.
+ * Enter seleciona, Esc fecha; `hotkey` abre de qualquer lugar da página. Uma
+ * pausa na digitação anuncia quantas opções sobraram, ou a mensagem que está
+ * na tela. A página para de rolar enquanto aberta, salvo com `no-scroll-lock`.
  */
 export class ArkCommandPalette extends HTMLElementBase {
   static readonly tagName = "ark-command-palette";
@@ -48,6 +58,7 @@ export class ArkCommandPalette extends HTMLElementBase {
   static readonly dependencies: readonly ArkElementClass[] = [ArkInput, ArkCommandItem];
 
   private inputEl: ArkInput | null = null;
+  private closeEl: HTMLButtonElement | null = null;
   private listEl: HTMLDivElement | null = null;
   private emptyEl: HTMLParagraphElement | null = null;
   private groupEls: HTMLDivElement[] = [];
@@ -63,6 +74,11 @@ export class ArkCommandPalette extends HTMLElementBase {
   private opener: HTMLElement | null = null;
   private releaseTrap: (() => void) | null = null;
   private queryTimer: number | null = null;
+  private announceTimer: number | null = null;
+  /** O último texto anunciado nesta busca; `null` antes da primeira tecla: abrir a paleta não anuncia nada. */
+  private announced: string | null = null;
+  /** O atalho que abriu ou fechou ainda está apertado: as repetições dele não alternam nem viram texto. */
+  private hotkeyHeld = false;
   private activeId: string | null = null;
   private warned = false;
   private readonly seq = ++paletteSeq;
@@ -87,7 +103,12 @@ export class ArkCommandPalette extends HTMLElementBase {
 
   constructor() {
     super();
-    this.addEventListener("keydown", this.handleKeydown);
+    // Setas, Home, End e Enter são da lista só com o foco na busca: num botão ou campo do app dentro da paleta, são
+    // dele. O Esc vale no painel todo.
+    this.addEventListener("keydown", (event) => {
+      const own = event.target === this || this.inputEl?.contains(event.target as Node);
+      if (own || event.key === "Escape") this.handleKeydown(event);
+    });
     this.addEventListener("pointerover", this.handlePointerOver);
     this.addEventListener("ark-select", this.handleItemSelect as EventListener);
   }
@@ -114,6 +135,7 @@ export class ArkCommandPalette extends HTMLElementBase {
     document.removeEventListener("keydown", this.handleHotkey);
     if (this.queryTimer !== null) window.clearTimeout(this.queryTimer);
     this.queryTimer = null;
+    this.stopAnnouncing();
     this.settling = false;
     this.releaseTrap?.();
     this.releaseTrap = null;
@@ -142,6 +164,7 @@ export class ArkCommandPalette extends HTMLElementBase {
     }
     this.updateAppearance();
     if (name === "filter") this.syncItems();
+    if (name === "busy") this.announceResults();
   }
 
   /** Aberta (atributo `open`). */
@@ -194,6 +217,10 @@ export class ArkCommandPalette extends HTMLElementBase {
     return this.hasAttribute("query-delay") && Number.isFinite(raw) && raw >= 0 ? raw : 150;
   }
 
+  set queryDelay(value: number | string | null | undefined) {
+    reflectAttr(this, "query-delay", value);
+  }
+
   show(): void {
     if (!this.open) this.setAttribute("open", "");
   }
@@ -214,38 +241,39 @@ export class ArkCommandPalette extends HTMLElementBase {
     );
   }
 
+  /** Os visíveis na ordem da tela, que é a do `order` dado pelo syncItems, e não a do DOM. */
   private visibleItems(): ArkCommandItem[] {
-    return this.items().filter((item) => !item.hidden);
+    return this.items()
+      .filter((item) => !item.hidden)
+      .sort((a, b) => Number(a.style.order) - Number(b.style.order));
   }
 
   private getLocale(): ArkLocale {
     return resolveLocale(this.getAttribute("lang"), this.getAttribute("locale-json") || undefined);
   }
 
-  // Filtra, agrupa e ordena: itens visíveis ganham `order` (grupo × 1000 + posição), cabeçalhos próprios
-  // ganham o `order` do início do grupo, o listbox oculto recebe os ids visíveis e a ativa é revalidada.
+  // Filtra, agrupa e ordena: os sem grupo no topo e depois cada grupo, com o cabeçalho antes dos seus itens. O `order` é
+  // uma sequência só, o listbox oculto segue a mesma ordem e a ativa é revalidada.
   private syncItems(): void {
     if (!this.listEl || !this.emptyEl) return;
     const query = normalize(this.query);
     const filter = this.hasAttribute("filter");
     const items = this.items();
-    const groups: string[] = [];
-    const counts = new Map<string, number>();
-    const visible: ArkCommandItem[] = [];
+    // "" é a seção dos itens sem grupo: a primeira, e a única sem cabeçalho.
+    const sections = new Map<string, ArkCommandItem[]>([["", []]]);
 
     items.forEach((item, index) => {
       if (!item.id) item.id = `ark-command-palette-${this.seq}-item-${index}`;
       const match = !filter || !query || normalize(item.label).includes(query);
       item.hidden = !match;
       if (!match) return;
-      visible.push(item);
-      const group = item.group;
-      if (group && !groups.includes(group)) groups.push(group);
-      const base = group ? groups.indexOf(group) + 1 : 0;
-      const position = counts.get(group) ?? 0;
-      counts.set(group, position + 1);
-      item.style.order = String(base * 1000 + position + 1);
+      const section = sections.get(item.group);
+      if (section) section.push(item);
+      else sections.set(item.group, [item]);
     });
+    const groups = Array.from(sections.keys()).slice(1);
+    const visible = Array.from(sections.values()).flat();
+    this.syncListbox(this.listEl, sections);
 
     // Um cabeçalho por grupo com itens visíveis, ao fim do host, ordenado antes dos próprios itens.
     while (this.groupEls.length > groups.length) this.groupEls.pop()?.remove();
@@ -256,20 +284,77 @@ export class ArkCommandPalette extends HTMLElementBase {
       this.appendChild(header);
       this.groupEls.push(header);
     }
-    groups.forEach((group, index) => {
-      const header = this.groupEls[index];
-      // Só escreve o que mudou: o observer (subtree) veria a troca do nó de texto e sincronizaria em laço.
-      if (header.textContent !== group) header.textContent = group;
-      header.style.order = String((index + 1) * 1000);
-      applyTestHooks(this, "command-palette", header, "group");
-    });
+    let order = 0;
+    for (const [group, section] of sections) {
+      const header = this.groupEls[groups.indexOf(group)];
+      if (header) {
+        // Só escreve o que mudou: o observer (subtree) veria a troca do nó de texto e sincronizaria em laço.
+        if (header.textContent !== group) header.textContent = group;
+        header.style.order = String(++order);
+        applyTestHooks(this, "command-palette", header, "group");
+      }
+      for (const item of section) item.style.order = String(++order);
+    }
 
-    this.listEl.setAttribute("aria-owns", visible.map((item) => item.id).join(" "));
     this.syncEmpty(visible.length);
 
     const enabled = visible.filter((item) => !item.disabled);
     if (!enabled.some((item) => item.id === this.activeId)) this.activeId = enabled[0]?.id ?? null;
     this.applyActive(items);
+    this.announceResults();
+  }
+
+  // A lista que o leitor de tela percorre: as opções sem grupo e depois uma seção por grupo, com o nome dele (o cabeçalho
+  // da tela é só visual), cada uma dona das próprias opções. As seções são filhas da lista e mesmo assim vão no
+  // `aria-owns` dela: sem isso viriam antes das opções que ela só referencia.
+  private syncListbox(list: HTMLElement, sections: Map<string, ArkCommandItem[]>): void {
+    const owned: string[] = [];
+    let used = 0;
+    for (const [group, items] of sections) {
+      const ids = items.map((item) => item.id);
+      if (!group) {
+        owned.push(...ids);
+        continue;
+      }
+      let section = list.children[used];
+      if (!section) {
+        section = document.createElement("div");
+        section.id = `${list.id}-group-${used}`;
+        section.setAttribute("role", "group");
+        list.append(section);
+      }
+      section.setAttribute("aria-label", group);
+      section.setAttribute("aria-owns", ids.join(" "));
+      owned.push(section.id);
+      used++;
+    }
+    while (list.children.length > used) list.lastElementChild?.remove();
+    list.setAttribute("aria-owns", owned.join(" "));
+  }
+
+  // Quem não vê a tela só percebe a busca pelo anúncio: quantas opções sobraram, ou a mensagem que apareceu no lugar
+  // delas. Sai depois de uma pausa (uma fala por tecla seria ruído) e de novo quando a lista muda sozinha; durante o
+  // `busy` a contagem ainda é a da busca anterior, e só "Buscando…" é dito.
+  private announceResults(): void {
+    if (this.announced === null || this.state !== "open") return;
+    if (this.announceTimer !== null) window.clearTimeout(this.announceTimer);
+    this.announceTimer = window.setTimeout(() => {
+      this.announceTimer = null;
+      if (!this.emptyEl) return;
+      const locale = this.getLocale();
+      const count = this.visibleItems().length;
+      const found = count > 0 ? locale.resultCount.replace("{count}", String(count)) : (this.emptyEl.textContent ?? "");
+      const text = this.busy ? locale.searching : found;
+      if (text === this.announced) return;
+      this.announced = text;
+      announce(text);
+    }, ANNOUNCE_DELAY_MS);
+  }
+
+  private stopAnnouncing(): void {
+    if (this.announceTimer !== null) window.clearTimeout(this.announceTimer);
+    this.announceTimer = null;
+    this.announced = null;
   }
 
   // Mensagem sem opções visíveis: `searching` com `busy`, o `hint` do app com o campo vazio, senão `noResults`.
@@ -328,6 +413,8 @@ export class ArkCommandPalette extends HTMLElementBase {
   // --- Interação ---
 
   private readonly handleInput = (): void => {
+    // Tecla nova: o mesmo número de opções é dito de novo.
+    this.announced = "";
     this.syncItems();
     if (this.queryTimer !== null) window.clearTimeout(this.queryTimer);
     const query = this.query;
@@ -389,8 +476,10 @@ export class ArkCommandPalette extends HTMLElementBase {
     this.close();
   };
 
-  // Atalho global ("/", "mod+k", "ctrl+shift+p"); ignorado com o foco num campo de texto enquanto fechada.
+  // Atalho global ("mod+k", "ctrl+shift+p", "/"); ignorado com o foco num campo de texto enquanto fechada.
   private readonly handleHotkey = (event: KeyboardEvent): void => {
+    // Só a última tecla apertada se repete: qualquer outra quer dizer que o atalho foi solto.
+    if (!event.repeat) this.hotkeyHeld = false;
     const hotkey = (this.getAttribute("hotkey") || "").trim().toLowerCase();
     if (!hotkey || event.defaultPrevented) return;
     const parts = hotkey.split("+").map((part) => part.trim());
@@ -405,14 +494,20 @@ export class ArkCommandPalette extends HTMLElementBase {
     if (wantCtrl !== event.ctrlKey && !wantMod) return;
     if (wantMeta !== event.metaKey && !wantMod) return;
     if (wantAlt !== event.altKey) return;
-    if (wantShift !== event.shiftKey) return;
     if (event.key.toLowerCase() !== key) return;
+    // O Shift só conta numa letra ou numa tecla com nome (`enter`, `f2`). Num sinal o caractere já diz se ele foi preciso:
+    // o "?" pede Shift em quase todo teclado, e o "/", no espanhol, no alemão e no francês.
+    if ((key.length > 1 || key !== key.toUpperCase()) && wantShift !== event.shiftKey) return;
 
-    if (this.state !== "open") {
-      const target = event.target as HTMLElement | null;
-      if (target?.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])")) return;
-    }
+    // Sem Ctrl, Cmd nem Alt a tecla é texto: num campo ela é digitada, também na busca da própria paleta aberta. O alvo
+    // vem do caminho do evento, que enxerga um campo dentro do shadow root de outra biblioteca.
+    const origin = event.composedPath()[0];
+    const typing = origin instanceof Element && origin.closest(TEXT_FIELDS) !== null;
+    const chord = event.ctrlKey || event.metaKey || event.altKey;
+    if (typing && !this.hotkeyHeld && (this.state !== "open" || !chord)) return;
     event.preventDefault();
+    if (event.repeat) return;
+    this.hotkeyHeld = true;
     if (this.state === "open") {
       this.close();
     } else {
@@ -430,13 +525,13 @@ export class ArkCommandPalette extends HTMLElementBase {
     this.warnWithoutName();
     this.syncItems();
 
-    void openPopover(this, "scale", { lockScroll: !this.noScrollLock });
-    this.inputEl?.inputElement?.setAttribute("aria-expanded", "true");
-
-    // Quem abriu é quem tem o foco agora, antes de qualquer coisa mexer nele. Reaberta com o foco ainda dentro (na
-    // saída), vale quem abriu da primeira vez.
+    // Quem abriu é quem tem o foco agora, antes de o navegador mostrar o painel: um campo do app com `autofocus` leva o
+    // foco nessa hora. Reaberta com o foco ainda dentro (na saída), vale quem abriu da primeira vez.
     const focused = document.activeElement;
     if (focused instanceof HTMLElement && !this.contains(focused)) this.opener = focused;
+
+    void openPopover(this, "scale", { lockScroll: !this.noScrollLock });
+    this.inputEl?.inputElement?.setAttribute("aria-expanded", "true");
 
     // O trap, o foco no campo e o ark-open esperam um microtask, sempre, como no ark-dialog. Um framework que grava
     // `open` dentro da própria atualização ainda mexe no foco antes de terminar (o React refoca, ao fim do commit, o
@@ -449,13 +544,16 @@ export class ArkCommandPalette extends HTMLElementBase {
       if (seq !== this.openSeq || !this.settling) return;
       this.settling = false;
       const field = this.inputEl?.inputElement ?? null;
+      // O foco que já está no painel (o app focou um campo seu logo depois de abrir) não é movido, como no ark-dialog.
+      const current = document.activeElement;
+      const chosen = current instanceof HTMLElement && current !== this && this.contains(current) ? current : field;
       this.releaseTrap?.();
       this.releaseTrap = trapFocus(this, {
-        initial: field ?? this,
+        initial: chosen ?? this,
         returnTo: this.opener,
         onOutsidePointer: () => this.close()
       });
-      field?.select();
+      if (chosen === field) field?.select();
       this.dispatchEvent(new CustomEvent("ark-open", { bubbles: true, composed: true }));
     });
   }
@@ -472,6 +570,7 @@ export class ArkCommandPalette extends HTMLElementBase {
     this.releaseTrap?.();
     this.releaseTrap = null;
     this.inputEl?.inputElement?.setAttribute("aria-expanded", "false");
+    this.stopAnnouncing();
 
     this.dispatchEvent(new CustomEvent("ark-close", { bubbles: true, composed: true }));
 
@@ -513,6 +612,15 @@ export class ArkCommandPalette extends HTMLElementBase {
       field.setAttribute("aria-expanded", "false");
     }
 
+    // No celular o leitor de tela não tem o Esc nem alcança o fundo: esta é a saída dele. Fora da tela e da ordem do Tab.
+    const close = document.createElement("button");
+    close.type = "button";
+    close.tabIndex = -1;
+    close.className = "ark:sr-only";
+    close.setAttribute("data-ark-chrome", "close");
+    close.addEventListener("click", () => this.close());
+    input.after(close);
+
     const list = document.createElement("div");
     list.id = listId;
     list.setAttribute("role", "listbox");
@@ -524,6 +632,7 @@ export class ArkCommandPalette extends HTMLElementBase {
 
     this.append(list, empty);
     this.inputEl = input;
+    this.closeEl = close;
     this.listEl = list;
     this.emptyEl = empty;
   }
@@ -541,7 +650,7 @@ export class ArkCommandPalette extends HTMLElementBase {
   }
 
   private updateAppearance(): void {
-    if (!this.inputEl || !this.listEl || !this.emptyEl) return;
+    if (!this.inputEl || !this.closeEl || !this.listEl || !this.emptyEl) return;
     const locale = this.getLocale();
 
     this.setAttribute("popover", "manual");
@@ -550,6 +659,8 @@ export class ArkCommandPalette extends HTMLElementBase {
     this.setAttribute("tabindex", "-1");
     const label = this.getAttribute("label");
     if (label && this.getAttribute("aria-label") !== label) this.setAttribute("aria-label", label);
+    // A lista tem o nome da paleta: o leitor de tela a cita ao entrar nas opções.
+    this.listEl.setAttribute("aria-label", this.getAttribute("aria-label") || locale.search);
 
     // Redefine o UA de [popover]; o display vem do components.css. Painel centrado no topo, rolável.
     this.applyOwnClasses(
@@ -568,10 +679,12 @@ export class ArkCommandPalette extends HTMLElementBase {
         this.inputEl.removeAttribute(attr);
       }
     }
+    if (this.closeEl.textContent !== locale.close) this.closeEl.textContent = locale.close;
     this.syncEmpty(this.visibleItems().length);
 
     applyTestHooks(this, "command-palette", this);
     applyTestHooks(this, "command-palette", this.inputEl, "input");
+    applyTestHooks(this, "command-palette", this.closeEl, "close");
     applyTestHooks(this, "command-palette", this.listEl, "list");
     applyTestHooks(this, "command-palette", this.emptyEl, "empty");
   }
