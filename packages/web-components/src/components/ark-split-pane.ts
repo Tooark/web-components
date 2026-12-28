@@ -1,6 +1,7 @@
 import { type ArkLocale, type ArkSplitPaneDirection, resolveLocale } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -72,8 +73,8 @@ export class ArkSplitPane extends HTMLElementBase {
     return (this.getAttribute("direction") || "").toLowerCase() === "vertical" ? "vertical" : "horizontal";
   }
 
-  set direction(value: ArkSplitPaneDirection) {
-    this.setAttribute("direction", value);
+  set direction(value: ArkSplitPaneDirection | null | undefined) {
+    reflectAttr(this, "direction", value);
   }
 
   /** Tamanhos dos painéis em percentuais que somam 100, na ordem do DOM (faltantes são distribuídos). */

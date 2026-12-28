@@ -1,6 +1,7 @@
 import { type ArkIntent, type ArkLocale, type ArkRounded, type ArkSize, resolveLocale } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -115,7 +116,7 @@ export class ArkInput extends HTMLElementBase {
     if (name === "value") {
       // O atributo é o valor padrão do campo, como no <input> nativo: um reset do formulário volta a ele.
       this.inputEl.defaultValue = newValue ?? "";
-      this.inputEl.value = newValue ?? "";
+      this.writeValue(newValue ?? "");
       return;
     }
 
@@ -131,12 +132,19 @@ export class ArkInput extends HTMLElementBase {
     return this.inputEl?.value ?? this.getAttribute("value") ?? "";
   }
 
-  set value(next: string) {
+  set value(next: string | null | undefined) {
     if (this.inputEl) {
-      this.inputEl.value = next;
+      this.writeValue(String(next ?? ""));
     } else {
-      this.setAttribute("value", next);
+      reflectAttr(this, "value", next);
     }
+  }
+
+  // Só escreve um valor diferente do que o campo já tem, como o React e o Vue fazem no <input> nativo: o app que guarda o
+  // texto no estado o devolve a cada tecla, e em `number` e nas datas o valor lido não é o texto na tela ("1." é lido
+  // como 1, ou vazio no WebKit). Reescrever apagava o separador, ou a data incompleta, no meio da digitação.
+  private writeValue(next: string): void {
+    if (this.inputEl && this.inputEl.value !== next) this.inputEl.value = next;
   }
 
   focus(options?: FocusOptions): void {

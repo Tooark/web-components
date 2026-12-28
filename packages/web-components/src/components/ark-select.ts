@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkRounded, ArkSelectOption, ArkSize } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
+import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -94,12 +95,16 @@ export class ArkSelect extends HTMLElementBase {
     return this.selectEl?.value ?? this.getAttribute("value") ?? "";
   }
 
-  set value(next: string) {
+  set value(next: string | null | undefined) {
     if (this.selectEl) {
-      this.selectEl.value = next;
+      if (next === null || next === undefined) {
+        this.selectEmpty();
+      } else {
+        this.selectEl.value = next;
+      }
       this.updateAppearance();
     } else {
-      this.setAttribute("value", next);
+      reflectAttr(this, "value", next);
     }
   }
 
@@ -220,10 +225,19 @@ export class ArkSelect extends HTMLElementBase {
       return;
     }
 
-    // Sem `value`: o placeholder fica selecionado; sem placeholder vale o padrão nativo (primeira opção).
     const placeholder = this.selectEl.querySelector<HTMLOptionElement>(':scope > option[value=""]');
     for (const option of options) option.defaultSelected = option === placeholder;
-    if (placeholder) placeholder.selected = true;
+    this.selectEmpty();
+  }
+
+  // Sem valor: o placeholder (ou a opção vazia do app); sem ele, a primeira opção habilitada, como num <select> novo.
+  // Tirar a marca de padrão não basta: a opção que a pessoa já escolheu continuava na tela e no envio do formulário.
+  private selectEmpty(): void {
+    if (!this.selectEl) return;
+    const empty =
+      this.selectEl.querySelector<HTMLOptionElement>(':scope > option[value=""]') ??
+      Array.from(this.selectEl.options).find((option) => !option.disabled);
+    if (empty) empty.selected = true;
   }
 
   private updateAppearance(): void {

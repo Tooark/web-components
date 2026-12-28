@@ -445,7 +445,10 @@ export class ArkCalendar extends HTMLElementBase {
   // A troca de período vai ao leitor de tela pelo anunciador do core: um aria-live no título entraria no nome do
   // controle e, recriado a cada build, nem seria anunciado.
   private announcePeriod(text: string): void {
-    if (this.announcedPeriod !== null && this.announcedPeriod !== text) announce(text);
+    // Fora da tela (o popup fechado do ark-datepicker) a troca de mês não é notícia, e o anúncio tomava o lugar de uma
+    // mensagem que o app desse na mesma hora.
+    const visible = this.checkVisibility?.() ?? this.getClientRects().length > 0;
+    if (visible && this.announcedPeriod !== null && this.announcedPeriod !== text) announce(text);
     this.announcedPeriod = text;
   }
 

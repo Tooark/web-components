@@ -1,4 +1,4 @@
-import { expect } from "storybook/test";
+import { expect, userEvent } from "storybook/test";
 
 // React 19 e Vue gravam uma prop como propriedade quando o elemento já registrado a expõe (`key in el`) e só caem no
 // atributo quando ela não existe. Os wrappers passam a string que iriam pôr no atributo (JSON para listas, "" para
@@ -282,28 +282,71 @@ function setterNames(ctor: CustomElementConstructor): string[] {
 
 // Uma prop ausente chega ao setter: o Vue grava `undefined` a cada render quando a prop do wrapper não foi passada, e
 // o React 19 grava `null` quando ela deixa de existir. Nenhum setter pode lançar com esses dois valores (o `sizes` do
-// ark-split-pane fazia `value.map` e deixava um aviso do Vue a cada montagem, e um erro no React ao tirar a prop).
+// ark-split-pane fazia `value.map` e deixava um aviso do Vue a cada montagem, e um erro no React ao tirar a prop), nem
+// gravar a palavra: "undefined" num campo aparecia na tela e seguia no envio do formulário.
 export const EverySetterTakesAnAbsentProp = {
   render: () => document.createElement("div"),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const host = canvasElement.firstElementChild as HTMLElement;
     const thrown: string[] = [];
+    const written: string[] = [];
+    const isWord = (text: unknown): boolean => text === "undefined" || text === "null";
     for (const tag of TAGS) {
       const ctor = customElements.get(tag) as CustomElementConstructor;
       for (const name of setterNames(ctor)) {
         for (const value of [undefined, null]) {
-          const el = document.createElement(tag);
-          host.append(el);
-          try {
-            (el as unknown as Record<string, unknown>)[name] = value;
-          } catch (error) {
-            thrown.push(`${tag}.${name} = ${value}: ${String(error)}`);
+          for (const connected of [true, false]) {
+            const el = document.createElement(tag);
+            if (connected) host.append(el);
+            try {
+              (el as unknown as Record<string, unknown>)[name] = value;
+            } catch (error) {
+              thrown.push(`${tag}.${name} = ${value}: ${String(error)}`);
+            }
+            host.append(el);
+            const attrs = Array.from(el.attributes).filter((attr) => isWord(attr.value));
+            const controls = Array.from(el.querySelectorAll("input, textarea, select")).filter((control) =>
+              isWord((control as HTMLInputElement).value)
+            );
+            if (attrs.length || controls.length || isWord((el as unknown as Record<string, unknown>)[name])) {
+              written.push(`${tag}.${name} = ${value}`);
+            }
+            el.remove();
           }
-          el.remove();
         }
       }
     }
     await expect(thrown).toEqual([]);
+    await expect([...new Set(written)]).toEqual([]);
+
+    // Sem valor, o select volta ao placeholder ou, sem ele, à primeira opção habilitada, também depois de uma escolha.
+    const options = [
+      { value: "a", label: "A", disabled: true },
+      { value: "b", label: "B" },
+      { value: "c", label: "C" }
+    ];
+    for (const [placeholder, expected] of [
+      ["Escolha", ""],
+      ["", "b"]
+    ]) {
+      const select = document.createElement("ark-select") as HTMLElement & {
+        value: string | undefined;
+        options: unknown;
+      };
+      if (placeholder) select.setAttribute("placeholder", placeholder);
+      select.setAttribute("value", "c");
+      host.append(select);
+      select.options = options;
+      const native = select.querySelector("select") as HTMLSelectElement;
+      await userEvent.selectOptions(native, "b");
+      await userEvent.selectOptions(native, "c");
+      select.value = undefined;
+      await expect(native.value).toBe(expected);
+      await userEvent.selectOptions(native, "c");
+      select.removeAttribute("value");
+      await expect(native.value).toBe(expected);
+      select.remove();
+    }
 
     const pane = document.createElement("ark-split-pane") as HTMLElement & { sizes: number[] | null | undefined };
     pane.append(document.createElement("div"), document.createElement("div"));

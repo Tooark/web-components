@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkRounded, ArkSize } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
+import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -94,12 +95,12 @@ export class ArkTextarea extends HTMLElementBase {
     return this.textareaEl?.value ?? this.getAttribute("value") ?? "";
   }
 
-  set value(next: string) {
+  set value(next: string | null | undefined) {
     if (this.textareaEl) {
-      this.textareaEl.value = next;
+      this.textareaEl.value = String(next ?? "");
       this.fitHeight();
     } else {
-      this.setAttribute("value", next);
+      reflectAttr(this, "value", next);
     }
   }
 

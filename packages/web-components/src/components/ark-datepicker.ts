@@ -79,6 +79,8 @@ export class ArkDatepicker extends HTMLElementBase {
   private disposePosition: (() => void) | null = null;
   private hiddenInputEl: HTMLInputElement | null = null;
   private popupOpen = false;
+  /** Último texto que o componente escreveu no campo: só um diferente dele troca o que está sendo digitado. */
+  private writtenText = "";
   private syncingValue = false;
   private syncingChild = false;
   /** `value` do HTML ao conectar pela primeira vez (`undefined` antes disso): a que um `reset` do formulário volta. */
@@ -136,10 +138,10 @@ export class ArkDatepicker extends HTMLElementBase {
       if (event.defaultPrevented || this.defaultValue === undefined) return;
       if (this.getAttribute("value") === this.defaultValue) {
         this.syncField();
-        this.updateInputDisplay();
       } else {
         this.value = this.defaultValue;
       }
+      this.updateInputDisplay();
     }, 0);
   };
 
@@ -380,6 +382,7 @@ export class ArkDatepicker extends HTMLElementBase {
     this.popupEl = null;
     this.panelEl = null;
     this.hiddenInputEl = null;
+    this.writtenText = "";
   }
 
   private forwardAttr(target: HTMLElement, name: string): void {
@@ -465,6 +468,9 @@ export class ArkDatepicker extends HTMLElementBase {
     inputComp.addEventListener("click", (event) => {
       if ((event.target as HTMLElement | null)?.tagName === "INPUT") this.openPopup();
     });
+    // O `change` nativo sai do <input> antes do focusout e sobe até o <form>: o texto digitado já vale quando ele chega, e
+    // um formulário que salva a cada `change` lê a data nova.
+    inputComp.addEventListener("change", () => this.commitTyped());
     inputComp.addEventListener("focusout", () => this.commitTyped());
     inputComp.addEventListener("keydown", (event) => {
       if ((event.target as HTMLElement | null)?.tagName !== "INPUT") return;
@@ -602,12 +608,16 @@ export class ArkDatepicker extends HTMLElementBase {
     this.inputComp.inputElement?.setAttribute("aria-haspopup", "dialog");
     this.inputComp.inputElement?.setAttribute("aria-expanded", this.popupOpen ? "true" : "false");
 
-    this.updateInputDisplay();
+    // Um atributo trocado no meio da digitação (a mensagem de erro limpa na primeira tecla, um `min` novo) não apaga o
+    // texto ainda não confirmado: ele só cede a um valor ou formato novo.
+    if (this.formatDisplay() !== this.writtenText) this.updateInputDisplay();
   }
 
+  /** Escreve o valor no campo, por cima do que estiver digitado. */
   private updateInputDisplay(): void {
     if (!this.inputComp) return;
-    this.inputComp.value = this.formatDisplay();
+    this.writtenText = this.formatDisplay();
+    this.inputComp.value = this.writtenText;
   }
 
   private emitChange(): void {

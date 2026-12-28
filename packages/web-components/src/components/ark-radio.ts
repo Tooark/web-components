@@ -2,6 +2,7 @@ import { type ArkChoiceVariant, type ArkIntent, type ArkSize, coerceBooleanAttr 
 import { choiceCardClasses, choiceVariant } from "./choice-card";
 import { HTMLElementBase } from "./html-element-base";
 import { OwnNodes } from "./own-nodes";
+import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -141,8 +142,8 @@ export class ArkRadio extends HTMLElementBase {
     return this.getAttribute("name") || "";
   }
 
-  set name(value: string) {
-    this.setAttribute("name", value);
+  set name(value: string | null | undefined) {
+    reflectAttr(this, "name", value);
   }
 
   /** Valor submetido e publicado em `change` quando esta opção está marcada. Padrão: "on". */
@@ -150,8 +151,8 @@ export class ArkRadio extends HTMLElementBase {
     return this.getAttribute("value") || "on";
   }
 
-  set value(value: string) {
-    this.setAttribute("value", value);
+  set value(value: string | null | undefined) {
+    reflectAttr(this, "value", value);
   }
 
   /** Marca esta opção como um clique: desmarca as outras do grupo e emite `change` com o value. */

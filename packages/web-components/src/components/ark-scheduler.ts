@@ -148,8 +148,8 @@ export class ArkScheduler extends HTMLElementBase {
     return view === "day" || view === "month" || view === "agenda" ? view : "week";
   }
 
-  set view(next: ArkSchedulerView) {
-    this.setAttribute("view", next);
+  set view(next: ArkSchedulerView | null | undefined) {
+    reflectAttr(this, "view", next);
   }
 
   /** Data de referência da view atual (ISO YYYY-MM-DD). */
