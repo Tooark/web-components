@@ -50,7 +50,7 @@ export const ArkCard = defineComponent({
           "heading-level": props.headingLevel,
           "wrap-actions": props.wrapActions ? "" : undefined
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

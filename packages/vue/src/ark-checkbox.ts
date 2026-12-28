@@ -52,7 +52,7 @@ export const ArkCheckbox = defineComponent({
             if (event.target === event.currentTarget) emit("change", event);
           }
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

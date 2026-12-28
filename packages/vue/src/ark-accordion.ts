@@ -58,7 +58,7 @@ export const ArkAccordion = defineComponent({
           "heading-level": props.headingLevel,
           theme: props.theme
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });
@@ -111,7 +111,7 @@ export const ArkAccordionItem = defineComponent({
           "heading-level": props.headingLevel,
           theme: props.theme
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

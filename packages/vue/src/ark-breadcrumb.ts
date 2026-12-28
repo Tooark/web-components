@@ -53,7 +53,7 @@ export const ArkBreadcrumb = defineComponent({
           lang: props.lang,
           "locale-json": props.localeJson
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });
@@ -85,7 +85,7 @@ export const ArkBreadcrumbItem = defineComponent({
           size: props.size,
           intent: props.intent
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

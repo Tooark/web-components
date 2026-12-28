@@ -1,4 +1,5 @@
 import { type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
+import { blockDisabledClick } from "./disabled-click";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { clickOnKeys } from "./key-press";
@@ -39,6 +40,7 @@ export class ArkMenuItem extends HTMLElementBase {
 
   constructor() {
     super();
+    blockDisabledClick(this, () => this.disabled);
     this.addEventListener("click", this.handleClick);
     clickOnKeys(this, () => !this.disabled && this.interactive);
   }
@@ -109,14 +111,7 @@ export class ArkMenuItem extends HTMLElementBase {
     return "item";
   }
 
-  private readonly handleClick = (event: MouseEvent): void => {
-    if (this.disabled) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      return;
-    }
-    this.select();
-  };
+  private readonly handleClick = (): void => this.select();
 
   private getPalette(): string {
     const attr = this.getAttribute("intent");

@@ -1,4 +1,5 @@
 import { type ArkIntent, type ArkNavVariant, type ArkSize, coerceBooleanAttr } from "@tooark/core";
+import { blockDisabledClick } from "./disabled-click";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { clickOnKeys } from "./key-press";
@@ -60,6 +61,7 @@ export class ArkNavItem extends HTMLElementBase {
 
   constructor() {
     super();
+    blockDisabledClick(this, () => this.disabled || this.divider);
     this.addEventListener("click", this.handleClick);
     // Só no item sem link, em que o host é o botão; o <a> já responde ao Enter sozinho.
     clickOnKeys(this, () => !this.anchorEl && !this.disabled && !this.divider);
@@ -161,11 +163,6 @@ export class ArkNavItem extends HTMLElementBase {
   }
 
   private readonly handleClick = (event: MouseEvent): void => {
-    if (this.disabled || this.divider) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      return;
-    }
     if (!this.anchorEl) {
       this.emitNavigate();
       return;

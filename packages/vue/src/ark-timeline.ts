@@ -19,7 +19,7 @@ export const ArkTimeline = defineComponent({
       h(
         "ark-timeline",
         { ...attrs, testid: props.testid, orientation: props.orientation, theme: props.theme },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });
@@ -54,7 +54,7 @@ export const ArkTimelineItem = defineComponent({
           intent: props.intent,
           lang: props.lang
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

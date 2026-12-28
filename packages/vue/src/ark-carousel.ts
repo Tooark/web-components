@@ -57,7 +57,7 @@ export const ArkCarousel = defineComponent({
           "drag-free": props.dragFree ? "" : undefined,
           snap: props.snap
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

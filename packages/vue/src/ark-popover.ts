@@ -55,7 +55,7 @@ export const ArkPopover = defineComponent({
           label: props.label,
           theme: props.theme
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

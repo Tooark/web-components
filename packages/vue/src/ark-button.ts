@@ -79,7 +79,7 @@ export const ArkButton = defineComponent({
           "icon-only": props.iconOnly ? "" : undefined,
           "full-width": props.fullWidth ? "" : undefined
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });
@@ -126,7 +126,7 @@ export const ArkButtonGroup = defineComponent({
           "full-width": props.fullWidth ? "" : undefined,
           disabled: props.disabled ? "" : undefined
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

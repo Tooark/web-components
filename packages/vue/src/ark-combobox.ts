@@ -84,7 +84,7 @@ export const ArkCombobox = defineComponent({
           "locale-json": props.localeJson,
           onChange: (event: CustomEvent) => emit("change", event)
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

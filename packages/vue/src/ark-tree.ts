@@ -73,7 +73,7 @@ export const ArkTree = defineComponent({
           size: props.size,
           theme: props.theme
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });
@@ -116,7 +116,7 @@ export const ArkTreeItem = defineComponent({
           "^checked": props.checked === "mixed" ? "mixed" : props.checked ? "" : undefined,
           disabled: props.disabled ? "" : undefined
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

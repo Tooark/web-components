@@ -80,7 +80,7 @@ export const ArkInput = defineComponent({
           step: props.step,
           spellcheck: props.spellcheck
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

@@ -65,7 +65,7 @@ export const ArkCopyButton = defineComponent({
           lang: props.lang,
           "locale-json": props.localeJson
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

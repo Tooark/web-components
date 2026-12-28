@@ -29,7 +29,7 @@ export const ArkTooltip = defineComponent({
           open: props.open ? "" : undefined,
           theme: props.theme
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });
