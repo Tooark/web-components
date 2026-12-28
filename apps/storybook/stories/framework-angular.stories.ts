@@ -456,7 +456,7 @@ export const SidePackages = {
       imports: [ArkChartComponent, ArkCodeEditorComponent, ArkWysiwygEditorComponent],
       template: `
         <ark-chart-wrapper [option]="option" palette="tokens" height="160px" (chartClick)="clicks = clicks + 1"></ark-chart-wrapper>
-        <ark-code-editor-wrapper [value]="code" maxHeight="12rem" [lineNumbers]="false" (changed)="code = $event.detail.value"></ark-code-editor-wrapper>
+        <ark-code-editor-wrapper [value]="code" ariaLabel="Código" maxHeight="12rem" [lineNumbers]="false" (changed)="code = $event.detail.value"></ark-code-editor-wrapper>
         <ark-wysiwyg-editor-wrapper [content]="doc" toolbar="none" ariaLabel="Notas" (changed)="doc = $event.detail"></ark-wysiwyg-editor-wrapper>`
     })(SidePackagesHost);
 

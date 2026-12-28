@@ -44,6 +44,8 @@ const FIELD_ATTRS = [
 const CALENDAR_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`;
 const CLOCK_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`;
 
+let arkDatepickerSeq = 0;
+
 /**
  * Seletor de data/hora que compõe ark-input + ark-calendar + ark-clock.
  *
@@ -74,6 +76,7 @@ export class ArkDatepicker extends HTMLElementBase {
   private wrapperEl: HTMLDivElement | null = null;
   private toggleEl: HTMLButtonElement | null = null;
   private popupEl: HTMLDivElement | null = null;
+  private readonly popupId = `ark-datepicker-${++arkDatepickerSeq}-popup`;
   /** Calendário e/ou relógio: inline no host ou dentro do popup. */
   private panelEl: HTMLDivElement | null = null;
   /** Para de reposicionar o popup em scroll/resize; só existe enquanto aberto. */
@@ -449,6 +452,8 @@ export class ArkDatepicker extends HTMLElementBase {
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.tabIndex = -1;
+    toggle.setAttribute("aria-haspopup", "dialog");
+    toggle.setAttribute("aria-controls", this.popupId);
     toggle.innerHTML = this.getMode() === "time" ? CLOCK_ICON_SVG : CALENDAR_ICON_SVG;
     toggle.addEventListener("click", () => {
       if (this.popupOpen) {
@@ -489,6 +494,7 @@ export class ArkDatepicker extends HTMLElementBase {
     // Redefine o que o UA dá a [popover] (inset, margin, border, padding, overflow, cores); left/top vêm inline do
     // posicionamento e o display, fechado, do components.css.
     const popup = document.createElement("div");
+    popup.id = this.popupId;
     popup.className =
       "ark:fixed ark:inset-auto ark:m-0 ark:border-0 ark:bg-transparent ark:p-0 ark:text-inherit ark:overflow-visible";
     popup.setAttribute("popover", "manual");
@@ -607,7 +613,7 @@ export class ArkDatepicker extends HTMLElementBase {
 
     this.popupEl.setAttribute("aria-label", loc.openCalendar);
     this.inputComp.inputElement?.setAttribute("aria-haspopup", "dialog");
-    this.inputComp.inputElement?.setAttribute("aria-expanded", this.popupOpen ? "true" : "false");
+    this.syncExpanded();
 
     // Um atributo trocado no meio da digitação (a mensagem de erro limpa na primeira tecla, um `min` novo) não apaga o
     // texto ainda não confirmado: ele só cede a um valor ou formato novo.
@@ -734,12 +740,20 @@ export class ArkDatepicker extends HTMLElementBase {
     (target ?? this.popupEl.querySelector<HTMLElement>("button:not(:disabled)"))?.focus();
   }
 
+  // No botão que abre o popup: o campo de texto não aceita `aria-expanded`, e o navegador o descarta.
+  private syncExpanded(): void {
+    const expanded = this.popupOpen ? "true" : "false";
+    if (this.toggleEl?.getAttribute("aria-expanded") !== expanded) {
+      this.toggleEl?.setAttribute("aria-expanded", expanded);
+    }
+  }
+
   private openPopup(): void {
     if (!this.popupEl || !this.inputComp || this.popupOpen) return;
     if (this.hasAttribute("disabled") || this.hasAttribute("readonly")) return;
     this.popupOpen = true;
 
-    this.inputComp.inputElement?.setAttribute("aria-expanded", "true");
+    this.syncExpanded();
     document.addEventListener("pointerdown", this.handleOutsidePointer, true);
     // showPopover() primeiro: o painel só tem caixa para medir depois de entrar no top layer.
     void openPopover(this.popupEl, "scale", { duration: "quick" });
@@ -756,7 +770,7 @@ export class ArkDatepicker extends HTMLElementBase {
   private closePopup(focusInput = false): void {
     if (!this.popupEl || !this.popupOpen) return;
     this.popupOpen = false;
-    this.inputComp?.inputElement?.setAttribute("aria-expanded", "false");
+    this.syncExpanded();
     document.removeEventListener("pointerdown", this.handleOutsidePointer, true);
     this.disposePosition?.();
     this.disposePosition = null;

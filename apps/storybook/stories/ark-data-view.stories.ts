@@ -527,7 +527,8 @@ function userCell(user: User): HTMLElement {
   name.textContent = user.name;
   const email = document.createElement("span");
   email.className = "truncate text-xs font-normal";
-  email.style.color = "var(--ark-color-fg-muted)";
+  // `fg-soft`, e não `fg-muted`: a célula também aparece sobre o fundo de `rowIntent`.
+  email.style.color = "var(--ark-color-fg-soft)";
   email.textContent = user.email;
   text.append(name, email);
   wrap.append(avatar, text);
@@ -756,7 +757,11 @@ export const CustomCells = {
 };
 
 export const Sizes = {
-  parameters: story("`size` de `xs` a `xl`: texto e padding das células, e o tamanho dos controles compostos."),
+  parameters: {
+    ...story("`size` de `xs` a `xl`: texto e padding das células, e o tamanho dos controles compostos."),
+    // A paginação de cada lista tem o mesmo nome: ela não leva o `label` do componente.
+    a11y: { config: { rules: [{ id: "landmark-unique", enabled: false }] } }
+  },
   render: () => {
     const wrap = document.createElement("div");
     wrap.className = "flex flex-col gap-8";

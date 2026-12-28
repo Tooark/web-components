@@ -33,7 +33,7 @@ before touching a component.
 - 📖 **Improve documentation** — the READMEs (English and Portuguese) and the
   Storybook docs are first-class.
 - ♿ **Review accessibility** — roles, keyboard paths, reduced motion, focus
-  management; axe runs on every story.
+  management; axe runs on every story, and a violation fails the suite.
 - 💻 **Write code** — components, wrappers, stories, tokens, helpers.
 
 ---

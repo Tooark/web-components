@@ -251,6 +251,7 @@ export const PropertiesAndFallbacks = {
     const wrap = row(createCopyButton({ value: "inicial", feedbackMs: 300, lang: "en", variant: "outline" }));
     const input = document.createElement("input");
     input.id = "fonte-input";
+    input.setAttribute("aria-label", "Texto a copiar");
     input.value = "valor do input";
     input.className = "rounded border border-slate-300 px-2 py-1 text-sm";
     wrap.appendChild(input);
@@ -301,6 +302,7 @@ export const PropertiesAndFallbacks = {
       el.setAttribute("lang", "custom");
       expect(el.textContent?.trim()).toBe("Copiar link");
       expect(el.title).toBe("Copiar link");
+      el.setAttribute("lang", "en");
 
       // Duas cópias dentro do feedback: um só ciclo, timer reiniciado.
       expect(await el.copy()).toBe(true);

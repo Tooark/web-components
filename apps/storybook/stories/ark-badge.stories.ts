@@ -128,6 +128,8 @@ const HTTP_METHODS: Array<[string, string]> = [
 ];
 
 export const CustomColors = {
+  // As cores são do app, e o componente não confere o contraste delas com o texto.
+  parameters: { a11y: { config: { rules: [{ id: "color-contrast", enabled: false }] } } },
   render: () => {
     const column = createColumn();
     for (const variant of VARIANTS) {

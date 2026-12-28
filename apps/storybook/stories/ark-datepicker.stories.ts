@@ -190,6 +190,8 @@ export const Spanish = {
 };
 
 export const CustomLocale = {
+  // `lang="custom"` não é um idioma: só avisa ao componente que os textos vêm de `locale-json`.
+  parameters: { a11y: { config: { rules: [{ id: "valid-lang", enabled: false }] } } },
   args: {
     lang: "custom",
     mode: "date",
@@ -275,6 +277,10 @@ export const InputMode = {
     await expect(popup).toHaveAttribute("popover", "manual");
     expect(popup.matches(":popover-open")).toBe(true);
     await expect(popup).toHaveAttribute("data-ark-side", "bottom");
+    // Aberto ou fechado, quem diz é o botão: um campo de texto não aceita `aria-expanded`.
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(toggle).toHaveAttribute("aria-haspopup", "dialog");
+    await expect(toggle).toHaveAttribute("aria-controls", popup.id);
     const field = canvasElement.querySelector<HTMLElement>("ark-input")!.getBoundingClientRect();
     expect(popup.getBoundingClientRect().top).toBeGreaterThanOrEqual(field.bottom);
     // Alinhado ao início do campo (positionAnchored ainda respeita a margem mínima da viewport).
@@ -293,6 +299,9 @@ export const InputMode = {
     // A saída anima antes de sair do top layer.
     await waitFor(() => expect(popup.matches(":popover-open")).toBe(false));
     expect(getComputedStyle(popup).display).toBe("none");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(input).not.toHaveAttribute("aria-expanded");
+    await expect(input).toHaveAttribute("aria-haspopup", "dialog");
     // O foco volta ao campo. O calendário redesenha depois de emitir a escolha e devolve o foco ao dia escolhido:
     // com o campo focado antes disso, o foco ficava no popup que estava saindo e caía no body quando ele sumia.
     await expect(input).toHaveFocus();

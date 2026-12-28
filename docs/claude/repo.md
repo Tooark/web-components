@@ -38,7 +38,7 @@ pnpm check:consumer                            # build a small app with the work
 pnpm version:sync                              # copy the root package.json version to every packages/*/package.json (edit the root version first)
 ```
 
-Tests are Storybook stories executed by the Storybook Vitest addon in real Chromium (Playwright). Every story is a smoke test; `play` functions are the interaction tests; axe checks run via addon-a11y (currently `test: "todo"`, so a11y violations warn but do not fail).
+Tests are Storybook stories executed by the Storybook Vitest addon in real Chromium (Playwright). Every story is a smoke test; `play` functions are the interaction tests; axe checks run via addon-a11y, and a violation fails the story (`test: "error"`; what to do with one is in [`storybook.md`](storybook.md)).
 
 ```bash
 pnpm exec playwright install chromium                                  # once

@@ -1,6 +1,7 @@
 import type { ArkComboboxOption, ArkIntent, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { textContrast } from "./contrast";
 
 const meta = {
   title: "Core/ArkCombobox",
@@ -112,6 +113,50 @@ export const Sizes = {
       wrap.append(createCombobox({ size, placeholder: `size="${size}"`, value: "ana", clearable: true }));
     }
     return wrap;
+  }
+};
+
+// A segunda linha da opção tem 4,5:1 (WCAG 1.4.3) nos sete intents e nos dois temas, parada ou destacada: a destacada é
+// a que o Enter escolhe, e o fundo dela é o tom suave do intent.
+export const DescriptionContrast = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    for (const theme of ["light", "dark"] as const) {
+      const box = document.createElement("div");
+      box.style.cssText = `color-scheme: ${theme}; background: var(--ark-color-surface); padding: 12px;`;
+      box.append(createCombobox({ label: theme, theme, lang: "pt" }));
+      wrap.append(box);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const below: string[] = [];
+    for (const el of Array.from(canvasElement.querySelectorAll<ComboboxEl>("ark-combobox"))) {
+      for (const intent of ["primary", "secondary", "success", "warning", "danger", "info", "neutral"]) {
+        el.setAttribute("intent", intent);
+        el.inputElement.focus();
+        await userEvent.keyboard("{ArrowDown}");
+        const description = (selected: boolean): HTMLElement =>
+          el.querySelector<HTMLElement>(
+            `[role="option"][aria-selected="${selected}"]:not([aria-disabled]) span span:last-child`
+          )!;
+        await waitFor(() => expect(description(true)).not.toBeNull());
+        for (const selected of [true, false]) {
+          const node = description(selected);
+          await expect(node.textContent).toContain("@exemplo.com");
+          await expect(getComputedStyle(node).opacity).toBe("1");
+          const ratio = textContrast(node);
+          if (ratio < 4.5) {
+            below.push(
+              `${el.getAttribute("theme")} ${intent} ${selected ? "destacada" : "parada"}: ${ratio.toFixed(2)}`
+            );
+          }
+        }
+        await userEvent.keyboard("{Escape}");
+      }
+    }
+    await expect(below).toEqual([]);
   }
 };
 

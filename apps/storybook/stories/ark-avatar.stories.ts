@@ -119,6 +119,8 @@ function resolvedColor(value: string, host: HTMLElement): string {
 // soft (padrão, igual a antes) é fundo suave e texto na cor; solid preenche o fundo: primary com o texto de contraste
 // do token, ou a `color` do app com texto branco. A imagem cobre o fundo nos dois.
 export const Variants = {
+  // As cores de `color` são do app, e o componente não confere o contraste delas com o texto.
+  parameters: { a11y: { config: { rules: [{ id: "color-contrast", enabled: false }] } } },
   render: () => {
     const wrap = document.createElement("div");
     wrap.className = "flex flex-col gap-4";

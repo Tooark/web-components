@@ -94,6 +94,7 @@ function makeEditor(args: Partial<StoryArgs>, content: ArkWysiwygContent | null 
   if (args.lang) editor.setAttribute("lang", args.lang);
   if (args.toolbar) editor.setAttribute("toolbar", args.toolbar);
   if (args.placeholder) editor.setAttribute("placeholder", args.placeholder);
+  editor.setAttribute("aria-label", "Texto");
   editor.style.display = "block";
   editor.style.maxWidth = "720px";
   editor.content = content;
@@ -431,7 +432,7 @@ export const PastedMedia = {
     paste((data) =>
       data.setData(
         "text/html",
-        '<p>Colado</p><img src="https://exemplo.com/a.png"><img src="blob:https://exemplo.com/1">' +
+        '<p>Colado</p><img src="https://exemplo.com/a.png" alt="Planta"><img src="blob:https://exemplo.com/1">' +
           '<video src="data:video/mp4;base64,AAAA"></video>' +
           '<video src="https://exemplo.com/v.mp4" poster="data:image/png;base64,AAAA"></video>'
       )
@@ -550,8 +551,18 @@ export const ToolbarKeyboard = {
   }
 };
 
+// O leitor de tela recebe o texto como o de uma página, e não como um campo de edição sem nome.
 export const Viewer = {
-  render: (args: StoryArgs): HTMLElement => makeViewer(args)
+  render: (args: StoryArgs): HTMLElement => makeViewer(args),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole("textbox")).toBeNull();
+    await expect(canvas.getByRole("heading")).toBeVisible();
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(2);
+    await expect(canvas.getByRole("link", { name: "link" })).toBeVisible();
+    // A tradução do navegador pula um editor; o texto de leitura ela alcança.
+    await expect(canvasElement.querySelector(".ProseMirror")).toHaveAttribute("translate", "yes");
+  }
 };
 
 export const FollowsPageTheme = {

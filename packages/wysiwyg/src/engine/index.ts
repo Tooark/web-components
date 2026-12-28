@@ -553,9 +553,15 @@ export function createWysiwygEditor(element: HTMLElement, options: ArkWysiwygEdi
 
 /** Cria um viewer (somente leitura) que renderiza o mesmo JSON do editor. */
 export function createWysiwygViewer(element: HTMLElement, options: ArkWysiwygViewerOptions = {}): ArkWysiwygInstance {
-  return createInstance(element, {
+  const instance = createInstance(element, {
     content: options.content,
     theme: options.theme,
     editable: false
   });
+  // O Tiptap trata todo conteúdo como um campo de edição (`role="textbox"`, `translate="no"`). Este é só para ler: o
+  // leitor de tela recebe o texto como o de uma página, e a tradução do navegador o alcança.
+  instance.editor.setOptions({
+    editorProps: { ...instance.editor.options.editorProps, attributes: { role: "presentation", translate: "yes" } }
+  });
+  return instance;
 }

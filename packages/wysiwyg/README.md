@@ -76,6 +76,7 @@ Pick the toolbar groups per instance with `toolbar` and, to enable images and vi
 
 - Attributes: `theme`, `testid`. Properties: `content`, `resolvedTheme`.
 - Hooks: the root carries `data-ark="wysiwyg-viewer"` and the content `wysiwyg-viewer-content`, with the `testid` as in the editor.
+- Accessibility: a screen reader gets the headings, lists and links of a page, not an edit field, and browser translation reaches the text.
 
 ### Engine and helpers
 

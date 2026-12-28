@@ -109,6 +109,8 @@ export const DarkTheme = {
 };
 
 export const CustomLocale = {
+  // `lang="custom"` não é um idioma: só avisa ao componente que os textos vêm de `locale-json`.
+  parameters: { a11y: { config: { rules: [{ id: "valid-lang", enabled: false }] } } },
   args: {
     lang: "custom",
     localeJson: JSON.stringify({

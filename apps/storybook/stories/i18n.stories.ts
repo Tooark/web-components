@@ -218,6 +218,8 @@ export const DefaultLocale = {
 // válida) as strings do JSON trocam as da tabela chave a chave; sem `lang`, por cima do padrão de `setArkLocale()`.
 // Chave desconhecida, texto vazio e JSON inválido são ignorados (antes o JSON inválido com `custom` lançava).
 export const LocaleJsonOverAnyLanguage = {
+  // Um dos casos usa `lang="custom"`, que não é um idioma.
+  parameters: { a11y: { config: { rules: [{ id: "valid-lang", enabled: false }] } } },
   render: () => {
     const wrap = document.createElement("div");
     const make = (role: string, attrs: Record<string, string>) => {

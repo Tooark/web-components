@@ -111,6 +111,8 @@ export const SelectsTime = {
 
 // lang="custom" com locale-json troca os rótulos das colunas, direto e através do ark-datepicker.
 export const CustomLocale = {
+  // `lang="custom"` não é um idioma: só avisa ao componente que os textos vêm de `locale-json`.
+  parameters: { a11y: { config: { rules: [{ id: "valid-lang", enabled: false }] } } },
   render: () => {
     const wrap = document.createElement("div");
     wrap.style.display = "flex";
