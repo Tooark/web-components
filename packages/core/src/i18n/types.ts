@@ -88,6 +88,14 @@ export interface ArkLocale {
   timeRemaining: string;
   /** Anúncio do fim da contagem regressiva. */
   timeUp: string;
+  /** Tipo de um toast de sucesso, em palavras, para o leitor de tela. */
+  toastSuccess: string;
+  /** Tipo de um toast de informação. */
+  toastInfo: string;
+  /** Tipo de um toast de alerta; abre também o anúncio dele. */
+  toastWarning: string;
+  /** Tipo de um toast de erro; abre também o anúncio dele. */
+  toastError: string;
   /** Placeholder e rótulo do campo de busca. */
   search: string;
   /** Texto exibido enquanto uma busca assíncrona está em andamento. */

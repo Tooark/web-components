@@ -1,8 +1,9 @@
 import type { ArkTheme, ArkToastPosition } from "@tooark/core";
-import { toast } from "@tooark/core";
+import { announce, toast } from "@tooark/core";
 import type { ArkToaster } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { textContrast } from "./contrast";
 
 const meta = {
   title: "Core/ArkToaster",
@@ -58,6 +59,25 @@ function titlesOf(root: HTMLElement): string[] {
 
 function cardOf(root: HTMLElement, title: string): HTMLElement {
   return within(root).getByText(title).closest<HTMLElement>('[data-ark="toaster-toast"]')!;
+}
+
+function closeOf(root: HTMLElement, title: string): HTMLButtonElement {
+  return cardOf(root, title).querySelector<HTMLButtonElement>('[data-ark="toaster-toast-close"]')!;
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** O texto que a região do `announce()` tem agora: é o que o leitor de tela fala. */
+function spoken(politeness: "polite" | "assertive"): string {
+  return document.querySelector(`[data-ark="announcer-${politeness}"]`)?.textContent ?? "";
+}
+
+// Espera o anúncio, e a janela do `announce()` passar: um toast nesse mesmo instante ainda sairia junto com ele.
+async function expectSpoken(politeness: "polite" | "assertive", text: string): Promise<void> {
+  await waitFor(() => expect(spoken(politeness)).toBe(text));
+  await wait(20);
 }
 
 function createButton(label: string, onClick: () => void): HTMLButtonElement {
@@ -392,15 +412,35 @@ export const TiposAcoesERichColors = {
       "Upload concluido"
     ]);
 
+    // A cor calculada, e não a classe: com duas classes de fundo no mesmo nó vale a que vem depois na folha. O tom do
+    // tipo é uma imagem, que o `textContrast` não lê: o texto é medido num filho do card pintado com o mesmo tom.
     const expectType = (title: string, icon: string, intent: string): void => {
       const card = cardOf(canvasElement, title);
       expect(card.querySelector("span")).toHaveTextContent(icon);
-      expect(card.className).toContain(`ark:bg-${intent}-soft`);
+      const soft = `var(--ark-color-${intent}-soft)`;
+      const sample = document.createElement("div");
+      const text = document.createElement("span");
+      sample.append(text);
+      card.append(sample);
+      sample.style.background = `linear-gradient(${soft}, ${soft})`;
+      expect(getComputedStyle(card).backgroundImage, title).toBe(getComputedStyle(sample).backgroundImage);
+      sample.style.background = soft;
+      for (const el of card.querySelectorAll<HTMLElement>("h4, p, button")) {
+        // O botão de ação tem fundo próprio.
+        const own = el.dataset.ark === "toaster-toast-action";
+        text.style.color = getComputedStyle(el).color;
+        expect(textContrast(own ? el : text), `${el.textContent} em ${title}`).toBeGreaterThanOrEqual(4.5);
+      }
+      sample.remove();
     };
-    expectType("Upload concluido", "✓", "success");
-    expectType("Nova versão disponível", "i", "info");
-    expectType("Conexão instável", "!", "warning");
-    expectType("Falha ao publicar", "x", "danger");
+    // No escuro a página da story continua clara: um card translúcido perderia o texto.
+    for (const theme of ["dark", "light"]) {
+      toaster.setAttribute("theme", theme);
+      expectType("Upload concluido", "✓", "success");
+      expectType("Nova versão disponível", "i", "info");
+      expectType("Conexão instável", "!", "warning");
+      expectType("Falha ao publicar", "x", "danger");
+    }
 
     // Ação: emite ark-toast-action com o actionId e fecha o toast; a story responde com um toast informativo,
     // disparado enquanto o card sai (re-render no meio da saída).
@@ -516,6 +556,20 @@ export const AutoDismissEFila = {
     await waitFor(() => expect(titlesOf(canvasElement)).toEqual(["Primeiro"]), { timeout: 3000, interval: 20 });
     await waitFor(() => expect(cards()).toBe(0), { timeout: 3000 });
 
+    // Infinity e um atraso maior que o que cabe num timer mantêm o toast, e NaN cai na duração do host: o navegador
+    // trataria os três como atraso zero.
+    toaster.setAttribute("duration", "0");
+    toast("Infinity", { duration: Number.POSITIVE_INFINITY });
+    toast("NaN", { duration: Number.NaN });
+    await wait(400);
+    expect(titlesOf(canvasElement)).toEqual(["NaN", "Infinity"]);
+    toast("Um mês", { duration: 2 ** 31 });
+    await wait(400);
+    expect(titlesOf(canvasElement)).toEqual(["Um mês", "NaN"]);
+    toast.dismiss();
+    await waitFor(() => expect(cards()).toBe(0));
+    toaster.setAttribute("duration", "300");
+
     // Mesmo id substitui o toast por um card novo; dispensar duas vezes durante a saída não quebra e um toast novo
     // nesse meio tempo entra por cima sem tocar no card que sai (a animação de saída segue nele).
     toast("Um", { id: "fixo", duration: 0 });
@@ -580,15 +634,245 @@ export const FocoNoTeclado = {
     expect(document.activeElement).toBe(close);
     expect(cardOf(canvasElement, "Lendo")).toBe(lendo);
     expect(titlesOf(canvasElement)).toEqual(["Outro", "Lendo", "Verde"]);
-    expect(cardOf(canvasElement, "Verde").className).not.toContain("ark:bg-success-soft");
+    expect(cardOf(canvasElement, "Verde").className).not.toContain("ark:text-success-soft-fg");
 
     // Atributo do host: cards recriados com a nova aparência, sem animação de entrada.
     toaster.setAttribute("rich-colors", "");
     const verde = cardOf(canvasElement, "Verde");
-    expect(verde.className).toContain("ark:bg-success-soft");
+    expect(verde.className).toContain("ark:text-success-soft-fg");
     expect(cardOf(canvasElement, "Lendo")).not.toBe(lendo);
     expect(verde.getAnimations()).toHaveLength(0);
     expect(titlesOf(canvasElement)).toEqual(["Outro", "Lendo", "Verde"]);
+
+    toast.dismiss();
+    await waitFor(() => expect(titlesOf(canvasElement)).toHaveLength(0));
+  }
+};
+
+export const AnunciadoAoLeitorDeTela = {
+  // Cena de teste: fora da Docs (lá os exemplos dividem um toaster só), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Interaction test: todo toast é anunciado pela região do `announce()`, com título e descrição; erro e alerta interrompem a fala e começam pelo tipo. Avisos seguidos saem num anúncio só, e o mesmo `id` só fala de novo com outro texto."
+      }
+    }
+  },
+  args: {
+    lang: "pt",
+    duration: 0
+  },
+  render: renderToaster,
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+
+    toast("Projeto salvo", { description: "Alterações publicadas no repositório." });
+    await expectSpoken("polite", "Projeto salvo. Alterações publicadas no repositório.");
+    toast.error("Falha ao publicar", { description: "Tente de novo!" });
+    await expectSpoken("assertive", "Erro: Falha ao publicar. Tente de novo!");
+    toast.warning("Conexão instável");
+    await expectSpoken("assertive", "Atenção: Conexão instável.");
+
+    // Três toasts em 40 ms: o announce() troca o texto pendente durante 50 ms, e só o último seria lido.
+    toast("Um");
+    await wait(20);
+    toast("Dois");
+    await wait(20);
+    toast("Três");
+    await expectSpoken("polite", "Um. Dois. Três.");
+    toast("Quatro");
+    await expectSpoken("polite", "Quatro.");
+
+    // Mesmo id: com o mesmo texto não fala de novo, com outro texto fala.
+    toast.loading("Enviando", { id: "envio" });
+    await expectSpoken("polite", "Enviando.");
+    announce("Outro assunto");
+    await expectSpoken("polite", "Outro assunto");
+    toast.loading("Enviando", { id: "envio" });
+    await wait(150);
+    expect(spoken("polite")).toBe("Outro assunto");
+    toast.success("Enviado", { id: "envio" });
+    await expectSpoken("polite", "Enviado.");
+
+    // No cartão o tipo está em palavras fora do título, e o caractere do ícone fica fora da leitura.
+    toast.error("Sem conexão");
+    const card = cardOf(canvasElement, "Sem conexão");
+    expect(canvas.getByRole("heading", { name: "Sem conexão" })).toBeInTheDocument();
+    expect(card.querySelector("span")).toHaveAttribute("aria-hidden", "true");
+    expect(within(card).getByText("Erro").getBoundingClientRect().width).toBeLessThanOrEqual(1);
+
+    toast.dismiss();
+    await waitFor(() => expect(titlesOf(canvasElement)).toHaveLength(0));
+  }
+};
+
+export const MesmoIdDuranteASaida = {
+  // Cena de teste: fora da Docs (lá os exemplos dividem um toaster só), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Interaction test: um toast emitido com o `id` de outro que ainda está saindo (a limpeza de um efeito do React seguida do efeito novo) fica na pilha: o fim daquela saída não o leva junto."
+      }
+    }
+  },
+  args: {
+    duration: 0
+  },
+  render: renderToaster,
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    toast("Sem conexão", { id: "rede" });
+    toast.dismiss("rede");
+    toast("Conexão de volta", { id: "rede" });
+    const card = cardOf(canvasElement, "Conexão de volta");
+    await wait(400);
+    expect(card.isConnected).toBe(true);
+    expect(titlesOf(canvasElement)).toEqual(["Conexão de volta"]);
+
+    toast.dismiss("rede");
+    await waitFor(() => expect(titlesOf(canvasElement)).toHaveLength(0));
+  }
+};
+
+export const FocoDepoisDeFechar = {
+  // Cena de teste: fora da Docs (lá os exemplos dividem um toaster só), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Interaction test: fechar um toast nunca deixa o foco no body. Pelo teclado ele vai ao toast vizinho e, no último, volta a quem o tinha antes; o clique do mouse num botão do toast não tira o foco do campo."
+      }
+    }
+  },
+  args: {
+    duration: 0
+  },
+  render: renderToaster,
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const toaster = canvasElement.querySelector<ArkToaster>("ark-toaster")!;
+    const before = canvas.getByRole("button", { name: "Default" });
+
+    before.focus();
+    toast("Antigo");
+    toast("Novo");
+    closeOf(canvasElement, "Novo").focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(closeOf(canvasElement, "Antigo")).toHaveFocus());
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(before).toHaveFocus());
+
+    toast("Com o mouse");
+    await userEvent.click(closeOf(canvasElement, "Com o mouse"));
+    expect(before).toHaveFocus();
+    await waitFor(() => expect(titlesOf(canvasElement)).toHaveLength(0));
+    expect(before).toHaveFocus();
+
+    // O card trocado pelo mesmo id, e o refeito por um atributo do host, ficam com o foco no mesmo botão.
+    toast.loading("Enviando", { id: "envio" });
+    closeOf(canvasElement, "Enviando").focus();
+    toast.success("Enviado", { id: "envio" });
+    expect(closeOf(canvasElement, "Enviado")).toHaveFocus();
+    toaster.setAttribute("rich-colors", "");
+    expect(closeOf(canvasElement, "Enviado")).toHaveFocus();
+
+    toast.dismiss();
+    await waitFor(() => expect(before).toHaveFocus());
+  }
+};
+
+export const PilhaMaiorQueATela = {
+  // Cena de teste: fora da Docs (lá os exemplos dividem um toaster só), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Interaction test: com mais avisos do que cabem na altura da tela (três ou quatro num celular), a pilha rola e o mais novo fica à vista."
+      }
+    }
+  },
+  args: {
+    duration: 0,
+    maxVisible: 40
+  },
+  render: renderToaster,
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const stack = canvasElement.querySelector<HTMLElement>('[data-ark="toaster"]')!;
+    const total = Math.ceil(window.innerHeight / 60);
+    for (let i = 1; i <= total; i++) {
+      toast(`Aviso ${i}`, { description: "O servidor recusou a conexão depois de três tentativas." });
+    }
+    await waitFor(() => expect(stack.getAnimations({ subtree: true })).toHaveLength(0));
+
+    expect(stack.scrollHeight).toBeGreaterThan(stack.clientHeight);
+    expect(stack.getBoundingClientRect().height).toBeLessThanOrEqual(window.innerHeight);
+    expect(cardOf(canvasElement, `Aviso ${total}`).getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+    stack.scrollTop = stack.scrollHeight;
+    expect(cardOf(canvasElement, "Aviso 1").getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+
+    toast.dismiss();
+    await waitFor(() => expect(titlesOf(canvasElement)).toHaveLength(0));
+  }
+};
+
+export const TextoQueNaoCabe = {
+  // Cena de teste: fora da Docs (lá os exemplos dividem um toaster só), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Interaction test: um nome de arquivo sem espaços quebra em vez de empurrar o cartão para fora da tela; com a letra a 200% numa tela de 320 px, o ícone, o texto e os botões se empilham e nada sai do cartão."
+      }
+    }
+  },
+  args: {
+    lang: "pt",
+    duration: 0
+  },
+  render: renderToaster,
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const stack = canvasElement.querySelector<HTMLElement>('[data-ark="toaster"]')!;
+    const file = "relatorio_de_compras_do_mes_de_dezembro_de_2026_revisado_pela_gerencia.xlsx";
+    toast(file);
+    toast.error("Não foi possível enviar o arquivo", { actionLabel: "Tentar de novo", cancelLabel: "Agora não" });
+
+    const expectInside = (): void => {
+      const box = stack.getBoundingClientRect();
+      for (const card of stack.querySelectorAll<HTMLElement>('[data-ark="toaster-toast"]')) {
+        const outer = card.getBoundingClientRect();
+        expect(outer.left).toBeGreaterThanOrEqual(box.left);
+        expect(outer.right).toBeLessThanOrEqual(box.right);
+        for (const part of card.querySelectorAll("span[aria-hidden], h4, button")) {
+          const range = document.createRange();
+          range.selectNodeContents(part);
+          const inner = range.getBoundingClientRect();
+          expect(inner.left, part.textContent ?? "").toBeGreaterThanOrEqual(outer.left);
+          expect(inner.right, part.textContent ?? "").toBeLessThanOrEqual(outer.right);
+        }
+      }
+    };
+    await waitFor(() => expect(stack.getAnimations({ subtree: true })).toHaveLength(0));
+    expectInside();
+    const rowOf = (title: string): CSSStyleDeclaration =>
+      getComputedStyle(cardOf(canvasElement, title).firstElementChild as HTMLElement);
+    expect(rowOf(file).flexWrap).toBe("nowrap");
+
+    const root = document.documentElement;
+    root.style.fontSize = "200%";
+    stack.style.width = "320px";
+    try {
+      expect(rowOf(file).flexWrap).toBe("wrap");
+      expectInside();
+    } finally {
+      root.style.fontSize = "";
+      stack.style.width = "";
+    }
 
     toast.dismiss();
     await waitFor(() => expect(titlesOf(canvasElement)).toHaveLength(0));

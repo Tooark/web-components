@@ -40,6 +40,7 @@ import { normalizeIntent } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
+import { timerDelay } from "./timer-delay";
 import { upgradeProperties } from "./upgrade-properties";
 
 /** Ícones do chrome próprio: lupa da busca, visualizações, alça de reordenar e setas de ordenação. */
@@ -927,7 +928,7 @@ export class ArkDataView extends HTMLElementBase {
     this.searchTimer = window.setTimeout(() => {
       this.searchTimer = null;
       this.commitSearch();
-    }, delay);
+    }, timerDelay(delay));
   }
 
   private commitSearch(): void {

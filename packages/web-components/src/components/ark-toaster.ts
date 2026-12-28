@@ -1,8 +1,15 @@
-import type { ArkMotionPreset, ArkToastOptions, ArkToastPosition, ArkToastType } from "@tooark/core";
-import { arkEnter, arkExit, isPopoverOpen, resolveLocale } from "@tooark/core";
+import type {
+  ArkAnnouncePoliteness,
+  ArkMotionPreset,
+  ArkToastOptions,
+  ArkToastPosition,
+  ArkToastType
+} from "@tooark/core";
+import { announce, arkEnter, arkExit, focusableElements, isPopoverOpen, resolveLocale } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
+import { timerDelay } from "./timer-delay";
 import { upgradeProperties } from "./upgrade-properties";
 
 type ArkToastItem = ArkToastOptions & {
@@ -22,6 +29,9 @@ type ArkToasterPalette = {
   icon: string;
 };
 
+/** Janela em ms em que o `announce()` ainda troca o texto pendente pelo da chamada seguinte. */
+const ANNOUNCE_WINDOW = 50;
+
 /**
  * Pilha de toasts da página. Não é chamado diretamente: escuta `ark-toast` e
  * `ark-toast-dismiss` em window, disparados pelo serviço `toast` do
@@ -29,7 +39,9 @@ type ArkToasterPalette = {
  * `max-visible` de cada vez e enfileira o excedente. A pilha é um
  * `popover="manual"` próprio: fica no top layer sem z-index, acima de
  * dialogs e menus, e é reaberta a cada toast novo para voltar ao topo da
- * pilha do top layer quando um overlay abriu depois dela.
+ * pilha do top layer quando um overlay abriu depois dela. Todo toast é
+ * anunciado ao leitor de tela pela região do `announce()`: a pilha some e
+ * volta a cada toast, e uma região viva nela não seria lida.
  */
 export class ArkToaster extends HTMLElementBase {
   static readonly tagName = "ark-toaster";
@@ -39,6 +51,11 @@ export class ArkToaster extends HTMLElementBase {
   private timers = new Map<string, number>();
   private entered = new Set<string>();
   private exiting = new Set<string>();
+  /** Textos entregues ao `announce()` que ainda podem ser trocados por outro, por urgência. */
+  private readonly speech: Record<ArkAnnouncePoliteness, string[]> = { polite: [], assertive: [] };
+  private readonly speechTimers: Partial<Record<ArkAnnouncePoliteness, number>> = {};
+  /** Quem tinha o foco antes de ele entrar na pilha. */
+  private focusedBefore: HTMLElement | null = null;
 
   static get observedAttributes(): string[] {
     return ["theme", "position", "rich-colors", "close-button", "max-visible", "duration", "lang", "testid"];
@@ -66,8 +83,10 @@ export class ArkToaster extends HTMLElementBase {
   attributeChangedCallback(): void {
     // Posição, rich-colors, close-button, lang e testid mudam os cards já montados: recria todos (sem reanimar a
     // entrada, que `entered` lembra).
-    this.root?.replaceChildren();
-    this.render();
+    this.keepFocus(() => {
+      this.root?.replaceChildren();
+      this.render();
+    });
   }
 
   toast(options: ArkToastOptions): string {
@@ -79,17 +98,23 @@ export class ArkToaster extends HTMLElementBase {
       type: options.type || "default"
     };
 
-    // Mesmo id: o card antigo sai e o toast volta ao topo como um novo.
-    if (this.toasts.some((toast) => toast.id === id)) {
-      this.cardOf(id)?.remove();
-      this.entered.delete(id);
-    }
-    this.toasts = [item, ...this.toasts.filter((toast) => toast.id !== id)];
-    // O render agenda o fechamento dos visíveis; o mesmo id recomeça a contagem.
-    this.clearTimer(id);
-    this.render();
+    const previous = this.toasts.find((toast) => toast.id === id);
+    this.keepFocus(() => {
+      // Mesmo id: o card antigo sai e o toast volta ao topo como um novo.
+      if (previous) {
+        this.cardOf(id)?.remove();
+        this.entered.delete(id);
+        this.exiting.delete(id);
+      }
+      this.toasts = [item, ...this.toasts.filter((toast) => toast.id !== id)];
+      // O render agenda o fechamento dos visíveis; o mesmo id recomeça a contagem.
+      this.clearTimer(id);
+      this.render();
+    });
     // Um overlay aberto depois da pilha ficaria por cima dela: reentrar no top layer a põe acima de novo.
     this.raise();
+    // O mesmo id com o mesmo texto não é um aviso novo para quem ouve.
+    if (!previous || this.speechOf(previous) !== this.speechOf(item)) this.speak(item);
 
     return id;
   }
@@ -105,11 +130,14 @@ export class ArkToaster extends HTMLElementBase {
     if (this.exiting.has(id)) return;
     this.clearTimer(id);
 
+    const item = this.toasts.find((toast) => toast.id === id);
     const finalize = (): void => {
+      // Reemitido com o mesmo id durante a saída: o que está na lista já é outro toast.
+      if (item && !this.toasts.includes(item)) return;
       this.exiting.delete(id);
       this.entered.delete(id);
       this.toasts = this.toasts.filter((toast) => toast.id !== id);
-      this.render();
+      this.keepFocus(() => this.render());
     };
 
     const card = this.cardOf(id);
@@ -159,7 +187,7 @@ export class ArkToaster extends HTMLElementBase {
 
   private getBaseDuration(): number {
     const parsed = Number(this.getAttribute("duration") || "4000");
-    if (!Number.isFinite(parsed)) return 4000;
+    if (Number.isNaN(parsed)) return 4000;
     return Math.max(0, Math.floor(parsed));
   }
 
@@ -185,14 +213,90 @@ export class ArkToaster extends HTMLElementBase {
 
   private scheduleDismiss(toast: ArkToastItem): void {
     this.clearTimer(toast.id);
-    const duration = toast.duration ?? this.getBaseDuration();
-    if (duration <= 0 || toast.type === "loading") return;
+    const own = toast.duration ?? Number.NaN;
+    const duration = Number.isNaN(own) ? this.getBaseDuration() : own;
+    // 0 e Infinity mantêm o toast até ser fechado; o navegador trataria Infinity como atraso zero.
+    if (duration <= 0 || duration === Number.POSITIVE_INFINITY || toast.type === "loading") return;
 
     const timer = window.setTimeout(() => {
       this.dismiss(toast.id);
-    }, duration);
+    }, timerDelay(duration));
 
     this.timers.set(toast.id, timer);
+  }
+
+  // --- Leitor de tela ---
+
+  private getTypeText(type: ArkToastType): string {
+    const locale = resolveLocale(this.getAttribute("lang"));
+    if (type === "success") return locale.toastSuccess;
+    if (type === "info") return locale.toastInfo;
+    if (type === "warning") return locale.toastWarning;
+    if (type === "error") return locale.toastError;
+    if (type === "loading") return locale.loading;
+    return "";
+  }
+
+  private isUrgent(type: ArkToastType): boolean {
+    return type === "error" || type === "warning";
+  }
+
+  /** O que o leitor de tela ouve: título e descrição, com o tipo em palavras na frente quando é erro ou aviso. */
+  private speechOf(toast: ArkToastItem): string {
+    const title = this.isUrgent(toast.type) ? `${this.getTypeText(toast.type)}: ${toast.title}` : toast.title;
+    return [title, toast.description ?? ""]
+      .map((text) => text.trim())
+      .filter(Boolean)
+      .map((text) => (/[.!?…:;]$/.test(text) ? text : `${text}.`))
+      .join(" ");
+  }
+
+  // O announce() guarda só o último texto de cada urgência durante a janela dele, e de três toasts seguidos sobraria um.
+  // Os textos se acumulam até ela passar e saem num anúncio só. O timer daqui é criado depois do timer do announce(),
+  // com o mesmo atraso: a lista só esvazia com o texto já escrito.
+  private speak(toast: ArkToastItem): void {
+    if (!this.isConnected) return;
+    const politeness = this.isUrgent(toast.type) ? "assertive" : "polite";
+    const texts = this.speech[politeness];
+    const text = this.speechOf(toast);
+    if (!texts.includes(text)) texts.push(text);
+    announce(texts.join(" "), politeness);
+    window.clearTimeout(this.speechTimers[politeness]);
+    this.speechTimers[politeness] = window.setTimeout(() => {
+      texts.length = 0;
+    }, ANNOUNCE_WINDOW);
+  }
+
+  // --- Foco ---
+
+  // O clique num botão do toast não tira o foco do campo em que a pessoa estava: o botão sai da página logo depois, e
+  // o foco sairia com ele.
+  private readonly handleMouseDown = (event: MouseEvent): void => {
+    if (event.target instanceof Element && event.target.closest("button")) event.preventDefault();
+  };
+
+  private readonly handleFocusIn = (event: FocusEvent): void => {
+    const from = event.relatedTarget;
+    if (from instanceof HTMLElement && !this.root?.contains(from)) this.focusedBefore = from;
+  };
+
+  // Pelo teclado o foco entra no botão, e o card que sai o deixaria no body: a pessoa recomeçaria a página. Ele vai para
+  // o mesmo botão do card refeito, senão para o card vizinho, senão para onde estava antes de entrar na pilha.
+  private keepFocus(change: () => void): void {
+    const active = document.activeElement;
+    const card = active && this.root?.contains(active) ? active.closest<HTMLElement>("[data-toast-id]") : null;
+    const cards = card ? Array.from(this.root?.querySelectorAll<HTMLElement>("[data-toast-id]") ?? []) : [];
+    change();
+    if (!card || card.isConnected) return;
+
+    const id = card.dataset.toastId ?? "";
+    const again = this.cardOf(id)?.querySelector<HTMLElement>(`[data-ark="${active?.getAttribute("data-ark")}"]`);
+    const at = cards.indexOf(card);
+    const others = [this.cardOf(id), ...cards.slice(at + 1), ...cards.slice(0, at).reverse()];
+    const other = others
+      .filter((el): el is HTMLElement => !!el?.isConnected && !this.exiting.has(el.dataset.toastId ?? ""))
+      .flatMap((el) => focusableElements(el).slice(0, 1))[0];
+    (again ?? other ?? this.focusedBefore)?.focus();
   }
 
   // --- Pilha no top layer ---
@@ -226,20 +330,21 @@ export class ArkToaster extends HTMLElementBase {
 
   private getPalette(): ArkToasterPalette {
     // Redefine o que o UA dá a [popover] (inset, margin, border, padding, overflow, cores); o display vem do
-    // components.css, para a pilha vazia ficar oculta mesmo com display do autor.
+    // components.css, para a pilha vazia ficar oculta mesmo com display do autor. A pilha não passa da tela: o que não
+    // couber rola, com o toast mais novo à vista. É também o contêiner das classes `@max` dos cards.
     return {
       stack:
-        "ark:fixed ark:inset-auto ark:m-0 ark:w-full ark:max-w-sm ark:flex-col ark:gap-3 ark:overflow-visible ark:border-0 ark:bg-transparent ark:p-4 ark:text-inherit ark:pointer-events-none",
+        "ark:@container ark:fixed ark:inset-auto ark:m-0 ark:max-h-dvh ark:w-full ark:max-w-sm ark:flex-col ark:gap-3 ark:overflow-x-hidden ark:overflow-y-auto ark:overscroll-contain ark:border-0 ark:bg-transparent ark:p-4 ark:text-inherit ark:pointer-events-none",
       toastBase:
-        "ark:pointer-events-auto ark:rounded-xl ark:border ark:border-border ark:bg-surface/95 ark:p-4 ark:shadow-lg ark:backdrop-blur",
-      title: "ark:text-sm ark:font-semibold ark:text-fg",
-      description: "ark:mt-1 ark:text-xs ark:text-fg-soft",
+        "ark:pointer-events-auto ark:rounded-xl ark:border ark:bg-surface/95 ark:p-4 ark:shadow-lg ark:backdrop-blur",
+      title: "ark:text-sm ark:font-semibold ark:[overflow-wrap:anywhere] ark:text-fg",
+      description: "ark:mt-1 ark:text-xs ark:[overflow-wrap:anywhere] ark:text-fg-soft",
       closeButton:
-        "ark:rounded-md ark:border ark:border-border-strong ark:px-2 ark:py-1 ark:text-xs ark:text-fg-muted ark:transition ark:hover:bg-surface-muted",
+        "ark:rounded-md ark:border ark:border-border-strong ark:px-2 ark:py-1 ark:text-xs ark:transition ark:hover:bg-surface-muted",
       actionButton:
         "ark:rounded-md ark:px-2 ark:py-1 ark:text-xs ark:font-medium ark:text-primary-fg ark:bg-primary ark:transition ark:hover:bg-primary-hover",
       cancelButton:
-        "ark:rounded-md ark:px-2 ark:py-1 ark:text-xs ark:font-medium ark:text-fg-muted ark:transition ark:hover:bg-surface-muted",
+        "ark:rounded-md ark:px-2 ark:py-1 ark:text-xs ark:font-medium ark:transition ark:hover:bg-surface-muted",
       icon: "ark:text-sm"
     };
   }
@@ -264,14 +369,24 @@ export class ArkToaster extends HTMLElementBase {
     return "ark:bottom-0 ark:right-0 ark:items-end";
   }
 
-  private getToastTypeClasses(type: ArkToastType, richColors: boolean): string {
-    if (!richColors) return "";
+  /** Borda, fundo e texto na cor do tipo; vazio sem `rich-colors` ou no tipo padrão. */
+  private getToastTypeClasses(type: ArkToastType): string {
+    if (!this.hasRichColors()) return "";
 
-    if (type === "success") return "ark:border-success-border/60 ark:bg-success-soft ark:text-success-soft-fg";
-    if (type === "info") return "ark:border-info-border/60 ark:bg-info-soft ark:text-info-soft-fg";
-    if (type === "warning") return "ark:border-warning-border/60 ark:bg-warning-soft ark:text-warning-soft-fg";
-    if (type === "error") return "ark:border-danger-border/60 ark:bg-danger-soft ark:text-danger-soft-fg";
-    if (type === "loading") return "ark:border-info-border/60 ark:bg-info-soft ark:text-info-soft-fg";
+    // O tom suave é translúcido no tema escuro. Entra como imagem, por cima do fundo do card: sozinho, deixaria a
+    // página aparecer através do toast.
+    if (type === "success") {
+      return "ark:border-success-border/60 ark:bg-[linear-gradient(var(--ark-color-success-soft),var(--ark-color-success-soft))] ark:text-success-soft-fg";
+    }
+    if (type === "info" || type === "loading") {
+      return "ark:border-info-border/60 ark:bg-[linear-gradient(var(--ark-color-info-soft),var(--ark-color-info-soft))] ark:text-info-soft-fg";
+    }
+    if (type === "warning") {
+      return "ark:border-warning-border/60 ark:bg-[linear-gradient(var(--ark-color-warning-soft),var(--ark-color-warning-soft))] ark:text-warning-soft-fg";
+    }
+    if (type === "error") {
+      return "ark:border-danger-border/60 ark:bg-[linear-gradient(var(--ark-color-danger-soft),var(--ark-color-danger-soft))] ark:text-danger-soft-fg";
+    }
 
     return "";
   }
@@ -290,6 +405,8 @@ export class ArkToaster extends HTMLElementBase {
       this.root = document.createElement("div");
       this.root.setAttribute("part", "stack");
       this.root.setAttribute("popover", "manual");
+      this.root.addEventListener("mousedown", this.handleMouseDown);
+      this.root.addEventListener("focusin", this.handleFocusIn);
       this.appendChild(this.root);
     }
 
@@ -354,17 +471,29 @@ export class ArkToaster extends HTMLElementBase {
     card.dataset.toastId = toast.id;
     // Cada card compartilha o hook "toaster-toast"; desambigue via data-toast-id.
     applyTestHooks(this, "toaster", card, "toast");
-    card.className = `${palette.toastBase} ${this.getToastTypeClasses(toast.type, this.hasRichColors())}`.trim();
+    // A borda do tipo ou a neutra, nunca as duas: juntas no mesmo nó, vence a que vem depois na folha, não a do tipo.
+    const typeClasses = this.getToastTypeClasses(toast.type);
+    card.className = `${palette.toastBase} ${typeClasses || "ark:border-border"}`;
+    // O cinza dos botões não tem contraste sobre o fundo colorido.
+    const buttonText = typeClasses ? "ark:text-fg-soft" : "ark:text-fg-muted";
 
+    // Numa pilha estreita em relação à letra (letra grande no celular) as linhas quebram: o ícone em cima, o texto na
+    // largura toda e os botões embaixo.
     const row = document.createElement("div");
-    row.className = "ark:flex ark:items-start ark:gap-3";
+    row.className = "ark:flex ark:items-start ark:gap-3 ark:@max-[14rem]:flex-wrap";
 
     const icon = document.createElement("span");
+    icon.setAttribute("aria-hidden", "true");
     icon.className = `${palette.icon} ark:mt-0.5 ark:inline-flex ark:h-5 ark:w-5 ark:items-center ark:justify-center ark:rounded-full ark:border ark:border-current/20`;
     icon.textContent = this.getToastIcon(toast.type);
 
+    // O tipo em palavras, para quem volta ao toast pelo leitor de tela. Fora do título, que segue só com o texto do app.
+    const typeText = document.createElement("span");
+    typeText.className = "ark:sr-only";
+    typeText.textContent = this.getTypeText(toast.type);
+
     const content = document.createElement("div");
-    content.className = "ark:min-w-0 ark:flex-1";
+    content.className = "ark:min-w-0 ark:flex-1 ark:@max-[14rem]:basis-32";
 
     const title = document.createElement("h4");
     title.className = palette.title;
@@ -381,12 +510,13 @@ export class ArkToaster extends HTMLElementBase {
     }
 
     row.appendChild(icon);
+    if (typeText.textContent) row.appendChild(typeText);
     row.appendChild(content);
 
     if (this.hasCloseButton()) {
       const close = document.createElement("button");
       close.type = "button";
-      close.className = palette.closeButton;
+      close.className = `${palette.closeButton} ${buttonText}`;
       applyTestHooks(this, "toaster", close, "toast-close");
       close.textContent = this.getCloseLabel();
       close.addEventListener("click", () => this.dismiss(toast.id));
@@ -397,12 +527,12 @@ export class ArkToaster extends HTMLElementBase {
 
     if (toast.actionLabel || toast.cancelLabel) {
       const actions = document.createElement("div");
-      actions.className = "ark:mt-3 ark:flex ark:items-center ark:justify-end ark:gap-2";
+      actions.className = "ark:mt-3 ark:flex ark:items-center ark:justify-end ark:gap-2 ark:@max-[14rem]:flex-wrap";
 
       if (toast.cancelLabel) {
         const cancel = document.createElement("button");
         cancel.type = "button";
-        cancel.className = palette.cancelButton;
+        cancel.className = `${palette.cancelButton} ${buttonText}`;
         applyTestHooks(this, "toaster", cancel, "toast-cancel");
         cancel.textContent = toast.cancelLabel;
         cancel.addEventListener("click", () => this.dismiss(toast.id));

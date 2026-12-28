@@ -66,6 +66,13 @@ export const Default = {
     expect(polite?.textContent).toBe("");
     await waitFor(() => expect(polite?.textContent).toBe("Requisição enviada"));
 
+    // Duas mensagens seguidas com a mesma urgência: vale a última. A de outra urgência não toma o lugar dela.
+    announce("Primeira");
+    announce("Segunda");
+    announce("Urgente", "assertive");
+    await waitFor(() => expect(polite?.textContent).toBe("Segunda"));
+    await waitFor(() => expect(assertive?.textContent).toBe("Urgente"));
+
     expect(document.querySelectorAll('[data-ark="announcer"]').length).toBe(1);
     expect(canvasElement.querySelector('[role="status"], [role="alert"]')).toBeNull();
   }

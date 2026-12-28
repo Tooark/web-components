@@ -13,6 +13,7 @@ import { ArkInput } from "./ark-input";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
+import { timerDelay } from "./timer-delay";
 import { upgradeProperties } from "./upgrade-properties";
 
 let paletteSeq = 0;
@@ -332,7 +333,7 @@ export class ArkCommandPalette extends HTMLElementBase {
     this.queryTimer = window.setTimeout(() => {
       this.queryTimer = null;
       this.dispatchEvent(new CustomEvent("ark-query", { detail: { query }, bubbles: true, composed: true }));
-    }, this.queryDelay);
+    }, timerDelay(this.queryDelay));
   };
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {

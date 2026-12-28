@@ -3,6 +3,7 @@ import { ArkButton } from "./ark-button";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
+import { timerDelay } from "./timer-delay";
 import { upgradeProperties } from "./upgrade-properties";
 
 /** Ícone de copiar (duas folhas) e o check do feedback, chrome próprio do componente. */
@@ -109,7 +110,7 @@ export class ArkCopyButton extends ArkButton {
       this.feedbackTimer = null;
       this.copied = false;
       this.updateAppearance();
-    }, this.feedbackMs);
+    }, timerDelay(this.feedbackMs));
     this.updateAppearance();
 
     announce(this.getLocale().copied);

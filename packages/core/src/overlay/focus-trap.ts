@@ -144,6 +144,8 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
 
   // Último elemento do container que teve o foco: é para onde o foco volta quando escapa.
   let lastFocused: HTMLElement | null = null;
+  // O elemento focado num popover por cima (o botão de um toast), enquanto o foco está nele.
+  let aboveFocused: HTMLElement | null = null;
 
   // Foca um elemento do container e diz se o foco ficou lá dentro: `focus()` não faz nada num elemento desabilitado
   // ou sem caixa, e nesse caso nenhum focusin avisaria que o foco continua fora.
@@ -210,9 +212,11 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
     const target = event.target;
     if (target instanceof HTMLElement && target !== container && container.contains(target)) {
       lastFocused = target;
+      aboveFocused = null;
       return;
     }
-    if (!owns(target, false)) focusInside();
+    if (owns(target, false)) aboveFocused = target instanceof HTMLElement && target !== container ? target : null;
+    else focusInside();
   };
 
   // O elemento focado deixou de aceitar o foco com o trap ativo: saiu da página ou deixou de ser desenhado (o botão
@@ -245,6 +249,11 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
 
   const removals = new MutationObserver(() => {
     if (lastFocused && !lastFocused.isConnected) recover(lastFocused);
+    if (aboveFocused && !aboveFocused.isConnected) {
+      const lost = aboveFocused;
+      aboveFocused = null;
+      recover(lost);
+    }
   });
 
   // O ponteiro é solto só no fim do gesto: se o pointerdown fora fechar o overlay (e liberar o trap), o click do
@@ -292,7 +301,10 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
       doc.addEventListener("keydown", handleKeydown, true);
       doc.addEventListener("focusin", handleFocusIn, true);
       doc.addEventListener("focusout", handleFocusOut, true);
+      // O documento inteiro: um popover por cima fica fora do container. O container vai à parte porque pode estar num
+      // shadow root, que o documento não observa.
       removals.observe(container, { childList: true, subtree: true });
+      removals.observe(doc, { childList: true, subtree: true });
       bindPointer();
     },
     pause(): void {
@@ -301,6 +313,7 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
       doc.removeEventListener("focusin", handleFocusIn, true);
       doc.removeEventListener("focusout", handleFocusOut, true);
       removals.disconnect();
+      aboveFocused = null;
       if (!gesture) unbindPointer();
     },
     restore: focusInside

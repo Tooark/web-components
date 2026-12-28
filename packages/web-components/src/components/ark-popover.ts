@@ -382,7 +382,7 @@ export class ArkPopover extends HTMLElementBase {
     // Redefine o que o UA dá a [popover]; left/top vêm do posicionamento e o display, com as transições, do
     // components.css.
     this.applyOwnClasses(
-      "ark:fixed ark:inset-auto ark:m-0 ark:max-w-xs ark:max-h-[calc(100vh-1rem)] ark:overflow-y-auto ark:overscroll-contain ark:rounded-lg ark:border ark:border-border ark:bg-surface ark:p-3 ark:text-start ark:text-sm ark:text-fg ark:shadow-lg ark:outline-none ark:focus-visible:ring-2 ark:focus-visible:ring-ring".split(
+      "ark:fixed ark:inset-auto ark:m-0 ark:max-w-xs ark:max-h-[calc(100vh-1rem)] ark:overflow-y-auto ark:overscroll-contain ark:rounded-lg ark:border ark:border-border ark:bg-surface ark:p-3 ark:text-start ark:text-sm ark:break-words ark:text-fg ark:shadow-lg ark:outline-none ark:focus-visible:ring-2 ark:focus-visible:ring-ring".split(
         " "
       )
     );

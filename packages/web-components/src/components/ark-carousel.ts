@@ -2,6 +2,7 @@ import type { ArkCarouselSnap, ArkIntent } from "@tooark/core";
 import { prefersReducedMotion } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { applyTestHooks } from "./test-hooks";
+import { timerDelay } from "./timer-delay";
 import { upgradeProperties } from "./upgrade-properties";
 
 type ArkCarouselPalette = {
@@ -417,7 +418,7 @@ export class ArkCarousel extends HTMLElementBase {
 
     this.autoplayId = window.setInterval(() => {
       this.goTo(this.currentIndex + 1, { emit: true });
-    }, this.getAutoplayDelay());
+    }, timerDelay(this.getAutoplayDelay()));
   }
 
   private stopAutoplay(): void {

@@ -253,7 +253,7 @@ export class ArkAccordionItem extends HTMLElementBase {
     trigger.setAttribute("data-ark-chrome", "trigger");
     trigger.addEventListener("click", () => this.toggle());
     const label = document.createElement("span");
-    label.className = "ark:min-w-0 ark:flex-1";
+    label.className = "ark:min-w-0 ark:flex-1 ark:break-words";
     trigger.append(label);
     // Sem os espaços do template entre as tags: o texto do título (textContent) fica só o rótulo.
     trigger.insertAdjacentHTML("beforeend", CHEVRON_SVG.trim().replace(/>\s+</g, "><"));
