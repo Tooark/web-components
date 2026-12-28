@@ -142,7 +142,12 @@ const ACTIONS: Record<ButtonItem, ToolbarAction> = {
   redo: { icon: "redo", label: "redo", run: (e) => e.chain().focus().redo().run(), can: (e) => e.can().redo() }
 };
 
-const ALL_ITEMS = new Set<string>(Object.values(ARK_WYSIWYG_TOOLBAR_GROUPS).flat());
+const ALL_ITEMS = new Set<string>([...Object.values(ARK_WYSIWYG_TOOLBAR_GROUPS).flat(), ...Object.keys(ACTIONS)]);
+
+/** Itens do grupo pedido em `toolbar`, só entre as chaves da tabela ("constructor" não é um grupo). */
+function itemsOf(group: string): ArkWysiwygToolbarItem[] | undefined {
+  return Object.getOwnPropertyDescriptor(ARK_WYSIWYG_TOOLBAR_GROUPS, group)?.value;
+}
 
 function groupOf(item: ArkWysiwygToolbarItem): ArkWysiwygToolbarGroup {
   if (item.startsWith("heading")) return "style";
@@ -199,6 +204,8 @@ export class ArkWysiwygEditor extends HTMLElementBase {
   private labels: ArkWysiwygLabels = resolveWysiwygLabels("en");
   /** Controles da toolbar na ordem visual, para o tabindex circulante. */
   private controls: HTMLElement[] = [];
+  /** Item de cada controle, na mesma ordem: devolve o foco ao mesmo item quando a toolbar é refeita. */
+  private items: ArkWysiwygToolbarItem[] = [];
   /** Sincronizadores por controle (estado ativo, habilitado, cor atual), rodados a cada mudança de seleção. */
   private syncers: Array<() => void> = [];
   /** Para de observar o tema da página; só existe com `theme="auto"`. */
@@ -238,8 +245,11 @@ export class ArkWysiwygEditor extends HTMLElementBase {
   }
 
   set uploadFile(value: ArkWysiwygUploader | null | undefined) {
+    const had = this.uploader !== null;
     this.uploader = typeof value === "function" ? value : null;
-    if (this.instance) this.build();
+    this.instance?.setOptions({ uploadFile: this.uploader ?? undefined });
+    // Uma função nova a cada render (React, Vue) só vale para o próximo envio: a barra muda quando o gancho chega ou sai.
+    if (had !== (this.uploader !== null)) this.renderToolbar();
   }
 
   /** Paleta da cor do texto (atributo `colors` em JSON ou propriedade). */
@@ -274,9 +284,9 @@ export class ArkWysiwygEditor extends HTMLElementBase {
     // Gravadas antes do registro: o setter guarda e só a montagem abaixo constrói.
     upgradeProperties(this);
     ensureWysiwygStyles();
-    // Sem `lang` próprio os rótulos seguem setArkLocale(): a troca reconstrói, como a do atributo (o texto fica).
+    // Sem `lang` próprio os rótulos seguem setArkLocale().
     this.disposeLocale ??= observeArkLocale(() => {
-      if (!this.hasAttribute("lang") && this.instance) this.build();
+      if (!this.hasAttribute("lang")) this.renderToolbar();
     });
     this.build();
   }
@@ -288,24 +298,30 @@ export class ArkWysiwygEditor extends HTMLElementBase {
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
-    if (oldValue === newValue || !this.instance) return;
+    if (oldValue === newValue) return;
+    if (!this.instance) {
+      // Conectado e sem editor, a montagem falhou: o atributo que mudou pode ser a correção.
+      if (this.disposeLocale) this.build();
+      return;
+    }
 
     if (name === "theme") {
       this.applyTheme(this.getTheme());
       this.syncThemeObserver();
-      return;
-    }
-    if (name === "editable") {
+    } else if (name === "editable") {
       this.instance.setEditable(this.isEditable());
       this.syncToolbar();
-      return;
-    }
-    if (name === "testid") {
+    } else if (name === "testid") {
       this.applyHooks();
-      return;
+    } else if (name === "aria-label") {
+      this.instance.setOptions({ label: newValue || undefined });
+    } else if (name === "placeholder") {
+      this.instance.setOptions({ placeholder: newValue || undefined });
+    } else if (name === "max-file-size") {
+      this.instance.setOptions({ maxFileSize: this.getMaxFileSize() });
+    } else {
+      this.renderToolbar();
     }
-    // placeholder, toolbar, rótulos, paletas e limite exigem reconstrução.
-    this.build();
   }
 
   /** Envia um arquivo pelo gancho e insere a mídia na seleção; `false` se recusado (o evento diz por quê). */
@@ -397,10 +413,10 @@ export class ArkWysiwygEditor extends HTMLElementBase {
       }
     };
     for (const token of tokens) {
-      if (token in ARK_WYSIWYG_TOOLBAR_GROUPS) {
-        const group = token as ArkWysiwygToolbarGroup;
-        push(group, ARK_WYSIWYG_TOOLBAR_GROUPS[group]);
-      } else if (ALL_ITEMS.has(token) || token in ACTIONS) {
+      const items = itemsOf(token);
+      if (items) {
+        push(token as ArkWysiwygToolbarGroup, items);
+      } else if (ALL_ITEMS.has(token)) {
         const item = token as ArkWysiwygToolbarItem;
         push(groupOf(item), [item]);
       }
@@ -417,17 +433,9 @@ export class ArkWysiwygEditor extends HTMLElementBase {
 
   private build(): void {
     this.teardown();
-    this.labels = this.resolveLabels();
 
     const root = document.createElement("div");
     root.className = "ark-wysiwyg";
-
-    const segments = this.getToolbar();
-    if (segments) {
-      this.toolbarEl = this.buildToolbar(segments);
-      root.appendChild(this.toolbarEl);
-    }
-
     const mount = document.createElement("div");
     mount.className = "ark-wysiwyg__content";
     root.appendChild(mount);
@@ -467,10 +475,37 @@ export class ArkWysiwygEditor extends HTMLElementBase {
 
     this.instance.editor.on("selectionUpdate", this.syncToolbar);
     this.instance.editor.on("transaction", this.syncToolbar);
-    this.syncToolbar();
     this.root.setAttribute("data-ark-theme", this.instance.resolvedTheme());
-    this.applyHooks();
+    this.renderToolbar();
     this.syncThemeObserver();
+  }
+
+  // Rótulos, grupos, paletas e a chegada do gancho só mudam a barra. O Tiptap continua o mesmo, com foco, cursor,
+  // histórico de desfazer e envios em andamento.
+  private renderToolbar(): void {
+    if (!this.root || !this.instance) return;
+    const previous = this.toolbarEl;
+    const focused = (this.getRootNode() as Document | ShadowRoot).activeElement;
+    const hadFocus = previous?.contains(focused) ?? false;
+    const current = this.items[this.controls.findIndex((control) => control.tabIndex === 0)];
+
+    this.labels = this.resolveLabels();
+    this.controls = [];
+    this.syncers = [];
+    const segments = this.getToolbar();
+    this.items = segments ? segments.flatMap((segment) => segment.items) : [];
+    this.toolbarEl = segments ? this.buildToolbar(segments) : null;
+    previous?.remove();
+    if (this.toolbarEl) this.root.prepend(this.toolbarEl);
+    this.applyHooks();
+    this.syncToolbar();
+
+    // O foco e o tab stop voltam ao mesmo item; sem ele, ao primeiro da barra, e sem barra o foco vai ao texto.
+    const same = this.controls[this.items.indexOf(current)] as HTMLButtonElement | undefined;
+    if (same && !same.disabled) this.setCurrent(same);
+    if (!hadFocus) return;
+    const target = this.controls.find((control) => control.tabIndex === 0) ?? this.instance.editor.view.dom;
+    target.focus({ preventScroll: true });
   }
 
   // Raiz, toolbar e conteúdo editável levam os hooks de E2E, como os componentes de @tooark/web-components.
@@ -505,8 +540,6 @@ export class ArkWysiwygEditor extends HTMLElementBase {
     toolbar.setAttribute("role", "toolbar");
     toolbar.addEventListener("keydown", this.handleToolbarKeydown);
     toolbar.addEventListener("focusin", this.handleToolbarFocus);
-    this.controls = [];
-    this.syncers = [];
 
     segments.forEach((segment, index) => {
       if (index > 0) {
@@ -565,8 +598,9 @@ export class ArkWysiwygEditor extends HTMLElementBase {
     button.setAttribute("aria-label", label);
     button.tabIndex = -1;
     // No mouse o botão não rouba o foco do editor (padrão de toolbar de editor): a seleção continua visível e o
-    // comando aplica sobre ela sem vai-e-volta de foco. O focus() do Tiptap só devolve o foco no próximo frame, e
-    // um Enter digitado nesse intervalo acionava o botão em vez de chegar ao editor. Teclado entra pelo Tab.
+    // comando aplica sobre ela sem vai-e-volta de foco. Fora do Safari e dos celulares, o focus() do Tiptap só
+    // devolve o foco no próximo frame, e um Enter digitado nesse intervalo acionava o botão em vez de chegar ao
+    // editor. Teclado entra pelo Tab.
     button.addEventListener("mousedown", (event) => event.preventDefault());
     button.addEventListener("click", () => this.setCurrent(button));
     this.controls.push(button);
@@ -590,13 +624,25 @@ export class ArkWysiwygEditor extends HTMLElementBase {
       option.textContent = `${this.labels.heading} ${level}`;
       select.appendChild(option);
     }
+    // Com a lista fechada, cada seta ou letra já é uma escolha: só a do ponteiro devolve o foco ao texto.
+    let fromPointer = false;
+    select.addEventListener("pointerdown", () => {
+      fromPointer = true;
+    });
+    select.addEventListener("keydown", () => {
+      fromPointer = false;
+    });
     select.addEventListener("change", () => {
       if (!this.instance) return;
-      const chain = this.instance.editor.chain().focus();
-      if (select.value === "paragraph") {
+      // Lido antes do focus(): onde ele age na hora (Safari e celulares), a barra se atualiza e o select volta ao
+      // estilo atual do bloco.
+      const style = select.value;
+      const chain = this.instance.editor.chain();
+      if (fromPointer) chain.focus();
+      if (style === "paragraph") {
         chain.setParagraph().run();
       } else {
-        chain.setHeading({ level: Number(select.value) as 1 | 2 | 3 | 4 }).run();
+        chain.setHeading({ level: Number(style) as 1 | 2 | 3 | 4 }).run();
       }
       this.syncToolbar();
     });
@@ -842,7 +888,7 @@ export class ArkWysiwygEditor extends HTMLElementBase {
     this.disposeTheme?.();
     this.disposeTheme = null;
     if (this.instance) {
-      // Reconstruir (toolbar, rótulos, paletas, gancho) ou mover o nó no DOM não pode perder o que foi digitado.
+      // Mover o nó no DOM desmonta e monta de novo: o que foi digitado não pode se perder.
       this.pendingContent = this.instance.getJSON();
       this.instance.editor.off("selectionUpdate", this.syncToolbar);
       this.instance.editor.off("transaction", this.syncToolbar);
@@ -850,6 +896,7 @@ export class ArkWysiwygEditor extends HTMLElementBase {
       this.instance = null;
     }
     this.controls = [];
+    this.items = [];
     this.syncers = [];
     this.toolbarEl = null;
     if (this.root) {

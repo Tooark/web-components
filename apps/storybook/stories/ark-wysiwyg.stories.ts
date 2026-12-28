@@ -1,3 +1,4 @@
+import { setArkLocale } from "@tooark/core";
 import type {
   ArkWysiwygContent,
   ArkWysiwygEditor,
@@ -116,6 +117,42 @@ function buttonsOf(editor: ArkWysiwygEditor): string[] {
 
 function selectAll(editor: ArkWysiwygEditor): void {
   editor.editor?.chain().focus().selectAll().run();
+}
+
+const contentOf = (editor: ArkWysiwygEditor): HTMLElement => editor.querySelector<HTMLElement>(".ProseMirror")!;
+
+const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+const pngFile = (name: string): File => new File([new Uint8Array([137, 80, 78, 71])], name, { type: "image/png" });
+
+// O Firefox ignora o `clipboardData` passado ao construtor do evento: ele entra por cima.
+function pasteInto(content: HTMLElement, fill: (data: DataTransfer) => void): void {
+  const clipboardData = new DataTransfer();
+  fill(clipboardData);
+  const event = new Event("paste", { bubbles: true, cancelable: true });
+  Object.defineProperty(event, "clipboardData", { value: clipboardData });
+  content.dispatchEvent(event);
+}
+
+/** Blocos do documento em texto: o de uma imagem é o `alt` entre colchetes. */
+const blocksOf = (editor: ArkWysiwygEditor): string[] =>
+  (editor.content?.content ?? []).map((node) =>
+    node.type === "image" ? `[${node.attrs?.alt}]` : (node.content ?? []).map((child) => child.text ?? "").join("")
+  );
+
+/** Uploader que só responde quando a story manda, para o envio terminar no momento certo. */
+function heldUploader(): {
+  uploadFile: (file: File) => Promise<ArkWysiwygUploadResult>;
+  finish: (name: string) => void;
+} {
+  const waiting = new Map<string, () => void>();
+  return {
+    uploadFile: (file) =>
+      new Promise((resolve) => {
+        waiting.set(file.name, () => resolve({ src: "/sample-image.svg", alt: file.name }));
+      }),
+    finish: (name) => waiting.get(name)?.()
+  };
 }
 
 export const Editor = {
@@ -388,11 +425,7 @@ export const PastedMedia = {
     const content = editor.querySelector<HTMLElement>(".ProseMirror")!;
     const errors: ArkWysiwygUploadError[] = [];
     editor.addEventListener("ark-wysiwyg-upload-error", (event) => errors.push((event as CustomEvent).detail));
-    const paste = (fill: (data: DataTransfer) => void): void => {
-      const data = new DataTransfer();
-      fill(data);
-      content.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
-    };
+    const paste = (fill: (data: DataTransfer) => void): void => pasteInto(content, fill);
     await userEvent.click(content);
 
     paste((data) =>
@@ -585,10 +618,336 @@ export const EditorAndViewer = {
   }
 };
 
+// Um pai que renderiza a cada tecla (React, Vue) entrega uma função nova em `uploadFile` a cada mudança.
+export const NewUploadFileOnEveryChange = {
+  args: { toolbar: "marks,media,history" },
+  render: (args: StoryArgs): HTMLElement => {
+    const editor = makeEditor(args, null);
+    const used: string[] = [];
+    let render = 0;
+    const assign = (): void => {
+      const turn = ++render;
+      editor.uploadFile = async (file) => {
+        used.push(`${file.name} no render ${turn}`);
+        return fakeUploader(file);
+      };
+    };
+    assign();
+    editor.addEventListener("ark-wysiwyg-change", assign);
+    Object.assign(editor, { used, renders: () => render });
+    return editor;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-wysiwyg-editor") as ArkWysiwygEditor & {
+      used: string[];
+      renders: () => number;
+    };
+    const tiptap = editor.editor;
+    const content = contentOf(editor);
+    await userEvent.click(content);
+    await userEvent.keyboard("Uma frase inteira");
+    await waitFor(() => expect(content.textContent).toBe("Uma frase inteira"));
+    expect(editor.renders()).toBeGreaterThan(10);
+    expect(content).toHaveFocus();
+    expect(editor.editor).toBe(tiptap);
+
+    // O próximo envio usa a função do último render.
+    const last = editor.renders();
+    await expect(editor.insertFile(pngFile("planta.png"))).resolves.toBe(true);
+    expect(editor.used).toEqual([`planta.png no render ${last}`]);
+
+    // O histórico continua: desfazer volta até o documento vazio.
+    while (editor.editor?.can().undo()) editor.editor.commands.undo();
+    expect(content.textContent).toBe("");
+  }
+};
+
+// Rótulos, grupos, paletas, limite, nome e placeholder mudam com o editor no lugar: foco, cursor e desfazer ficam.
+export const AttributesKeepCursorAndUndo = {
+  args: { toolbar: "marks,history", lang: undefined },
+  render: (args: StoryArgs): HTMLElement => makeEditor(args, null),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const editor = canvasElement.querySelector("ark-wysiwyg-editor") as ArkWysiwygEditor;
+    const tiptap = editor.editor!;
+    const content = contentOf(editor);
+    expect(content.querySelector("p")).toHaveAttribute("data-placeholder", "Escreva alguma coisa...");
+    editor.setAttribute("placeholder", "Conte o que mudou");
+    expect(content.querySelector("p")).toHaveAttribute("data-placeholder", "Conte o que mudou");
+    editor.removeAttribute("placeholder");
+    expect(content.querySelector("p")?.hasAttribute("data-placeholder")).toBe(false);
+
+    await userEvent.click(content);
+    await userEvent.keyboard("Uma frase");
+    await waitFor(() => expect(content.textContent).toBe("Uma frase"));
+    tiptap.commands.setTextSelection(4);
+
+    const changes: Array<[string, () => void]> = [
+      ["aria-label", () => editor.setAttribute("aria-label", "Ata")],
+      ["placeholder", () => editor.setAttribute("placeholder", "Escreva")],
+      ["max-file-size", () => editor.setAttribute("max-file-size", "2048")],
+      ["toolbar", () => editor.setAttribute("toolbar", "all")],
+      ["colors", () => editor.setAttribute("colors", '["#dc2626"]')],
+      ["locale-json", () => editor.setAttribute("locale-json", '{"bold":"Forte"}')],
+      ["setArkLocale", () => setArkLocale("es")],
+      ["lang", () => editor.setAttribute("lang", "pt")],
+      [
+        "uploadFile",
+        () => {
+          editor.uploadFile = fakeUploader;
+        }
+      ]
+    ];
+    try {
+      for (const [name, change] of changes) {
+        change();
+        expect([name, editor.editor === tiptap, document.activeElement === content]).toEqual([name, true, true]);
+        expect([name, tiptap.state.selection.from]).toEqual([name, 4]);
+      }
+    } finally {
+      setArkLocale(null);
+    }
+    expect(canvas.getByRole("textbox", { name: "Ata" })).toBe(content);
+    expect(canvas.getByRole("button", { name: "Forte" })).toBeVisible();
+    expect(canvas.getByRole("button", { name: "Imagem" })).toBeVisible();
+    editor.removeAttribute("aria-label");
+    expect(content.hasAttribute("aria-label")).toBe(false);
+    editor.setAttribute("aria-label", "Ata");
+
+    await userEvent.keyboard("!");
+    await waitFor(() => expect(content.textContent).toBe("Uma! frase"));
+    while (tiptap.can().undo()) tiptap.commands.undo();
+    expect(content.textContent).toBe("");
+
+    // Com o foco na barra, ele fica no mesmo item da barra nova; se ela sai, vai para o texto.
+    canvas.getByRole("button", { name: "Itálico" }).focus();
+    editor.setAttribute("lang", "en");
+    expect(canvas.getByRole("button", { name: "Italic" })).toHaveFocus();
+    expect(canvas.getByRole("button", { name: "Italic" })).toHaveAttribute("tabindex", "0");
+    editor.setAttribute("toolbar", "none");
+    expect(content).toHaveFocus();
+  }
+};
+
+// Quem insere a mídia e segue escrevendo continua no parágrafo de baixo: a letra não apaga a imagem.
+export const TypingAfterMediaKeepsIt = {
+  args: { toolbar: "media" },
+  render: (args: StoryArgs): HTMLElement => {
+    const editor = makeEditor(args, null);
+    editor.uploadFile = fakeUploader;
+    return editor;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-wysiwyg-editor") as ArkWysiwygEditor;
+    const content = contentOf(editor);
+    const start = async (text: string): Promise<void> => {
+      editor.content = null;
+      await userEvent.click(content);
+      if (text) await userEvent.keyboard(text);
+      await waitFor(() => expect(content.textContent).toBe(text));
+    };
+
+    for (const text of ["Veja:", ""]) {
+      await start(text);
+      await editor.insertFile(pngFile("planta.png"));
+      await userEvent.keyboard("legenda");
+      await waitFor(() => expect(blocksOf(editor)).toEqual([...(text ? [text] : []), "[planta.png]", "legenda"]));
+    }
+
+    // HTML colado que termina em imagem.
+    await start("Veja:");
+    pasteInto(content, (data) =>
+      data.setData("text/html", '<p>Colado</p><img src="/sample-image.svg" alt="planta.png">')
+    );
+    await waitFor(() => expect(content.querySelector("img")).not.toBeNull());
+    await userEvent.keyboard("legenda");
+    await waitFor(() => expect(blocksOf(editor)).toEqual(["Veja:Colado", "[planta.png]", "legenda"]));
+
+    // Conteúdo do app que termina em imagem, para quem entra no texto pelo teclado.
+    editor.content = {
+      type: "doc",
+      content: [{ type: "image", attrs: { src: "/sample-image.svg", alt: "capa.png" } }]
+    };
+    content.focus();
+    await userEvent.keyboard("legenda");
+    await waitFor(() => expect(blocksOf(editor)).toEqual(["[capa.png]", "legenda"]));
+
+    // No meio do parágrafo o cursor já fica depois da imagem, sem linha em branco sobrando.
+    editor.content = {
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "AntesDepois" }] }]
+    };
+    editor.editor?.chain().focus().setTextSelection(6).run();
+    await editor.insertFile(pngFile("planta.png"));
+    await userEvent.keyboard("legenda ");
+    await waitFor(() => expect(blocksOf(editor)).toEqual(["Antes", "[planta.png]", "legenda Depois"]));
+  }
+};
+
+// O envio termina quando a pessoa já seguiu: a mídia entra no lugar dela, sem levar o cursor nem o foco.
+export const UploadLeavesWritingAlone = {
+  args: { toolbar: "media" },
+  render: (args: StoryArgs): HTMLElement => {
+    const wrap = document.createElement("div");
+    const title = document.createElement("input");
+    title.setAttribute("aria-label", "Título da nota");
+    wrap.append(title, makeEditor(args, null));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const editor = canvasElement.querySelector("ark-wysiwyg-editor") as ArkWysiwygEditor;
+    const title = canvas.getByRole("textbox", { name: "Título da nota" }) as HTMLInputElement;
+    const content = contentOf(editor);
+    const upload = heldUploader();
+    editor.uploadFile = upload.uploadFile;
+
+    // Em outro campo: o texto e o foco ficam nele.
+    await userEvent.click(content);
+    await userEvent.keyboard("Veja:");
+    await waitFor(() => expect(content.textContent).toBe("Veja:"));
+    let sent = editor.insertFile(pngFile("planta.png"));
+    await userEvent.type(title, "Obra da r");
+    upload.finish("planta.png");
+    await sent;
+    await userEvent.keyboard("ua");
+    expect(title).toHaveValue("Obra da rua");
+    expect(title).toHaveFocus();
+    expect(blocksOf(editor).slice(0, 2)).toEqual(["Veja:", "[planta.png]"]);
+
+    // No próprio texto, antes do ponto da inserção: a frase sai inteira e a imagem continua depois de "Veja:".
+    editor.content = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Veja:" }] }] };
+    editor.editor?.chain().focus().setTextSelection(6).run();
+    await waitFor(() => expect(content).toHaveFocus());
+    sent = editor.insertFile(pngFile("planta.png"));
+    editor.editor?.commands.setTextSelection(1);
+    await userEvent.keyboard("Oi, tu");
+    await waitFor(() => expect(content.textContent).toBe("Oi, tuVeja:"));
+    upload.finish("planta.png");
+    await sent;
+    await userEvent.keyboard("do bem? ");
+    await waitFor(() => expect(blocksOf(editor).slice(0, 2)).toEqual(["Oi, tudo bem? Veja:", "[planta.png]"]));
+
+    // Três arquivos de uma vez, o primeiro mais lento: cada um entra ao ficar pronto, na ordem em que vieram.
+    editor.content = null;
+    await userEvent.click(content);
+    pasteInto(content, (data) => {
+      for (const name of ["1.png", "2.png", "3.png"]) data.items.add(pngFile(name));
+    });
+    upload.finish("2.png");
+    await waitFor(() => expect(blocksOf(editor)).toEqual(["[2.png]", ""]));
+    upload.finish("1.png");
+    await waitFor(() => expect(blocksOf(editor)).toEqual(["[1.png]", "[2.png]", ""]));
+    upload.finish("3.png");
+    await waitFor(() => expect(blocksOf(editor)).toEqual(["[1.png]", "[2.png]", "[3.png]", ""]));
+    await userEvent.keyboard("legenda");
+    await waitFor(() => expect(blocksOf(editor)).toEqual(["[1.png]", "[2.png]", "[3.png]", "legenda"]));
+
+    // O editor sai da página com um envio em andamento: o app fica sabendo que a mídia não entrou.
+    const errors: ArkWysiwygUploadError[] = [];
+    editor.addEventListener("ark-wysiwyg-upload-error", (event) => errors.push((event as CustomEvent).detail));
+    sent = editor.insertFile(pngFile("perdida.png"));
+    editor.remove();
+    upload.finish("perdida.png");
+    await expect(sent).resolves.toBe(false);
+    expect(errors.map((error) => `${error.file.name}: ${error.reason}`)).toEqual(["perdida.png: failed"]);
+  }
+};
+
+const SAFARI_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+
+// O seletor de estilo no Safari, onde o foco volta ao texto na hora, e pelo teclado com a lista fechada.
+export const StyleSelect = {
+  args: { toolbar: "style" },
+  render: (args: StoryArgs): HTMLElement => makeEditor(args, null),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const editor = canvasElement.querySelector("ark-wysiwyg-editor") as ArkWysiwygEditor;
+    const content = contentOf(editor);
+    const select = canvas.getByRole("combobox", { name: "Estilo do texto" }) as HTMLSelectElement;
+    await userEvent.click(content);
+    await userEvent.keyboard("Título");
+    await waitFor(() => expect(content.textContent).toBe("Título"));
+
+    // O Tiptap lê o navegador a cada chamada: com o de um Safari, ele foca na hora.
+    Object.defineProperty(navigator, "userAgent", { configurable: true, get: () => SAFARI_UA });
+    try {
+      await userEvent.selectOptions(select, "2");
+    } finally {
+      delete (navigator as { userAgent?: string }).userAgent;
+    }
+    expect(editor.editor?.isActive("heading", { level: 2 })).toBe(true);
+    // O Tiptap repete o foco no quadro seguinte; sem esperar por ele, tiraria o foco do seletor mais abaixo.
+    await nextFrame();
+    expect(content).toHaveFocus();
+
+    // Cada seta é uma escolha (a tecla simulada não troca a opção, então a story troca): o foco fica no seletor.
+    select.focus();
+    for (const level of [3, 4]) {
+      await userEvent.keyboard("{ArrowDown}");
+      select.value = String(level);
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      await nextFrame();
+      expect(editor.editor?.isActive("heading", { level })).toBe(true);
+      expect(select).toHaveFocus();
+    }
+  }
+};
+
+// Travar e destravar a edição não é uma edição: um app que salva a cada `ark-wysiwyg-change` entraria em laço.
+export const EditableEmitsNoChange = {
+  args: { toolbar: "marks" },
+  render: (args: StoryArgs): HTMLElement => makeEditor(args, null),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-wysiwyg-editor") as ArkWysiwygEditor;
+    const content = contentOf(editor);
+    let changes = 0;
+    editor.addEventListener("ark-wysiwyg-change", () => changes++);
+    editor.setAttribute("editable", "false");
+    expect(content).toHaveAttribute("contenteditable", "false");
+    expect(within(canvasElement).getByRole("button", { name: "Negrito" })).toBeDisabled();
+    editor.removeAttribute("editable");
+    expect(content).toHaveAttribute("contenteditable", "true");
+    expect(within(canvasElement).getByRole("button", { name: "Negrito" })).toBeEnabled();
+    expect(changes).toBe(0);
+
+    await userEvent.click(content);
+    await userEvent.keyboard("a");
+    await waitFor(() => expect(changes).toBe(1));
+  }
+};
+
+// Traduções que ainda não chegaram (`localeJson={null}` vira o texto "null") e nomes que todo objeto do JS traz.
+export const InvalidAttributesKeepTheEditor = {
+  render: (args: StoryArgs): HTMLElement => {
+    const wrap = document.createElement("div");
+    const pending = makeEditor({ ...args, lang: "pt" }, null);
+    pending.setAttribute("locale-json", "null");
+    const unknown = makeEditor({ ...args, lang: "pt", toolbar: "constructor,__proto__,toString,bold" }, null);
+    wrap.append(pending, unknown);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [pending, unknown] = Array.from(canvasElement.querySelectorAll<ArkWysiwygEditor>("ark-wysiwyg-editor"));
+    expect(contentOf(pending)).toBeVisible();
+    expect(buttonsOf(pending)[1]).toBe("Negrito");
+    pending.setAttribute("locale-json", JSON.stringify({ bold: "Forte" }));
+    expect(buttonsOf(pending)[1]).toBe("Forte");
+
+    expect(contentOf(unknown)).toBeVisible();
+    expect(buttonsOf(unknown)).toEqual(["Negrito"]);
+    unknown.setAttribute("toolbar", "constructor");
+    expect(unknown.querySelector('[role="toolbar"]')).toBeNull();
+    unknown.setAttribute("toolbar", "bold,italic");
+    expect(buttonsOf(unknown)).toEqual(["Negrito", "Itálico"]);
+  }
+};
+
 export const KeepsEditsOnRebuild = {
   args: { toolbar: "marks" },
   render: (args: StoryArgs): HTMLElement => makeEditor(args, null),
-  // Trocar toolbar/lang/paletas/gancho reconstrói o Tiptap, e mover o nó desconecta e reconecta: o texto fica.
+  // Trocar toolbar/lang/paletas/gancho refaz a barra, e mover o nó desconecta e reconecta: o texto fica.
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const editor = canvasElement.querySelector("ark-wysiwyg-editor") as ArkWysiwygEditor;
     const typed = (): string => editor.querySelector(".ProseMirror")?.textContent ?? "";

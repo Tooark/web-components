@@ -125,9 +125,11 @@ export function resolveWysiwygLabels(
   let overrides: Partial<ArkWysiwygLabels> = {};
   if (typeof localeJson === "string" && localeJson.trim()) {
     try {
-      overrides = JSON.parse(localeJson) as Partial<ArkWysiwygLabels>;
+      // `null` também é JSON válido (é o que um wrapper grava para `localeJson={null}`): só um objeto traz rótulos.
+      const parsed: unknown = JSON.parse(localeJson);
+      if (parsed && typeof parsed === "object") overrides = parsed as Partial<ArkWysiwygLabels>;
     } catch {
-      overrides = {};
+      // JSON inválido é ignorado.
     }
   } else if (localeJson && typeof localeJson === "object") {
     overrides = localeJson;

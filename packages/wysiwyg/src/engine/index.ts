@@ -1,11 +1,12 @@
-import type { Attributes, Extensions, JSONContent, Mark } from "@tiptap/core";
-import { Editor, InputRule, mergeAttributes, Node } from "@tiptap/core";
+import type { Attributes, EditorOptions, Extensions, JSONContent, Mark } from "@tiptap/core";
+import { Editor, Extension, InputRule, mergeAttributes, Node } from "@tiptap/core";
 import { Highlight } from "@tiptap/extension-highlight";
 import { Image } from "@tiptap/extension-image";
 import { Placeholder } from "@tiptap/extension-placeholder";
 import { TextAlign } from "@tiptap/extension-text-align";
 import { Color, TextStyle } from "@tiptap/extension-text-style";
 import { Fragment, Slice } from "@tiptap/pm/model";
+import { NodeSelection, Plugin, PluginKey, TextSelection, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 // Pelo nome, e não pelo export padrão: no build CommonJS o padrão vira o módulo inteiro, sem `extend` nem `configure`.
 import { StarterKit } from "@tiptap/starter-kit";
@@ -37,8 +38,10 @@ export type ArkWysiwygInstance = {
   setContent(content: JSONContent | null): void;
   /** Indica se uma mark/node está ativo na seleção (ex.: "bold", "heading"). */
   isActive(name: string, attrs?: Record<string, unknown>): boolean;
-  /** Habilita/desabilita a edição. */
+  /** Habilita/desabilita a edição, sem disparar `onChange`. */
   setEditable(editable: boolean): void;
+  /** Troca nome acessível, placeholder, gancho de upload e limite de tamanho com o editor no lugar. */
+  setOptions(options: Pick<ArkWysiwygEditorOptions, "label" | "placeholder" | "uploadFile" | "maxFileSize">): void;
   /** Troca o tema (aplica data-attribute no elemento host). */
   setTheme(theme: ArkWysiwygTheme): void;
   /** Tema efetivamente aplicado (após resolver "auto"). */
@@ -215,6 +218,51 @@ export function createWysiwygExtensions(options: ArkWysiwygExtensionsOptions): E
   return extensions;
 }
 
+// --- Extensões só do editor ---
+
+/** Placeholder do Tiptap com o texto lido na hora: trocá-lo não recria o editor, e sem texto nada é marcado. */
+function livePlaceholder(text: () => string | undefined): Extension {
+  return Placeholder.extend({
+    addProseMirrorPlugins() {
+      return (this.parent?.() ?? []).map((plugin) => {
+        const { decorations } = plugin.props;
+        plugin.props.decorations = (state) => (text() ? decorations?.call(plugin, state) : null);
+        return plugin;
+      });
+    }
+  }).configure({ placeholder: () => text() ?? "" });
+}
+
+/**
+ * Leva o cursor da mídia selecionada para o parágrafo seguinte, criado se não houver. Inserir ou colar deixa a mídia
+ * selecionada, e a próxima letra a apagaria. `false` se a seleção não é uma imagem nem um vídeo.
+ */
+function leaveMedia(tr: Transaction): boolean {
+  if (!(tr.selection instanceof NodeSelection)) return false;
+  const { node, to } = tr.selection;
+  if (node.type.name !== "image" && node.type.name !== "video") return false;
+  if (!tr.doc.resolve(to).nodeAfter?.isTextblock) tr.insert(to, node.type.schema.nodes.paragraph.create());
+  tr.setSelection(TextSelection.create(tr.doc, to + 1));
+  return true;
+}
+
+/** HTML colado que termina em mídia: quem escolhe a seleção é o ProseMirror, que deixa a mídia selecionada. */
+const PastedMediaCursor = Extension.create({
+  name: "arkPastedMediaCursor",
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey("arkPastedMediaCursor"),
+        appendTransaction: (transactions, _before, state) => {
+          if (!transactions.some((transaction) => transaction.getMeta("paste"))) return null;
+          const { tr } = state;
+          return leaveMedia(tr) ? tr : null;
+        }
+      })
+    ];
+  }
+});
+
 // --- Instância ---
 
 type InternalOptions = {
@@ -277,7 +325,6 @@ function createInstance(element: HTMLElement, options: InternalOptions): ArkWysi
   let applying = false;
   let uploading = 0;
 
-  const maxFileSize = options.maxFileSize ?? DEFAULT_MAX_FILE_SIZE;
   const fail = (reason: ArkWysiwygUploadError["reason"], file: File, error?: unknown): false => {
     options.onUploadError?.({ reason, file, error });
     return false;
@@ -287,46 +334,60 @@ function createInstance(element: HTMLElement, options: InternalOptions): ArkWysi
   // não são imagem nem vídeo são recusados com o motivo (insertFile emite unsupported-type), em vez de sumir.
   const handleFiles = (files: File[], position?: number): boolean => {
     if (files.length === 0) return false;
-    for (const file of files) void insertFile(file, position);
+    void insertFiles(files, position);
     return true;
   };
+
+  const editorProps = (): EditorOptions["editorProps"] => ({
+    // O Tiptap já põe role="textbox" no conteúdo editável; o nome acessível vai junto, só quando o app dá um.
+    ...(options.label ? { attributes: { "aria-label": options.label } } : {}),
+    handlePaste: (view, { clipboardData: data }) => {
+      // O Tiptap monta o bloco de código com a linguagem do VS Code sem passar por `transformPasted`, e qualquer página
+      // consegue copiar nesse formato. Fora da regra, entra só o texto.
+      const vscode = data?.getData("vscode-editor-data");
+      if (vscode && hasUnsafeLanguage(vscode)) return view.pasteText(data?.getData("text/plain") ?? "");
+      const files = filesOf(data?.files);
+      // Planilhas e editores copiam o texto junto de arquivos que não são mídia: aí o texto vence e cola normal.
+      const hasText = Array.from(data?.types ?? []).some((type) => type.startsWith("text/"));
+      if (hasText && !files.some((file) => kindOf(file))) return false;
+      return handleFiles(files);
+    },
+    handleDrop: (view, event, _slice, moved) => {
+      if (moved) return false;
+      const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
+      return handleFiles(filesOf(event.dataTransfer?.files), at?.pos);
+    },
+    transformPasted: sanitizePasted
+  });
 
   const editor = new Editor({
     element,
     editable: options.editable,
-    extensions: createWysiwygExtensions({
-      editable: options.editable,
-      placeholder: options.placeholder,
-      // Sem o gancho, a imagem digitada ou colada seria um endereço de fora que o app não controla.
-      media: () => Boolean(options.uploadFile)
-    }),
+    extensions: [
+      ...createWysiwygExtensions({
+        editable: options.editable,
+        // Sem o gancho, a imagem digitada ou colada seria um endereço de fora que o app não controla.
+        media: () => Boolean(options.uploadFile)
+      }),
+      livePlaceholder(() => options.placeholder),
+      PastedMediaCursor
+    ],
     content: EMPTY_DOC,
-    editorProps: {
-      // O Tiptap já põe role="textbox" no conteúdo editável; o nome acessível vai junto, só quando o app dá um.
-      ...(options.label ? { attributes: { "aria-label": options.label } } : {}),
-      handlePaste: (view, { clipboardData: data }) => {
-        // O Tiptap monta o bloco de código com a linguagem do VS Code sem passar por `transformPasted`, e qualquer página
-        // consegue copiar nesse formato. Fora da regra, entra só o texto.
-        const vscode = data?.getData("vscode-editor-data");
-        if (vscode && hasUnsafeLanguage(vscode)) return view.pasteText(data?.getData("text/plain") ?? "");
-        const files = filesOf(data?.files);
-        // Planilhas e editores copiam o texto junto de arquivos que não são mídia: aí o texto vence e cola normal.
-        const hasText = Array.from(data?.types ?? []).some((type) => type.startsWith("text/"));
-        if (hasText && !files.some((file) => kindOf(file))) return false;
-        return handleFiles(files);
-      },
-      handleDrop: (view, event, _slice, moved) => {
-        if (moved) return false;
-        const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
-        return handleFiles(filesOf(event.dataTransfer?.files), at?.pos);
-      },
-      transformPasted: sanitizePasted
-    }
+    editorProps: editorProps()
   });
 
   // Fora do histórico: Ctrl+Z depois de o app trocar o conteúdo não pode voltar ao documento anterior.
   const replaceDocument = (doc: JSONContent): void => {
-    editor.chain().setMeta("addToHistory", false).setContent(doc, { emitUpdate: false }).run();
+    editor
+      .chain()
+      .setMeta("addToHistory", false)
+      .setContent(doc, { emitUpdate: false })
+      // Um conteúdo que termina em mídia a deixaria selecionada para quem entra no texto com Tab.
+      .command(({ tr }) => {
+        leaveMedia(tr);
+        return true;
+      })
+      .run();
   };
 
   const setContent = (content: JSONContent | null): void => {
@@ -354,29 +415,83 @@ function createInstance(element: HTMLElement, options: InternalOptions): ArkWysi
     options.onUploadingChange?.(next);
   };
 
-  const insertFile = async (file: File, position?: number): Promise<boolean> => {
+  // Envia um arquivo e entrega o nó pronto a `place`; `false` se foi recusado ou se o envio falhou.
+  const send = async (file: File, place: (node: JSONContent) => void): Promise<boolean> => {
     const kind = kindOf(file);
     if (!kind) return fail("unsupported-type", file);
     if (!options.uploadFile) return fail("no-uploader", file);
-    if (file.size > maxFileSize) return fail("too-large", file);
+    if (file.size > (options.maxFileSize ?? DEFAULT_MAX_FILE_SIZE)) return fail("too-large", file);
 
-    const at = position ?? editor.state.selection.to;
     setUploading(uploading + 1);
     try {
       const result = await options.uploadFile(file, kind);
       if (!result || !isSafeUrl(result.src)) return fail("invalid-src", file);
-      if (editor.isDestroyed) return false;
-      const pos = Math.min(at, editor.state.doc.content.size);
+      // O editor saiu da página durante o envio: a mídia não tem onde entrar, e o app precisa saber.
+      if (editor.isDestroyed) return fail("failed", file, new Error("The editor was removed during the upload."));
       const attrs =
         kind === "image"
           ? { src: result.src, alt: result.alt ?? file.name, title: result.title ?? null }
           : { src: result.src, poster: isSafeUrl(result.poster) ? result.poster : null, title: result.title ?? null };
-      editor.chain().focus().insertContentAt(pos, { type: kind, attrs }).run();
+      place({ type: kind, attrs });
       return true;
     } catch (error) {
       return fail("failed", file, error);
     } finally {
       setUploading(uploading - 1);
+    }
+  };
+
+  // Insere a mídia e devolve onde ela termina. O foco e o cursor só acompanham quem continua no ponto da inserção:
+  // quem seguiu escrevendo, ali ou em outro campo, fica onde está.
+  const insertMedia = (at: number, node: JSONContent, focused: Element | null): number => {
+    const active = editor.view.root.activeElement;
+    const { activeElement, body } = element.ownerDocument;
+    const waiting =
+      editor.state.selection.to === at && (active === focused || element.contains(active) || activeElement === body);
+    let end = at;
+    const chain = editor.chain();
+    if (waiting) chain.focus();
+    chain
+      .insertContentAt(at, node, { updateSelection: waiting })
+      .command(({ tr }) => {
+        const { maps } = tr.mapping;
+        maps[maps.length - 1]?.forEach((_oldStart, _oldEnd, newStart, newEnd) => {
+          end = newEnd;
+          // Fora deste trecho, uma mídia selecionada é escolha da pessoa, e não da inserção.
+          if (tr.selection.from >= newStart && tr.selection.to <= newEnd) leaveMedia(tr);
+        });
+        return true;
+      })
+      .run();
+    return end;
+  };
+
+  // Os envios correm juntos e cada mídia entra quando fica pronta, sempre na ordem da lista.
+  const insertFiles = async (files: File[], position?: number): Promise<boolean> => {
+    const focused = editor.view.root.activeElement;
+    const points = files.map(() => position ?? editor.state.selection.to);
+    // O ponto da inserção acompanha o que se escreve durante o envio. A troca de `content` pelo app fica de fora:
+    // ela substitui o documento inteiro e levaria o ponto para o começo.
+    const follow = ({ transaction }: { transaction: Transaction }): void => {
+      if (applying) return;
+      points.forEach((point, index) => {
+        points[index] = transaction.mapping.map(point, -1);
+      });
+    };
+    editor.on("transaction", follow);
+    try {
+      const sent = await Promise.all(
+        files.map((file, index) =>
+          send(file, (node) => {
+            const end = insertMedia(Math.min(points[index], editor.state.doc.content.size), node, focused);
+            // As seguintes da lista entram depois desta; as anteriores que ainda sobem continuam antes dela.
+            for (let next = index + 1; next < points.length; next++) points[next] = Math.max(points[next], end);
+          })
+        )
+      );
+      return sent.every(Boolean);
+    } finally {
+      editor.off("transaction", follow);
     }
   };
 
@@ -387,13 +502,19 @@ function createInstance(element: HTMLElement, options: InternalOptions): ArkWysi
     getJSON: () => editor.getJSON(),
     setContent,
     isActive: (name, attrs) => editor.isActive(name, attrs),
-    setEditable: (editable) => editor.setEditable(editable),
+    // Sem o segundo argumento o Tiptap avisa uma atualização, que sairia como uma edição da pessoa.
+    setEditable: (editable) => editor.setEditable(editable, false),
+    setOptions: (next) => {
+      Object.assign(options, next);
+      // O gancho e o limite são lidos a cada envio; o nome e o placeholder precisam redesenhar a view.
+      if ("label" in next || "placeholder" in next) editor.setOptions({ editorProps: editorProps() });
+    },
     setTheme: (theme) => {
       resolved = resolveWysiwygTheme(theme, element);
       applyTheme(element, resolved);
     },
     resolvedTheme: () => resolved,
-    insertFile,
+    insertFile: (file, position) => insertFiles([file], position),
     uploading: () => uploading,
     setLink: (raw) => {
       const trimmed = raw.trim();

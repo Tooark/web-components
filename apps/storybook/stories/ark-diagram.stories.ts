@@ -967,7 +967,15 @@ export const UntrustedSpec = {
               icon: pixel,
               category: "red;}body{display:none"
             },
-            { id: "rel", label: "Ícone relativo", x: 440, y: 20, width: 180, icon: "/favicon.svg" },
+            {
+              id: "rel",
+              label: "Ícone relativo",
+              x: 440,
+              y: 20,
+              width: 180,
+              icon: "/favicon.svg",
+              category: "constructor"
+            },
             { id: "nan", label: "Sem posição", x: Number.NaN, y: 10 },
             { id: "ok", label: "Id repetido", x: 20, y: 120 }
           ] as ArkDiagramSpec["nodes"],
@@ -988,6 +996,10 @@ export const UntrustedSpec = {
     await expect(node(el, "ok").querySelector("image")?.getAttribute("href")).toMatch(/^data:image\/svg\+xml/);
     await expect(node(el, "rel").querySelector("image")?.getAttribute("href")).toBe("/favicon.svg");
     await expect(node(el, "ok")).toHaveAttribute("data-category", "redbodydisplaynone");
+    // Um nome que todo objeto do JS traz é uma categoria sem cor própria: fica na neutra, como a falta de categoria.
+    const stripe = (id: string) => getComputedStyle(node(el, id).querySelector(".ark-diagram__node-stripe")!).fill;
+    await expect(node(el, "rel")).toHaveAttribute("data-category", "constructor");
+    await expect(stripe("rel")).toBe(stripe("html"));
     await expect(node(el, "nan")).toBeNull();
     await expect(el.querySelectorAll('[data-ark="diagram-node"][data-id="ok"]')).toHaveLength(1);
     await expect(edge(el, "x")).not.toBeNull();
