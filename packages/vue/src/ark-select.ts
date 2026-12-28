@@ -51,7 +51,7 @@ export const ArkSelect = defineComponent({
           onChange: (event: CustomEvent<{ value: string }>) => emit("change", event),
           onInput: (event: Event) => emit("input", event)
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

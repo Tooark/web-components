@@ -31,7 +31,7 @@ The `@tooark/vue` package provides:
 - one `defineComponent` per element (`ArkButton`, `ArkInput`, `ArkDialog`, …) with typed props and `inheritAttrs: false`, so extra attributes and native listeners go straight to the element;
 - custom events re-emitted with their native names (`@ark-close`, `@ark-select`, `@change` on `ArkSelect`, …) delivering the `CustomEvent` or, on the calendar, datepicker, clock, carousel and scheduler, its `detail`;
 - object props (`events`, `rows`, `options`, and `localeJson` on `ArkCalendar`/`ArkDatepicker`) serialized or assigned as properties for you (on the other wrappers `localeJson` is a JSON string);
-- the elements register themselves on first render, browser only (Nuxt-safe): every element from `@tooark/vue`, only the wrapper's own from `@tooark/vue/elements` (see [Configuration](#️-configuration));
+- the elements register themselves on first render, browser only, and on a server-rendered page (Nuxt) after Vue has taken over the HTML: every element from `@tooark/vue`, only the wrapper's own from `@tooark/vue/elements` (see [Configuration](#️-configuration));
 - `toast` and `setArkLocale`, `getArkLocale`, `observeArkLocale` (the app-wide default language) re-exported from `@tooark/core`.
 
 ---
@@ -71,6 +71,11 @@ export default {
 ```ts
 import { ArkButton, ArkDialog } from "@tooark/vue/elements";
 ```
+
+**Server-side rendering (Nuxt).** The server sends the `ark-*` tags with your content, and each element builds its inner parts in the browser. On a page that Vue hydrates, the wrappers register the elements only when the app is mounted: registered earlier, they would add nodes that Vue does not expect and removes. Two cases need something from you:
+
+- **A part of the page that hydrates later** (an async component, a `<Suspense>` inside the page, `hydrate-on-*`) finds the elements already registered. Wrappers without a slot (`ArkInput`, `ArkSelect`, `ArkDataView`…) hydrate normally there; put the ones with slot content inside `<ClientOnly>`, or Vue logs a hydration mismatch. A Nuxt page with `await useFetch()` is not in this case: the wrappers already wait for it.
+- **Raw `ark-*` tags** (without a wrapper): register them after hydration, not in the body of a client plugin. In Nuxt that is `onNuxtReady(() => registerTooarkComponents())`.
 
 ---
 

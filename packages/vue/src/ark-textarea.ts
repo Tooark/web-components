@@ -72,7 +72,7 @@ export const ArkTextarea = defineComponent({
           spellcheck: props.spellcheck,
           wrap: props.wrap
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

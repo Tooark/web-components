@@ -41,7 +41,7 @@ export const ArkToggle = defineComponent({
             if (event.target === event.currentTarget) emit("change", event);
           }
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });
@@ -92,7 +92,7 @@ export const ArkToggleGroup = defineComponent({
             if (event.target === event.currentTarget) emit("change", event);
           }
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

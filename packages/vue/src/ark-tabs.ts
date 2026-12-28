@@ -61,7 +61,7 @@ export const ArkTabs = defineComponent({
             if (event.target === event.currentTarget) emit("change", event);
           }
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });
@@ -92,7 +92,7 @@ export const ArkTab = defineComponent({
           closable: props.closable ? "" : undefined,
           dirty: props.dirty ? "" : undefined
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });
@@ -111,10 +111,6 @@ export const ArkTabPanel = defineComponent({
   setup(props, { attrs, slots }) {
     ensureTooarkElementsRegistered(ArkTabPanelElement);
     return () =>
-      h(
-        "ark-tab-panel",
-        { ...attrs, testid: props.testid, value: props.value, for: props.for },
-        slots.default ? slots.default() : []
-      );
+      h("ark-tab-panel", { ...attrs, testid: props.testid, value: props.value, for: props.for }, slots.default?.());
   }
 });

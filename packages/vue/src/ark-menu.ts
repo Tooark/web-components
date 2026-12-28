@@ -63,7 +63,7 @@ export const ArkMenu = defineComponent({
           size: props.size,
           theme: props.theme
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });
@@ -103,7 +103,7 @@ export const ArkMenuItem = defineComponent({
           divider: props.divider ? "" : undefined,
           static: props.static ? "" : undefined
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });
@@ -119,7 +119,6 @@ export const ArkMenuGroup = defineComponent({
   },
   setup(props, { attrs, slots }) {
     ensureTooarkElementsRegistered(ArkMenuGroupElement);
-    return () =>
-      h("ark-menu-group", { ...attrs, testid: props.testid, label: props.label }, slots.default ? slots.default() : []);
+    return () => h("ark-menu-group", { ...attrs, testid: props.testid, label: props.label }, slots.default?.());
   }
 });

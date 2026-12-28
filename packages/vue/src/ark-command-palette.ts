@@ -87,7 +87,7 @@ export const ArkCommandPalette = defineComponent({
           lang: props.lang,
           "locale-json": props.localeJson
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });
@@ -116,7 +116,7 @@ export const ArkCommandItem = defineComponent({
           label: props.label,
           disabled: props.disabled ? "" : undefined
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

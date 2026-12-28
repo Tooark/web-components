@@ -1,4 +1,5 @@
 import { type ArkIntent, type ArkSize, type ArkToggleVariant, coerceBooleanAttr } from "@tooark/core";
+import { blockDisabledClick } from "./disabled-click";
 import { HTMLElementBase } from "./html-element-base";
 import { clickOnKeys } from "./key-press";
 import { reflectAttr } from "./reflect-attr";
@@ -36,6 +37,7 @@ export class ArkToggle extends HTMLElementBase {
 
   constructor() {
     super();
+    blockDisabledClick(this, () => this.isDisabled());
     this.addEventListener("click", this.handleClick);
     clickOnKeys(this, () => !this.isDisabled());
   }
@@ -119,11 +121,6 @@ export class ArkToggle extends HTMLElementBase {
     // cancelado não ativa o rótulo, e aqui o clique não tem outra ação padrão. O clique no texto do rótulo continua
     // chegando ao host, uma vez.
     if (this.closest("label")?.control === this) event.preventDefault();
-    if (this.isDisabled()) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      return;
-    }
     this.toggle();
   };
 

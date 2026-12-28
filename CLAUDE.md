@@ -97,7 +97,7 @@ One file per component in `packages/{react,vue,angular}`, an `elements` entry wh
 1. `packages/web-components/src/components/ark-x.ts` (extending `HTMLElementBase`) + export in `components/index.ts` (`src/index.ts` re-exports it) and an `HTMLElementTagNameMap` entry in `src/tag-map.ts`, define in `register.ts`.
 2. Add `ark-x` to the single `:where(...)` host list in `src/styles/base.css` (and structural rules in `components.css` if the host is the container).
 3. `ArkXStyleOptions` (+ any behavior types) in `packages/core/src/types/style.ts`, exported from `core/src/index.ts`.
-4. Wrappers in react/vue/angular (+ their `elements` exports, `src/elements.ts` in React and Vue and `elements/src/index.ts` in Angular, where the wrapper file goes; the main entries re-export them; each wrapper registers its own class through `ensureTooarkElementsRegistered`) and React `jsx-intrinsics.d.ts`.
+4. Wrappers in react/vue/angular (+ their `elements` exports, `src/elements.ts` in React and Vue and `elements/src/index.ts` in Angular, where the wrapper file goes; the main entries re-export them; each wrapper registers its own class through `ensureTooarkElementsRegistered`), React `jsx-intrinsics.d.ts`, and the component's case in `apps/storybook/stories/hydration-cases.ts`.
 5. Story in `apps/storybook/stories/ark-x.stories.ts` (title `Core/ArkX`; stories build DOM with `document.createElement`, interaction tests use `within`/`userEvent`/`expect` from `storybook/test`, including a `TestHooks` story asserting `data-ark`/`data-testid`; `argTypes: withDocs("ark-x", {...controls})` from `stories/arg-docs.ts`, which reads the element's `observedAttributes` (plus the attributes `stories/arg-docs-data.ts` documents for the tag, for the ones an element only mirrors or reads once) and completes the Docs table from that file: put the description, type and default of every new attribute, event and JS property there (a child element goes in the parent story's `children`); a story whose content only exists during `play` gets `tags: ["!autodocs"]`, so the Docs page shows examples and not blank frames).
 6. README (`en` + `pt-BR`): components table, key attributes, E2E hooks table.
 
@@ -116,5 +116,6 @@ One file per component in `packages/{react,vue,angular}`, an `elements` entry wh
 | `docs/claude/overlays-and-focus.md` | dialog, drawer, command palette, menu, popover, tooltip, toaster, the focus trap                       |
 | `docs/claude/components.md`         | forms and drawn controls, groups, tabs, tree, data view, navigation, toasts, i18n sync, own nodes      |
 | `docs/claude/wrappers.md`           | a React, Vue or Angular wrapper                                                                        |
+| `docs/claude/hydration.md`          | SSR (Next, Nuxt, Angular), when a wrapper registers its elements, what it passes as children           |
 | `docs/claude/storybook.md`          | a story or `play` function, Storybook config, the UI test runner                                       |
 | `docs/claude/dependencies.md`       | dependency bumps, Dependabot, `overrides`                                                              |

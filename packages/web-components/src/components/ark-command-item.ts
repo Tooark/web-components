@@ -1,4 +1,5 @@
 import { coerceBooleanAttr } from "@tooark/core";
+import { blockDisabledClick } from "./disabled-click";
 import { HTMLElementBase } from "./html-element-base";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
@@ -25,6 +26,7 @@ export class ArkCommandItem extends HTMLElementBase {
 
   constructor() {
     super();
+    blockDisabledClick(this, () => this.disabled);
     this.addEventListener("click", this.handleClick);
   }
 
@@ -89,14 +91,7 @@ export class ArkCommandItem extends HTMLElementBase {
     this.dispatchEvent(new CustomEvent("ark-select", { detail: { value: this.value }, bubbles: true, composed: true }));
   }
 
-  private readonly handleClick = (event: MouseEvent): void => {
-    if (this.disabled) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      return;
-    }
-    this.select();
-  };
+  private readonly handleClick = (): void => this.select();
 
   private applyOwnClasses(next: string[]): void {
     this.syncingClass = true;

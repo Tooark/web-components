@@ -77,7 +77,7 @@ export const ArkStepper = defineComponent({
           lang: props.lang,
           "locale-json": props.localeJson
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });
@@ -105,7 +105,7 @@ export const ArkStep = defineComponent({
           status: props.status,
           disabled: props.disabled ? "" : undefined
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

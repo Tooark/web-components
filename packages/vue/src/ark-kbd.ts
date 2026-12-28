@@ -23,7 +23,7 @@ export const ArkKbd = defineComponent({
           size: props.size,
           theme: props.theme
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

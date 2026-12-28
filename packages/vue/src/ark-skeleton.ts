@@ -31,7 +31,7 @@ export const ArkSkeleton = defineComponent({
           ratio: props.ratio,
           theme: props.theme
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

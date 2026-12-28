@@ -28,7 +28,7 @@ export const ArkEmpty = defineComponent({
           theme: props.theme,
           "heading-level": props.headingLevel
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });

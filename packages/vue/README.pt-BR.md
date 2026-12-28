@@ -31,7 +31,7 @@ O pacote `@tooark/vue` fornece:
 - um `defineComponent` por elemento (`ArkButton`, `ArkInput`, `ArkDialog`, …) com props tipadas e `inheritAttrs: false`, então atributos extras e listeners nativos vão direto ao elemento;
 - eventos customizados reemitidos com o nome nativo (`@ark-close`, `@ark-select`, `@change` no `ArkSelect`, …) entregando o `CustomEvent` ou, no calendário, datepicker, relógio, carrossel e agenda, o `detail` dele;
 - props de objeto (`events`, `rows`, `options` e o `localeJson` de `ArkCalendar`/`ArkDatepicker`) serializadas ou atribuídas como propriedade para você (nos demais wrappers o `localeJson` é uma string JSON);
-- os elementos se registram no primeiro render, só no navegador (seguro para Nuxt): todos pelo `@tooark/vue`, só o do wrapper pelo `@tooark/vue/elements` (veja [Configuração](#️-configuração));
+- os elementos se registram no primeiro render, só no navegador, e numa página renderizada no servidor (Nuxt) depois que o Vue assumiu o HTML: todos pelo `@tooark/vue`, só o do wrapper pelo `@tooark/vue/elements` (veja [Configuração](#️-configuração));
 - `toast` e `setArkLocale`, `getArkLocale`, `observeArkLocale` (o idioma padrão do app) reexportados do `@tooark/core`.
 
 ---
@@ -71,6 +71,11 @@ export default {
 ```ts
 import { ArkButton, ArkDialog } from "@tooark/vue/elements";
 ```
+
+**Renderização no servidor (Nuxt).** O servidor envia as tags `ark-*` com o seu conteúdo, e cada elemento monta as partes internas no navegador. Numa página que o Vue hidrata, os wrappers só registram os elementos quando o app está montado: registrados antes, eles acrescentariam nós que o Vue não espera e remove. Dois casos dependem de você:
+
+- **Uma parte da página que hidrata depois** (um componente assíncrono, um `<Suspense>` dentro da página, `hydrate-on-*`) encontra os elementos já registrados. Os wrappers sem slot (`ArkInput`, `ArkSelect`, `ArkDataView`…) hidratam normalmente ali; ponha os que têm conteúdo no slot dentro de `<ClientOnly>`, ou o Vue acusa uma diferença de hidratação no console. Uma página do Nuxt com `await useFetch()` não entra nesse caso: os wrappers já esperam por ela.
+- **Tags `ark-*` cruas** (sem wrapper): registre-as depois da hidratação, e não no corpo de um plugin de cliente. No Nuxt, isso é `onNuxtReady(() => registerTooarkComponents())`.
 
 ---
 

@@ -8,6 +8,7 @@ import {
   coerceBooleanAttr,
   resolveLocale
 } from "@tooark/core";
+import { blockDisabledClick } from "./disabled-click";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { clickOnKeys } from "./key-press";
@@ -77,6 +78,7 @@ export class ArkTab extends HTMLElementBase {
 
   constructor() {
     super();
+    blockDisabledClick(this, () => this.disabled);
     this.addEventListener("click", this.handleClick);
     this.addEventListener("auxclick", this.handleAuxClick);
     this.addEventListener("keydown", this.handleKeydown);
@@ -159,11 +161,6 @@ export class ArkTab extends HTMLElementBase {
   }
 
   private readonly handleClick = (event: MouseEvent): void => {
-    if (this.disabled) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      return;
-    }
     if (this.closeEl && event.composedPath().includes(this.closeEl)) {
       event.stopPropagation();
       this.close();

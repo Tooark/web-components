@@ -72,7 +72,7 @@ export const ArkNav = defineComponent({
           lang: props.lang,
           "locale-json": props.localeJson
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });
@@ -118,7 +118,7 @@ export const ArkNavItem = defineComponent({
           disabled: props.disabled ? "" : undefined,
           divider: props.divider ? "" : undefined
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });
@@ -159,7 +159,7 @@ export const ArkNavGroup = defineComponent({
           expandable: props.expandable ? "" : undefined,
           open: props.open ? "" : undefined
         },
-        slots.default ? slots.default() : []
+        slots.default?.()
       );
   }
 });
