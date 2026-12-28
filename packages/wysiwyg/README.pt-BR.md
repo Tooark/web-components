@@ -28,11 +28,11 @@
 
 O pacote `@tooark/wysiwyg` fornece:
 
-- conteúdo como JSON do Tiptap (nunca HTML cru), sanitizado ao entrar por `sanitizeWysiwygContent`: nós e marcas desconhecidos caem, `href`/`src`/`poster` restritos a http(s), mailto, tel ou caminho relativo iniciado por `/`, `#`, `?`, `./` ou `../` (`uploads/x.png` é recusado), cores validadas (hex, nome de cor CSS ou `rgb()`/`hsl()`);
+- conteúdo como JSON do Tiptap (nunca HTML cru), sanitizado ao entrar por `sanitizeWysiwygContent`: nós e marcas desconhecidos caem, `href`/`src`/`poster` restritos a http(s), mailto, tel ou caminho relativo iniciado por `/`, `#`, `?`, `./` ou `../` (`uploads/x.png` é recusado), cores validadas (hex, nome de cor CSS ou `rgb()`/`hsl()`), um link reduzido ao endereço e ao título, blocos com mais de 50 níveis de aninhamento descartados; o que é colado segue as mesmas regras;
 - toolbar montada por grupos opt-in (`style`, `marks`, `color`, `align`, `lists`, `link`, `media`, `blocks`, `clear`, `history`; `all`, `none`), `role="toolbar"` com um tab stop, rótulos em `en`/`pt`/`es`;
 - links com popover de URL (esquemas inseguros recusados), paletas de cor do texto e marca-texto, alinhamento, recuo de listas, limpar formatação;
-- imagens e vídeos só pelo gancho `uploadFile(file, kind)` — seu storage, o JSON guarda a URL, nunca base64; sem o gancho o grupo `media` não é renderizado, arquivos colados/arrastados são recusados e `<img>`/`<video>` saem do HTML colado; com ele, `<img>`/`<video>` colados só entram com `src` permitido; arquivos colados/arrastados que não são imagem nem vídeo são recusados com `unsupported-type`;
-- o mesmo schema no viewer, que renderiza links com `target="_blank"` e `rel="noopener noreferrer nofollow"`;
+- imagens e vídeos só pelo gancho `uploadFile(file, kind)` — seu storage, o JSON guarda a URL, nunca base64; sem o gancho o grupo `media` não é renderizado e nenhuma imagem ou vídeo entra por colagem, arraste ou digitando `![alt](url)`; com ele, só entram com `src` permitido; o JSON de `content` é seu, e os nós `image` e `video` que ele traz aparecem de qualquer site, com ou sem o gancho; arquivos colados/arrastados que não são imagem nem vídeo são recusados com `unsupported-type`;
+- o mesmo schema no viewer; os links sempre saem com `target="_blank"` e `rel="noopener noreferrer nofollow"`, diga o documento o que disser;
 - engine `createWysiwygEditor`/`createWysiwygViewer` para uso sem os elementos; tema segue a página (`theme="auto"`).
 
 ---
@@ -80,7 +80,7 @@ Escolha os grupos da toolbar por instância com `toolbar` e, para ligar imagens 
 ### Engine e helpers
 
 - `createWysiwygEditor(element, options)`, `createWysiwygViewer(element, options)` → `{ editor, getJSON, setContent, isActive, setEditable, setTheme, resolvedTheme, insertFile, uploading, setLink, unsetLink, destroy }`.
-- `createWysiwygExtensions`, `Video` (o nó de vídeo), `sanitizeWysiwygContent(json, schema)`, `isSafeUrl`, `isSafeColor`, `resolveWysiwygLabels`, `resolveWysiwygTheme(theme, element)`, `ARK_WYSIWYG_TOOLBAR_GROUPS`, `ARK_WYSIWYG_DEFAULT_TOOLBAR`, `EMPTY_DOC`, `DEFAULT_MAX_FILE_SIZE`, `HEADING_LEVELS`.
+- `createWysiwygExtensions({ editable, placeholder?, media? })` (`media: false`, ou uma função que o devolve, deixa de fora imagens e vídeos digitados e colados), `Video` (o nó de vídeo), `sanitizeWysiwygContent(json, schema)`, `isSafeUrl`, `isSafeColor`, `resolveWysiwygLabels`, `resolveWysiwygTheme(theme, element)`, `ARK_WYSIWYG_TOOLBAR_GROUPS`, `ARK_WYSIWYG_DEFAULT_TOOLBAR`, `EMPTY_DOC`, `DEFAULT_MAX_FILE_SIZE`, `HEADING_LEVELS`.
 - Estilos: `ensureWysiwygStyles()` injeta o `wysiwygCss` no `<head>` uma única vez (um `<style>` cujo id é `WYSIWYG_STYLE_ID`); os elementos a chamam ao conectar, o engine não.
 - Tipos: `ArkWysiwygInstance`, `ArkWysiwygContent`, `ArkWysiwygEditorOptions`, `ArkWysiwygViewerOptions`, `ArkWysiwygTheme`, `ArkWysiwygLang`, `ArkWysiwygLabels`, `ArkWysiwygToolbarGroup`, `ArkWysiwygToolbarItem`, `ArkWysiwygUploader`, `ArkWysiwygUploadKind`, `ArkWysiwygUploadResult`, `ArkWysiwygUploadError`, `ArkWysiwygUploadErrorReason`, `JSONContent` (reexportado).
 
@@ -106,6 +106,8 @@ editor.addEventListener("ark-wysiwyg-upload-error", (event) => {
 document.querySelector("ark-wysiwyg-viewer")!.content = jsonSalvo;
 ```
 
+Todo arquivo `image/*` chega ao `uploadFile`, SVG incluído, e um SVG aberto direto roda os scripts dele no domínio que o serve. No servidor, aceite só uma lista de formatos, conferidos pelo conteúdo do arquivo, ou sirva os envios de outro domínio.
+
 ### Sanitizando conteúdo também fora do editor
 
 ```ts
@@ -117,6 +119,8 @@ const seguro = sanitizeWysiwygContent(jsonNaoConfiavel, viewer.editor.schema); /
 viewer.destroy();
 ```
 
+Um nó ou uma marca de uma extensão sua, que o schema passado declara, mantém os atributos como vieram: confira-os você.
+
 ---
 
 ## 📋 Dependências
@@ -125,14 +129,14 @@ Instaladas automaticamente, salvo as marcadas como peer, que ficam por sua conta
 
 | Pacote                                                                                         | Versão  | Descrição                                                                 |
 | ---------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------- |
-| [`@tiptap/core`](https://www.npmjs.com/package/@tiptap/core)                                   | ^3.34.0 | Núcleo do editor Tiptap (ProseMirror)                                     |
-| [`@tiptap/extension-highlight`](https://www.npmjs.com/package/@tiptap/extension-highlight)     | ^3.34.0 | Marca-texto multicolor (`<mark>`)                                         |
-| [`@tiptap/extension-image`](https://www.npmjs.com/package/@tiptap/extension-image)             | ^3.34.0 | Nó de imagem (base64 desligado)                                           |
-| [`@tiptap/extension-placeholder`](https://www.npmjs.com/package/@tiptap/extension-placeholder) | ^3.34.0 | Placeholder do documento vazio                                            |
-| [`@tiptap/extension-text-align`](https://www.npmjs.com/package/@tiptap/extension-text-align)   | ^3.34.0 | Alinhamento de parágrafos e títulos                                       |
-| [`@tiptap/extension-text-style`](https://www.npmjs.com/package/@tiptap/extension-text-style)   | ^3.34.0 | Marca de estilo de texto com cor                                          |
-| [`@tiptap/pm`](https://www.npmjs.com/package/@tiptap/pm)                                       | ^3.34.0 | Pacotes ProseMirror usados pelo Tiptap                                    |
-| [`@tiptap/starter-kit`](https://www.npmjs.com/package/@tiptap/starter-kit)                     | ^3.34.0 | Nós e marcas base (parágrafo, título, listas, negrito, link, sublinhado…) |
+| [`@tiptap/core`](https://www.npmjs.com/package/@tiptap/core)                                   | ^3.35.0 | Núcleo do editor Tiptap (ProseMirror)                                     |
+| [`@tiptap/extension-highlight`](https://www.npmjs.com/package/@tiptap/extension-highlight)     | ^3.35.0 | Marca-texto multicolor (`<mark>`)                                         |
+| [`@tiptap/extension-image`](https://www.npmjs.com/package/@tiptap/extension-image)             | ^3.35.0 | Nó de imagem (base64 desligado)                                           |
+| [`@tiptap/extension-placeholder`](https://www.npmjs.com/package/@tiptap/extension-placeholder) | ^3.35.0 | Placeholder do documento vazio                                            |
+| [`@tiptap/extension-text-align`](https://www.npmjs.com/package/@tiptap/extension-text-align)   | ^3.35.0 | Alinhamento de parágrafos e títulos                                       |
+| [`@tiptap/extension-text-style`](https://www.npmjs.com/package/@tiptap/extension-text-style)   | ^3.35.0 | Marca de estilo de texto com cor                                          |
+| [`@tiptap/pm`](https://www.npmjs.com/package/@tiptap/pm)                                       | ^3.35.0 | Pacotes ProseMirror usados pelo Tiptap                                    |
+| [`@tiptap/starter-kit`](https://www.npmjs.com/package/@tiptap/starter-kit)                     | ^3.35.0 | Nós e marcas base (parágrafo, título, listas, negrito, link, sublinhado…) |
 | [`@tooark/tokens`](https://www.npmjs.com/package/@tooark/tokens)                               | ^1.12.0 | Design tokens (cores, tamanhos, motion) e tipos primitivos                |
 | [`tslib`](https://www.npmjs.com/package/tslib)                                                 | ^2.9.1  | Helpers de runtime do TypeScript                                          |
 

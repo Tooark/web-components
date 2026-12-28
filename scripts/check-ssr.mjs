@@ -48,6 +48,10 @@ await check("code/highlight (ESM)", () => import(distUrl("code", "highlight/inde
 await check("code/highlight (CJS)", () =>
   requireFrom("code")(path.join(packagesDir, "code", "dist", "highlight", "index.cjs"))
 );
+// Montar as extensões do wysiwyg usa as classes do Tiptap: importar não basta para ver se o CommonJS as recebeu.
+const editorExtensions = (wysiwyg) => wysiwyg.createWysiwygExtensions({ editable: true, placeholder: "Escreva" });
+await check("wysiwyg, extensões do editor (ESM)", async () => editorExtensions(await import(distUrl("wysiwyg"))));
+await check("wysiwyg, extensões do editor (CJS)", () => editorExtensions(requireFrom("wysiwyg")("./dist/index.cjs")));
 
 // No servidor não há customElements: registrar é no-op, sem ReferenceError.
 await check("registerTooark*() no servidor", async () => {

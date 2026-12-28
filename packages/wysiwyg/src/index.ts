@@ -6,7 +6,7 @@ export { ArkWysiwygEditor, ArkWysiwygViewer } from "./components";
 
 // Tipos
 // Engine imperativo (uso avançado / sem Custom Element)
-export type { ArkWysiwygInstance } from "./engine";
+export type { ArkWysiwygExtensionsOptions, ArkWysiwygInstance } from "./engine";
 export {
   createWysiwygEditor,
   createWysiwygExtensions,
