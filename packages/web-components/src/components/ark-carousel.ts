@@ -10,6 +10,7 @@ type ArkCarouselPalette = {
   arrowButton: string;
   dotButton: string;
   dotActive: string;
+  dotInactive: string;
 };
 
 /**
@@ -18,12 +19,20 @@ type ArkCarouselPalette = {
  */
 const CHROME_ATTR = "data-ark-chrome";
 
+/** Quanto o ponteiro anda, em px, para o aperto deixar de ser clique e virar arrasto. */
+const DRAG_THRESHOLD = 4;
+
+/** Campos do slide, onde o aperto não começa um arrasto. */
+const FIELD_SELECTOR = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+
 /**
  * Carousel com CSS scroll snap: o PRÓPRIO host é o container rolável e os
  * slides são os filhos diretos, exatamente onde o usuário os declarou — nada
  * é movido, então frameworks podem adicionar e remover slides à vontade.
  * Setas e dots vivem num overlay `position: sticky` (ver components.css).
- * Arrasto com mouse é emulado; touch/trackpad usam a rolagem nativa.
+ * Arrasto com mouse é emulado; touch/trackpad usam a rolagem nativa. O aperto
+ * só vira arrasto depois de alguns pixels: até lá é um clique comum, e os
+ * botões, links e campos do slide respondem.
  */
 export class ArkCarousel extends HTMLElementBase {
   static readonly tagName = "ark-carousel";
@@ -36,6 +45,7 @@ export class ArkCarousel extends HTMLElementBase {
   private currentIndex = 0;
   private autoplayId: number | null = null;
   private scrollTimer: number | null = null;
+  private scrollFrame: number | null = null;
   private mountFrame: number | null = null;
   private observer: MutationObserver | null = null;
   private resizeObserver: ResizeObserver | null = null;
@@ -44,6 +54,7 @@ export class ArkCarousel extends HTMLElementBase {
 
   // Arrasto com mouse.
   private dragging = false;
+  private dragPointerId = 0;
   private dragStartX = 0;
   private dragStartScroll = 0;
   private dragMoved = false;
@@ -75,6 +86,11 @@ export class ArkCarousel extends HTMLElementBase {
     this.addEventListener("pointermove", this.handlePointerMove);
     this.addEventListener("pointerup", this.handlePointerUp);
     this.addEventListener("pointercancel", this.handlePointerUp);
+    this.addEventListener("dragstart", this.handleDragStart);
+    // Um slider ou uma alça dentro do slide capturou o ponteiro: o gesto é dele.
+    this.addEventListener("gotpointercapture", (event) => {
+      if (event.target !== this && event.pointerId === this.dragPointerId) this.endDrag();
+    });
     // Um arrasto não deve virar click no slide.
     this.addEventListener(
       "click",
@@ -135,27 +151,27 @@ export class ArkCarousel extends HTMLElementBase {
       this.mountFrame = null;
     }
     this.stopAutoplay();
+    this.endDrag();
     this.observer?.disconnect();
     this.observer = null;
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
-    if (this.scrollTimer !== null) {
-      window.clearTimeout(this.scrollTimer);
-      this.scrollTimer = null;
-    }
+    this.clearScrollTimer();
   }
 
-  attributeChangedCallback(name: string): void {
+  attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
     if (name === "class") {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
     if (!this.isConnected) return;
 
+    // Antes da comparação: regravar o mesmo start-index volta ao slide pedido.
     if (name === "start-index") {
       this.goTo(this.getStartIndex(), { emit: true });
       return;
     }
+    if (oldValue === newValue) return;
 
     this.build();
     this.startAutoplay();
@@ -270,22 +286,28 @@ export class ArkCarousel extends HTMLElementBase {
 
   private getPalette(intent: ArkIntent): ArkCarouselPalette {
     const byIntent: Record<ArkIntent, { dotActive: string; frameBorder: string }> = {
-      primary: { dotActive: "ark:bg-primary", frameBorder: "ark:border-border" },
-      secondary: { dotActive: "ark:bg-secondary", frameBorder: "ark:border-border" },
-      success: { dotActive: "ark:bg-success", frameBorder: "ark:border-success-border" },
-      warning: { dotActive: "ark:bg-warning", frameBorder: "ark:border-warning-border" },
-      danger: { dotActive: "ark:bg-danger", frameBorder: "ark:border-danger-border" },
-      info: { dotActive: "ark:bg-info", frameBorder: "ark:border-info-border" },
-      neutral: { dotActive: "ark:bg-neutral", frameBorder: "ark:border-neutral-border" }
+      primary: { dotActive: "ark:border-primary ark:bg-primary", frameBorder: "ark:border-border" },
+      secondary: { dotActive: "ark:border-secondary ark:bg-secondary", frameBorder: "ark:border-border" },
+      success: { dotActive: "ark:border-success ark:bg-success", frameBorder: "ark:border-success-border" },
+      // O amarelo do intent não chega a 3:1 sobre a moldura no tema claro; o do anel de foco chega.
+      warning: { dotActive: "ark:border-warning-ring ark:bg-warning-ring", frameBorder: "ark:border-warning-border" },
+      danger: { dotActive: "ark:border-danger ark:bg-danger", frameBorder: "ark:border-danger-border" },
+      info: { dotActive: "ark:border-info ark:bg-info", frameBorder: "ark:border-info-border" },
+      neutral: { dotActive: "ark:border-neutral ark:bg-neutral", frameBorder: "ark:border-neutral-border" }
     };
 
     const intentStyles = byIntent[intent];
     return {
       frame: `ark:rounded-2xl ark:border ark:bg-surface-muted ark:shadow-lg ${intentStyles.frameBorder}`,
       arrowButton:
-        "ark:inline-flex ark:h-9 ark:w-9 ark:items-center ark:justify-center ark:rounded-full ark:border ark:border-border-strong ark:bg-surface ark:text-fg-soft ark:transition ark:hover:bg-surface-muted ark:focus:outline-none ark:focus-visible:ring-2 ark:focus-visible:ring-ring ark:disabled:opacity-40 ark:disabled:cursor-not-allowed",
-      dotButton: "ark:h-2.5 ark:w-2.5 ark:rounded-full ark:bg-muted ark:transition ark:hover:bg-fg-placeholder",
-      dotActive: intentStyles.dotActive
+        "ark:inline-flex ark:h-9 ark:w-9 ark:items-center ark:justify-center ark:rounded-full ark:border ark:border-border-strong ark:bg-surface ark:text-fg-soft ark:transition ark:hover:bg-surface-muted ark:focus:outline-none ark:focus-visible:ring-2 ark:focus-visible:ring-ring ark:aria-disabled:opacity-40 ark:aria-disabled:cursor-not-allowed",
+      // O alvo tem 24px (menos só quando a fila não cabe) e o círculo desenhado dentro dele, 10px.
+      dotButton:
+        "ark:group ark:pointer-events-auto ark:flex ark:h-6 ark:w-6 ark:items-center ark:justify-center ark:rounded-full",
+      // Cheio e vazado, e não duas cores: a borda grossa mantém a diferença até nas cores forçadas do sistema.
+      dotActive: `ark:h-2.5 ark:w-2.5 ark:shrink-0 ark:rounded-full ark:transition ark:border-5 ${intentStyles.dotActive}`,
+      dotInactive:
+        "ark:h-2.5 ark:w-2.5 ark:shrink-0 ark:rounded-full ark:transition ark:border ark:border-fg-muted ark:group-hover:bg-fg-placeholder"
     };
   }
 
@@ -297,6 +319,8 @@ export class ArkCarousel extends HTMLElementBase {
   }
 
   private goTo(index: number, options?: { emit?: boolean; behavior?: ScrollBehavior }): void {
+    // A leitura pendente é da rolagem anterior: disparando agora, devolveria o índice ao slide de antes.
+    this.clearScrollTimer();
     const nextIndex = this.normalizeIndex(index);
     const changed = nextIndex !== this.currentIndex;
     this.currentIndex = nextIndex;
@@ -342,20 +366,36 @@ export class ArkCarousel extends HTMLElementBase {
     return Math.min(best, this.getMaxIndex());
   }
 
-  private readonly handleScroll = (): void => {
+  private clearScrollTimer(): void {
     if (this.scrollTimer !== null) window.clearTimeout(this.scrollTimer);
+    if (this.scrollFrame !== null) cancelAnimationFrame(this.scrollFrame);
+    this.scrollTimer = null;
+    this.scrollFrame = null;
+  }
+
+  private readonly handleScroll = (): void => {
+    this.clearScrollTimer();
     // Rolagem nativa (touch/trackpad/setas): sincroniza o índice ao parar.
     this.scrollTimer = window.setTimeout(() => {
       this.scrollTimer = null;
-      const index = this.indexFromScroll();
-      if (index !== this.currentIndex) {
-        this.currentIndex = index;
-        this.renderDots();
-        this.syncArrowState();
-        this.emitSlideChange();
-      }
+      // Com a página ocupada, os 80 ms passam no meio da rolagem suave. Um quadro sem `scroll` novo confirma que ela
+      // parou: o evento sai antes deste callback e o cancela.
+      this.scrollFrame = requestAnimationFrame(() => {
+        this.scrollFrame = null;
+        this.readScroll();
+      });
     }, 80);
   };
+
+  /** A rolagem parou: o slide mais próximo da borda passa a ser o atual. */
+  private readScroll(): void {
+    const index = this.indexFromScroll();
+    if (index === this.currentIndex) return;
+    this.currentIndex = index;
+    this.renderDots();
+    this.syncArrowState();
+    this.emitSlideChange();
+  }
 
   private handleSlidesChanged(): void {
     this.slides.forEach((slide, index) => {
@@ -371,33 +411,75 @@ export class ArkCarousel extends HTMLElementBase {
 
   private readonly handlePointerDown = (event: PointerEvent): void => {
     if (event.pointerType !== "mouse" || event.button !== 0 || this.slides.length <= 1) return;
-    if ((event.target as HTMLElement | null)?.closest(`[${CHROME_ATTR}]`)) return;
+    // Nas setas e nos pontos o aperto é do controle; num campo, o mouse marca o texto ou move o valor.
+    const target = event.target as HTMLElement | null;
+    if (target && (this.overlayEl?.contains(target) || target.closest(FIELD_SELECTOR))) return;
 
     this.dragging = true;
     this.dragMoved = false;
+    this.dragPointerId = event.pointerId;
     this.dragStartX = event.clientX;
     this.dragStartScroll = this.scrollLeft;
-    this.setAttribute("data-ark-dragging", "");
-    this.setPointerCapture(event.pointerId);
     this.stopAutoplay();
   };
 
   private readonly handlePointerMove = (event: PointerEvent): void => {
-    if (!this.dragging) return;
+    if (!this.dragging || event.pointerId !== this.dragPointerId) return;
+    // Soltou fora do carousel antes da captura: o pointerup não passou por aqui.
+    if (event.buttons === 0) {
+      this.handlePointerUp(event);
+      return;
+    }
+
     const delta = event.clientX - this.dragStartX;
-    if (Math.abs(delta) > 4) this.dragMoved = true;
+    if (!this.dragMoved) {
+      if (Math.abs(delta) <= DRAG_THRESHOLD) return;
+      // Capturar já no aperto mandaria o click para o host: o botão e o link do slide não respondiam.
+      this.dragMoved = true;
+      this.setAttribute("data-ark-dragging", "");
+      window.getSelection()?.removeAllRanges();
+      try {
+        this.setPointerCapture(event.pointerId);
+      } catch {
+        // Ponteiro simulado (testes): sem captura, o arrasto segue enquanto ele está sobre o carousel.
+      }
+    }
     this.scrollLeft = this.dragStartScroll - delta;
   };
 
   private readonly handlePointerUp = (event: PointerEvent): void => {
+    if (!this.dragging || event.pointerId !== this.dragPointerId) return;
+    const moved = this.dragMoved;
+    this.endDrag();
+    // Sem arrasto foi um clique. Com drag-free a faixa fica onde parou, e o índice sai da própria rolagem.
+    if (!moved || this.hasAttribute("drag-free")) return;
+    this.goTo(this.indexFromScroll(), { emit: true });
+  };
+
+  /** O arrastar e soltar do navegador (imagem, link, texto marcado) tomaria o ponteiro no meio do gesto. */
+  private readonly handleDragStart = (event: DragEvent): void => {
+    if (!this.dragging) return;
+    const source = event.target instanceof Element ? event.target.closest('[draggable="true"]') : null;
+    if (!source || !this.contains(source)) {
+      event.preventDefault();
+      return;
+    }
+    // Este arrasto é do app: o gesto do carousel acaba aqui, de volta ao slide.
+    this.endDrag();
+    this.goTo(this.currentIndex, { behavior: "auto" });
+  };
+
+  private endDrag(): void {
     if (!this.dragging) return;
     this.dragging = false;
-    if (this.hasPointerCapture(event.pointerId)) this.releasePointerCapture(event.pointerId);
+    if (this.hasPointerCapture(this.dragPointerId)) this.releasePointerCapture(this.dragPointerId);
     // Restaurar o snap faz o navegador "encaixar" no slide mais próximo.
     this.removeAttribute("data-ark-dragging");
-    const index = this.indexFromScroll();
-    this.goTo(index, { emit: true });
-  };
+    // O click do arrasto vem na mesma leva de eventos. Quando não vem, a marca não pode engolir o clique seguinte.
+    window.setTimeout(() => {
+      this.dragMoved = false;
+    }, 0);
+  }
 
   // --- Autoplay ---
 
@@ -430,50 +512,99 @@ export class ArkCarousel extends HTMLElementBase {
 
   // --- Overlay: setas e dots ---
 
-  private syncArrowState(): void {
-    if (!this.arrowPrevEl || !this.arrowNextEl) return;
+  // Setas e pontos são criados uma vez e só atualizados: refazer o botão jogava o foco de quem está nele no <body>.
 
-    if (this.isLoopEnabled()) {
-      this.arrowPrevEl.disabled = false;
-      this.arrowNextEl.disabled = false;
+  private createArrow(label: string, glyph: string, go: () => void): HTMLButtonElement {
+    const arrow = document.createElement("button");
+    arrow.type = "button";
+    arrow.setAttribute("aria-label", label);
+    arrow.innerHTML = glyph;
+    arrow.addEventListener("click", () => {
+      if (arrow.getAttribute("aria-disabled") !== "true") go();
+    });
+    return arrow;
+  }
+
+  private renderArrows(): void {
+    if (!this.shouldShowArrows()) {
+      this.arrowPrevEl?.remove();
+      this.arrowNextEl?.remove();
+      this.arrowPrevEl = null;
+      this.arrowNextEl = null;
       return;
     }
 
-    const max = this.getMaxIndex();
-    this.arrowPrevEl.disabled = this.currentIndex <= 0;
-    this.arrowNextEl.disabled = this.currentIndex >= max;
+    if (!this.arrowPrevEl || !this.arrowNextEl) {
+      this.arrowPrevEl = this.createArrow("Previous slide", "&#10094;", () => this.prev());
+      this.arrowNextEl = this.createArrow("Next slide", "&#10095;", () => this.next());
+      this.overlayEl?.prepend(this.arrowPrevEl, this.arrowNextEl);
+    }
+
+    const { arrowButton } = this.getPalette(this.getIntent());
+    this.arrowPrevEl.className = `${arrowButton} ark:pointer-events-auto ark:absolute ark:left-2 ark:top-1/2 ark:-translate-y-1/2`;
+    this.arrowNextEl.className = `${arrowButton} ark:pointer-events-auto ark:absolute ark:right-2 ark:top-1/2 ark:-translate-y-1/2`;
+    applyTestHooks(this, "carousel", this.arrowPrevEl, "arrow-prev");
+    applyTestHooks(this, "carousel", this.arrowNextEl, "arrow-next");
+
+    const accentColor = this.getAccentColor() ?? "";
+    this.arrowPrevEl.style.borderColor = accentColor;
+    this.arrowNextEl.style.borderColor = accentColor;
+  }
+
+  private syncArrowState(): void {
+    const loop = this.isLoopEnabled();
+    this.setArrowDisabled(this.arrowPrevEl, !loop && this.currentIndex <= 0);
+    this.setArrowDisabled(this.arrowNextEl, !loop && this.currentIndex >= this.getMaxIndex());
+  }
+
+  /** `aria-disabled`, e não `disabled`: quem chega à ponta pelo teclado continua com o foco na seta. */
+  private setArrowDisabled(arrow: HTMLButtonElement | null, disabled: boolean): void {
+    if (!arrow || arrow.hasAttribute("aria-disabled") === disabled) return;
+    if (disabled) arrow.setAttribute("aria-disabled", "true");
+    else arrow.removeAttribute("aria-disabled");
+  }
+
+  private createDot(index: number): HTMLButtonElement {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.setAttribute("aria-label", `Go to slide ${index + 1}`);
+    const circle = document.createElement("span");
+    circle.setAttribute("aria-hidden", "true");
+    dot.appendChild(circle);
+    dot.addEventListener("click", () => {
+      this.stopAutoplay();
+      this.goTo(index, { emit: true });
+    });
+    return dot;
   }
 
   private renderDots(): void {
     if (!this.dotsEl) return;
 
-    this.dotsEl.replaceChildren();
-    const totalDots = this.getMaxIndex() + 1;
-    this.dotsEl.hidden = totalDots <= 1 || !this.shouldShowDots();
-    if (this.dotsEl.hidden) return;
+    const total = this.getMaxIndex() + 1;
+    const visible = total > 1 && this.shouldShowDots();
+    if (this.dotsEl.hidden === visible) this.dotsEl.hidden = !visible;
+
+    const count = visible ? total : 0;
+    while (this.dotsEl.childElementCount > count) this.dotsEl.lastElementChild?.remove();
+    while (this.dotsEl.childElementCount < count) {
+      this.dotsEl.appendChild(this.createDot(this.dotsEl.childElementCount));
+    }
 
     const palette = this.getPalette(this.getIntent());
     const accentColor = this.getAccentColor();
-
-    for (let i = 0; i < totalDots; i++) {
-      const dot = document.createElement("button");
-      dot.type = "button";
-      const active = i === this.currentIndex;
-      dot.className = `${palette.dotButton} ${active ? palette.dotActive : ""}`.trim();
-      dot.setAttribute("aria-label", `Go to slide ${i + 1}`);
-      if (active) dot.setAttribute("aria-current", "true");
-      applyTestHooks(this, "carousel", dot, `dot-${i}`);
-
-      if (active && accentColor) {
-        dot.style.backgroundColor = accentColor;
+    Array.from(this.dotsEl.children).forEach((dot, index) => {
+      const active = index === this.currentIndex;
+      const circle = dot.firstElementChild as HTMLElement;
+      dot.className = palette.dotButton;
+      circle.className = active ? palette.dotActive : palette.dotInactive;
+      circle.style.borderColor = circle.style.backgroundColor = (active && accentColor) || "";
+      if (dot.hasAttribute("aria-current") !== active) {
+        if (active) dot.setAttribute("aria-current", "true");
+        else dot.removeAttribute("aria-current");
       }
-
-      dot.addEventListener("click", () => {
-        this.stopAutoplay();
-        this.goTo(i, { emit: true });
-      });
-      this.dotsEl.appendChild(dot);
-    }
+      applyTestHooks(this, "carousel", dot, `dot-${index}`);
+    });
   }
 
   private applyOwnClasses(next: string[]): void {
@@ -490,7 +621,6 @@ export class ArkCarousel extends HTMLElementBase {
 
   private build(): void {
     const palette = this.getPalette(this.getIntent());
-    const accentColor = this.getAccentColor();
 
     // Host: frame + container rolável (estrutura em components.css).
     this.style.setProperty("--ark-carousel-per-view", String(this.getSlidesPerView()));
@@ -510,52 +640,18 @@ export class ArkCarousel extends HTMLElementBase {
     if (!this.overlayEl) {
       const overlay = document.createElement("div");
       overlay.setAttribute(CHROME_ATTR, "overlay");
+      const dots = document.createElement("div");
+      dots.className = "ark:absolute ark:inset-x-0 ark:top-full ark:mt-1 ark:flex ark:justify-center";
+      overlay.appendChild(dots);
       this.prepend(overlay);
       this.overlayEl = overlay;
+      this.dotsEl = dots;
     }
-    const overlay = this.overlayEl;
-    overlay.replaceChildren();
-    applyTestHooks(this, "carousel", overlay, "overlay");
-
-    this.arrowPrevEl = null;
-    this.arrowNextEl = null;
-
-    if (this.shouldShowArrows()) {
-      const prev = document.createElement("button");
-      prev.type = "button";
-      prev.className = `${palette.arrowButton} ark:pointer-events-auto ark:absolute ark:left-2 ark:top-1/2 ark:-translate-y-1/2`;
-      applyTestHooks(this, "carousel", prev, "arrow-prev");
-      prev.setAttribute("aria-label", "Previous slide");
-      prev.innerHTML = "&#10094;";
-      prev.addEventListener("click", () => this.prev());
-
-      const next = document.createElement("button");
-      next.type = "button";
-      next.className = `${palette.arrowButton} ark:pointer-events-auto ark:absolute ark:right-2 ark:top-1/2 ark:-translate-y-1/2`;
-      applyTestHooks(this, "carousel", next, "arrow-next");
-      next.setAttribute("aria-label", "Next slide");
-      next.innerHTML = "&#10095;";
-      next.addEventListener("click", () => this.next());
-
-      if (accentColor) {
-        prev.style.borderColor = accentColor;
-        next.style.borderColor = accentColor;
-      }
-
-      overlay.appendChild(prev);
-      overlay.appendChild(next);
-      this.arrowPrevEl = prev;
-      this.arrowNextEl = next;
-    }
-
-    const dots = document.createElement("div");
-    dots.className =
-      "ark:pointer-events-auto ark:absolute ark:left-1/2 ark:top-full ark:mt-3 ark:flex ark:-translate-x-1/2 ark:items-center ark:gap-2";
-    applyTestHooks(this, "carousel", dots, "dots");
-    overlay.appendChild(dots);
-    this.dotsEl = dots;
+    applyTestHooks(this, "carousel", this.overlayEl, "overlay");
+    if (this.dotsEl) applyTestHooks(this, "carousel", this.dotsEl, "dots");
 
     this.currentIndex = this.normalizeIndex(this.currentIndex);
+    this.renderArrows();
     this.renderDots();
     this.syncArrowState();
   }
