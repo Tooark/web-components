@@ -896,6 +896,67 @@ export const TabPanels = {
   }
 };
 
+// O Angular grava os atributos da faixa antes dos atributos das abas fixas no template: o `value` do app vale mesmo assim,
+// na raiz e num bloco que entra depois, e nenhum (changed) vazio apaga o estado.
+class TabsInitialValueHost {
+  open = false;
+  active = "b";
+  events: string[] = [];
+}
+
+export const TabsInitialValue = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const scene = `
+      <section>
+        <ark-tabs-wrapper label="Um" [value]="active"
+          (changed)="events.push('change ' + $event.detail.value); active = $event.detail.value">
+          <ark-tab-wrapper value="a">A</ark-tab-wrapper>
+          <ark-tab-wrapper value="b">B</ark-tab-wrapper>
+          <ark-tab-wrapper value="c">C</ark-tab-wrapper>
+        </ark-tabs-wrapper>
+        <ark-tab-panel-wrapper value="a">Painel A</ark-tab-panel-wrapper>
+        <ark-tab-panel-wrapper value="b">Painel B</ark-tab-panel-wrapper>
+        <ark-tab-panel-wrapper value="c">Painel C</ark-tab-panel-wrapper>
+      </section>
+      <section>
+        <ark-tabs-wrapper label="Dois" (changed)="events.push('sem value ' + $event.detail.value)">
+          <ark-tab-wrapper value="a">A</ark-tab-wrapper>
+          <ark-tab-wrapper value="b">B</ark-tab-wrapper>
+        </ark-tabs-wrapper>
+        <ark-tab-panel-wrapper value="a">Painel A</ark-tab-panel-wrapper>
+        <ark-tab-panel-wrapper value="b">Painel B</ark-tab-panel-wrapper>
+      </section>`;
+    const Host = Component({
+      standalone: true,
+      imports: [ArkTabsComponent, ArkTabComponent, ArkTabPanelComponent],
+      template: `${scene} @if (open) { ${scene} }`
+    })(TabsInitialValueHost);
+
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    const expectActive = async (section: Element, value: string): Promise<void> => {
+      const values = (selector: string) =>
+        Array.from(section.querySelectorAll(selector)).map((el) => el.getAttribute("value"));
+      await waitFor(() => expect(values("ark-tab[selected]")).toEqual([value]));
+      await waitFor(() => expect(values("ark-tab-panel:not([hidden])")).toEqual([value]));
+      await expect(section.querySelector("ark-tabs")).toHaveAttribute("value", value);
+    };
+    const sections = canvasElement.getElementsByTagName("section");
+    await expectActive(sections[0], "b");
+    await expectActive(sections[1], "a");
+    host.open = true;
+    detect();
+    await expectActive(sections[2], "b");
+    await expectActive(sections[3], "a");
+    await expect(host.events).toEqual([]);
+    await expect(host.active).toBe("b");
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
 // ark-timeline pelo wrapper: lista, itens, data e o último marcado (timeline-wrapper.ts).
 export const Timeline = {
   render: () => document.createElement("div"),

@@ -92,6 +92,7 @@ export const en: ArkLocale = {
   deleteRow: "Delete row",
   unsaved: "Unsaved changes",
   closeTab: "Close tab",
+  closeTabHint: "Press Delete to close",
   shapeCircle: "Circle",
   shapeSquare: "Square",
   shapeTriangle: "Triangle",

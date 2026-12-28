@@ -152,8 +152,10 @@ export interface ArkLocale {
   deleteRow: string;
   /** Rótulo acessível do indicador de alterações não salvas. */
   unsaved: string;
-  /** Rótulo acessível do botão que fecha uma aba. */
+  /** Dica do "x" que fecha uma aba. */
   closeTab: string;
+  /** Descrição de uma aba que fecha, para o leitor de tela: a tecla que a fecha. */
+  closeTabHint: string;
   /** Nome da forma círculo (ark-shape-picker). */
   shapeCircle: string;
   /** Nome da forma quadrado. */

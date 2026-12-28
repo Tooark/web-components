@@ -53,7 +53,12 @@ export function effectiveBackground(el: Element): [number, number, number] {
 
 /** Contraste entre a cor do texto de `el` e o fundo efetivo (o do próprio `el`, senão o do ancestral). */
 export function textContrast(el: Element): number {
-  const fg = parse(getComputedStyle(el).color);
+  return colorContrast(getComputedStyle(el).color, el);
+}
+
+/** Contraste entre uma cor computada qualquer (a de um anel de foco, por exemplo) e o fundo efetivo de `el`. */
+export function colorContrast(color: string, el: Element): number {
+  const fg = parse(color);
   if (!fg) return 0;
   const bg = effectiveBackground(el);
   const l1 = luminance([fg[0], fg[1], fg[2]]);

@@ -17,7 +17,7 @@ import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
-/** Ícone do botão de fechar (chrome próprio do componente). */
+/** Ícone do "x" de fechar (chrome próprio do componente). */
 const CLOSE_SVG = `
   <svg class="ark:h-full ark:w-full" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
     <path d="M6 6l8 8M14 6l-8 8"></path>
@@ -25,6 +25,8 @@ const CLOSE_SVG = `
 
 type ArkTabPalette = {
   ring: string;
+  /** Anel na aba pintada (`fill="solid"`): o do intent sumiria no próprio fundo. */
+  solidRing: string;
   underline: string;
   editorTop: string;
   soft: string;
@@ -34,7 +36,7 @@ type ArkTabPalette = {
 /**
  * Aba de um ark-tabs. O PRÓPRIO host é o controle (`role="tab"`, foco,
  * teclado): os filhos do usuário — ícone, texto, badge — ficam onde estão.
- * Na variante `editor` pode ser fechável (`closable`, com botão próprio,
+ * Na variante `editor` pode ser fechável (`closable`, com um "x" próprio,
  * clique do meio e tecla Delete) e marcar alterações não salvas (`dirty`).
  * Seleção e roving tabindex são coordenados pelo ark-tabs; `variant`,
  * `size`, `intent`, `theme` e idioma chegam propagados dele.
@@ -44,10 +46,12 @@ export class ArkTab extends HTMLElementBase {
 
   private ownClasses: string[] = [];
   private syncingClass = false;
-  private closeEl: HTMLButtonElement | null = null;
+  private closeEl: HTMLSpanElement | null = null;
   private dirtyEl: HTMLSpanElement | null = null;
-  /** Ponto de não salvo e botão de fechar voltam ao fim quando um texto trocado pelo framework os apaga. */
+  /** Ponto de não salvo e "x" de fechar voltam ao fim quando um texto trocado pelo framework os apaga. */
   private readonly ownNodes = new OwnNodes(this, () => ({ end: [this.dirtyEl, this.closeEl] }));
+  /** Atributos aria-* de como fechar que o próprio componente gravou, para não mexer nos que o app deu à aba. */
+  private readonly ownAria = new Map<string, string>();
 
   static get observedAttributes(): string[] {
     return [
@@ -203,6 +207,7 @@ export class ArkTab extends HTMLElementBase {
     const palettes: Record<ArkIntent, ArkTabPalette> = {
       primary: {
         ring: "ark:ring-primary-ring",
+        solidRing: "ark:ring-primary-fg",
         underline: "ark:border-primary",
         editorTop: "ark:border-t-primary",
         soft: "ark:bg-primary-soft ark:text-primary-soft-fg",
@@ -210,6 +215,7 @@ export class ArkTab extends HTMLElementBase {
       },
       secondary: {
         ring: "ark:ring-secondary-ring",
+        solidRing: "ark:ring-secondary-fg",
         underline: "ark:border-secondary",
         editorTop: "ark:border-t-secondary",
         soft: "ark:bg-secondary-soft ark:text-secondary-soft-fg",
@@ -217,6 +223,7 @@ export class ArkTab extends HTMLElementBase {
       },
       success: {
         ring: "ark:ring-success-ring",
+        solidRing: "ark:ring-success-fg",
         underline: "ark:border-success",
         editorTop: "ark:border-t-success",
         soft: "ark:bg-success-soft ark:text-success-soft-fg",
@@ -224,6 +231,7 @@ export class ArkTab extends HTMLElementBase {
       },
       warning: {
         ring: "ark:ring-warning-ring",
+        solidRing: "ark:ring-warning-fg",
         underline: "ark:border-warning",
         editorTop: "ark:border-t-warning",
         soft: "ark:bg-warning-soft ark:text-warning-soft-fg",
@@ -231,6 +239,7 @@ export class ArkTab extends HTMLElementBase {
       },
       danger: {
         ring: "ark:ring-danger-ring",
+        solidRing: "ark:ring-danger-fg",
         underline: "ark:border-danger",
         editorTop: "ark:border-t-danger",
         soft: "ark:bg-danger-soft ark:text-danger-soft-fg",
@@ -238,6 +247,7 @@ export class ArkTab extends HTMLElementBase {
       },
       info: {
         ring: "ark:ring-info-ring",
+        solidRing: "ark:ring-info-fg",
         underline: "ark:border-info",
         editorTop: "ark:border-t-info",
         soft: "ark:bg-info-soft ark:text-info-soft-fg",
@@ -245,6 +255,7 @@ export class ArkTab extends HTMLElementBase {
       },
       neutral: {
         ring: "ark:ring-neutral-ring",
+        solidRing: "ark:ring-neutral-fg",
         underline: "ark:border-neutral",
         editorTop: "ark:border-t-neutral",
         soft: "ark:bg-neutral-soft ark:text-neutral-soft-fg",
@@ -304,11 +315,15 @@ export class ArkTab extends HTMLElementBase {
 
     // Sem transição de seleção: trocar de aba é interação de alta frequência. A linha de base da faixa é um
     // box-shadow interno do ark-tabs, então a borda inferior (underline) ou o fundo (editor) da aba ativa a cobre.
+    // A borda transparente fica só na aba inativa: ao lado da cor do intent, quem venceria seria a ordem das classes no
+    // CSS gerado, e `border-transparent` vem depois de quase todas.
     const variants: Record<ArkTabsVariant, string> = {
       underline: [
-        "ark:border-b-2 ark:border-transparent",
+        "ark:border-b-2",
         rounded("underline"),
-        selected ? `${palette.underline} ${fillClasses || "ark:text-fg"}` : "ark:text-fg-muted ark:hover:text-fg"
+        selected
+          ? `${palette.underline} ${fillClasses || "ark:text-fg"}`
+          : "ark:border-transparent ark:text-fg-muted ark:hover:text-fg"
       ].join(" "),
       chips: [
         rounded("chips"),
@@ -325,14 +340,18 @@ export class ArkTab extends HTMLElementBase {
       ].join(" ")
     };
 
+    const ring = selected && fill === "solid" ? palette.solidRing : palette.ring;
     return {
-      host: [base, size.host, palette.ring, variants[variant]].join(" ").split(/\s+/).filter(Boolean),
+      host: [base, size.host, ring, variants[variant]].join(" ").split(/\s+/).filter(Boolean),
       close: size.close
     };
   }
 
-  // Botão de fechar: nó próprio, fora da ordem de tabulação (Delete fecha pelo teclado), só na variante editor.
+  // "x" de fechar: nó próprio, só na variante editor. Um controle dentro do `role="tab"` (o próprio host) seria controle
+  // aninhado para a WAI-ARIA e o axe, mesmo escondido, e receberia o foco no clique: é um <span> sem papel, e quem trata
+  // o clique é a aba. Pelo teclado quem fecha é a tecla Delete, dita ao leitor de tela por `syncCloseHint`.
   private syncClose(active: boolean, sizeClasses: string): void {
+    this.syncCloseHint(active && !this.disabled);
     if (!active) {
       this.closeEl?.remove();
       this.closeEl = null;
@@ -340,24 +359,41 @@ export class ArkTab extends HTMLElementBase {
     }
 
     if (!this.closeEl) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.tabIndex = -1;
-      // Um controle dentro do `role="tab"` (o próprio host) é controle aninhado para a WAI-ARIA e o axe; o botão fica
-      // fora da árvore de acessibilidade, e quem usa leitor de tela fecha pela tecla Delete, que o README documenta.
-      button.setAttribute("aria-hidden", "true");
-      button.innerHTML = CLOSE_SVG;
-      this.appendChild(button);
-      this.closeEl = button;
+      const close = document.createElement("span");
+      close.setAttribute("aria-hidden", "true");
+      close.innerHTML = CLOSE_SVG;
+      this.appendChild(close);
+      this.closeEl = close;
     }
 
     const label = this.getLocale().closeTab;
+    // O `::after` é a área de clique: 24 por 24 px em volta do "x" (WCAG 2.5.8), sem mudar o desenho. Fica 1 px acima do
+    // centro porque a borda de cima da aba empurra o "x" para baixo e, em `xs`, ele passaria do fim da faixa, que rolaria.
     this.closeEl.className = [
-      "ark:-mr-1 ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:items-center ark:justify-center ark:rounded-sm ark:p-0.5 ark:text-fg-muted ark:transition ark:hover:bg-surface-muted ark:hover:text-fg",
+      "ark:relative ark:-mr-1 ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:items-center ark:justify-center ark:rounded-sm ark:p-0.5 ark:text-fg-muted ark:transition ark:hover:bg-surface-muted ark:hover:text-fg",
+      "ark:after:absolute ark:after:top-[calc(50%-1px)] ark:after:left-1/2 ark:after:size-6 ark:after:-translate-1/2 ark:after:content-['']",
       sizeClasses
     ].join(" ");
-    this.closeEl.disabled = this.disabled;
     this.closeEl.title = label;
+  }
+
+  // Como fechar pelo teclado, na própria aba: a tecla (`aria-keyshortcuts`) e uma frase (`aria-description`).
+  private syncCloseHint(active: boolean): void {
+    this.writeAria("aria-keyshortcuts", active ? "Delete" : null);
+    this.writeAria("aria-description", active ? this.getLocale().closeTabHint : null);
+  }
+
+  private writeAria(name: string, value: string | null): void {
+    const current = this.getAttribute(name);
+    // Um valor que não é o nosso é do app, e fica.
+    if (current !== null && current !== this.ownAria.get(name)) return;
+    if (value === null) {
+      if (current !== null) this.removeAttribute(name);
+      this.ownAria.delete(name);
+      return;
+    }
+    if (current !== value) this.setAttribute(name, value);
+    this.ownAria.set(name, value);
   }
 
   // Ponto de "não salvo": estático (D-056) e nomeado para o leitor de tela.
@@ -370,7 +406,7 @@ export class ArkTab extends HTMLElementBase {
 
     if (!this.dirtyEl) {
       const dot = document.createElement("span");
-      // Antes do botão de fechar, quando ele existir.
+      // Antes do "x" de fechar, quando ele existir.
       this.insertBefore(dot, this.closeEl);
       this.dirtyEl = dot;
     }

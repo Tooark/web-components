@@ -103,6 +103,39 @@ export const KeyboardRoving = {
   }
 };
 
+// O passo atual desabilitado não recebe o foco: a parada de Tab passa para o primeiro que responde, e volta com ele.
+export const DisabledCurrentStep = {
+  render: () => {
+    const wrap = document.createElement("div");
+    const before = document.createElement("button");
+    before.textContent = "Antes";
+    const stepper = createStepper({ value: "1" });
+    stepper.querySelectorAll("ark-step")[1].setAttribute("disabled", "");
+    wrap.append(before, stepper);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const stepper = canvasElement.querySelector<ArkStepper>("ark-stepper")!;
+    const stops = () => buttons(stepper).flatMap((button, index) => (button.tabIndex === 0 ? [index] : []));
+    await waitFor(() => expect(buttons(stepper)[1]).toBeDisabled());
+    await expect(buttons(stepper)[1]).toHaveAttribute("aria-current", "step");
+    await expect(stops()).toEqual([0]);
+
+    within(canvasElement).getByRole("button", { name: "Antes" }).focus();
+    await userEvent.tab();
+    await expect(buttons(stepper)[0]).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(buttons(stepper)[2]).toHaveFocus();
+    await expect(stepper.value).toBe(2);
+    await expect(stops()).toEqual([2]);
+
+    stepper.value = 1;
+    await expect(stops()).toEqual([0]);
+    stepper.querySelectorAll("ark-step")[1].removeAttribute("disabled");
+    await waitFor(() => expect(stops()).toEqual([1]));
+  }
+};
+
 // linear: os passos depois do seguinte ao atual não respondem, a menos que já estejam concluídos.
 export const Linear = {
   render: () => {
