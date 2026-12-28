@@ -1766,6 +1766,20 @@
     box-shadow: inset 0 0 0 2px var(--ark-color-primary-ring);
   }
 
+  /* Cores forçadas (o alto contraste do Windows) apagam a sombra do foco e o fundo do escolhido: no lugar, contornos,
+     um fio no escolhido e uma faixa na cor de destaque do sistema no foco. */
+  @media (forced-colors: active) {
+    ark-tree-item[selected] > [data-ark-chrome="row"] {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+
+    ark-tree-item > [data-ark-chrome="row"]:focus-visible {
+      outline: 3px solid Highlight;
+      outline-offset: -3px;
+    }
+  }
+
   ark-tree-item[disabled] > [data-ark-chrome="label"] {
     opacity: 0.5;
   }

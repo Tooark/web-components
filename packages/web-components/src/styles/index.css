@@ -27,3 +27,31 @@
 @import "./components.css";
 
 @source "../components/**/*.ts";
+
+/*
+ * As transições sem duração própria (`ark:transition`, `ark:transition-colors`...) duram o que o token diz, e o
+ * movimento reduzido zera o token. `inline` põe a variável em cada classe, então um --ark-duration-quick redefinido num
+ * ancestral vale para o que está dentro dele.
+ */
+@theme inline {
+  --default-transition-duration: var(--ark-duration-quick);
+}
+
+/*
+ * Cores forçadas (o alto contraste do Windows): o navegador apaga as sombras, e o anel de foco da lib é uma sombra
+ * (`ring-*`), com o contorno nativo desligado. Quem desliga o contorno o recebe de volta no foco, na cor de destaque do
+ * sistema; fora desse modo nada muda. Por dentro onde o anel também é por dentro, e na opção do relógio: ali a caixa
+ * que rola ou recorta em volta cortaria o que passa da borda.
+ */
+@utility outline-none {
+  @media (forced-colors: active) {
+    &:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+
+    &:is([class*="ring-inset"], [class*="ring-inset"] > *, [role="option"]):focus-visible {
+      outline-offset: -2px;
+    }
+  }
+}
