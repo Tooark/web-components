@@ -78,7 +78,10 @@ export const ArkKvEditor = forwardRef<ArkKvEditorElement, ArkKvEditorProps>(
       const el = ref.current;
       if (!el) return;
 
-      const handleChange = (event: Event): void => onChange?.(event as CustomEvent<{ rows: ArkKvRow[] }>);
+      // `change` borbulha: só o do editor chega ao app, não o de um campo de `valueField`.
+      const handleChange = (event: Event): void => {
+        if (event.target === event.currentTarget) onChange?.(event as CustomEvent<{ rows: ArkKvRow[] }>);
+      };
       const handleAdd = (event: Event): void => onAdd?.(event as CustomEvent<{ id: string }>);
       const handleDelete = (event: Event): void => onDelete?.(event as CustomEvent<{ id: string }>);
       el.addEventListener("change", handleChange);

@@ -9,7 +9,7 @@ import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
-import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
+import { useOwnEvents } from "./use-own-events.js";
 
 export type ArkCommandPaletteProps = PropsWithChildren<
   ArkDomProps<
@@ -59,44 +59,21 @@ export const ArkCommandPalette = forwardRef<ArkCommandPaletteElement, ArkCommand
       onClose,
       ...rest
     } = props;
-    const [ref, setRef] = useForwardedRef<ArkCommandPaletteElement>(forwardedRef);
+    const [, setRef] = useForwardedRef<ArkCommandPaletteElement>(forwardedRef);
+    const attach = useOwnEvents(setRef, {
+      "ark-select": onSelect,
+      "ark-query": onQuery,
+      "ark-open": onOpen,
+      "ark-close": onClose
+    });
 
     useEffect(() => {
       ensureTooarkElementsRegistered(ArkCommandPaletteElement);
     }, []);
 
-    useIsomorphicLayoutEffect(() => {
-      const el = ref.current;
-      if (!el) return;
-
-      const handleSelect = (event: Event): void => onSelect?.(event as CustomEvent<{ value: string }>);
-      // ark-query borbulha e sai do ark-combobox e do ark-command-palette: só o deste elemento chega ao app.
-      const handleQuery = (event: Event): void => {
-        if (event.target === event.currentTarget) onQuery?.(event as CustomEvent<{ query: string }>);
-      };
-      // ark-open e ark-close borbulham: só os deste elemento chegam ao app. Os de um overlay de dentro chegavam também
-      // (um ark-menu que fechava dentro de um diálogo chamava o onClose do diálogo).
-      const handleOpen = (event: Event): void => {
-        if (event.target === event.currentTarget) onOpen?.(event as CustomEvent);
-      };
-      const handleClose = (event: Event): void => {
-        if (event.target === event.currentTarget) onClose?.(event as CustomEvent);
-      };
-      el.addEventListener("ark-select", handleSelect);
-      el.addEventListener("ark-query", handleQuery);
-      el.addEventListener("ark-open", handleOpen);
-      el.addEventListener("ark-close", handleClose);
-      return () => {
-        el.removeEventListener("ark-select", handleSelect);
-        el.removeEventListener("ark-query", handleQuery);
-        el.removeEventListener("ark-open", handleOpen);
-        el.removeEventListener("ark-close", handleClose);
-      };
-    }, [onSelect, onQuery, onOpen, onClose]);
-
     const attrs: Record<string, unknown> = {
       ...domAttrs(rest),
-      ref: setRef,
+      ref: attach,
       class: className,
       open: open ? "" : undefined,
       filter: filter ? "" : undefined,

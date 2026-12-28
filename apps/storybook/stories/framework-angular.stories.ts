@@ -12,6 +12,7 @@ import { createApplication } from "@angular/platform-browser";
 import {
   ArkAccordionComponent,
   ArkAccordionItemComponent,
+  ArkAlertComponent,
   ArkBadgeComponent,
   ArkBreadcrumbComponent,
   ArkBreadcrumbItemComponent,
@@ -34,17 +35,20 @@ import {
   ArkDrawerComponent,
   ArkEmptyComponent,
   ArkFileInputComponent,
+  ArkInputComponent,
   ArkMenuComponent,
   ArkMenuGroupComponent,
   ArkMenuItemComponent,
   ArkNavComponent,
   ArkNavGroupComponent,
+  ArkNavItemComponent,
   ArkOtpInputComponent,
   ArkPaginationComponent,
   ArkPopoverComponent,
   ArkProgressComponent,
   ArkRadioComponent,
   ArkRadioGroupComponent,
+  ArkSelectComponent,
   ArkShapePickerComponent,
   ArkSliderComponent,
   ArkSplitPaneComponent,
@@ -88,6 +92,7 @@ import { CODE_BLOCK_SOURCE, codeBlockHighlight, expectCodeBlockWrapper } from ".
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { SAMPLE_SPEC, SAMPLE_STEPS } from "./diagram-sample";
 import { expectDiagramWrapper } from "./diagram-wrapper";
+import { expectOwnFieldEvents } from "./field-events";
 import { expectFormDefaultsWrapper } from "./form-default-wrapper";
 import { expectFormNameWrapper } from "./form-name-wrapper";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
@@ -828,6 +833,89 @@ export const ContainerEventsAreItsOwn = {
     const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectOwnContainerEvents(canvasElement.lastElementChild as HTMLElement, host.log);
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class FieldEventsHost {
+  log: string[] = [];
+  options = [
+    { value: "dias", label: "dias" },
+    { value: "semanas", label: "semanas" }
+  ];
+  on(tag: string, event: Event): void {
+    if (event.type === "ark-navigate") event.preventDefault();
+    this.log.push(`${tag}:${JSON.stringify((event as CustomEvent).detail)}`);
+  }
+}
+
+// O (changed) de um campo é só o dele (ver field-events.ts): um ark-select-wrapper no rótulo de um ark-checkbox-wrapper
+// chamava o (changed) do checkbox com o `detail` do select. O par do React e do Vue está em framework-events.stories.ts.
+export const FieldEventsAreItsOwn = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const child = "<span data-child>a cada</span>";
+    const select = '<ark-select-wrapper ariaLabel="Unidade" [options]="options"></ark-select-wrapper>';
+    const input = '<ark-input-wrapper ariaLabel="Quantidade"></ark-input-wrapper>';
+    const Host = Component({
+      standalone: true,
+      imports: [
+        ArkAlertComponent,
+        ArkButtonComponent,
+        ArkCheckboxComponent,
+        ArkCommandItemComponent,
+        ArkCommandPaletteComponent,
+        ArkInputComponent,
+        ArkMenuComponent,
+        ArkMenuItemComponent,
+        ArkNavComponent,
+        ArkNavItemComponent,
+        ArkRadioComponent,
+        ArkSelectComponent,
+        ArkSwitchComponent,
+        ArkTabComponent,
+        ArkTabsComponent,
+        ArkToggleComponent,
+        ArkToggleGroupComponent
+      ],
+      template: `
+        <ark-checkbox-wrapper (changed)="on('ark-checkbox', $event)">${child}${select}${input}</ark-checkbox-wrapper>
+        <ark-switch-wrapper (changed)="on('ark-switch', $event)">${child}${select}${input}</ark-switch-wrapper>
+        <ark-radio-wrapper value="r" (changed)="on('ark-radio', $event)">${child}${select}${input}</ark-radio-wrapper>
+        <ark-toggle-group-wrapper ariaLabel="Vista" value="a" (changed)="on('ark-toggle-group', $event)">
+          <ark-toggle-wrapper value="a">${child}</ark-toggle-wrapper>
+          <ark-toggle-wrapper value="b">B</ark-toggle-wrapper>
+          ${input}
+        </ark-toggle-group-wrapper>
+        <ark-toggle-wrapper (changed)="on('ark-toggle', $event)">${child}</ark-toggle-wrapper>
+        <ark-tabs-wrapper label="Seções" value="a" (changed)="on('ark-tabs', $event)">
+          <ark-tab-wrapper value="a">${child}</ark-tab-wrapper>
+          <ark-tab-wrapper value="b">B</ark-tab-wrapper>
+          <div slot="actions"><ark-switch-wrapper label="Tudo"></ark-switch-wrapper>${select}${input}</div>
+        </ark-tabs-wrapper>
+        <ark-alert-wrapper [dismissible]="true" (arkDismiss)="on('ark-alert', $event)">
+          ${child}
+          <ark-alert-wrapper [dismissible]="true" (arkDismiss)="log.push('inner')">Interno</ark-alert-wrapper>
+        </ark-alert-wrapper>
+        <ark-nav-wrapper label="Principal" (arkNavigate)="on('ark-nav', $event)">
+          <ark-nav-item-wrapper label="Início" value="inicio" href="#inicio"></ark-nav-item-wrapper>
+          <ark-button-wrapper href="#novo">Novo</ark-button-wrapper>
+        </ark-nav-wrapper>
+        <button type="button" id="angular-field-events-more">Mais</button>
+        <ark-menu-wrapper for="angular-field-events-more" ariaLabel="Mais" (arkSelect)="on('ark-menu', $event)">
+          <ark-menu-item-wrapper value="copy">Duplicar</ark-menu-item-wrapper>
+        </ark-menu-wrapper>
+        <ark-command-palette-wrapper label="Comandos" (arkSelect)="on('ark-command-palette', $event)">
+          <ark-command-item-wrapper value="a">Alpha</ark-command-item-wrapper>
+        </ark-command-palette-wrapper>`
+    })(FieldEventsHost);
+
+    const { app, ref, host } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectOwnFieldEvents(canvasElement.lastElementChild as HTMLElement, host.log);
     await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();

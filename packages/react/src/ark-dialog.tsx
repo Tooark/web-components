@@ -5,7 +5,7 @@ import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { textChild } from "./text-child.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
-import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
+import { useOwnEvents } from "./use-own-events.js";
 
 export type ArkDialogProps = PropsWithChildren<
   ArkDomProps<
@@ -46,35 +46,16 @@ export const ArkDialog = forwardRef<ArkDialogElement, ArkDialogProps>(
       onClose,
       ...rest
     } = props;
-    const [ref, setRef] = useForwardedRef<ArkDialogElement>(forwardedRef);
+    const [, setRef] = useForwardedRef<ArkDialogElement>(forwardedRef);
+    const attach = useOwnEvents(setRef, { "ark-open": onOpen, "ark-close": onClose });
 
     useEffect(() => {
       ensureTooarkElementsRegistered(ArkDialogElement);
     }, []);
 
-    useIsomorphicLayoutEffect(() => {
-      const el = ref.current;
-      if (!el) return;
-
-      // ark-open e ark-close borbulham: só os deste elemento chegam ao app. Os de um overlay de dentro chegavam também
-      // (um ark-menu que fechava dentro de um diálogo chamava o onClose do diálogo).
-      const handleOpen = (event: Event): void => {
-        if (event.target === event.currentTarget) onOpen?.(event as CustomEvent);
-      };
-      const handleClose = (event: Event): void => {
-        if (event.target === event.currentTarget) onClose?.(event as CustomEvent<{ reason: ArkDialogCloseReason }>);
-      };
-      el.addEventListener("ark-open", handleOpen);
-      el.addEventListener("ark-close", handleClose);
-      return () => {
-        el.removeEventListener("ark-open", handleOpen);
-        el.removeEventListener("ark-close", handleClose);
-      };
-    }, [onOpen, onClose]);
-
     const attrs: Record<string, unknown> = {
       ...domAttrs(rest),
-      ref: setRef,
+      ref: attach,
       class: className,
       open: open ? "" : undefined,
       // Número vira string aqui; o componente acrescenta px a números sem unidade.

@@ -45,7 +45,10 @@ export const ArkRadio = defineComponent({
           helper: props.helper,
           checked: props.checked ? "" : undefined,
           disabled: props.disabled ? "" : undefined,
-          onChange: (event: CustomEvent<{ value: string }>) => emit("change", event)
+          // `change` borbulha: o de um campo no conteúdo do app não é deste elemento.
+          onChange: (event: CustomEvent<{ value: string }>) => {
+            if (event.target === event.currentTarget) emit("change", event);
+          }
         },
         slots.default ? slots.default() : []
       );

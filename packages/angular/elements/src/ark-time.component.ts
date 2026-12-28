@@ -27,8 +27,8 @@ export class ArkTimeComponent {
   }
 
   @Input() testid: string | undefined;
-  /** Instante: ISO com ou sem fuso, só a data (`YYYY-MM-DD`), um `Date` ou ms. */
-  @Input() datetime: string | number | Date | undefined;
+  /** Instante: ISO com ou sem fuso, só a data (`YYYY-MM-DD`), um `Date` ou ms; `null` fica vazio. */
+  @Input() datetime: string | number | Date | null | undefined;
   /** relative ("há 3 minutos"), date, time ou datetime. Padrão: "relative". */
   @Input() format: ArkTimeFormat | undefined;
   /** Idioma do Intl (qualquer tag, como `pt-BR`); sem ele, o de setArkLocale(), senão "en". */

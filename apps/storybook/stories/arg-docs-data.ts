@@ -923,15 +923,21 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
 
 /** Eventos emitidos por cada elemento (`CustomEvent` com `bubbles` e `composed`, salvo os nativos). */
 export const EVENTS: Record<string, Record<string, Doc>> = {
-  "ark-button": { "ark-navigate": "Com `href`, antes de o navegador seguir o link: cancelável (`detail: { href }`)." },
+  "ark-button": {
+    "ark-navigate":
+      "Com `href`, antes de o navegador seguir o link: cancelável (`detail: { href, value }`, os dois com o `href`)."
+  },
   "ark-copy-button": {
     "ark-copy": "Depois de copiar (`detail: { value }`).",
     "ark-navigate":
-      "Com `href` (herdado do `ark-button`), antes de seguir o link: cancelável (`detail: { href }`); o clique também copia."
+      "Com `href` (herdado do `ark-button`), antes de seguir o link: cancelável (`detail: { href, value }`); o clique também copia."
   },
   "ark-badge": { "ark-remove": "Clique no botão de remover (com `removable`)." },
   "ark-alert": { "ark-dismiss": "Depois da saída, ao fechar." },
-  "ark-card": { "ark-navigate": "Com `href`, um clique simples no cartão: cancelável (`detail: { href }`)." },
+  "ark-card": {
+    "ark-navigate":
+      "Com `href`, um clique simples no cartão: cancelável (`detail: { href, value }`, os dois com o `href`)."
+  },
   "ark-input": {
     input: "Nativo, do `<input>` interno; sobe pelo host.",
     change: "Nativo, do `<input>` interno; sobe pelo host."
@@ -980,15 +986,20 @@ export const EVENTS: Record<string, Record<string, Doc>> = {
   },
   "ark-accordion": { "ark-toggle": "Dos itens (`detail: { open, value }`)." },
   "ark-accordion-item": { "ark-toggle": "Abriu ou fechou (`detail: { open, value }`)." },
-  "ark-breadcrumb": { "ark-navigate": "Dos itens com `href`, cancelável (`detail: { href }`)." },
-  "ark-breadcrumb-item": { "ark-navigate": "Clique simples no link, cancelável (`detail: { href }`)." },
+  "ark-breadcrumb": {
+    "ark-navigate": "Dos itens com `href`, cancelável (`detail: { href, value }`, os dois com o `href`)."
+  },
+  "ark-breadcrumb-item": {
+    "ark-navigate": "Clique simples no link, cancelável (`detail: { href, value }`, os dois com o `href`)."
+  },
   "ark-stepper": {
     change: "Passo atual novo (`detail: { value, previous }`).",
     "ark-play": "Avanço automático retomado.",
     "ark-pause": "Avanço automático pausado."
   },
   "ark-nav": {
-    "ark-navigate": "Dos itens, cancelável (`detail: { href, value }`).",
+    "ark-navigate":
+      "Dos itens e dos links postos entre eles (`ark-button`, `ark-card`...), cancelável (`detail: { href, value }`).",
     "ark-collapse": "Recolheu ou expandiu (`detail: { collapsed }`)."
   },
   "ark-nav-item": { "ark-navigate": "Clique simples, cancelável (`detail: { href, value }`)." },

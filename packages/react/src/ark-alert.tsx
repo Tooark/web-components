@@ -33,7 +33,9 @@ export const ArkAlert = forwardRef<ArkAlertElement, ArkAlertProps>(
       const el = ref.current;
       if (!el || !onDismiss) return;
 
-      const handler = (event: Event) => onDismiss(event as CustomEvent);
+      const handler = (event: Event) => {
+        if (event.target === event.currentTarget) onDismiss(event as CustomEvent);
+      };
       el.addEventListener("ark-dismiss", handler);
       return () => el.removeEventListener("ark-dismiss", handler);
     }, [ref, onDismiss]);

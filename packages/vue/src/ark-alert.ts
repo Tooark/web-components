@@ -24,7 +24,9 @@ export const ArkAlert = defineComponent({
     const elRef = ref<HTMLElement | null>(null);
 
     // Evento customizado do DOM: ouvido no elemento, não pelo h(), que não mapeia nomes com hífen.
-    const dismissHandler = (event: Event) => emit("ark-dismiss", event as CustomEvent);
+    const dismissHandler = (event: Event) => {
+      if (event.target === event.currentTarget) emit("ark-dismiss", event as CustomEvent);
+    };
     onMounted(() => elRef.value?.addEventListener("ark-dismiss", dismissHandler));
     onBeforeUnmount(() => elRef.value?.removeEventListener("ark-dismiss", dismissHandler));
 

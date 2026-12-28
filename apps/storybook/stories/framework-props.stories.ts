@@ -269,12 +269,13 @@ const PRE_REGISTRATION_SAMPLES: Record<string, unknown> = {
   "ark-shape-picker.value": "moon"
 };
 
-// Os setters da classe (e das que ela estende), até o HTMLElement.
+// Os setters da classe (e das que ela estende), até o HTMLElement. As propriedades globais do HTML que a classe base
+// refaz (`title`, `lang`, `id`...) são do navegador: a story GlobalPropsTakeAnAbsentValue as confere.
 function setterNames(ctor: CustomElementConstructor): string[] {
   const names: string[] = [];
   for (let proto = ctor.prototype; proto && proto !== HTMLElement.prototype; proto = Object.getPrototypeOf(proto)) {
     for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {
-      if (descriptor.set && !names.includes(name)) names.push(name);
+      if (descriptor.set && !(name in HTMLElement.prototype) && !names.includes(name)) names.push(name);
     }
   }
   return names;
@@ -422,5 +423,51 @@ export const OverlayOpenBeforeRegistration = {
         el.remove();
       }
     }
+  }
+};
+
+// O valor de cada propriedade global do HTML que a classe base refaz, com o texto que ele deixa no atributo.
+const GLOBAL_PROPS: Array<[prop: string, value: unknown, text: string]> = [
+  ["accessKey", "k", "k"],
+  ["dir", "rtl", "rtl"],
+  ["draggable", true, "true"],
+  ["draggable", "false", "false"],
+  ["enterKeyHint", "send", "send"],
+  ["id", "alvo", "alvo"],
+  ["inputMode", "numeric", "numeric"],
+  ["lang", "pt-BR", "pt-BR"],
+  ["slot", "footer", "footer"],
+  ["title", "Preencha o nome", "Preencha o nome"],
+  ["title", "", ""],
+  ["title", 3, "3"],
+  ["translate", "no", "no"],
+  ["translate", false, "no"]
+];
+
+// `title`, `lang` e as outras propriedades globais são do navegador, que transforma em texto o que recebe: o React 19
+// grava `undefined` quando a prop deixa de valer, e a dica do botão virava "undefined", em todo ark-*, dos cinco
+// pacotes. A ausência remove o atributo, como numa tag nativa.
+export const GlobalPropsTakeAnAbsentValue = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const host = canvasElement.firstElementChild as HTMLElement;
+    const problems: string[] = [];
+    for (const tag of TAGS) {
+      const el = document.createElement(tag) as HTMLElement & Record<string, unknown>;
+      host.append(el);
+      for (const [prop, value, text] of GLOBAL_PROPS) {
+        // O WebKit de mesa não tem `enterKeyHint`: sem a propriedade, o React usa o atributo.
+        if (!(prop in HTMLElement.prototype)) continue;
+        const read = () => el.getAttribute(prop.toLowerCase());
+        for (const absent of [undefined, null]) {
+          el[prop] = value;
+          if (read() !== text) problems.push(`${tag}.${prop} = ${String(value)}: ${read()}`);
+          el[prop] = absent;
+          if (read() !== null) problems.push(`${tag}.${prop} = ${absent}: ${read()}`);
+        }
+      }
+      el.remove();
+    }
+    await expect(problems).toEqual([]);
   }
 };

@@ -88,7 +88,8 @@ export class ArkTabsComponent implements AfterViewInit, OnDestroy {
   }
 
   onChange(event: Event): void {
-    this.changed.emit(event as CustomEvent<{ value: string }>);
+    // `change` borbulha: o de um campo em slot="actions" não é das abas.
+    if (event.target === event.currentTarget) this.changed.emit(event as CustomEvent<{ value: string }>);
   }
 }
 

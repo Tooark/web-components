@@ -45,7 +45,10 @@ export const ArkRadio = forwardRef<ArkRadioElement, ArkRadioProps>(
       const el = ref.current;
       if (!el || !onChange) return;
 
-      const handler = (event: Event) => onChange(event as CustomEvent<{ value: string }>);
+      // `change` borbulha: o de um campo no conteúdo do app chegava como se fosse deste elemento.
+      const handler = (event: Event) => {
+        if (event.target === event.currentTarget) onChange(event as CustomEvent<{ value: string }>);
+      };
       el.addEventListener("change", handler);
       return () => el.removeEventListener("change", handler);
     }, [ref, onChange]);

@@ -62,7 +62,8 @@ export class ArkRadioComponent {
   @Output() changed = new EventEmitter<CustomEvent<{ value: string }>>();
 
   onChange(event: Event): void {
-    this.changed.emit(event as CustomEvent<{ value: string }>);
+    // `change` borbulha: o de um campo no conteúdo do app não é deste elemento.
+    if (event.target === event.currentTarget) this.changed.emit(event as CustomEvent<{ value: string }>);
   }
 }
 

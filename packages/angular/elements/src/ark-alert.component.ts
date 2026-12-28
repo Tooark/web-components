@@ -63,7 +63,9 @@ export class ArkAlertComponent implements AfterViewInit, OnDestroy {
 
   @ViewChild("alert", { static: false }) alertRef!: ElementRef<HTMLElement>;
 
-  private dismissHandler = (event: Event) => this.arkDismiss.emit(event as CustomEvent);
+  private dismissHandler = (event: Event) => {
+    if (event.target === event.currentTarget) this.arkDismiss.emit(event as CustomEvent);
+  };
 
   ngAfterViewInit(): void {
     this.alertRef?.nativeElement?.addEventListener("ark-dismiss", this.dismissHandler);

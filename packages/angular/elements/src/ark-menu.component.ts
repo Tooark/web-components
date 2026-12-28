@@ -58,7 +58,9 @@ export class ArkMenuComponent {
 
   // Ligados no template, e não no ngAfterViewInit: o listener existe desde a criação da view, então o ark-open de um
   // overlay que já nasce aberto (o elemento o emite num microtask) não se perde, nem na hidratação de SSR.
-  protected selectHandler = (event: Event) => this.arkSelect.emit(event as CustomEvent<{ value: string }>);
+  protected selectHandler = (event: Event) => {
+    if (event.target === event.currentTarget) this.arkSelect.emit(event as CustomEvent<{ value: string }>);
+  };
   // ark-open e ark-close borbulham: só os deste elemento chegam ao app. Os de um overlay de dentro chegavam também
   // (um ark-menu que fechava dentro de um diálogo chamava o onClose do diálogo).
   protected openHandler = (event: Event) => {

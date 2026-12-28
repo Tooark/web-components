@@ -38,7 +38,10 @@ export const ArkTabs = forwardRef<ArkTabsElement, ArkTabsProps>(
       const el = ref.current;
       if (!el) return;
 
-      const handleChange = (event: Event): void => onChange?.(event as CustomEvent<{ value: string }>);
+      // `change` borbulha: o de um campo em slot="actions" chegava como se fosse das abas.
+      const handleChange = (event: Event): void => {
+        if (event.target === event.currentTarget) onChange?.(event as CustomEvent<{ value: string }>);
+      };
       // Só o ark-close de uma aba deste host: o evento borbulha e tem o mesmo nome no dialog, no drawer e no menu.
       const handleClose = (event: Event): void => {
         const tab = event.target instanceof Element && event.target.localName === "ark-tab" ? event.target : null;

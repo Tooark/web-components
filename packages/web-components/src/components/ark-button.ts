@@ -418,7 +418,7 @@ export class ArkButton extends HTMLElementBase {
     if (!anchor || !isRoutableClick(event, anchor)) return;
     const proceed = this.dispatchEvent(
       new CustomEvent("ark-navigate", {
-        detail: { href: this.getAttribute("href") ?? "" },
+        detail: { href: this.getAttribute("href") ?? "", value: this.getAttribute("href") ?? "" },
         bubbles: true,
         composed: true,
         cancelable: true

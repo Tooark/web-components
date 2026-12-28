@@ -30,7 +30,10 @@ export const ArkToggle = forwardRef<ArkToggleElement, ArkToggleProps>(
       const el = ref.current;
       if (!el || !onChange) return;
 
-      const handler = (event: Event) => onChange(event as CustomEvent<{ pressed: boolean; value: string }>);
+      // `change` borbulha: o de um campo no conteúdo do app chegava como se fosse deste elemento.
+      const handler = (event: Event) => {
+        if (event.target === event.currentTarget) onChange(event as CustomEvent<{ pressed: boolean; value: string }>);
+      };
       el.addEventListener("change", handler);
       return () => el.removeEventListener("change", handler);
     }, [ref, onChange]);
@@ -78,7 +81,10 @@ export const ArkToggleGroup = forwardRef<ArkToggleGroupElement, ArkToggleGroupPr
       const el = ref.current;
       if (!el || !onChange) return;
 
-      const handler = (event: Event) => onChange(event as CustomEvent<{ value?: string; values?: string[] }>);
+      // `change` borbulha: o de um campo no conteúdo do app chegava como se fosse deste elemento.
+      const handler = (event: Event) => {
+        if (event.target === event.currentTarget) onChange(event as CustomEvent<{ value?: string; values?: string[] }>);
+      };
       el.addEventListener("change", handler);
       return () => el.removeEventListener("change", handler);
     }, [ref, onChange]);

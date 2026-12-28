@@ -1,5 +1,5 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, inject, Output } from "@angular/core";
-import type { ArkCardPadding, ArkHeadingLevel, ArkRounded, ArkTheme } from "@tooark/core";
+import type { ArkButtonNavigateDetail, ArkCardPadding, ArkHeadingLevel, ArkRounded, ArkTheme } from "@tooark/core";
 import { ArkCard as ArkCardElement } from "@tooark/web-components";
 import { ensureTooarkElementsRegistered } from "./register";
 
@@ -51,10 +51,10 @@ export class ArkCardComponent {
   /** `target` do link. */
   @Input() target: string | undefined;
   /** Clique simples no link do card, cancelável: `preventDefault()` e roteie pelo app. */
-  @Output() arkNavigate = new EventEmitter<CustomEvent<{ href: string }>>();
+  @Output() arkNavigate = new EventEmitter<CustomEvent<ArkButtonNavigateDetail>>();
 
   // Só o do próprio card: o ark-navigate borbulha e vem também de um ark-button ou ark-nav-item dentro dele.
   protected navigateHandler = (event: Event) => {
-    if (event.target === event.currentTarget) this.arkNavigate.emit(event as CustomEvent<{ href: string }>);
+    if (event.target === event.currentTarget) this.arkNavigate.emit(event as CustomEvent<ArkButtonNavigateDetail>);
   };
 }

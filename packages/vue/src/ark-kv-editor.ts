@@ -77,7 +77,10 @@ export const ArkKvEditor = defineComponent({
         theme: props.theme,
         lang: props.lang,
         "locale-json": props.localeJson,
-        onChange: (event: CustomEvent<{ rows: ArkKvRow[] }>) => emit("change", event)
+        // `change` borbulha: só o do editor chega ao app, não o de um campo de `valueField`.
+        onChange: (event: CustomEvent<{ rows: ArkKvRow[] }>) => {
+          if (event.target === event.currentTarget) emit("change", event);
+        }
       });
   }
 });
