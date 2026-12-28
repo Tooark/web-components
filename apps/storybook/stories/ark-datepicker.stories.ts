@@ -1,4 +1,4 @@
-import type { ArkDatepickerLang, ArkDatepickerStyleOptions } from "@tooark/core";
+import { type ArkDatepickerLang, type ArkDatepickerStyleOptions, announce } from "@tooark/core";
 import { expect, userEvent, waitFor } from "storybook/test";
 import { withDocs } from "./arg-docs";
 
@@ -344,6 +344,102 @@ export const InputModeTyping = {
     await userEvent.keyboard("{Enter}");
 
     await expect(picker).toHaveAttribute("value", "2026-09-05");
+  }
+};
+
+// Trocar um atributo do campo no meio da digitação (limpar a mensagem de erro na primeira tecla, eventos que chegam da
+// API) não apaga o texto ainda não confirmado: a primeira tecla sumia, e 25/12/2026 virava 2026-12-05. O `change` que
+// chega ao formulário já encontra a data nova.
+export const TypingSurvivesAttributeChanges = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const form = document.createElement("form");
+    form.className = "w-80";
+    form.append(createDatepicker({ input: true, mode: "date", lang: "pt", value: "2026-09-15", name: "entrega" }));
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const picker = canvasElement.querySelector("ark-datepicker") as HTMLElement & { value: string };
+    const input = picker.querySelector('[data-ark="input"]') as HTMLInputElement;
+    const saved: string[] = [];
+    const changes: Array<string | null> = [];
+    form.addEventListener("change", () => {
+      picker.removeAttribute("error-message");
+      saved.push(new FormData(form).get("entrega") as string);
+    });
+    picker.addEventListener("ark-change", (event) =>
+      changes.push((event as CustomEvent<{ value: string | null }>).detail.value)
+    );
+    const retype = async (text: string): Promise<void> => {
+      input.focus();
+      input.select();
+      await userEvent.keyboard(text);
+    };
+
+    // Erro limpo na primeira tecla, eventos e limite novos no meio; Tab confirma.
+    picker.setAttribute("error-message", "Data inválida");
+    let keys = 0;
+    const onInput = (): void => {
+      keys += 1;
+      if (keys === 1) picker.removeAttribute("error-message");
+      if (keys === 4) picker.setAttribute("events", '[{"date":"2026-12-24","title":"Véspera"}]');
+      if (keys === 6) picker.setAttribute("min", "2026-01-01");
+    };
+    input.addEventListener("input", onInput);
+    await retype("25/12/2026");
+    await expect(input.value).toBe("25/12/2026");
+    await userEvent.tab();
+    await expect(picker.value).toBe("2026-12-25");
+    await expect(saved).toEqual(["2026-12-25"]);
+    await expect(changes).toEqual(["2026-12-25"]);
+    input.removeEventListener("input", onInput);
+
+    // Erro limpo só no change do formulário.
+    picker.setAttribute("error-message", "Fora do prazo");
+    await retype("26/12/2026");
+    await userEvent.tab();
+    await expect(picker.value).toBe("2026-12-26");
+    await expect(saved.at(-1)).toBe("2026-12-26");
+    await expect(changes).toHaveLength(2);
+
+    // Texto inválido volta ao último valor, e um valor novo do app no meio da digitação vale.
+    await retype("99/99/9999");
+    await userEvent.tab();
+    await expect(input.value).toBe("26/12/2026");
+    await retype("01/0");
+    picker.value = "2027-02-10";
+    await expect(input.value).toBe("10/02/2027");
+
+    // Reset com o mesmo texto na tela: o campo nativo é limpo pelo formulário e volta ao valor do HTML.
+    picker.value = "2026-09-15";
+    await retype("3");
+    form.reset();
+    await waitFor(() => expect(input.value).toBe("15/09/2026"));
+  }
+};
+
+// Com o popup fechado, uma data de outro mês não é anunciada: o leitor de tela lia um mês solto, e o anúncio tomava o
+// lugar da mensagem do app. Com ele aberto, a troca de mês continua anunciada.
+export const ClosedPopupAnnouncesNothing = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => createDatepicker({ input: true, mode: "date", lang: "pt", value: "2026-09-15" }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const picker = canvasElement.querySelector("ark-datepicker") as HTMLElement & { value: string };
+    const spoken = (): string =>
+      Array.from(document.querySelectorAll('[data-ark="announcer"]'), (el) => el.textContent ?? "").join(" ");
+    announce("Rascunho salvo");
+    picker.value = "2026-02-10";
+    await waitFor(() => expect(spoken()).toContain("Rascunho salvo"));
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    await expect(spoken()).not.toContain("2026");
+
+    await userEvent.click(picker.querySelector('[data-ark="datepicker-toggle"]') as HTMLElement);
+    await userEvent.click(picker.querySelector('[data-ark="calendar-next"]') as HTMLElement);
+    await waitFor(() => expect(spoken()).toContain("2026"));
+    await userEvent.keyboard("{Escape}");
   }
 };
 

@@ -1,5 +1,6 @@
 import type { ArkMarkShape } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -84,8 +85,8 @@ export class ArkMark extends HTMLElementBase {
     return normalizeMarkShape(this.getAttribute("shape"));
   }
 
-  set shape(value: ArkMarkShape) {
-    this.setAttribute("shape", value);
+  set shape(value: ArkMarkShape | null | undefined) {
+    reflectAttr(this, "shape", value);
   }
 
   private render(): void {

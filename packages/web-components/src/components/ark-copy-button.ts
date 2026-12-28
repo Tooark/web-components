@@ -1,6 +1,7 @@
 import { type ArkLocale, announce, resolveLocale } from "@tooark/core";
 import { ArkButton } from "./ark-button";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -81,8 +82,8 @@ export class ArkCopyButton extends ArkButton {
     return target.textContent ?? "";
   }
 
-  set value(value: string) {
-    this.setAttribute("value", value);
+  set value(value: string | null | undefined) {
+    reflectAttr(this, "value", value);
   }
 
   /** Duração do feedback "copiado" em ms. Padrão: 1500. */
@@ -91,8 +92,8 @@ export class ArkCopyButton extends ArkButton {
     return Number.isFinite(raw) && raw >= 0 && this.hasAttribute("feedback-ms") ? raw : 1500;
   }
 
-  set feedbackMs(value: number) {
-    this.setAttribute("feedback-ms", String(value));
+  set feedbackMs(value: number | null | undefined) {
+    reflectAttr(this, "feedback-ms", value);
   }
 
   /** Copia o texto para a área de transferência; resolve com o sucesso. Emite `ark-copy` e anuncia `copied`. */

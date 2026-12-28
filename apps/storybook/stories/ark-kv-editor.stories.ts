@@ -207,6 +207,77 @@ export const ControlledByApp = {
   }
 };
 
+// O app devolve em `rows` as linhas de cada `change` (campo controlado): o campo em edição é o mesmo nó, com o foco, e o
+// texto do modo em massa não é reescrito no meio ("a" voltava como "a:" e os dois-pontos digitados iam para o valor).
+export const RowsReturnedByTheApp = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const editor = createEditor({ lang: "pt", size: "sm", keyPlaceholder: "Chave", valuePlaceholder: "Valor" });
+    let transform = (rows: ArkKvRow[]): ArkKvRow[] => rows;
+    editor.addEventListener("change", (event) => {
+      editor.rows = transform((event as CustomEvent<{ rows: ArkKvRow[] }>).detail.rows);
+    });
+    editor.addEventListener("app-uppercase", () => {
+      transform = (rows) => rows.map((row) => ({ ...row, key: row.key.toUpperCase() }));
+    });
+    return editor;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-kv-editor") as EditorEl;
+    const inputs = (part: string): HTMLInputElement[] =>
+      Array.from(editor.querySelectorAll(`[data-ark="${part}"] input`));
+
+    const value = inputs("kv-editor-value")[0];
+    await userEvent.clear(value);
+    await userEvent.type(value, "abc");
+    await expect(value).toHaveFocus();
+    await expect(inputs("kv-editor-value")[0]).toBe(value);
+    await expect(editor.rows[0].value).toBe("abc");
+
+    // Um app que transforma o texto também mantém o nó e o foco.
+    editor.dispatchEvent(new CustomEvent("app-uppercase"));
+    const key = inputs("kv-editor-key")[1];
+    await userEvent.clear(key);
+    await userEvent.type(key, "xy");
+    await expect(key).toHaveFocus();
+    await expect(key.value).toBe("XY");
+
+    // Ordem trocada e linha removida pelo app: os nós se movem, e o da que saiu some.
+    const [first, second, third] = editor.rows;
+    editor.rows = [third, first];
+    await expect(inputs("kv-editor-value")).toHaveLength(2);
+    await expect(inputs("kv-editor-value")[1]).toBe(value);
+    await expect(editor.rows.map((row) => row.id)).toEqual([third.id, first.id]);
+    editor.rows = [first, second, third];
+    await expect(inputs("kv-editor-key").map((el) => el.value)).toEqual([first.key, second.key, third.key]);
+  }
+};
+
+export const BulkTextReturnedByTheApp = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const editor = createEditor({ lang: "pt", size: "sm" });
+    editor.rows = [];
+    editor.setAttribute("bulk", "");
+    editor.addEventListener("change", (event) => {
+      editor.rows = (event as CustomEvent<{ rows: ArkKvRow[] }>).detail.rows;
+    });
+    return editor;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-kv-editor") as EditorEl;
+    const text = editor.querySelector("textarea") as HTMLTextAreaElement;
+    await userEvent.type(text, "a:1{Enter}#b:2");
+    await expect(text.value).toBe("a:1\n#b:2");
+    await expect(editor.rows).toMatchObject([
+      { key: "a", value: "1", enabled: true },
+      { key: "b", value: "2", enabled: false }
+    ]);
+  }
+};
+
 // Linhas renderizadas do modelo; editar chave/valor, ativar, remover e adicionar emitem change com as linhas
 // e anunciam a contagem; Enter no último valor adiciona; o modo em massa reflete o texto e, ao sair,
 // reconstrói as linhas (ids por posição, # desativa); readonly bloqueia.

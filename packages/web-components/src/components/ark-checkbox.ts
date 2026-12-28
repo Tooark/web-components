@@ -2,6 +2,7 @@ import { type ArkChoiceVariant, type ArkIntent, type ArkSize, coerceBooleanAttr 
 import { choiceCardClasses, choiceVariant } from "./choice-card";
 import { HTMLElementBase } from "./html-element-base";
 import { OwnNodes } from "./own-nodes";
+import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -174,8 +175,8 @@ export class ArkCheckbox extends HTMLElementBase {
     return this.getAttribute("name") || "";
   }
 
-  set name(value: string) {
-    this.setAttribute("name", value);
+  set name(value: string | null | undefined) {
+    reflectAttr(this, "name", value);
   }
 
   /** Valor submetido quando marcado. Padrão: "on", como o input nativo. */
@@ -183,8 +184,8 @@ export class ArkCheckbox extends HTMLElementBase {
     return this.getAttribute("value") || "on";
   }
 
-  set value(value: string) {
-    this.setAttribute("value", value);
+  set value(value: string | null | undefined) {
+    reflectAttr(this, "value", value);
   }
 
   /** Alterna o estado como um clique: limpa `indeterminate`, inverte `checked` e emite `change`. */

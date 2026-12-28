@@ -1,6 +1,7 @@
 import { type ArkIntent, type ArkProgressVariant, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
+import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -84,8 +85,8 @@ export class ArkProgress extends HTMLElementBase {
     return Math.min(max, Math.max(0, raw));
   }
 
-  set value(value: number) {
-    this.setAttribute("value", String(value));
+  set value(value: number | null | undefined) {
+    reflectAttr(this, "value", value);
   }
 
   /** Valor máximo. Padrão: 100. */
@@ -94,8 +95,8 @@ export class ArkProgress extends HTMLElementBase {
     return Number.isFinite(raw) && raw > 0 ? raw : 100;
   }
 
-  set max(value: number) {
-    this.setAttribute("max", String(value));
+  set max(value: number | null | undefined) {
+    reflectAttr(this, "max", value);
   }
 
   get indeterminate(): boolean {

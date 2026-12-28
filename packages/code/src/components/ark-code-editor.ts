@@ -23,6 +23,15 @@ function truthy(value: unknown): boolean {
   return Boolean(value);
 }
 
+/** Grava o atributo; `null` e `undefined` (a prop ausente no React 19 e no Vue) o removem. */
+function reflectAttr(el: Element, name: string, value: unknown): void {
+  if (value === null || value === undefined) {
+    el.removeAttribute(name);
+  } else {
+    el.setAttribute(name, String(value));
+  }
+}
+
 /** Sem extensões do app; uma referência só, para `null` repetido não reconfigurar o editor. */
 const NO_EXTENSIONS: ArkCodeExtension = [];
 
@@ -152,8 +161,8 @@ export class ArkCodeEditor extends HTMLElementBase {
     return Object.keys(ARK_SIZE_CSS).includes(value) ? (value as ArkSize) : "md";
   }
 
-  set size(value: ArkSize) {
-    this.setAttribute("size", value);
+  set size(value: ArkSize | null | undefined) {
+    reflectAttr(this, "size", value);
   }
 
   /** Palavras oferecidas como completion em qualquer linguagem (propriedade JS, formato do CodeMirror). */
@@ -206,8 +215,8 @@ export class ArkCodeEditor extends HTMLElementBase {
     return this.getAttribute("indent-style") === "tab" ? "tab" : "space";
   }
 
-  set indentStyle(value: ArkCodeIndentStyle) {
-    this.setAttribute("indent-style", value);
+  set indentStyle(value: ArkCodeIndentStyle | null | undefined) {
+    reflectAttr(this, "indent-style", value);
   }
 
   /** Espaços por nível, ou largura da tabulação (atributo `indent-size`). Padrão: 2. */
@@ -216,8 +225,8 @@ export class ArkCodeEditor extends HTMLElementBase {
     return this.hasAttribute("indent-size") && Number.isInteger(raw) && raw >= 1 && raw <= 16 ? raw : 2;
   }
 
-  set indentSize(value: number) {
-    this.setAttribute("indent-size", String(value));
+  set indentSize(value: number | null | undefined) {
+    reflectAttr(this, "indent-size", value);
   }
 
   /** Fim de linha do valor (atributo `line-ending`): lf, crlf ou auto. Padrão: "auto". */
@@ -226,8 +235,8 @@ export class ArkCodeEditor extends HTMLElementBase {
     return value === "lf" || value === "crlf" ? value : "auto";
   }
 
-  set lineEnding(value: ArkCodeLineEnding) {
-    this.setAttribute("line-ending", value);
+  set lineEnding(value: ArkCodeLineEnding | null | undefined) {
+    reflectAttr(this, "line-ending", value);
   }
 
   /** Fim de linha em vigor depois de resolver `auto` (o do último valor atribuído). */
@@ -259,8 +268,8 @@ export class ArkCodeEditor extends HTMLElementBase {
     return value === "json" || value === "javascript" || value === "yaml" ? value : "text";
   }
 
-  set language(next: ArkCodeLanguage) {
-    this.setAttribute("language", next);
+  set language(next: ArkCodeLanguage | null | undefined) {
+    reflectAttr(this, "language", next);
   }
 
   get readonly(): boolean {
@@ -344,8 +353,8 @@ export class ArkCodeEditor extends HTMLElementBase {
     return value === "light" || value === "dark" ? value : "auto";
   }
 
-  set theme(value: ArkCodeTheme) {
-    this.setAttribute("theme", value);
+  set theme(value: ArkCodeTheme | null | undefined) {
+    reflectAttr(this, "theme", value);
   }
 
   /** Tema efetivamente aplicado (depois de resolver `auto`); `null` antes de renderizar. */

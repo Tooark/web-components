@@ -16,6 +16,7 @@ import { ArkSelect } from "./ark-select";
 import { ArkTextarea } from "./ark-textarea";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -69,6 +70,14 @@ function cloneRow(row: Partial<ArkKvRow>): ArkKvRow {
   if (typeof row.type === "string" && row.type) next.type = row.type;
   if (row.secret === true) next.secret = true;
   return next;
+}
+
+/** Campos de uma linha, para comparar duas listas. */
+const ROW_FIELDS: ReadonlyArray<keyof ArkKvRow> = ["id", "key", "value", "enabled", "description", "type", "secret"];
+
+/** As duas listas têm as mesmas linhas, na mesma ordem. */
+function sameRows(a: ArkKvRow[], b: ArkKvRow[]): boolean {
+  return a.length === b.length && a.every((row, index) => ROW_FIELDS.every((field) => row[field] === b[index][field]));
 }
 
 /** Célula de valor: o ark-input do componente ou o elemento que `valueField` criou. */
@@ -179,13 +188,13 @@ export class ArkKvEditor extends HTMLElementBase {
     }
     if (name === "rows") {
       // Atributo JSON: só o valor inicial; a propriedade é a fonte a partir daí.
+      let parsed: unknown = [];
       try {
-        const parsed = JSON.parse(newValue || "[]") as unknown;
-        this.model = Array.isArray(parsed) ? parsed.map((row) => cloneRow(row as Partial<ArkKvRow>)) : [];
+        parsed = JSON.parse(newValue || "[]");
       } catch {
-        this.model = [];
+        // JSON inválido: editor vazio.
       }
-      this.resetRows();
+      if (!this.replaceModel(Array.isArray(parsed) ? parsed : [])) return;
     }
     // Colunas trocadas: as linhas são recriadas com a grid nova.
     if (name === "types" || name === "description" || name === "secret") this.resetRows();
@@ -193,7 +202,10 @@ export class ArkKvEditor extends HTMLElementBase {
     this.updateAppearance();
   }
 
-  /** As linhas atuais (cópia); atribuir substitui tudo e renderiza de novo. */
+  /**
+   * As linhas atuais (cópia); atribuir substitui o modelo. Pode ser o que veio no `change`, a cada tecla: linhas iguais
+   * às atuais não mudam nada, e as que mudaram são atualizadas no lugar, pelo `id`, sem perder o foco.
+   */
   get rows(): ArkKvRow[] {
     return this.model.map((row) => ({ ...row }));
   }
@@ -204,9 +216,7 @@ export class ArkKvEditor extends HTMLElementBase {
       this.setAttribute("rows", value);
       return;
     }
-    this.model = Array.isArray(value) ? value.map(cloneRow) : [];
-    this.resetRows();
-    if (this.isConnected) this.updateAppearance();
+    if (this.replaceModel(Array.isArray(value) ? value : []) && this.isConnected) this.updateAppearance();
   }
 
   /** Modo de edição em massa (textarea). */
@@ -223,8 +233,8 @@ export class ArkKvEditor extends HTMLElementBase {
     return (this.getAttribute("bulk-format") || "").toLowerCase() === "json" ? "json" : "lines";
   }
 
-  set bulkFormat(value: ArkKvBulkFormat) {
-    this.setAttribute("bulk-format", value);
+  set bulkFormat(value: ArkKvBulkFormat | null | undefined) {
+    reflectAttr(this, "bulk-format", value);
   }
 
   /** Tipos oferecidos na coluna de tipo (atributo `types`, separado por vírgula); vazio esconde a coluna. */
@@ -342,7 +352,16 @@ export class ArkKvEditor extends HTMLElementBase {
     return size === "xs" || size === "sm" || size === "lg" || size === "xl" ? size : "md";
   }
 
-  // Descarta os nós das linhas: a próxima renderização recria tudo (colunas ou modelo trocados).
+  // Troca o modelo e diz se algo mudou. Os nós das linhas ficam: a próxima renderização reaproveita, move, cria e remove
+  // pelo `id` (o campo em edição, recriado, perdia o foco a cada tecla num app que devolve as linhas do `change`).
+  private replaceModel(rows: Partial<ArkKvRow>[]): boolean {
+    const next = rows.map(cloneRow);
+    if (sameRows(next, this.model.map(cloneRow))) return false;
+    this.model = next;
+    return true;
+  }
+
+  // Descarta os nós das linhas: a próxima renderização recria tudo (colunas trocadas).
   private resetRows(): void {
     this.rowEls.clear();
     if (this.listEl) this.listEl.textContent = "";

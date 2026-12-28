@@ -1,6 +1,7 @@
 import { type ArkColorSwatch, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import { FormValue } from "./form-value";
 import { HTMLElementBase } from "./html-element-base";
+import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -117,8 +118,8 @@ export class ArkColorSwatches extends HTMLElementBase {
     return this.getAttribute("value") || "";
   }
 
-  set value(value: string) {
-    this.setAttribute("value", value);
+  set value(value: string | null | undefined) {
+    reflectAttr(this, "value", value);
   }
 
   get disabled(): boolean {

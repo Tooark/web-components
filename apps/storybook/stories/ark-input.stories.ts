@@ -234,6 +234,53 @@ export const TypingUpdatesValue = {
   }
 };
 
+// O app guarda o texto no estado e o devolve a cada tecla, pela propriedade (React 19, Vue) ou pelo atributo (React 18,
+// Angular). Num campo de número o valor lido não é sempre o texto na tela ("1." é lido como 1 ou como vazio): reescrever
+// um valor igual ao do campo apagava o separador, e 1.5 virava 5 ou 15.
+export const ControlledByTheApp = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex w-72 flex-col gap-3";
+    for (const [via, type] of [
+      ["prop", "number"],
+      ["attr", "number"],
+      ["prop", "text"],
+      ["attr", "text"]
+    ]) {
+      const el = document.createElement("ark-input") as HTMLElement & { value: string };
+      el.setAttribute("label", `${type} por ${via}`);
+      el.setAttribute("type", type);
+      if (type === "number") el.setAttribute("step", "any");
+      el.addEventListener("input", () => {
+        const text = el.value;
+        if (via === "prop") el.value = text;
+        else el.setAttribute("value", text);
+      });
+      wrap.append(el);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const hosts = Array.from(canvasElement.querySelectorAll("ark-input")) as Array<HTMLElement & { value: string }>;
+    for (const host of hosts) {
+      const input = host.querySelector("input") as HTMLInputElement;
+      await userEvent.type(input, "1.5");
+      await expect(host.value).toBe("1.5");
+      await userEvent.clear(input);
+      await userEvent.type(input, "1.25{Backspace}{Backspace}7");
+      await expect(host.value).toBe("1.7");
+      await expect(input).toHaveFocus();
+      // Um valor diferente do app continua valendo, inclusive vazio.
+      host.value = "42";
+      await expect(input.value).toBe("42");
+      host.value = "";
+      await expect(input.value).toBe("");
+    }
+  }
+};
+
 export const WithPrefix = {
   args: { label: "Preco", placeholder: "0,00", prefix: "R$" },
   render: Playground.render,
