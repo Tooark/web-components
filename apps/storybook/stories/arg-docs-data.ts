@@ -401,8 +401,16 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   "ark-clock": {
     value: { description: "`HH:mm[:ss]`, sempre 24 h; o componente grava `HH:mm:ss`.", type: "string" },
     seconds: "Coluna de segundos.",
-    "step-minutes": { description: "Passo dos minutos.", type: "number", default: "1" },
-    "hours-format": { description: "24 h, ou 12 h com coluna AM/PM.", type: "24 | 12", default: "24" }
+    "step-minutes": {
+      description: "Passo dos minutos. Um valor fora dele fica como está, sem minuto marcado.",
+      type: "number",
+      default: "1"
+    },
+    "hours-format": {
+      description: "24 h, ou 12 h com coluna AM/PM (textos `dayPeriod`, `am` e `pm` do idioma).",
+      type: "24 | 12",
+      default: "24"
+    }
   },
   "ark-scheduler": {
     view: { description: "Vista.", type: "week | day | month | agenda", default: "week" },
