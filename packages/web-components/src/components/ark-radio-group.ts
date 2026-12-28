@@ -79,9 +79,15 @@ export class ArkRadioGroup extends HTMLElementBase {
     if (!this.labelEl) this.render();
     if (!this.observer) {
       // Rádios que entram ou saem (frameworks) e um `checked` gravado direto num rádio refazem o estado do grupo.
-      // Um atributo que o grupo governa, regravado direto num rádio, também volta ao valor do grupo.
+      // Um atributo que o grupo governa, regravado direto num rádio, também volta ao valor do grupo. O `checked` do
+      // <input> oculto não conta: o rádio o regrava ao se redesenhar, e o grupo trocaria o `value` que espera um rádio
+      // novo pelo do antigo.
       this.observer = new MutationObserver((records) =>
-        this.syncRadios(records.some((record) => record.attributeName === "checked"))
+        this.syncRadios(
+          records.some(
+            (record) => record.attributeName === "checked" && (record.target as Element).localName === "ark-radio"
+          )
+        )
       );
       this.observer.observe(this, {
         childList: true,

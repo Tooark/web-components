@@ -330,6 +330,108 @@ export const ServerMode = {
   }
 };
 
+// Uma busca no servidor troca a lista: desistir dela (Esc, Tab, clique fora) devolve o rótulo da escolhida mesmo quando
+// a lista nova não a traz, e o campo, o envio e a validação do `required` contam a mesma história.
+export const KeepsChoiceAcrossSearches = {
+  render: () => {
+    const form = document.createElement("form");
+    form.className = "grid justify-items-start gap-3";
+    const el = createCombobox({ label: "Responsável", name: "dono", value: "ana", required: true, lang: "pt" });
+    el.setAttribute("mode", "server");
+    el.options = PEOPLE.slice(0, 1);
+    const outside = document.createElement("p");
+    outside.className = "text-sm text-slate-600";
+    outside.textContent = "Fora";
+    form.append(el, outside);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const el = form.querySelector("ark-combobox") as ComboboxEl;
+    const input = el.inputElement;
+    const sent = () => new FormData(form).get("dono");
+    el.addEventListener("ark-query", (event) => {
+      const { query } = (event as CustomEvent<{ query: string }>).detail;
+      el.options = PEOPLE.filter((person) => person.label?.toLowerCase().includes(query));
+    });
+    const search = async (text: string) => {
+      await userEvent.click(input);
+      await userEvent.clear(input);
+      await userEvent.type(input, text);
+    };
+
+    await search("xyz");
+    await expect(optionNames(el)).toEqual([]);
+    await userEvent.keyboard("{Escape}");
+    await expect(input).toHaveValue("Ana Souza");
+    await expect(el.selectedOption?.label).toBe("Ana Souza");
+    await expect(sent()).toBe("ana");
+    await expect(form.checkValidity()).toBe(true);
+
+    // Também a escolha feita na própria busca, seguida de outra.
+    await search("carla");
+    await userEvent.keyboard("{Enter}");
+    await expect(input).toHaveValue("Carla Dias");
+    await search("joa");
+    await userEvent.tab();
+    await expect(input).toHaveValue("Carla Dias");
+    await search("joa");
+    await userEvent.click(within(canvasElement).getByText("Fora"));
+    await waitFor(() => expect(input).toHaveValue("Carla Dias"));
+    await expect(sent()).toBe("carla");
+
+    // O reset volta à do HTML, que já não está na lista; e um `value` que nunca esteve nela não ganha rótulo inventado.
+    form.reset();
+    await waitFor(() => expect(input).toHaveValue("Ana Souza"));
+    await expect(sent()).toBe("ana");
+    el.value = "desconhecido";
+    await expect(input).toHaveValue("");
+    await expect(el.selectedOption).toBeNull();
+    el.options = [{ value: "desconhecido", label: "Chegou depois" }];
+    await expect(input).toHaveValue("Chegou depois");
+  }
+};
+
+// O preenchimento automático do navegador escreve no campo e dispara `input` e `change`, sem os eventos de foco: o
+// texto vira escolha ali mesmo, e a lista não fica aberta sobre o campo seguinte.
+export const BrowserAutofill = {
+  render: () => {
+    const form = document.createElement("form");
+    form.append(createCombobox({ label: "Responsável", name: "dono", required: true, lang: "pt" }));
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const el = form.querySelector("ark-combobox") as ComboboxEl;
+    const input = el.inputElement;
+    const changes: string[] = [];
+    form.addEventListener("change", (event) => changes.push((event as CustomEvent<{ value: string }>).detail?.value));
+    const fill = (text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+
+    fill("João Lima");
+    await expect(new FormData(form).get("dono")).toBe("joao");
+    await expect(input).toHaveAttribute("aria-expanded", "false");
+    await expect(changes).toEqual(["joao"]);
+
+    // O valor da opção no lugar do rótulo só vale quando é o navegador que preenche: digitado, o campo volta à escolhida.
+    fill("carla");
+    await expect(input).toHaveValue("João Lima");
+    await expect(changes).toEqual(["joao"]);
+    // A marca do navegador (`:autofill`) não se simula por evento: a story responde por ela.
+    Object.defineProperty(input, "matches", {
+      value: (selector: string) => selector === ":autofill" || Element.prototype.matches.call(input, selector)
+    });
+    fill("carla");
+    await expect(input).toHaveValue("Carla Dias");
+    await expect(new FormData(form).get("dono")).toBe("carla");
+    await expect(changes).toEqual(["joao", "carla"]);
+  }
+};
+
 // Formulário: `required` valida pelo campo visível, `disabled` (e um <fieldset disabled>) tira os dois inputs do envio,
 // e um reset do formulário volta ao `value` do HTML (sem um, limpa), sem `change`, como nos outros campos.
 export const FormParticipation = {
