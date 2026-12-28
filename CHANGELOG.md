@@ -9,6 +9,41 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-28
+
+### Security
+
+- `ark-wysiwyg-viewer` and `ark-wysiwyg-editor`: a document written by another person could cover the page with an
+  invisible link. Its `href` was checked, but `class`, `target` and `rel` came through as saved, and classes of the
+  library's own stylesheet made the link fill the window: any click, even on a button of the app, went to the address the
+  author chose. A link now keeps only its address and title, and `target="_blank"` and
+  `rel="noopener noreferrer nofollow"` are always the package's. The `language` of a code block had the same flaw and
+  accepts only a name (`js`, `c#`, `asp.net`). Whatever is pasted or dropped follows the same rules. A `target: "_self"`
+  that your app saved in a link no longer applies.
+- `ark-wysiwyg-viewer` and `ark-wysiwyg-editor`: blocks nested more than 50 levels deep are dropped. A document with
+  thousands of quotes or lists, one inside the other, froze the tab or threw on opening, and the element ignored the
+  documents set after it.
+- `ark-wysiwyg-editor` without `uploadFile`: an image of another site no longer enters by typing `![alt](url)` or pasting
+  a broken tag. `editor.commands.insertContent("<img ...>")`, with the HTML as text, does not create it either; a node
+  (`{ type: "image", attrs }`) and the JSON in `content` still do.
+
+### Added
+
+- `createWysiwygExtensions`: `media`, a boolean or a function, says whether typed and pasted images and videos become
+  nodes. It is `true` by default, as before.
+
+### Fixed
+
+- `ark-wysiwyg-viewer` and `ark-wysiwyg-editor`: a field in the wrong format (an empty `text`, `marks` that is not a
+  list) takes only its own node or mark with it. It used to leave the whole document blank, and the next key typed in the
+  editor saved the loss.
+- `ark-wysiwyg-editor`: an editor created with `editable="false"` and released later no longer opens a link on every
+  click.
+- `ark-wysiwyg-editor`: an address typed without a scheme becomes an `https://` link, as in the link form, and no longer
+  an `http://` one.
+- `@tooark/wysiwyg` loaded as CommonJS (`require`, Jest): creating the editor or the viewer no longer throws
+  "StarterKit.configure is not a function".
+
 ## [1.12.0] - 2026-12-01
 
 ### Added
@@ -1234,7 +1269,8 @@ First public release of the Tooark Web Components family.
   (`ark-code-editor` on CodeMirror 6 with completions, formatting, indentation and line-ending options),
   `@tooark/motion` (stagger, reveal, FLIP and swipe on the Motion library).
 
-[Unreleased]: https://github.com/Tooark/web-components/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/Tooark/web-components/compare/v1.12.1...HEAD
+[1.12.1]: https://github.com/Tooark/web-components/compare/v1.12.0...v1.12.1
 [1.12.0]: https://github.com/Tooark/web-components/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/Tooark/web-components/compare/v1.10.1...v1.11.0
 [1.10.1]: https://github.com/Tooark/web-components/compare/v1.10.0...v1.10.1
