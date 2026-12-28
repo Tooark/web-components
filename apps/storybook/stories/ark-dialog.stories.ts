@@ -457,6 +457,93 @@ export const BackdropClosesAndPersistentBlocks = {
   }
 };
 
+// Um toque fora do painel não gera click: o trap cancela o touchstart. O gesto precisa acabar no fim do toque, senão os
+// bloqueios de ponteiro de um overlay já fechado seguem no documento, e a página (e o próximo overlay) não recebe mais
+// nenhum toque. O segundo caso é o do botão do mouse solto fora da janela, que não gera evento de fim nenhum.
+export const TouchOutsideGivesThePageBack = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-wrap items-center gap-3";
+    const behind = document.createElement("ark-button");
+    behind.setAttribute("size", "sm");
+    behind.textContent = "Atrás";
+    const dialog = createDialog({ label: "Primeiro", lang: "pt" });
+    const persistent = createDialog({ label: "Persistente", persistent: true, lang: "pt" });
+    wrap.append(createOpener(dialog), createOpener(persistent, "Abrir persistente"), behind, dialog, persistent);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const [dialog, persistent] = Array.from(canvasElement.querySelectorAll("ark-dialog")) as DialogEl[];
+    const behind = canvas.getByText("Atrás");
+
+    // A sequência de um toque. O navegador só gera mouse e click se ninguém cancelou o touchstart nem o touchend.
+    // TouchEvent não existe no Firefox e no WebKit de desktop: um Event com o mesmo nome basta para os ouvintes.
+    const fire = (target: Element, event: Event): boolean => target.dispatchEvent(event);
+    const pointer = (type: string, pointerType: string): PointerEvent =>
+      new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, isPrimary: true, pointerType });
+    const touch = (type: string): Event => new Event(type, { bubbles: true, cancelable: true, composed: true });
+    const tap = (target: HTMLElement): void => {
+      fire(target, pointer("pointerdown", "touch"));
+      const started = fire(target, touch("touchstart"));
+      fire(target, pointer("pointerup", "touch"));
+      const ended = fire(target, touch("touchend"));
+      if (started && ended) target.click();
+    };
+
+    // O foco só fica preso um microtask depois do show().
+    const open = async (el: DialogEl): Promise<void> => {
+      el.show();
+      await waitFor(() => expect(el.contains(document.activeElement)).toBe(true));
+    };
+
+    let taps = 0;
+    behind.addEventListener("click", () => {
+      taps += 1;
+    });
+    tap(behind);
+    await expect(taps).toBe(1);
+
+    // Toque fora: fecha sem acionar o que está atrás, e o toque seguinte já é da página.
+    await userEvent.click(canvas.getByText("Abrir"));
+    tap(behind);
+    await expect(taps).toBe(1);
+    await expect(dialog).not.toHaveAttribute("open");
+    tap(behind);
+    await expect(taps).toBe(2);
+    await closed(dialog);
+
+    // Persistente: o toque fora não fecha, os botões de dentro seguem respondendo, e fechar solta a página.
+    await open(persistent);
+    tap(behind);
+    await expect(persistent).toHaveAttribute("open");
+    await expect(taps).toBe(2);
+    tap(persistent.querySelector('[data-ark="dialog-close"]') as HTMLElement);
+    await closed(persistent);
+    tap(behind);
+    await expect(taps).toBe(3);
+
+    // Um segundo diálogo aberto logo depois do toque fora do primeiro responde ao toque.
+    await open(dialog);
+    tap(behind);
+    await open(persistent);
+    tap(persistent.querySelector('[data-ark="dialog-close"]') as HTMLElement);
+    await expect(persistent).not.toHaveAttribute("open");
+    await closed(persistent);
+    await closed(dialog);
+
+    // Mouse solto fora da janela: nenhum evento encerra o gesto, e o clique seguinte é da página.
+    await open(dialog);
+    fire(behind, pointer("pointerdown", "mouse"));
+    await expect(dialog).not.toHaveAttribute("open");
+    await closed(dialog);
+    await userEvent.click(behind);
+    await expect(taps).toBe(4);
+  }
+};
+
 export const CloseButtonAndReopen = {
   // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
   tags: ["!autodocs"],
@@ -498,7 +585,7 @@ export const LocksPageScroll = {
     docs: {
       description: {
         story:
-          "Com o diálogo aberto a página para de rolar (`lockScroll` de core: `overflow: hidden` na raiz e `padding-right` do tamanho da barra que sumiu, exposto em `--ark-scroll-lock-gap`); a trava é liberada depois da saída. `no-scroll-lock` desliga."
+          "Com o diálogo aberto a página para de rolar (`lockScroll` de core: `overflow: hidden` na raiz e `padding-right` do tamanho da barra que sumiu, exposto em `--ark-scroll-lock-gap` quando há uma); a trava é liberada depois da saída. `no-scroll-lock` desliga."
       }
     }
   },
@@ -521,7 +608,9 @@ export const LocksPageScroll = {
     await userEvent.click(canvas.getByText("Abrir"));
     expect(isScrollLocked()).toBe(true);
     expect(root.style.overflow).toBe("hidden");
-    expect(root.style.getPropertyValue("--ark-scroll-lock-gap")).toMatch(/^\d+px$/);
+    // Só há variável quando há barra para compensar: gravar 0px na raiz recalculava o estilo da página inteira.
+    expect(root.style.getPropertyValue("--ark-scroll-lock-gap")).toMatch(/^([1-9]\d*px)?$/);
+    expect(root.style.paddingRight).toBe(root.style.getPropertyValue("--ark-scroll-lock-gap"));
 
     // A trava dura até o fim da saída (o scrim ainda está visível enquanto anima).
     // Estado transitório: lido no mesmo passo do close(), sem `await` no meio (sob carga a saída terminava antes).

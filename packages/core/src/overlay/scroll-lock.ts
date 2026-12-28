@@ -18,8 +18,12 @@ function apply(): void {
   root.style.overflow = "hidden";
   // Só compensa o que de fato sumiu: com scrollbar-gutter stable a calha fica e nada muda.
   const gap = Math.max(0, before - (window.innerWidth - root.clientWidth));
-  if (gap > 0) root.style.paddingRight = `${gap}px`;
-  root.style.setProperty("--ark-scroll-lock-gap", `${gap}px`);
+  // Sem nada para compensar (barra sobreposta, a do celular) a variável não é gravada: uma variável no elemento raiz é
+  // herdada por todos, e gravar `0px` recalculava o estilo da página inteira antes de pintar o overlay.
+  if (gap > 0) {
+    root.style.paddingRight = `${gap}px`;
+    root.style.setProperty("--ark-scroll-lock-gap", `${gap}px`);
+  }
 
   restore = () => {
     root.style.overflow = previous.overflow;
@@ -35,7 +39,8 @@ function apply(): void {
 /**
  * Trava a rolagem da página em nome de `owner` (em geral o host do overlay): `overflow: hidden` no elemento raiz e
  * um `padding-right` do tamanho da barra que sumiu, também exposto em `--ark-scroll-lock-gap` para elementos
- * fixos do app compensarem. Idempotente por dono; várias travas se acumulam. No-op sem DOM.
+ * fixos do app compensarem (só enquanto há o que compensar: `var(--ark-scroll-lock-gap, 0px)`). Idempotente por dono;
+ * várias travas se acumulam. No-op sem DOM.
  */
 export function lockScroll(owner: object): void {
   if (typeof document === "undefined" || owners.has(owner)) return;
