@@ -1,6 +1,7 @@
 import { type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
+import { clickOnKeys } from "./key-press";
 import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
@@ -39,7 +40,7 @@ export class ArkMenuItem extends HTMLElementBase {
   constructor() {
     super();
     this.addEventListener("click", this.handleClick);
-    this.addEventListener("keydown", this.handleKeydown);
+    clickOnKeys(this, () => !this.disabled && this.interactive);
   }
 
   connectedCallback(): void {
@@ -115,14 +116,6 @@ export class ArkMenuItem extends HTMLElementBase {
       return;
     }
     this.select();
-  };
-
-  private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (event.target !== this) return;
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      this.select();
-    }
   };
 
   private getPalette(): string {

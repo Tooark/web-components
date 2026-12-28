@@ -1,6 +1,8 @@
 import { type ArkIntent, type ArkNavVariant, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
+import { clickOnKeys } from "./key-press";
+import { isRoutableClick, syncLinkTarget } from "./link-rule";
 import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
@@ -59,7 +61,8 @@ export class ArkNavItem extends HTMLElementBase {
   constructor() {
     super();
     this.addEventListener("click", this.handleClick);
-    this.addEventListener("keydown", this.handleKeydown);
+    // Só no item sem link, em que o host é o botão; o <a> já responde ao Enter sozinho.
+    clickOnKeys(this, () => !this.anchorEl && !this.disabled && !this.divider);
   }
 
   connectedCallback(): void {
@@ -167,21 +170,7 @@ export class ArkNavItem extends HTMLElementBase {
       this.emitNavigate();
       return;
     }
-    // Modificadores e target de nova aba são do navegador (nova aba, janela, download): sem ark-navigate, como os
-    // routers de SPA fazem, senão o app cancelaria uma abertura em nova aba.
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    const target = this.anchorEl.getAttribute("target");
-    if (target && target !== "_self") return;
-    if (!this.emitNavigate()) event.preventDefault();
-  };
-
-  // Só no item sem link, em que o host é o botão; o <a> já responde a Enter sozinho.
-  private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (event.target !== this || this.anchorEl || this.disabled || this.divider) return;
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      this.emitNavigate();
-    }
+    if (isRoutableClick(event, this.anchorEl) && !this.emitNavigate()) event.preventDefault();
   };
 
   // --- Aparência ---
@@ -340,18 +329,7 @@ export class ArkNavItem extends HTMLElementBase {
     const anchor = this.anchorEl;
     anchor.setAttribute("aria-labelledby", this.ensureId());
 
-    const target = this.getAttribute("target");
-    if (target) {
-      anchor.target = target;
-      if (target === "_blank") {
-        anchor.rel = "noopener noreferrer";
-      } else {
-        anchor.removeAttribute("rel");
-      }
-    } else {
-      anchor.removeAttribute("target");
-      anchor.removeAttribute("rel");
-    }
+    syncLinkTarget(anchor, this.getAttribute("target"));
 
     if (this.current) {
       anchor.setAttribute("aria-current", "page");

@@ -159,7 +159,7 @@ export function ProfileForm() {
 
 ### Routing `ark-navigate` through your router
 
-`ark-navigate` bubbles from every `ark-*` link (`ArkNavItem`, `ArkButton`, `ArkCard` and `ArkBreadcrumbItem` with `href`), so one listener at the root routes all of them, raw tags included. It only fires for a plain click: a click with a modifier, `target="_blank"` or `download` never emits it and stays with the browser, as with your router's own links. Links to another site are left to the browser too.
+`ark-navigate` bubbles from every `ark-*` link (`ArkNavItem`, `ArkButton`, `ArkCard` and `ArkBreadcrumbItem` with `href`), so one listener at the root routes all of them, raw tags included. It only fires for a plain click: a click with a modifier, `target="_blank"` or `download` (`ArkButton`, the only one that takes it) never emits it and stays with the browser, as with your router's own links, and a click your app already canceled does not emit it either. Links to another site are left to the browser too.
 
 ```tsx
 import { useEffect } from "react";

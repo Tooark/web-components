@@ -154,7 +154,7 @@ export class FormularioPerfilComponent {
 
 ### Rotear o `ark-navigate` pelo seu router
 
-O `ark-navigate` borbulha de todo link `ark-*` (`ark-nav-item-wrapper`, `ark-button-wrapper`, `ark-card-wrapper` e `ark-breadcrumb-item-wrapper` com `href`), então um listener na raiz roteia todos eles, tags cruas incluídas. Ele só dispara num clique simples: um clique com modificador, `target="_blank"` ou `download` nunca o emite e fica com o navegador, como os links do próprio router. Links para outro site também ficam com o navegador.
+O `ark-navigate` borbulha de todo link `ark-*` (`ark-nav-item-wrapper`, `ark-button-wrapper`, `ark-card-wrapper` e `ark-breadcrumb-item-wrapper` com `href`), então um listener na raiz roteia todos eles, tags cruas incluídas. Ele só dispara num clique simples: um clique com modificador, `target="_blank"` ou `download` (`ark-button-wrapper`, o único que o aceita) nunca o emite e fica com o navegador, como os links do próprio router, e um clique que o seu app já cancelou também não o emite. Links para outro site também ficam com o navegador.
 
 O Router do Angular, no componente raiz, ouvindo o `document` pelo `host`. O `value` do nav segue a rota, então o item atual segue junto.
 

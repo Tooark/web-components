@@ -1,5 +1,6 @@
 import { type ArkPopoverSide, type ArkPopoverTrigger, coerceBooleanAttr, positionAnchored } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { isComposingKey } from "./key-press";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -211,7 +212,7 @@ export class ArkPopover extends HTMLElementBase {
   // Esc fecha e é consumido: o navegador já fecha um popover auto, mas o evento ainda subiria até um dialog em volta,
   // que fecharia junto (e um Esc sem foco no painel não chega aqui, fica com o light dismiss nativo).
   private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (event.key !== "Escape" || !this.isOpen) return;
+    if (event.key !== "Escape" || isComposingKey(event) || !this.isOpen) return;
     event.preventDefault();
     event.stopPropagation();
     this.hide();

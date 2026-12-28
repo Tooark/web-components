@@ -5,6 +5,7 @@ import { ArkCalendar } from "./ark-calendar";
 import { ArkClock } from "./ark-clock";
 import { ArkInput } from "./ark-input";
 import { HTMLElementBase } from "./html-element-base";
+import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
@@ -473,7 +474,7 @@ export class ArkDatepicker extends HTMLElementBase {
     inputComp.addEventListener("change", () => this.commitTyped());
     inputComp.addEventListener("focusout", () => this.commitTyped());
     inputComp.addEventListener("keydown", (event) => {
-      if ((event.target as HTMLElement | null)?.tagName !== "INPUT") return;
+      if ((event.target as HTMLElement | null)?.tagName !== "INPUT" || isComposingKey(event)) return;
       if (event.key === "Enter") {
         // Enter confirma o texto digitado. Com o popup fechado e o texto aceito, segue para o formulário (submissão
         // implícita), como num <input type="date">; texto inválido volta ao último valor e não submete.
@@ -778,7 +779,7 @@ export class ArkDatepicker extends HTMLElementBase {
   };
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (event.key === "Escape" && this.popupOpen) {
+    if (event.key === "Escape" && !isComposingKey(event) && this.popupOpen) {
       event.stopPropagation();
       this.closePopup(true);
     }

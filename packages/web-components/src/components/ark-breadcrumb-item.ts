@@ -1,6 +1,7 @@
 import { type ArkBreadcrumbSeparator, type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
+import { isRoutableClick, syncLinkTarget } from "./link-rule";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -121,12 +122,9 @@ export class ArkBreadcrumbItem extends HTMLElementBase {
     return this.hasAttribute("current") || this.hasAttribute("data-ark-current");
   }
 
-  // Clique simples no link: `ark-navigate` cancelável antes de o navegador seguir o href. Modificadores, outro botão
-  // e `target` de outra janela ficam com o navegador, sem evento, como no ark-nav-item.
+  // Clique simples no link: `ark-navigate` cancelável antes de o navegador seguir o href, como no ark-nav-item.
   private readonly handleClick = (event: MouseEvent): void => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    const target = this.anchorEl?.getAttribute("target");
-    if (target && target !== "_self") return;
+    if (!this.anchorEl || !isRoutableClick(event, this.anchorEl)) return;
     const accepted = this.dispatchEvent(
       new CustomEvent("ark-navigate", { detail: { href: this.href }, bubbles: true, composed: true, cancelable: true })
     );
@@ -155,14 +153,7 @@ export class ArkBreadcrumbItem extends HTMLElementBase {
     }
     const anchor = this.anchorEl;
     if (anchor.getAttribute("href") !== this.href) anchor.setAttribute("href", this.href);
-    const target = this.getAttribute("target");
-    if (target) {
-      anchor.setAttribute("target", target);
-      if (target === "_blank") anchor.setAttribute("rel", "noopener noreferrer");
-    } else {
-      anchor.removeAttribute("target");
-      anchor.removeAttribute("rel");
-    }
+    syncLinkTarget(anchor, this.getAttribute("target"));
     anchor.setAttribute("aria-labelledby", this.ensureId());
     applyTestHooks(this, "breadcrumb-item", anchor, "link");
   }

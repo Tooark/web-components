@@ -10,6 +10,7 @@ import {
 } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
+import { clickOnKeys } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
@@ -75,6 +76,7 @@ export class ArkTab extends HTMLElementBase {
     this.addEventListener("click", this.handleClick);
     this.addEventListener("auxclick", this.handleAuxClick);
     this.addEventListener("keydown", this.handleKeydown);
+    clickOnKeys(this, () => !this.disabled);
   }
 
   connectedCallback(): void {
@@ -174,14 +176,9 @@ export class ArkTab extends HTMLElementBase {
   };
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (event.target !== this || this.disabled) return;
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      this.select();
-    } else if (event.key === "Delete") {
-      event.preventDefault();
-      this.close();
-    }
+    if (event.target !== this || this.disabled || event.key !== "Delete") return;
+    event.preventDefault();
+    this.close();
   };
 
   private getVariant(): ArkTabsVariant {

@@ -154,7 +154,7 @@ export class ProfileFormComponent {
 
 ### Routing `ark-navigate` through your router
 
-`ark-navigate` bubbles from every `ark-*` link (`ark-nav-item-wrapper`, `ark-button-wrapper`, `ark-card-wrapper` and `ark-breadcrumb-item-wrapper` with `href`), so one listener at the root routes all of them, raw tags included. It only fires for a plain click: a click with a modifier, `target="_blank"` or `download` never emits it and stays with the browser, as with your router's own links. Links to another site are left to the browser too.
+`ark-navigate` bubbles from every `ark-*` link (`ark-nav-item-wrapper`, `ark-button-wrapper`, `ark-card-wrapper` and `ark-breadcrumb-item-wrapper` with `href`), so one listener at the root routes all of them, raw tags included. It only fires for a plain click: a click with a modifier, `target="_blank"` or `download` (`ark-button-wrapper`, the only one that takes it) never emits it and stays with the browser, as with your router's own links, and a click your app already canceled does not emit it either. Links to another site are left to the browser too.
 
 The Angular Router, in the root component, listening on `document` through `host`. The nav's `value` follows the route, so the current item follows it too.
 

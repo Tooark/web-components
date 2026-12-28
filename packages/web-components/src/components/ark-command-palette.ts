@@ -11,6 +11,7 @@ import type { ArkElementClass } from "../register-elements";
 import { ArkCommandItem } from "./ark-command-item";
 import { ArkInput } from "./ark-input";
 import { HTMLElementBase } from "./html-element-base";
+import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
 import { timerDelay } from "./timer-delay";
@@ -337,7 +338,7 @@ export class ArkCommandPalette extends HTMLElementBase {
   };
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (this.state !== "open") return;
+    if (this.state !== "open" || isComposingKey(event)) return;
     switch (event.key) {
       case "ArrowDown":
         event.preventDefault();
@@ -357,8 +358,11 @@ export class ArkCommandPalette extends HTMLElementBase {
         break;
       case "Enter": {
         event.preventDefault();
+        // Um Enter segurado no botão que abriu a paleta não escolhe a primeira opção. O clique, e não o `select()`
+        // direto, para um `onClick` do app valer também pelo teclado.
+        if (event.repeat) break;
         const active = this.visibleItems().find((item) => item.id === this.activeId);
-        active?.select();
+        active?.click();
         break;
       }
       case "Escape":

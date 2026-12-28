@@ -1,5 +1,6 @@
 import { type ArkIntent, type ArkSize, type ArkToggleVariant, coerceBooleanAttr } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { clickOnKeys } from "./key-press";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -36,8 +37,7 @@ export class ArkToggle extends HTMLElementBase {
   constructor() {
     super();
     this.addEventListener("click", this.handleClick);
-    this.addEventListener("keydown", this.handleKeydown);
-    this.addEventListener("keyup", this.handleKeyup);
+    clickOnKeys(this, () => !this.isDisabled());
   }
 
   connectedCallback(): void {
@@ -125,24 +125,6 @@ export class ArkToggle extends HTMLElementBase {
       return;
     }
     this.toggle();
-  };
-
-  private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (event.target !== this || this.isDisabled()) return;
-    if (event.key === "Enter") {
-      event.preventDefault();
-      this.toggle();
-    } else if (event.key === " ") {
-      event.preventDefault();
-    }
-  };
-
-  private readonly handleKeyup = (event: KeyboardEvent): void => {
-    if (event.target !== this || this.isDisabled()) return;
-    if (event.key === " ") {
-      event.preventDefault();
-      this.toggle();
-    }
   };
 
   private isInGroup(): boolean {

@@ -9,6 +9,8 @@ import {
   coerceBooleanAttr
 } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { clickOnKeys, isComposingKey } from "./key-press";
+import { isRoutableClick, syncLinkTarget } from "./link-rule";
 import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
@@ -152,7 +154,7 @@ export class ArkButton extends HTMLElementBase {
     );
     this.addEventListener("click", this.handleClick);
     this.addEventListener("keydown", this.handleKeydown);
-    this.addEventListener("keyup", this.handleKeyup);
+    clickOnKeys(this, () => !this.anchorEl && !this.isDisabled());
   }
 
   /**
@@ -370,7 +372,7 @@ export class ArkButton extends HTMLElementBase {
 
   /** Enter num campo de texto do formulário clica o primeiro `ark-button` de submit, como o botão padrão nativo. */
   private static readonly handleImplicitSubmit = (event: KeyboardEvent): void => {
-    if (event.key !== "Enter" || event.defaultPrevented || event.isComposing) return;
+    if (event.key !== "Enter" || event.defaultPrevented || isComposingKey(event)) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
 
     const field = event.composedPath()[0];
@@ -413,10 +415,7 @@ export class ArkButton extends HTMLElementBase {
    */
   private handleLinkClick(event: MouseEvent): void {
     const anchor = this.anchorEl;
-    if (!anchor || event.defaultPrevented) return;
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    const target = anchor.getAttribute("target");
-    if ((target && target !== "_self") || anchor.hasAttribute("download")) return;
+    if (!anchor || !isRoutableClick(event, anchor)) return;
     const proceed = this.dispatchEvent(
       new CustomEvent("ark-navigate", {
         detail: { href: this.getAttribute("href") ?? "" },
@@ -428,46 +427,9 @@ export class ArkButton extends HTMLElementBase {
     if (!proceed) event.preventDefault();
   }
 
-  /**
-   * Manipula o pressionamento de tecla no botão, tratando Enter e Espaço.
-   * @param event Evento de teclado.
-   */
+  // Focado com `soft-disabled`: Espaço não rola a página nem ativa (o clique já é bloqueado na captura).
   private readonly handleKeydown = (event: KeyboardEvent): void => {
-    // Focado com `soft-disabled`: Espaço não rola a página nem ativa (o clique já é bloqueado na captura).
-    if (!this.anchorEl && event.target === this && event.key === " " && this.isSoftDisabled()) {
-      event.preventDefault();
-      return;
-    }
-    // Se o botão é um link, não é o alvo do evento ou está desabilitado, não faz nada.
-    if (this.anchorEl || event.target !== this || this.isDisabled()) {
-      return;
-    }
-
-    // Trata a tecla Enter: dispara o clique imediatamente.
-    if (event.key === "Enter") {
-      event.preventDefault();
-      this.click();
-    } else if (event.key === " ") {
-      // Evita o scroll da página; o click acontece no keyup, como no nativo.
-      event.preventDefault();
-    }
-  };
-
-  /**
-   * Manipula o keyup no botão, tratando a tecla Espaço.
-   * @param event Evento de teclado.
-   */
-  private readonly handleKeyup = (event: KeyboardEvent): void => {
-    // Se o botão é um link, não é o alvo do evento ou está desabilitado, não faz nada.
-    if (this.anchorEl || event.target !== this || this.isDisabled()) {
-      return;
-    }
-
-    // Trata a tecla Espaço: dispara o clique no keyup, como no nativo.
-    if (event.key === " ") {
-      event.preventDefault();
-      this.click();
-    }
+    if (!this.anchorEl && event.target === this && event.key === " " && this.isSoftDisabled()) event.preventDefault();
   };
 
   // --- Estilo ---
@@ -818,18 +780,7 @@ export class ArkButton extends HTMLElementBase {
     const disabled = this.isDisabled();
     anchor.setAttribute("aria-labelledby", this.ensureId());
 
-    const target = this.getAttribute("target");
-    if (target) {
-      anchor.target = target;
-      if (target === "_blank") {
-        anchor.rel = "noopener noreferrer";
-      } else {
-        anchor.removeAttribute("rel");
-      }
-    } else {
-      anchor.removeAttribute("target");
-      anchor.removeAttribute("rel");
-    }
+    syncLinkTarget(anchor, this.getAttribute("target"));
 
     // download="" usa o nome da URL; com valor, o nome do arquivo. Para conteúdo gerado: href de um blob: URL.
     const download = this.getAttribute("download");

@@ -15,6 +15,7 @@ import { ArkInput } from "./ark-input";
 import { ArkSelect } from "./ark-select";
 import { ArkTextarea } from "./ark-textarea";
 import { HTMLElementBase } from "./html-element-base";
+import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
@@ -580,7 +581,7 @@ export class ArkKvEditor extends HTMLElementBase {
       const value = this.createField(row.id, "value", size);
       // Enter no valor da última linha acrescenta a próxima, como numa tabela.
       value.addEventListener("keydown", (event) => {
-        if (event.key !== "Enter" || this.readonly) return;
+        if (event.key !== "Enter" || isComposingKey(event) || this.readonly) return;
         if (this.model[this.model.length - 1]?.id !== row.id) return;
         event.preventDefault();
         this.add();
@@ -613,7 +614,7 @@ export class ArkKvEditor extends HTMLElementBase {
       this.add();
     };
     cell.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") addNext(event);
+      if (event.key === "Enter" && !isComposingKey(event)) addNext(event);
     });
     cell.addEventListener("ark-submit", addNext);
     return cell;

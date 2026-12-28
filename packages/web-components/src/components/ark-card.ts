@@ -1,6 +1,7 @@
 import type { ArkCardPadding, ArkRounded } from "@tooark/core";
 import { headingTag, retagHeading } from "./heading-level";
 import { HTMLElementBase } from "./html-element-base";
+import { isRoutableClick, syncLinkTarget } from "./link-rule";
 import { OwnNodes } from "./own-nodes";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -128,15 +129,7 @@ export class ArkCard extends HTMLElementBase {
     }
     const anchor = this.anchorEl;
     if (anchor.getAttribute("href") !== href) anchor.setAttribute("href", href);
-    const target = this.getAttribute("target");
-    if (target) {
-      if (anchor.getAttribute("target") !== target) anchor.setAttribute("target", target);
-      if (target === "_blank") anchor.setAttribute("rel", "noopener noreferrer");
-      else anchor.removeAttribute("rel");
-    } else {
-      anchor.removeAttribute("target");
-      anchor.removeAttribute("rel");
-    }
+    syncLinkTarget(anchor, this.getAttribute("target"));
     const header = this.querySelector<HTMLElement>(':scope > [slot="header"]');
     const label = this.headingEl ?? header ?? this;
     if (!label.id) label.id = `ark-card-${++cardSeq}`;
@@ -145,13 +138,9 @@ export class ArkCard extends HTMLElementBase {
   }
 
   // Clique simples no link: `ark-navigate` cancelável antes de o navegador seguir o href, como no ark-button.
-  // Modificadores, outro botão, `target` de outra janela e um clique já cancelado ficam com o navegador, sem evento.
   private readonly handleLinkClick = (event: MouseEvent): void => {
     const anchor = this.anchorEl;
-    if (!anchor || event.defaultPrevented) return;
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    const target = anchor.getAttribute("target");
-    if (target && target !== "_self") return;
+    if (!anchor || !isRoutableClick(event, anchor)) return;
     const proceed = this.dispatchEvent(
       new CustomEvent("ark-navigate", { detail: { href: this.href }, bubbles: true, composed: true, cancelable: true })
     );

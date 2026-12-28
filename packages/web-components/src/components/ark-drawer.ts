@@ -16,6 +16,7 @@ import {
 } from "@tooark/core";
 import { headingTag, retagHeading } from "./heading-level";
 import { HTMLElementBase } from "./html-element-base";
+import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
@@ -328,7 +329,7 @@ export class ArkDrawer extends HTMLElementBase {
   }
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (event.key !== "Escape" || this.state !== "open" || this.mode !== "overlay") return;
+    if (event.key !== "Escape" || isComposingKey(event) || this.state !== "open" || this.mode !== "overlay") return;
     event.preventDefault();
     event.stopPropagation();
     if (!this.persistent) this.close("escape");
