@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkRounded, ArkSize, ArkTabsFill, ArkTabsVariant, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { colorContrast } from "./contrast";
 
 const meta = {
   title: "Core/ArkTabs",
@@ -8,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Faixa de abas: o host `ark-tabs` é o `role="tablist"` e cada `ark-tab` é o próprio `role="tab"` (ícone, texto e badge como filhos livres). Três variantes: `underline` (padrão), `chips` (filtros) e `editor` (abas fecháveis com `closable`, ponto de não salvo com `dirty`, clique do meio e Delete fecham). Setas, Home e End movem e selecionam; um filho `slot="actions"` vai para o fim da faixa. Os painéis são do app (o grupo emite `change` com `detail: { value }` e a aba emite `ark-close`) ou, opt-in, elementos `ark-tab-panel` depois da faixa, que ela mostra e liga às abas. Sem motion na troca.'
+          'Faixa de abas: o host `ark-tabs` é o `role="tablist"` e cada `ark-tab` é o próprio `role="tab"` (ícone, texto e badge como filhos livres). Três variantes: `underline` (padrão), `chips` (filtros) e `editor` (abas fecháveis com `closable`, ponto de não salvo com `dirty`; o "x", o clique do meio e Delete fecham). Setas, Home e End movem e selecionam; um filho `slot="actions"` vai para o fim da faixa. Os painéis são do app (o grupo emite `change` com `detail: { value }` e a aba emite `ark-close`) ou, opt-in, elementos `ark-tab-panel` depois da faixa, que ela mostra e liga às abas. Sem motion na troca.'
       }
     }
   },
@@ -203,6 +204,73 @@ export const Fill = {
   }
 };
 
+const INTENTS: ArkIntent[] = ["primary", "secondary", "success", "warning", "danger", "info", "neutral"];
+
+// A linha da aba selecionada tem a cor do intent nos sete, e nenhuma aparece nas outras abas.
+export const UnderlineInEveryIntent = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col gap-4";
+    for (const intent of INTENTS) wrap.appendChild(createTabs({ intent, value: "headers" }));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const probe = document.createElement("span");
+    canvasElement.append(probe);
+    const wrong: string[] = [];
+    for (const intent of INTENTS) {
+      probe.style.color = `var(--ark-color-${intent})`;
+      const tabs = canvasElement.querySelector(`ark-tabs[intent="${intent}"]`)!;
+      const line = getComputedStyle(tabs.querySelector("ark-tab[selected]")!);
+      if (line.borderBottomColor !== getComputedStyle(probe).color || line.borderBottomWidth !== "2px") {
+        wrong.push(`${intent}: ${line.borderBottomWidth} ${line.borderBottomColor}`);
+      }
+      const other = getComputedStyle(tabs.querySelector("ark-tab:not([selected])")!);
+      if (other.borderBottomColor !== "rgba(0, 0, 0, 0)") wrong.push(`${intent}, outra: ${other.borderBottomColor}`);
+    }
+    probe.remove();
+    await expect(wrong).toEqual([]);
+  }
+};
+
+// O anel de foco da aba ativa contra a pintura dela, nos sete intents e nos dois temas (WCAG 1.4.11): numa aba
+// `fill="solid"` o anel do intent teria a mesma cor do fundo.
+export const FocusRingOnFilledTabs = {
+  render: () => {
+    const wrap = document.createElement("div");
+    for (const theme of ["light", "dark"] as ArkTheme[]) {
+      const box = document.createElement("div");
+      box.style.colorScheme = theme;
+      box.style.background = "var(--ark-color-surface)";
+      box.className = "flex flex-col gap-4 p-4";
+      for (const intent of INTENTS) {
+        for (const variant of ["underline", "chips", "editor"] as ArkTabsVariant[]) {
+          box.appendChild(createTabs({ variant, theme, intent, fill: "solid", value: "headers" }));
+        }
+      }
+      wrap.appendChild(box);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    await userEvent.tab();
+    const low: string[] = [];
+    for (const tab of Array.from(canvasElement.querySelectorAll<HTMLElement>("ark-tab[selected]"))) {
+      tab.style.transition = "none";
+      tab.focus();
+      await expect(tab.matches(":focus-visible")).toBe(true);
+      // O anel é o único `box-shadow` com espessura: "cor 0px 0px 0px 2px inset".
+      const ring = /((?:rgba?|oklch|oklab|color)\([^)]*\)) 0px 0px 0px 2px inset/.exec(getComputedStyle(tab).boxShadow);
+      const ratio = ring ? colorContrast(ring[1], tab) : 0;
+      if (ratio < 3) {
+        const of = (name: string) => tab.getAttribute(name);
+        low.push(`${of("theme")} ${of("variant")} ${of("intent")}: ${ratio.toFixed(2)}`);
+      }
+    }
+    await expect(low).toEqual([]);
+  }
+};
+
 export const DarkTheme = {
   render: () => {
     const wrap = document.createElement("div");
@@ -283,13 +351,66 @@ export const KeyboardRoving = {
   }
 };
 
+// A aba ativa desabilitada continua mostrada, mas não recebe o Tab: a primeira habilitada recebe no lugar dela, e as
+// setas partem do lugar da aba que tem o foco, mesmo que ela tenha acabado de ser desabilitada.
+export const DisabledActiveTab = {
+  render: () => {
+    const wrap = document.createElement("div");
+    const before = document.createElement("button");
+    before.textContent = "Antes";
+    const specs = ["a", "b", "c", "d"].map((value) => ({ value, label: value.toUpperCase(), disabled: value === "b" }));
+    wrap.append(before, createTabs({ value: "b", label: "Letras" }, specs));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const tabs = canvasElement.querySelector("ark-tabs")!;
+    const tab = (name: string) => canvas.getByRole("tab", { name });
+    const stops = () =>
+      Array.from(tabs.querySelectorAll('ark-tab[tabindex="0"]')).map((el) => el.getAttribute("value"));
+
+    // Montada com o `value` numa aba desabilitada.
+    await expect(tab("B")).toHaveAttribute("aria-selected", "true");
+    await expect(stops()).toEqual(["a"]);
+    canvas.getByRole("button", { name: "Antes" }).focus();
+    await userEvent.tab();
+    await expect(tab("A")).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(tab("C")).toHaveFocus();
+    await expect(tabs).toHaveAttribute("value", "c");
+    await expect(stops()).toEqual(["c"]);
+
+    // A aba com o foco é desabilitada depois: a seta vai para a vizinha dela, para os dois lados, e não para o começo.
+    for (const [key, next] of [
+      ["{ArrowRight}", "D"],
+      ["{ArrowLeft}", "A"]
+    ]) {
+      tab("C").removeAttribute("disabled");
+      tabs.setAttribute("value", "c");
+      tab("C").focus();
+      tab("C").setAttribute("disabled", "");
+      await waitFor(() => expect(stops()).toEqual(["a"]));
+      await expect(tab("C")).toHaveFocus();
+      await userEvent.keyboard(key);
+      await expect(tab(next)).toHaveFocus();
+      await expect(tab(next)).toHaveAttribute("aria-selected", "true");
+    }
+
+    // Habilitada de novo, ela volta a ser a parada de Tab.
+    tabs.setAttribute("value", "c");
+    await expect(stops()).toEqual(["a"]);
+    tab("C").removeAttribute("disabled");
+    await waitFor(() => expect(stops()).toEqual(["c"]));
+  }
+};
+
 export const EditorCloseAndDirty = {
   render: () =>
     createTabs({ variant: "editor", value: "req-1", lang: "pt" }, [
       { ...REQUESTS[0], testid: "req-get" },
       ...REQUESTS.slice(1)
     ]),
-  // Botão próprio (fora da ordem de Tab), clique do meio e Delete emitem ark-close; o ponto de dirty tem nome.
+  // O "x" próprio, o clique do meio e Delete emitem ark-close; o ponto de dirty tem nome.
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement);
     const tabs = canvasElement.querySelector("ark-tabs")!;
@@ -297,13 +418,16 @@ export const EditorCloseAndDirty = {
     tabs.addEventListener("ark-close", (event) => closed.push((event as CustomEvent).detail.value));
 
     const first = canvas.getByRole("tab", { name: /GET \/users/ });
-    const close = first.querySelector<HTMLButtonElement>('[data-ark="tab-close"]')!;
-    // Fora da árvore de acessibilidade (controle dentro do role=tab); o title fica para o ponteiro.
+    const close = first.querySelector<HTMLElement>('[data-ark="tab-close"]')!;
+    // Fora da árvore de acessibilidade (seria um controle dentro do role=tab); o title fica para o ponteiro.
     await expect(close).toHaveAttribute("aria-hidden", "true");
     await expect(close).toHaveAttribute("title", "Fechar aba");
-    await expect(close).toHaveAttribute("tabindex", "-1");
     // O testid é por aba (a faixa não o propaga): a parte interna recebe o sufixo.
     await expect(close).toHaveAttribute("data-testid", "req-get-close");
+
+    // A aba diz ao leitor de tela que fecha, e com que tecla.
+    await expect(first).toHaveAttribute("aria-keyshortcuts", "Delete");
+    await expect(first).toHaveAccessibleDescription("Pressione Delete para fechar");
 
     await userEvent.click(close);
     await expect(closed).toEqual(["req-1"]);
@@ -326,6 +450,64 @@ export const EditorCloseAndDirty = {
     // Fora da variante editor, closable é ignorado.
     tabs.setAttribute("variant", "underline");
     await waitFor(() => expect(first.querySelector('[data-ark="tab-close"]')).toBeNull());
+    await expect(first).not.toHaveAttribute("aria-keyshortcuts");
+    await expect(first).not.toHaveAttribute("aria-description");
+  }
+};
+
+// A dica de como fechar não passa por cima da descrição que o app deu à aba, e sai com a aba desabilitada.
+export const CloseHintKeepsTheAppOne = {
+  render: () => createTabs({ variant: "editor", value: "req-1", lang: "pt" }, REQUESTS),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const tabs = canvasElement.querySelector("ark-tabs")!;
+    const [first, second] = Array.from(canvasElement.querySelectorAll<HTMLElement>("ark-tab"));
+    first.setAttribute("aria-description", "Aberta há 3 dias");
+    second.setAttribute("disabled", "");
+    await expect(second).not.toHaveAttribute("aria-description");
+    await expect(second).not.toHaveAttribute("aria-keyshortcuts");
+
+    tabs.setAttribute("lang", "en");
+    await expect(first).toHaveAttribute("aria-description", "Aberta há 3 dias");
+    second.removeAttribute("disabled");
+    await expect(second).toHaveAttribute("aria-description", "Press Delete to close");
+    tabs.setAttribute("variant", "chips");
+    await expect(first).toHaveAttribute("aria-description", "Aberta há 3 dias");
+    await expect(second).not.toHaveAttribute("aria-description");
+  }
+};
+
+// O alvo de clique do "x" tem 24 por 24 px (WCAG 2.5.8) nos cinco tamanhos, sem fazer a faixa rolar na vertical. Em
+// `xs` a aba vizinha cobre meio pixel dele, e por isso a conferência é a 11 px do meio.
+export const CloseTarget = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col gap-4";
+    for (const size of ["xs", "sm", "md", "lg", "xl"] as ArkSize[]) {
+      wrap.appendChild(createTabs({ variant: "editor", size, value: "req-1" }, REQUESTS));
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const missed: string[] = [];
+    for (const tabs of Array.from(canvasElement.querySelectorAll("ark-tabs"))) {
+      const size = tabs.getAttribute("size");
+      const close = tabs.querySelector('[data-ark="tab-close"]')!;
+      const box = close.getBoundingClientRect();
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2 - 1;
+      for (const [dx, dy] of [
+        [0, 0],
+        [-11, 0],
+        [11, 0],
+        [0, -11],
+        [0, 11]
+      ]) {
+        const hit = document.elementFromPoint(x + dx, y + dy);
+        if (hit?.closest('[data-ark="tab-close"]') !== close) missed.push(`${size} ${dx},${dy}`);
+      }
+      if (tabs.scrollHeight > tabs.clientHeight) missed.push(`${size} rola`);
+    }
+    await expect(missed).toEqual([]);
   }
 };
 
@@ -338,11 +520,14 @@ export const RemovingSelectedTabPicksNeighbour = {
     const received: string[] = [];
     tabs.addEventListener("change", (event) => received.push((event as CustomEvent).detail.value));
 
+    canvas.getByRole("tab", { name: /POST \/login/ }).focus();
     canvas.getByRole("tab", { name: /POST \/login/ }).remove();
 
     await waitFor(() => expect(tabs).toHaveAttribute("value", "req-3"));
     await expect(received).toEqual(["req-3"]);
     await expect(canvas.getByRole("tab", { name: /PUT \/users\/1/ })).toHaveAttribute("aria-selected", "true");
+    // O foco estava na aba removida: vai para a que assumiu.
+    await expect(canvas.getByRole("tab", { name: /PUT \/users\/1/ })).toHaveFocus();
 
     // Aba adicionada depois herda a variante e o tamanho do grupo.
     tabs.setAttribute("size", "sm");
@@ -351,6 +536,125 @@ export const RemovingSelectedTabPicksNeighbour = {
     await waitFor(() => expect(extra).toHaveAttribute("variant", "editor"));
     await expect(extra).toHaveAttribute("size", "sm");
     await expect(extra.querySelector('[data-ark="tab-close"]')).not.toBeNull();
+  }
+};
+
+// Fechar mantém o foco na faixa: com Delete, várias abas seguidas; com o "x" numa aba que não é a ativa, o foco vai para
+// a ativa sem rolar a faixa até ela. O foco que está num campo do app fica onde está.
+export const ClosingKeepsTheFocus = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.style.width = "320px";
+    const specs = Array.from({ length: 12 }, (_, i) => ({ value: `f${i}`, label: `arquivo-${i}.ts`, closable: true }));
+    const tabs = createTabs({ variant: "editor", value: "f0", label: "Arquivos" }, specs);
+    tabs.addEventListener("ark-close", (event) => {
+      tabs.querySelector(`ark-tab[value="${(event as CustomEvent<{ value: string }>).detail.value}"]`)?.remove();
+    });
+    const field = document.createElement("input");
+    field.setAttribute("aria-label", "Busca");
+    wrap.append(tabs, field);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const tabs = canvasElement.querySelector<HTMLElement>("ark-tabs")!;
+    const tab = (index: number) => canvas.queryByRole("tab", { name: `arquivo-${index}.ts` });
+
+    tab(0)!.focus();
+    await userEvent.keyboard("{Delete}");
+    await waitFor(() => expect(tab(1)).toHaveFocus());
+    await userEvent.keyboard("{Delete}");
+    await waitFor(() => expect(tab(2)).toHaveFocus());
+    await expect(tab(1)).toBeNull();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(tab(3)).toHaveFocus();
+
+    // Com o ponteiro, longe da aba ativa: a faixa não sai de onde estava.
+    tabs.scrollLeft = 600;
+    await waitFor(() => expect(tabs.scrollLeft).toBeGreaterThan(500));
+    const before = tabs.scrollLeft;
+    // Sem o user-event: ele também move a seleção de texto, e o WebKit rolaria a faixa por ela.
+    tab(9)!.focus({ preventScroll: true });
+    tab(9)!.querySelector<HTMLElement>('[data-ark="tab-close"]')!.click();
+    await waitFor(() => expect(tab(9)).toBeNull());
+    await waitFor(() => expect(tab(3)).toHaveFocus());
+    await expect(tab(3)).toHaveAttribute("aria-selected", "true");
+    await expect(Math.abs(tabs.scrollLeft - before)).toBeLessThan(2);
+
+    // O foco já está em outro lugar: fechar uma aba não o traz de volta.
+    const field = canvas.getByRole("textbox", { name: "Busca" });
+    field.focus();
+    tab(3)!.remove();
+    await waitFor(() => expect(tab(4)).toHaveAttribute("aria-selected", "true"));
+    await expect(field).toHaveFocus();
+  }
+};
+
+// `value` sem aba, depois da montagem: a faixa fica sem aba ativa, em silêncio, e nada que mude nela escolhe outra; a aba
+// certa assume quando chega. Tirado o `value`, vale a regra da montagem: a primeira habilitada, sem `change`.
+export const ValueWithoutTab = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.append(createTabs({ value: "params", label: "Requisição" }, SECTIONS.slice(0, 2)));
+    for (const value of ["params", "headers", "body"]) {
+      const panel = document.createElement("ark-tab-panel");
+      panel.setAttribute("value", value);
+      panel.textContent = `Painel ${value}`;
+      wrap.append(panel);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const tabs = canvasElement.querySelector("ark-tabs")!;
+    const received: string[] = [];
+    tabs.addEventListener("change", (event) => received.push((event as CustomEvent).detail.value));
+    const active = () => [
+      tabs.querySelector("ark-tab[selected]")?.getAttribute("value"),
+      canvasElement.querySelector("ark-tab-panel:not([hidden])")?.getAttribute("value")
+    ];
+    await waitFor(() => expect(active()).toEqual(["params", "params"]));
+
+    tabs.setAttribute("value", "body");
+    await expect(active()).toEqual([undefined, undefined]);
+    // Um contador que entra numa aba e uma troca de tamanho não trocam de aba.
+    tabs.querySelector("ark-tab")!.append(" (3)");
+    await waitFor(() => expect(tabs.querySelector("ark-tab")).toHaveTextContent("Params (3)"));
+    tabs.setAttribute("size", "sm");
+    await expect(active()).toEqual([undefined, undefined]);
+    // A primeira habilitada continua alcançável pelo Tab.
+    await expect(tabs.querySelector("ark-tab")).toHaveAttribute("tabindex", "0");
+
+    tabs.append(createTab(SECTIONS[2]));
+    await waitFor(() => expect(active()).toEqual(["body", "body"]));
+
+    tabs.removeAttribute("value");
+    await expect(active()).toEqual(["params", "params"]);
+    await expect(tabs).toHaveAttribute("value", "params");
+    await expect(received).toEqual([]);
+  }
+};
+
+// Com o elemento registrado antes da marcação, o parser do HTML entrega uma aba por vez: a faixa espera a do `value`
+// enquanto o documento é lido, em vez de passar para a primeira que chega.
+export const ValueWhileTheHtmlArrives = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const received: string[] = [];
+    const tabs = createTabs({ value: "body", label: "Requisição" }, []);
+    tabs.addEventListener("change", (event) => received.push((event as CustomEvent).detail.value));
+    Object.defineProperty(document, "readyState", { configurable: true, get: () => "loading" });
+    try {
+      canvasElement.append(tabs);
+      for (const spec of SECTIONS.slice(0, 3)) {
+        await expect(tabs.querySelector("ark-tab[selected]")).toBeNull();
+        tabs.append(createTab(spec));
+        await Promise.resolve();
+      }
+    } finally {
+      Reflect.deleteProperty(document, "readyState");
+    }
+    await expect(tabs.querySelector("ark-tab[selected]")).toHaveAttribute("value", "body");
+    await expect(received).toEqual([]);
   }
 };
 
@@ -472,18 +776,19 @@ export const TestHooks = {
   }
 };
 
-// O botão de fechar fica dentro do próprio `role="tab"`, então sai da árvore de acessibilidade (controle aninhado para a
-// WAI-ARIA e o axe); Delete e o clique do meio continuam fechando, e o ponteiro também.
-export const ClosableButtonIsOutOfTheAccessibilityTree = {
+// O "x" fica dentro do próprio `role="tab"`: não é um botão (seria controle aninhado para a WAI-ARIA e o axe, mesmo
+// escondido) nem recebe o foco, e sai da árvore de acessibilidade; Delete, o clique do meio e o ponteiro fecham.
+export const CloseIsNotANestedControl = {
+  parameters: { a11y: { test: "error" } },
   render: () => createTabs({ variant: "editor", value: "req-2" }, REQUESTS),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    const buttons = Array.from(canvasElement.querySelectorAll('[data-ark="tab-close"]'));
-    await expect(buttons.length).toBeGreaterThan(0);
-    for (const button of buttons) {
-      await expect(button).toHaveAttribute("aria-hidden", "true");
-      await expect(button).toHaveAttribute("tabindex", "-1");
-      await expect(button).toHaveAttribute("title");
-      await expect(button).not.toHaveAttribute("aria-label");
+    const pieces = Array.from(canvasElement.querySelectorAll('[data-ark="tab-close"]'));
+    await expect(pieces.length).toBeGreaterThan(0);
+    await expect(canvasElement.querySelectorAll("ark-tab button, ark-tab [tabindex]")).toHaveLength(0);
+    for (const piece of pieces) {
+      await expect(piece).toHaveAttribute("aria-hidden", "true");
+      await expect(piece).toHaveAttribute("title");
+      await expect(piece).not.toHaveAttribute("aria-label");
     }
     const tab = canvasElement.querySelector("ark-tab[closable]") as HTMLElement;
     const closes: string[] = [];

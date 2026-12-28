@@ -92,6 +92,7 @@ export const es: ArkLocale = {
   deleteRow: "Eliminar fila",
   unsaved: "Cambios sin guardar",
   closeTab: "Cerrar pestaña",
+  closeTabHint: "Pulsa Supr para cerrar",
   shapeCircle: "Círculo",
   shapeSquare: "Cuadrado",
   shapeTriangle: "Triángulo",

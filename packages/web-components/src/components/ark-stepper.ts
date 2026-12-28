@@ -270,6 +270,10 @@ export class ArkStepper extends HTMLElementBase {
     const value = this.value;
     const variant = this.variant;
     const orientation = this.orientation;
+    // Parada de Tab: o passo atual ou, com ele desabilitado, o primeiro que responde.
+    const tabstop = this.isNavigable(value, steps)
+      ? value
+      : steps.findIndex((_, index) => this.isNavigable(index, steps));
 
     for (const known of Array.from(this.known)) {
       if (!steps.includes(known as HTMLElement)) {
@@ -304,7 +308,7 @@ export class ArkStepper extends HTMLElementBase {
       write("data-ark-current", index === value ? "" : null);
       write("data-ark-navigable", this.isNavigable(index, steps) ? "" : null);
       write("data-ark-last", index === steps.length - 1 ? "" : null);
-      write("data-ark-tabstop", index === value ? "" : null);
+      write("data-ark-tabstop", index === tabstop ? "" : null);
     });
     this.syncControls();
   }

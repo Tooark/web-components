@@ -461,7 +461,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     siblings: { description: "Páginas de cada lado da atual.", type: "number", default: "1" }
   },
   "ark-tabs": {
-    value: { description: "Aba ativa; sem ele a primeira habilitada.", type: "string" },
+    value: {
+      description:
+        "Aba ativa; sem ele a primeira habilitada. Gravado depois com um valor que não é de nenhuma aba, a faixa fica sem aba ativa até a dele chegar.",
+      type: "string"
+    },
     variant: { description: "Estilo da faixa.", type: "underline | chips | editor", default: "underline" },
     rounded: { description: "Cantos das abas; o padrão depende da variante.", type: ROUNDED },
     fill: { description: "Pintura da aba ativa.", type: "none | soft | solid" },
@@ -471,7 +475,8 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     value: { description: "Identificador da aba.", type: "string" },
     selected: "Ativa (gravado pela faixa).",
     controls: { description: "Id do painel (`aria-controls`).", type: "string" },
-    closable: "Na variante `editor`, botão de fechar (fora do Tab e da árvore de acessibilidade); Delete também fecha.",
+    closable:
+      'Na variante `editor`, "x" de fechar para o ponteiro (fora do Tab e da árvore de acessibilidade); Delete também fecha, e a aba diz isso ao leitor de tela.',
     dirty: 'Ponto de "não salvo" nomeado para o leitor de tela.',
     variant: { description: "Propagado pela faixa.", type: "underline | chips | editor" },
     rounded: { description: "Propagado pela faixa.", type: ROUNDED },

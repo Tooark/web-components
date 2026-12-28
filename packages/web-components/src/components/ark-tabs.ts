@@ -35,6 +35,12 @@ export class ArkTabs extends HTMLElementBase {
   private appliedLabel: string | null = null;
   /** Posição da última aba ativa, para eleger a vizinha quando ela é removida. */
   private lastSelectedIndex = 0;
+  /** Último `value` que era de uma aba da faixa: outra só assume o lugar quando essa sai. */
+  private ownedValue: string | null = null;
+  /** Há uma escolha de aba esperando o fim do código em curso. */
+  private settling = false;
+  /** Aba que está com o foco, para ele não cair no `body` quando ela sai da página. */
+  private focusedTab: HTMLElement | null = null;
 
   static get observedAttributes(): string[] {
     return [
@@ -57,14 +63,24 @@ export class ArkTabs extends HTMLElementBase {
     super();
     this.addEventListener("change", this.handleTabChange);
     this.addEventListener("keydown", this.handleKeydown);
+    this.addEventListener("focusin", this.handleFocusIn);
+    this.addEventListener("focusout", this.handleFocusOut);
   }
 
   connectedCallback(): void {
     upgradeProperties(this);
     followArkLocale(this);
     if (!this.observer) {
-      this.observer = new MutationObserver(() => this.syncTabs());
-      this.observer.observe(this, { childList: true, subtree: true });
+      this.observer = new MutationObserver(() => {
+        this.syncTabs();
+        this.keepFocus();
+      });
+      this.observer.observe(this, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["disabled"]
+      });
     }
     this.updateAppearance();
     this.syncTabs();
@@ -74,6 +90,7 @@ export class ArkTabs extends HTMLElementBase {
     unfollowArkLocale(this);
     this.observer?.disconnect();
     this.observer = null;
+    this.focusedTab = null;
   }
 
   attributeChangedCallback(name: string): void {
@@ -84,11 +101,10 @@ export class ArkTabs extends HTMLElementBase {
     if (!this.isConnected) return;
 
     this.updateAppearance();
-    if (name === "value") {
-      if (!this.syncingValue) this.applyValue();
-    } else {
-      this.syncTabs();
-    }
+    if (this.syncingValue) return;
+    // Sem `value` (o app o tirou) a aba é escolhida como na montagem.
+    if (name === "value" && this.value) this.applyValue();
+    else this.syncTabs();
   }
 
   get value(): string {
@@ -145,16 +161,15 @@ export class ArkTabs extends HTMLElementBase {
     const current = (event.target as HTMLElement | null)?.closest<HTMLElement>("ark-tab");
     if (!current || !this.contains(current)) return;
 
-    const tabs = this.getTabs().filter((tab) => this.isEnabled(tab));
-    if (tabs.length === 0) {
-      syncTabPanels(this);
-      return;
-    }
-    const index = tabs.indexOf(current);
+    const all = this.getTabs();
+    const tabs = all.filter((tab) => this.isEnabled(tab));
+    if (tabs.length === 0) return;
+    // A aba com o foco pode ter sido desabilitada, e a conta parte do lugar dela na faixa: quantas habilitadas vêm antes.
+    const before = all.slice(0, all.indexOf(current)).filter((tab) => this.isEnabled(tab)).length;
 
     let next: HTMLElement | undefined;
-    if (event.key === "ArrowRight") next = tabs[(index + 1) % tabs.length];
-    else if (event.key === "ArrowLeft") next = tabs[(index - 1 + tabs.length) % tabs.length];
+    if (event.key === "ArrowRight") next = tabs[(before + (this.isEnabled(current) ? 1 : 0)) % tabs.length];
+    else if (event.key === "ArrowLeft") next = tabs[(before - 1 + tabs.length) % tabs.length];
     else if (event.key === "Home") next = tabs[0];
     else if (event.key === "End") next = tabs[tabs.length - 1];
     if (!next) return;
@@ -164,31 +179,67 @@ export class ArkTabs extends HTMLElementBase {
     (next as ArkTab).select?.();
   };
 
-  /** Reflete o `value` do grupo em cada aba e garante uma parada de Tab quando nenhuma está ativa. */
+  // --- Foco ---
+
+  private readonly handleFocusIn = (event: FocusEvent): void => {
+    this.focusedTab = (event.target as HTMLElement).closest<HTMLElement>("ark-tab");
+  };
+
+  // Remover o elemento com o foco também dispara `focusout` no Chromium: só esquece a aba que continua na faixa.
+  private readonly handleFocusOut = (): void => {
+    queueMicrotask(() => {
+      const tab = this.focusedTab;
+      if (tab && this.contains(tab) && !tab.matches(":focus-within")) this.focusedTab = null;
+    });
+  };
+
+  /** A aba com o foco saiu da página (fechada): ele vai para a aba ativa, a menos que já esteja em outro lugar. */
+  private keepFocus(): void {
+    const closed = this.focusedTab;
+    if (!closed || this.contains(closed)) return;
+    this.focusedTab = null;
+    const focused = document.activeElement;
+    if (focused && focused !== document.body) return;
+    // Quem fecha com o ponteiro uma aba que não é a ativa não quer que a faixa role até a ativa.
+    const preventScroll = !closed.hasAttribute("selected");
+    this.getTabs()
+      .find((tab) => tab.getAttribute("tabindex") === "0")
+      ?.focus({ preventScroll });
+  }
+
+  // --- Seleção ---
+
+  /**
+   * Reflete o `value` do grupo em cada aba e garante uma parada de Tab quando nenhuma está ativa, ou quando a ativa está
+   * desabilitada.
+   */
   private applyValue(): void {
     const value = this.value;
     const tabs = this.getTabs();
-    let hasSelected = false;
+    const active = value ? tabs.filter((tab) => tab.getAttribute("value") === value) : [];
+    if (active.length > 0) {
+      this.lastSelectedIndex = tabs.indexOf(active[active.length - 1]);
+      this.ownedValue = value;
+    }
+    const reserve = active.some((tab) => this.isEnabled(tab)) ? null : tabs.find((tab) => this.isEnabled(tab));
 
-    tabs.forEach((tab, index) => {
-      const selected = value !== "" && tab.getAttribute("value") === value;
-      if (selected) {
-        hasSelected = true;
-        this.lastSelectedIndex = index;
-      }
-      tab.toggleAttribute("selected", selected);
-      tab.removeAttribute("data-ark-tabstop");
-    });
-
-    if (!hasSelected) {
-      const fallback = tabs.find((tab) => this.isEnabled(tab));
-      fallback?.setAttribute("data-ark-tabstop", "");
+    // `toggleAttribute` com o mesmo estado não escreve: a aba só se redesenha quando algo dela muda.
+    for (const tab of tabs) {
+      tab.toggleAttribute("selected", active.includes(tab));
+      tab.toggleAttribute("data-ark-tabstop", tab === reserve);
     }
     syncTabPanels(this);
   }
 
-  /** Propaga variant/size/intent/theme/idioma às abas e resolve a seleção depois de mudanças nos filhos. */
-  private syncTabs(): void {
+  private readonly handleParsed = (): void => {
+    if (this.isConnected) this.syncTabs();
+  };
+
+  /**
+   * Propaga variant/size/intent/theme/idioma às abas e resolve a seleção depois de mudanças nos filhos. `settled` diz
+   * que o código em curso terminou: uma aba que ainda não tem `value` não vai mais ganhar um.
+   */
+  private syncTabs(settled = false): void {
     const tabs = this.getTabs();
 
     for (const tab of tabs) {
@@ -214,6 +265,20 @@ export class ArkTabs extends HTMLElementBase {
       return;
     }
 
+    // O Angular grava os atributos das abas do template depois dos da faixa, no mesmo código: escolher outra aba agora
+    // perderia a do `value`, com um `change` que ninguém pediu.
+    if (!settled && tabs.some((tab) => !tab.hasAttribute("value"))) {
+      this.applyValue();
+      if (!this.settling) {
+        this.settling = true;
+        queueMicrotask(() => {
+          this.settling = false;
+          if (this.isConnected) this.syncTabs(true);
+        });
+      }
+      return;
+    }
+
     if (!value) {
       // Sem `value` inicial: a primeira aba habilitada fica ativa, em silêncio (não houve interação).
       const first = enabled[0];
@@ -225,9 +290,21 @@ export class ArkTabs extends HTMLElementBase {
       return;
     }
 
+    // Um `value` que ainda não foi de nenhuma aba não é uma aba fechada. Com o HTML ainda sendo lido, a dele pode ser a
+    // próxima; gravado pelo app depois da montagem, a faixa fica sem aba ativa até a dele chegar.
+    if (value !== this.ownedValue) {
+      const parsing = document.readyState === "loading";
+      if (parsing) document.addEventListener("DOMContentLoaded", this.handleParsed, { once: true });
+      if (parsing || this.ownedValue !== null) {
+        this.applyValue();
+        return;
+      }
+    }
+
     // A aba ativa saiu do DOM (fechada): a vizinha assume e o app é avisado.
     const neighbour = enabled[Math.min(this.lastSelectedIndex, enabled.length - 1)];
     if (neighbour) this.commitValue(neighbour.getAttribute("value") || "");
+    else this.applyValue();
   }
 
   private applyOwnClasses(next: string[]): void {
