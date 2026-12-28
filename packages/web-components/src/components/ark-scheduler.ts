@@ -530,9 +530,10 @@ export class ArkScheduler extends HTMLElementBase {
     const colors = this.eventColors(event);
     button.style.backgroundColor = colors.bg;
     button.style.color = colors.fg;
+    // Sob o ponteiro, uma sombra: a opacidade do bloco inteiro clareava também o texto, abaixo de 4,5:1.
     button.className = compact
-      ? "ark:flex ark:w-full ark:items-center ark:gap-1 ark:truncate ark:rounded ark:px-1 ark:py-0.5 ark:text-left ark:text-2xs ark:font-medium ark:transition ark:hover:opacity-90 ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-ring ark:focus:ring-offset-1"
-      : "ark:flex ark:h-full ark:w-full ark:flex-col ark:overflow-hidden ark:rounded-md ark:px-1.5 ark:py-1 ark:text-left ark:text-2xs ark:leading-tight ark:transition ark:hover:opacity-90 ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-ring ark:focus:ring-offset-1";
+      ? "ark:flex ark:w-full ark:items-center ark:gap-1 ark:truncate ark:rounded ark:px-1 ark:py-0.5 ark:text-left ark:text-2xs ark:font-medium ark:transition ark:hover:shadow-md ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-ring ark:focus:ring-offset-1"
+      : "ark:flex ark:h-full ark:w-full ark:flex-col ark:overflow-hidden ark:rounded-md ark:px-1.5 ark:py-1 ark:text-left ark:text-2xs ark:leading-tight ark:transition ark:hover:shadow-md ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-ring ark:focus:ring-offset-1";
 
     // O texto que cabe no bloco costuma ser cortado (um evento de 15 minutos, a célula do mês): o corpo ocupa o bloco
     // e leva o `title` com título, horário e local, lidos ao passar o mouse. No próprio botão, nomeado por aria-label,
@@ -799,7 +800,7 @@ export class ArkScheduler extends HTMLElementBase {
       dayButton.type = "button";
       dayButton.className = isToday
         ? "ark:mb-1 ark:inline-flex ark:h-6 ark:min-w-6 ark:items-center ark:justify-center ark:rounded-full ark:bg-danger ark:px-1 ark:text-xs ark:font-semibold ark:text-danger-fg"
-        : `ark:mb-1 ark:inline-flex ark:h-6 ark:min-w-6 ark:items-center ark:justify-center ark:rounded-full ark:px-1 ark:text-xs ark:transition ark:hover:bg-surface-strong ${inMonth ? "" : palette.mutedText}`;
+        : `ark:mb-1 ark:inline-flex ark:h-6 ark:min-w-6 ark:items-center ark:justify-center ark:rounded-full ark:px-1 ark:text-xs ark:transition ark:hover:bg-surface-strong ${inMonth ? "" : `${palette.mutedText} ark:hover:text-fg`}`;
       dayButton.textContent = String(cellDate.getDate());
       dayButton.setAttribute(
         "aria-label",

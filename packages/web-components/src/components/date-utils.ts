@@ -4,17 +4,20 @@
 // usa meia-noite UTC, o que desloca a data em um dia em fusos negativos (UTC-3) —
 // origem clássica de "clico no dia 4 e seleciona o 3".
 
-/** Converte "YYYY-MM-DD" (ou data completa) em Date local; null se inválida. */
+/**
+ * Converte "YYYY-MM-DD" (ou data completa) em Date local; null se inválida. O que não é texto também dá null: um evento
+ * vindo de uma API com um `end` numérico não pode derrubar os outros.
+ */
 export function parseLocalDate(value: string | null | undefined): Date | null {
-  if (!value) return null;
+  if (!value || typeof value !== "string") return null;
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
   const parsed = match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : new Date(value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-/** Converte "YYYY-MM-DDTHH:mm[:ss]" (T ou espaço) em Date local; null se inválida. */
+/** Converte "YYYY-MM-DDTHH:mm[:ss]" (T ou espaço) em Date local; null se inválida ou se não é texto. */
 export function parseLocalDateTime(value: string | null | undefined): Date | null {
-  if (!value) return null;
+  if (!value || typeof value !== "string") return null;
   const match = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(value.trim());
   if (!match) return null;
   const parsed = new Date(

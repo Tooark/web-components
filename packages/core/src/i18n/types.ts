@@ -24,6 +24,14 @@ export interface ArkLocale {
   previousMonth: string;
   /** Rótulo acessível da seta que avança um mês. */
   nextMonth: string;
+  /** Rótulo acessível da seta que volta um ano, na lista de meses do calendário. */
+  previousYear: string;
+  /** Rótulo acessível da seta que avança um ano, na lista de meses do calendário. */
+  nextYear: string;
+  /** Rótulo acessível da seta que volta doze anos, na lista de anos do calendário. */
+  previousYears: string;
+  /** Rótulo acessível da seta que avança doze anos, na lista de anos do calendário. */
+  nextYears: string;
   /** Rótulo acessível do botão que abre o calendário e do popup do datepicker. */
   openCalendar: string;
   /** Título da coluna de horas. */
@@ -32,7 +40,7 @@ export interface ArkLocale {
   minutes: string;
   /** Título da coluna de segundos. */
   seconds: string;
-  /** Palavra "eventos", usada depois da contagem no rótulo acessível do dia. */
+  /** Palavra "eventos", usada antes da contagem no rótulo acessível do dia ("eventos: 2"). */
   events: string;
   /** Rótulo da view de semana da agenda. */
   week: string;

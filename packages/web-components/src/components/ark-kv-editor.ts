@@ -59,8 +59,12 @@ function nextRowId(): string {
   return `kv-${Date.now().toString(36)}-${rowSeq}`;
 }
 
-/** Cópia defensiva de uma linha, com os campos garantidos e os opcionais só quando são texto. */
-function cloneRow(row: Partial<ArkKvRow>): ArkKvRow {
+/**
+ * Cópia defensiva de uma linha, com os campos garantidos e os opcionais só quando são texto. O que não é objeto (um
+ * `null` no meio de uma lista vinda de uma API) vira uma linha vazia, em vez de derrubar as outras.
+ */
+function cloneRow(source: Partial<ArkKvRow>): ArkKvRow {
+  const row: Partial<ArkKvRow> = typeof source === "object" && source !== null ? source : {};
   const next: ArkKvRow = {
     id: typeof row.id === "string" && row.id ? row.id : nextRowId(),
     key: typeof row.key === "string" ? row.key : "",

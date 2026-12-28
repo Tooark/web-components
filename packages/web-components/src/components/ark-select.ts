@@ -1,4 +1,5 @@
 import type { ArkIntent, ArkRounded, ArkSelectOption, ArkSize } from "@tooark/core";
+import { objectItems } from "./data-items";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { reflectAttr } from "./reflect-attr";
@@ -87,7 +88,7 @@ export class ArkSelect extends HTMLElementBase {
       this.setAttribute("options", list);
       return;
     }
-    this.optionsProp = Array.isArray(list) ? list : null;
+    this.optionsProp = Array.isArray(list) ? objectItems(list) : null;
     if (this.selectEl) this.updateAppearance();
   }
 
@@ -117,7 +118,7 @@ export class ArkSelect extends HTMLElementBase {
     if (!raw) return [];
     try {
       const parsed: unknown = JSON.parse(raw);
-      return Array.isArray(parsed) ? (parsed as ArkSelectOption[]) : [];
+      return Array.isArray(parsed) ? objectItems(parsed as ArkSelectOption[]) : [];
     } catch {
       return [];
     }
