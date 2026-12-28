@@ -245,3 +245,162 @@ export const TestHooks = {
     );
   }
 };
+
+/** Largura (ou altura) de cada painel, em px inteiros. */
+function panelSizes(pane: HTMLElement, side: "width" | "height" = "width"): number[] {
+  return (Array.from(pane.children) as HTMLElement[])
+    .filter((child) => !child.hasAttribute("data-ark-chrome"))
+    .map((child) => Math.round(child.getBoundingClientRect()[side]));
+}
+
+/** Um split pane com a largura exata, em que 1% do espaço dos painéis são 10px (a alça tem 6px). */
+function createWidePane(sizes: string | undefined, panels: Panel[]): SplitPaneEl {
+  const pane = createSplitPane({ sizes, lang: "pt" }, panels);
+  pane.className = "";
+  pane.style.width = `${1000 + 6 * (panels.length - 1)}px`;
+  // Sem respiro, um painel de faixa 0 mede 0. E sem rolagem: ela pediria algo focável dentro do painel.
+  for (const panel of Array.from(pane.children) as HTMLElement[]) {
+    panel.style.padding = "0";
+    panel.style.overflow = "hidden";
+  }
+  return pane;
+}
+
+// Sem `sizes`, ou com uma entrada vazia, o tamanho que falta divide o que sobra: o painel não some com 0%.
+export const WithoutSizes = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-4 overflow-auto";
+    const [a, b, c] = [{ label: "A" }, { label: "B" }, { label: "C" }];
+    wrap.append(
+      createWidePane(undefined, [a, b]),
+      createWidePane(undefined, [a, b, c]),
+      createWidePane("30,", [a, b]),
+      createWidePane("0,100", [a, b])
+    );
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [two, three, comma, zero] = Array.from(canvasElement.querySelectorAll("ark-split-pane")) as SplitPaneEl[];
+    await expect(panelSizes(two)).toEqual([500, 500]);
+    await expect(two.sizes).toEqual([50, 50]);
+    await expect(panelSizes(three)).toEqual([333, 333, 333]);
+    await expect(panelSizes(comma)).toEqual([300, 700]);
+    // Quem pede 0 continua recolhido.
+    await expect(panelSizes(zero)).toEqual([0, 1000]);
+
+    // Um botão de restaurar o layout tira o atributo.
+    comma.removeAttribute("sizes");
+    await expect(panelSizes(comma)).toEqual([500, 500]);
+  }
+};
+
+// `data-min` e `data-max` valem para o que aparece, e não só ao mexer na alça: o painel já abre dentro do limite e
+// continua nele quando o espaço muda. `sizes` não é reescrito, então o tamanho escolhido volta com o espaço.
+export const LimitsHoldWithTheSpace = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-4 overflow-auto";
+    const limited = createWidePane("30,70", [{ label: "Barra", min: "200px", max: "400px" }, { label: "Conteúdo" }]);
+    const out = createWidePane("60,40", [{ label: "Máximo 400px", max: "400px" }, { label: "Conteúdo" }]);
+    const collapsed = createWidePane("0,100", [{ label: "Recolhido", min: "200px" }, { label: "Conteúdo" }]);
+    wrap.append(limited, out, collapsed);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [pane, out, collapsed] = Array.from(canvasElement.querySelectorAll("ark-split-pane")) as SplitPaneEl[];
+    const handle = pane.querySelector('[role="separator"]') as HTMLElement;
+    const aria = () => ["min", "now", "max"].map((name) => handle.getAttribute(`aria-value${name}`)).join(" ");
+    let events = 0;
+    pane.addEventListener("ark-resize", () => {
+      events += 1;
+    });
+    await expect(panelSizes(pane)).toEqual([300, 700]);
+    await expect(aria()).toBe("20 30 40");
+    await expect(panelSizes(out)).toEqual([400, 600]);
+    // Recolhido de propósito com 0: o mínimo não o traz de volta.
+    await expect(panelSizes(collapsed)).toEqual([0, 1000]);
+
+    // Metade do espaço: 30% seriam 150px, abaixo do mínimo.
+    pane.style.width = "506px";
+    await waitFor(() => expect(panelSizes(pane)).toEqual([200, 300]));
+    await expect(aria()).toBe("40 40 80");
+    await expect(pane).toHaveAttribute("sizes", "30,70");
+
+    // No limite, a seta que diminui não move nada, e nada é gravado; a outra parte do que está na tela.
+    handle.focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect(pane).toHaveAttribute("sizes", "30,70");
+    await expect(events).toBe(0);
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(pane).toHaveAttribute("sizes", "42,58");
+    await expect(panelSizes(pane)).toEqual([210, 290]);
+    await expect(events).toBe(1);
+
+    // De volta ao espaço todo, com o tamanho pedido.
+    pane.sizes = [30, 70];
+    await expect(panelSizes(pane)).toEqual([200, 300]);
+    pane.style.width = "1006px";
+    await waitFor(() => expect(panelSizes(pane)).toEqual([300, 700]));
+    await expect(aria()).toBe("20 30 40");
+
+    // O app troca o limite.
+    (pane.firstElementChild as HTMLElement).dataset.min = "350px";
+    await waitFor(() => expect(panelSizes(pane)).toEqual([350, 650]));
+  }
+};
+
+// Um painel escondido não ocupa faixa nem tem alça: os outros dividem o espaço, a alça que sobra move os dois vizinhos
+// dela, e ele volta do tamanho que tinha. Vale para `hidden`, `display: none` e uma classe num ancestral.
+export const HiddenPanels = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "overflow-auto";
+    const style = document.createElement("style");
+    style.textContent = ".sem-lateral ark-split-pane > :first-child { display: none; }";
+    wrap.append(style, createWidePane("20,50,30", [{ label: "A" }, { label: "B" }, { label: "C" }]));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const pane = canvasElement.querySelector("ark-split-pane") as SplitPaneEl;
+    const [a, b, c] = Array.from(pane.children) as HTMLElement[];
+    const handles = () => pane.querySelectorAll<HTMLElement>('[role="separator"]');
+    // Um painel escondido devolve ao espaço a alça dele também: 1.006px para os dois que ficam.
+    const total = 1006;
+    const near = (sizes: number[], ...percent: number[]) =>
+      sizes.every((size, index) => Math.abs(size - (total * percent[index]) / 100) <= 1);
+    await expect(panelSizes(pane)).toEqual([200, 500, 300]);
+
+    a.hidden = true;
+    await waitFor(() => expect(handles()).toHaveLength(1));
+    await expect(near(panelSizes(pane), 0, 62.5, 37.5)).toBe(true);
+    await expect(pane).toHaveAttribute("sizes", "20,50,30");
+    await expect(handles()[0]).toHaveAttribute("aria-valuenow", "63");
+
+    // A alça que sobra move B e C; a parte de A fica guardada.
+    handles()[0].focus();
+    await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    await expect(pane).toHaveAttribute("sizes", "20,58,22");
+    await expect(near(panelSizes(pane), 0, 72.5, 27.5)).toBe(true);
+    a.hidden = false;
+    await waitFor(() => expect(panelSizes(pane)).toEqual([200, 580, 220]));
+    await expect(handles()).toHaveLength(2);
+
+    b.style.display = "none";
+    await waitFor(() => expect(handles()).toHaveLength(1));
+    await expect(near(panelSizes(pane), 47.62, 0, 52.38)).toBe(true);
+    b.style.display = "";
+    c.hidden = true;
+    await waitFor(() => expect(near(panelSizes(pane), 25.64, 74.36, 0)).toBe(true));
+    c.hidden = false;
+    await waitFor(() => expect(panelSizes(pane)).toEqual([200, 580, 220]));
+
+    // Escondido por fora: o componente percebe pela mudança de tamanho.
+    canvasElement.classList.add("sem-lateral");
+    await waitFor(() => expect(near(panelSizes(pane), 0, 72.5, 27.5)).toBe(true));
+    await expect(handles()).toHaveLength(1);
+    canvasElement.classList.remove("sem-lateral");
+    await waitFor(() => expect(panelSizes(pane)).toEqual([200, 580, 220]));
+    await expect(handles()).toHaveLength(2);
+  }
+};

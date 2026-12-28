@@ -9,13 +9,63 @@ import { upgradeProperties } from "./upgrade-properties";
 const STEP = 2;
 const BIG_STEP = 10;
 
+/** Um painel desenhado, com os tamanhos em percentual do espaço que os painéis desenhados dividem. */
+type Track = {
+  /** Posição do painel entre todos os filhos, os escondidos também: é a dele em `sizes`. */
+  index: number;
+  /** O que `sizes` pede. */
+  asked: number;
+  /** `data-min` e `data-max` no espaço de agora. */
+  min: number;
+  max: number;
+  /** O que aparece na tela. */
+  size: number;
+};
+
 type Drag = {
   handle: number;
   pointerId: number;
   start: number;
-  sizes: number[];
+  tracks: Track[];
   space: number;
 };
+
+/**
+ * Reparte 100% entre os painéis, na proporção do que cada um pede e dentro do limite dele: quem bate no limite fica
+ * nele e os outros dividem o resto, a mesma conta do flexbox. Um painel pedido em 0 está recolhido de propósito e não
+ * volta por causa do mínimo. Quando os mínimos não cabem, ou os máximos não enchem o espaço, vale a proporção deles.
+ */
+function fit(tracks: Track[]): Track[] {
+  let free = tracks;
+  let room = 100;
+  while (free.length > 0) {
+    const asked = free.reduce((sum, track) => sum + track.asked, 0);
+    const shares = free.map((track) => (asked > 0 ? (track.asked / asked) * room : room / free.length));
+    let excess = 0;
+    free.forEach((track, index) => {
+      const floor = track.asked === 0 && asked > 0 ? 0 : track.min;
+      track.size = Math.max(floor, Math.min(track.max, shares[index]));
+      excess += track.size - shares[index];
+    });
+    if (Math.abs(excess) < 1e-6) break;
+    // Os mínimos tomaram espaço demais: quem subiu fica, e os outros cedem. Com os máximos, o contrário.
+    const settled = free.filter((track, index) =>
+      excess > 0 ? track.size > shares[index] : track.size < shares[index]
+    );
+    room -= settled.reduce((sum, track) => sum + track.size, 0);
+    free = free.filter((track) => !settled.includes(track));
+    if (room <= 0) {
+      for (const track of free) track.size = track.asked === 0 ? 0 : track.min;
+      break;
+    }
+  }
+  const total = tracks.reduce((sum, track) => sum + track.size, 0);
+  if (total > 0) for (const track of tracks) track.size = (track.size / total) * 100;
+  return tracks;
+}
+
+/** O valor de `sizes`: duas casas, sem zeros à toa. */
+const listSizes = (sizes: number[]): string => sizes.map((size) => size.toFixed(2).replace(/\.?0+$/, "")).join(",");
 
 /**
  * Painéis redimensionáveis. Os filhos do usuário são os painéis e ficam onde
@@ -27,13 +77,24 @@ type Drag = {
  * Alças são `role="separator"` focáveis: setas redimensionam por teclado e o
  * arrasto usa pointer capture. `sizes` é a fonte da verdade (o atributo é
  * reescrito a cada mudança) e `ark-resize` publica os tamanhos; persistir é
- * do app. Nada anima: redimensionar é interação de alta frequência.
+ * do app. O que aparece é `sizes` dentro dos limites, só entre os painéis
+ * desenhados: um painel escondido, ou um espaço pequeno demais para o que foi
+ * pedido, não reescreve o atributo. Nada anima: redimensionar é interação de
+ * alta frequência.
  */
 export class ArkSplitPane extends HTMLElementBase {
   static readonly tagName = "ark-split-pane";
 
   private handles: HTMLDivElement[] = [];
   private observer: MutationObserver | null = null;
+  private resize: ResizeObserver | null = null;
+  /** Os filhos que os dois observadores acompanham. */
+  private watched: HTMLElement[] = [];
+  /** O que está na tela, da última conta. */
+  private shown: Track[] = [];
+  /** Eixo e quantidade de faixas da grid atual: com outra, as alças ainda não têm largura para medir. */
+  private grid = "";
+  private frame = 0;
   private ownClasses: string[] = [];
   private syncingClass = false;
   private drag: Drag | null = null;
@@ -46,9 +107,9 @@ export class ArkSplitPane extends HTMLElementBase {
     upgradeProperties(this);
     followArkLocale(this);
     if (!this.observer) {
-      // Painéis que entram ou saem mudam o número de alças e a distribuição.
       this.observer = new MutationObserver(() => this.updateAppearance());
-      this.observer.observe(this, { childList: true });
+      this.resize = new ResizeObserver(this.handleResize);
+      this.watch([]);
     }
     this.updateAppearance();
   }
@@ -57,6 +118,10 @@ export class ArkSplitPane extends HTMLElementBase {
     unfollowArkLocale(this);
     this.observer?.disconnect();
     this.observer = null;
+    this.resize?.disconnect();
+    this.resize = null;
+    this.watched = [];
+    cancelAnimationFrame(this.frame);
   }
 
   attributeChangedCallback(name: string): void {
@@ -101,12 +166,15 @@ export class ArkSplitPane extends HTMLElementBase {
     );
   }
 
-  // Lê `sizes`, completa o que falta em partes iguais e normaliza para somar 100.
+  // Lê `sizes`, completa o que falta em partes iguais e normaliza para somar 100. Uma entrada vazia (sem o atributo, ou
+  // com uma vírgula sobrando) é um tamanho que falta, e não 0, que é o que `Number("")` diria.
   private normalizedSizes(count: number): number[] {
     if (count === 0) return [];
     const raw = (this.getAttribute("sizes") || "")
       .split(",")
-      .map((part) => Number(part.trim().replace("%", "")))
+      .map((part) => part.trim().replace("%", ""))
+      .filter(Boolean)
+      .map(Number)
       .filter((size) => Number.isFinite(size) && size >= 0);
     const sizes = raw.slice(0, count);
     const missing = count - sizes.length;
@@ -144,27 +212,88 @@ export class ArkSplitPane extends HTMLElementBase {
     return Math.min(100, Math.max(0, value));
   }
 
-  // --- Redimensionamento ---
-
-  /** Move a alça `index` para que o painel anterior fique com `wanted`%, respeitando min/max do par. */
-  private resizePair(index: number, wanted: number, sizes: number[], space: number): number[] {
-    const panels = this.panels();
-    const a = panels[index];
-    const b = panels[index + 1];
-    if (!a || !b) return sizes;
-    const pair = sizes[index] + sizes[index + 1];
-    const min = Math.max(this.constraint(a, "min", space), pair - this.constraint(b, "max", space));
-    const max = Math.min(this.constraint(a, "max", space), pair - this.constraint(b, "min", space));
-    const next = sizes.slice();
-    next[index] = Math.min(Math.max(wanted, min), Math.max(min, max));
-    next[index + 1] = pair - next[index];
-    return next;
+  // Só os painéis desenhados dividem o espaço. Quem decide é o `display` do próprio painel, e não a largura: dentro de
+  // uma aba escondida todos têm largura zero.
+  private isShown(panel: HTMLElement): boolean {
+    return getComputedStyle(panel).display !== "none";
   }
 
-  private commit(next: number[]): void {
-    const current = this.sizes;
-    if (next.every((size, index) => Math.abs(size - current[index]) < 0.001)) return;
-    this.setAttribute("sizes", next.map((size) => size.toFixed(2).replace(/\.?0+$/, "")).join(","));
+  // O que vai para a tela no espaço `space`: `sizes` entre os painéis desenhados, cada um dentro do próprio limite.
+  private measure(space: number): Track[] {
+    const panels = this.panels();
+    const sizes = this.normalizedSizes(panels.length);
+    const tracks = panels.map((panel, index) => ({
+      index,
+      asked: sizes[index],
+      min: this.constraint(panel, "min", space),
+      max: this.constraint(panel, "max", space),
+      size: 0
+    }));
+    return fit(tracks.filter((track) => this.isShown(panels[track.index])));
+  }
+
+  // --- Observadores ---
+
+  // Um painel que entra, sai, se esconde ou troca de limite refaz a conta antes da pintura (`MutationObserver`). O
+  // `ResizeObserver` vê o que ele não vê: o espaço do host, que muda o que um limite em px vale, e um painel escondido
+  // por uma media query ou pela classe de um ancestral.
+  private watch(panels: HTMLElement[]): void {
+    this.observer?.disconnect();
+    this.resize?.disconnect();
+    this.observer?.observe(this, { childList: true });
+    this.resize?.observe(this);
+    for (const panel of panels) {
+      this.observer?.observe(panel, {
+        attributes: true,
+        attributeFilter: ["hidden", "style", "class", "data-min", "data-max"]
+      });
+      this.resize?.observe(panel);
+    }
+    this.watched = panels;
+  }
+
+  private readonly handleResize = (entries: ResizeObserverEntry[]): void => {
+    if (entries.some((entry) => entry.target === this)) {
+      this.updateAppearance();
+      return;
+    }
+    const panels = this.panels();
+    const shown = panels.filter((panel) => this.isShown(panel));
+    if (shown.length === this.shown.length && shown.every((panel, i) => panel === panels[this.shown[i].index])) return;
+    // No quadro seguinte: aqui, mudar o tamanho dos outros painéis no meio da entrega faria o navegador lançar o erro
+    // "ResizeObserver loop" na página.
+    cancelAnimationFrame(this.frame);
+    this.frame = requestAnimationFrame(() => this.updateAppearance());
+  };
+
+  // --- Redimensionamento ---
+
+  /** Até onde a alça `index` leva o painel anterior, com os limites dos dois lados dela. */
+  private pairRange(index: number, tracks: Track[]): { pair: number; min: number; max: number } {
+    const [a, b] = [tracks[index], tracks[index + 1]];
+    const pair = a.size + b.size;
+    return { pair, min: Math.max(a.min, pair - b.max), max: Math.min(a.max, pair - b.min) };
+  }
+
+  // Leva o painel anterior à alça `index` a `wanted`%, a partir do que estava na tela em `tracks`, e grava em `sizes`.
+  // Sem espaço para os dois mínimos não há para onde ir. Se nada se move na tela nada é gravado, mesmo que `sizes` peça
+  // outra coisa. Um painel escondido fica com a parte dele, para voltar do tamanho que tinha.
+  private resizePair(index: number, wanted: number, tracks: Track[]): void {
+    if (index + 1 >= tracks.length) return;
+    const { pair, min, max } = this.pairRange(index, tracks);
+    if (min > max) return;
+    const next = tracks.map((track) => track.size);
+    next[index] = Math.min(Math.max(wanted, min), max);
+    next[index + 1] = pair - next[index];
+    if (next.every((size, i) => Math.abs(size - this.shown[i]?.size) < 0.001)) return;
+    const sizes = this.sizes;
+    const share = tracks.reduce((sum, track) => sum + sizes[track.index], 0) || 100;
+    tracks.forEach((track, i) => {
+      sizes[track.index] = (next[i] * share) / 100;
+    });
+    const value = listSizes(sizes);
+    if (value === listSizes(this.sizes)) return;
+    this.setAttribute("sizes", value);
     this.dispatchEvent(new CustomEvent("ark-resize", { detail: { sizes: this.sizes }, bubbles: true, composed: true }));
   }
 
@@ -176,12 +305,13 @@ export class ArkSplitPane extends HTMLElementBase {
     event.preventDefault();
     handle.setPointerCapture(event.pointerId);
     handle.focus();
+    const space = this.panelSpace();
     this.drag = {
       handle: index,
       pointerId: event.pointerId,
       start: this.direction === "horizontal" ? event.clientX : event.clientY,
-      sizes: this.sizes,
-      space: this.panelSpace()
+      tracks: this.measure(space),
+      space
     };
     this.setAttribute("data-ark-dragging", "");
     handle.setAttribute("data-ark-active", "");
@@ -192,7 +322,7 @@ export class ArkSplitPane extends HTMLElementBase {
     if (!drag || event.pointerId !== drag.pointerId || drag.space === 0) return;
     const position = this.direction === "horizontal" ? event.clientX : event.clientY;
     const delta = ((position - drag.start) / drag.space) * 100;
-    this.commit(this.resizePair(drag.handle, drag.sizes[drag.handle] + delta, drag.sizes, drag.space));
+    this.resizePair(drag.handle, (drag.tracks[drag.handle]?.size ?? 0) + delta, drag.tracks);
   };
 
   private readonly handlePointerUp = (event: PointerEvent): void => {
@@ -213,17 +343,17 @@ export class ArkSplitPane extends HTMLElementBase {
     const horizontal = this.direction === "horizontal";
     const decrease = horizontal ? "ArrowLeft" : "ArrowUp";
     const increase = horizontal ? "ArrowRight" : "ArrowDown";
-    const sizes = this.sizes;
-    const space = this.panelSpace();
+    const tracks = this.measure(this.panelSpace());
     const step = event.shiftKey ? BIG_STEP : STEP;
     let wanted: number | null = null;
-    if (event.key === decrease) wanted = sizes[index] - step;
-    else if (event.key === increase) wanted = sizes[index] + step;
+    const size = tracks[index]?.size ?? 0;
+    if (event.key === decrease) wanted = size - step;
+    else if (event.key === increase) wanted = size + step;
     else if (event.key === "Home") wanted = 0;
     else if (event.key === "End") wanted = 100;
     if (wanted === null) return;
     event.preventDefault();
-    this.commit(this.resizePair(index, wanted, sizes, space));
+    this.resizePair(index, wanted, tracks);
   };
 
   // --- Aparência ---
@@ -271,41 +401,48 @@ export class ArkSplitPane extends HTMLElementBase {
     this.syncingClass = false;
   }
 
-  private updateAppearance(): void {
-    const panels = this.panels();
+  // Faixas: painel, alça, painel... (fr para os painéis, a largura da alça para as alças), com cada alça na dela.
+  private layOut(sizes: number[]): void {
     const horizontal = this.direction === "horizontal";
-    const sizes = this.normalizedSizes(panels.length);
-    const locale = this.getLocale();
-
-    this.syncHandles(Math.max(0, panels.length - 1));
-    this.setAttribute("data-ark-direction", this.direction);
-    this.applyOwnClasses(["ark:min-h-0", "ark:min-w-0"]);
-
-    // Faixas: painel, alça, painel... (fr para os painéis, a largura da alça para as alças).
     const tracks = sizes.map((size) => `minmax(0, ${size}fr)`).join(" var(--ark-split-pane-handle, 0.375rem) ");
-    if (horizontal) {
-      this.style.gridTemplateColumns = tracks;
-      this.style.gridTemplateRows = "minmax(0, 1fr)";
-    } else {
-      this.style.gridTemplateRows = tracks;
-      this.style.gridTemplateColumns = "minmax(0, 1fr)";
-    }
-
-    const space = this.panelSpace();
+    this.style.gridTemplateColumns = horizontal ? tracks : "minmax(0, 1fr)";
+    this.style.gridTemplateRows = horizontal ? "minmax(0, 1fr)" : tracks;
     this.handles.forEach((handle, index) => {
       const track = String(index * 2 + 2);
       handle.style.gridColumn = horizontal ? track : "1";
       handle.style.gridRow = horizontal ? "1" : track;
+    });
+  }
+
+  private updateAppearance(): void {
+    const panels = this.panels();
+    const horizontal = this.direction === "horizontal";
+    const locale = this.getLocale();
+    if (panels.length !== this.watched.length || panels.some((panel, index) => panel !== this.watched[index])) {
+      this.watch(panels);
+    }
+
+    const count = panels.filter((panel) => this.isShown(panel)).length;
+    this.syncHandles(Math.max(0, count - 1));
+    this.setAttribute("data-ark-direction", this.direction);
+    this.applyOwnClasses(["ark:min-h-0", "ark:min-w-0"]);
+
+    // O espaço dos painéis é o do host menos o das alças, e uma alça só tem largura depois de ter faixa na grid.
+    const grid = `${this.direction} ${count}`;
+    if (this.grid !== grid) this.layOut(Array.from({ length: count }, () => 1));
+    this.grid = grid;
+    this.shown = this.measure(this.panelSpace());
+    this.layOut(this.shown.map((track) => track.size));
+
+    this.handles.forEach((handle, index) => {
       handle.setAttribute("aria-orientation", horizontal ? "vertical" : "horizontal");
       handle.setAttribute("aria-label", locale.resize);
-      const a = panels[index];
-      const b = panels[index + 1];
-      const pair = sizes[index] + sizes[index + 1];
-      const min = a && b ? Math.max(this.constraint(a, "min", space), pair - this.constraint(b, "max", space)) : 0;
-      const max = a && b ? Math.min(this.constraint(a, "max", space), pair - this.constraint(b, "min", space)) : 100;
-      handle.setAttribute("aria-valuemin", String(Math.round(min)));
-      handle.setAttribute("aria-valuemax", String(Math.round(Math.max(min, max))));
-      handle.setAttribute("aria-valuenow", String(Math.round(sizes[index])));
+      const { min, max } = this.pairRange(index, this.shown);
+      const now = this.shown[index].size;
+      // O valor fica dentro da faixa também num painel recolhido em 0, ou apertado abaixo do mínimo dele.
+      handle.setAttribute("aria-valuemin", String(Math.round(Math.min(min, now))));
+      handle.setAttribute("aria-valuemax", String(Math.round(Math.max(max, now))));
+      handle.setAttribute("aria-valuenow", String(Math.round(now)));
       // A faixa inteira é a área de arrasto: divisor de 1px ao fundo e um pegador no meio, que ganha a cor
       // primary com hover/foco (e a faixa, o tint soft) para a alça ser reconhecível sem ser pesada.
       handle.className = [
