@@ -247,7 +247,8 @@ function svg<K extends keyof SVGElementTagNameMap>(
 /** Variável da cor da categoria: a do app, depois o token do intent; sem categoria, nada (cor neutra). */
 function accentValue(category: string | null): string | null {
   if (!category) return null;
-  const intent = INTENT_COLORS[category];
+  // Só as chaves da tabela: "constructor", que todo objeto traz, é uma categoria do app como outra qualquer.
+  const intent = Object.getOwnPropertyDescriptor(INTENT_COLORS, category)?.value;
   const own = `--ark-diagram-category-${category}`;
   return intent ? `var(${own}, var(--ark-color-${category}, ${intent}))` : `var(${own})`;
 }

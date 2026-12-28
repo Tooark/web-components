@@ -1156,7 +1156,7 @@ export const PROPS: Record<string, Record<string, Doc>> = {
   },
   "ark-wysiwyg-editor": {
     content: "JSON do Tiptap, sanitizado.",
-    uploadFile: "Hook de envio de arquivos.",
+    uploadFile: "Hook de envio de arquivos; pode ser uma função nova a cada render.",
     editor: "A instância do Tiptap.",
     "insertFile(file)": "Insere um arquivo."
   },

@@ -155,7 +155,7 @@ export type ArkWysiwygUploadErrorReason = "no-uploader" | "unsupported-type" | "
 export type ArkWysiwygUploadError = {
   reason: ArkWysiwygUploadErrorReason;
   file: File;
-  /** Erro lançado pelo gancho, quando `reason` é "failed". */
+  /** Com `reason` "failed", o erro lançado pelo gancho ou o aviso de que o editor saiu da página durante o envio. */
   error?: unknown;
 };
 
