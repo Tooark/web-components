@@ -402,8 +402,6 @@ const meta = {
   title: "Code/ArkCodeEditor",
   parameters: {
     layout: "padded",
-    // O comentário do tema claro e o foco de um editor `readonly` ainda não passam: por ora o axe só avisa.
-    a11y: { test: "todo" },
     docs: {
       description: {
         component: [
