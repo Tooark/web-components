@@ -33,11 +33,15 @@ const POINTER_EVENTS = [
   "auxclick",
   "contextmenu",
   "touchstart",
-  "touchend"
+  "touchend",
+  "touchcancel"
 ];
 
-/** Eventos que encerram um gesto iniciado fora: depois deles não vem mais nenhum click daquele pointerdown. */
-const GESTURE_END = ["click", "auxclick", "contextmenu", "pointercancel"];
+/**
+ * Eventos que encerram um gesto iniciado fora: depois deles não vem mais nenhum click daquele pointerdown. No toque é o
+ * `touchend`, que o trap cancela junto com o `touchstart`: de um toque cancelado o navegador não gera click.
+ */
+const GESTURE_END = ["click", "auxclick", "contextmenu", "pointercancel", "touchend", "touchcancel"];
 
 // Traps aninhados (dialog que abre dialog): só o do topo escuta; os de baixo pausam até ele ser liberado.
 const stack: Trap[] = [];
@@ -262,6 +266,13 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
   };
 
   function handlePointer(event: Event): void {
+    // Um gesto novo com o trap já liberado ou em pausa: o anterior acabou sem nenhum dos eventos de GESTURE_END (o botão do
+    // mouse solto fora da janela), e este não é dele. Segue para a página, ou para o overlay de cima.
+    if (event.type === "pointerdown" && !listening) {
+      gesture = false;
+      unbindPointer();
+      return;
+    }
     if (owns(event.target, true)) return;
     event.preventDefault();
     event.stopPropagation();
