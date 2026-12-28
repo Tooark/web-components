@@ -9,10 +9,10 @@ const surface = "var(--ark-color-surface, light-dark(#ffffff, #0f172a))";
 const fg = "var(--ark-color-fg, light-dark(#0f172a, #f1f5f9))";
 const muted = "var(--ark-color-fg-muted, light-dark(#64748b, #94a3b8))";
 const border = "var(--ark-color-border-strong, light-dark(#cbd5e1, #475569))";
-const neutral = "var(--ark-color-neutral, light-dark(#64748b, #94a3b8))";
+const neutral = "var(--ark-color-neutral, light-dark(#3f3f46, #e4e4e7))";
 const active = "var(--ark-diagram-active, var(--ark-color-primary, light-dark(#b45309, #f59e0b)))";
-const failed = "var(--ark-diagram-failed, var(--ark-color-danger, light-dark(#dc2626, #f87171)))";
-const ring = "var(--ark-diagram-selected, var(--ark-color-ring, light-dark(#475569, #94a3b8)))";
+const failed = "var(--ark-diagram-failed, var(--ark-color-danger, light-dark(#e7000b, #fb2c36)))";
+const ring = "var(--ark-diagram-selected, var(--ark-color-ring, #62748e))";
 
 /** CSS base do diagrama. */
 export const diagramCss = `

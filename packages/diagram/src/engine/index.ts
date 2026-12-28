@@ -40,9 +40,9 @@ const INTENT_COLORS: Record<string, string> = {
   secondary: "light-dark(#0f172b, #e2e8f0)",
   success: "light-dark(#007a55, #34d399)",
   warning: "light-dark(#a65f00, #fdc700)",
-  danger: "light-dark(#dc2626, #f87171)",
+  danger: "light-dark(#e7000b, #fb2c36)",
   info: "light-dark(#0369a1, #38bdf8)",
-  neutral: "light-dark(#64748b, #94a3b8)"
+  neutral: "light-dark(#3f3f46, #e4e4e7)"
 };
 
 /** Contador dos ids gerados (descrição, descrições por item). */
