@@ -37,6 +37,7 @@ import { ArkToggle } from "./ark-toggle";
 import { ArkToggleGroup } from "./ark-toggle-group";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
+import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
@@ -1326,7 +1327,7 @@ export class ArkDataView extends HTMLElementBase {
     });
     search.addEventListener("change", (event) => event.stopPropagation());
     search.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter") return;
+      if (event.key !== "Enter" || isComposingKey(event)) return;
       event.preventDefault();
       this.commitSearch();
     });

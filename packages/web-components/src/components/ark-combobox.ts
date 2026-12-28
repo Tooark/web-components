@@ -13,6 +13,7 @@ import {
 } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
+import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -401,7 +402,7 @@ export class ArkCombobox extends HTMLElementBase {
   };
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (event.isComposing) return;
+    if (isComposingKey(event)) return;
     switch (event.key) {
       case "ArrowDown":
       case "ArrowUp": {

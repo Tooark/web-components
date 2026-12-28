@@ -12,6 +12,7 @@ import {
 } from "@tooark/core";
 import { headingTag, retagHeading } from "./heading-level";
 import { HTMLElementBase } from "./html-element-base";
+import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { OwnNodes } from "./own-nodes";
 import { applyTestHooks } from "./test-hooks";
@@ -281,7 +282,7 @@ export class ArkDialog extends HTMLElementBase {
   }
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (event.key !== "Escape" || this.state !== "open") return;
+    if (event.key !== "Escape" || isComposingKey(event) || this.state !== "open") return;
     event.preventDefault();
     event.stopPropagation();
     if (!this.persistent) this.close("escape");
