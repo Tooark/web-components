@@ -44,6 +44,17 @@ const revealStops = new WeakMap<HTMLElement, () => void>();
 const tick = (ms: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, ms));
 const nextFrame = (): Promise<number> => new Promise((resolve) => requestAnimationFrame(resolve));
 
+// Estado que só existe durante uma animação curta. O waitFor olha a cada 50 ms e, com a máquina ocupada, chega depois
+// do fim; aqui a leitura é quadro a quadro, desde o primeiro.
+const seenInMotion = async (check: () => boolean): Promise<boolean> => {
+  const limit = performance.now() + 10_000;
+  while (performance.now() < limit) {
+    await nextFrame();
+    if (check()) return true;
+  }
+  return false;
+};
+
 // Deslocamento em curso de um elemento. Desde a 14.2 a lib Motion anima x/y/scale pela WAAPI, no compositor: o
 // `style.transform` inline fica em `none` do primeiro ao último quadro, e o que se move é o transform computado.
 const offset = (el: HTMLElement): { x: number; y: number } => {
@@ -54,16 +65,13 @@ const offset = (el: HTMLElement): { x: number; y: number } => {
 // Fim de uma entrada: transform e opacidade rodam em animações WAAPI separadas (fill both) e a lib só as cancela ao
 // terminar, então os dois valores computados entram na mesma espera.
 const settled = (...elements: HTMLElement[]): Promise<void> =>
-  waitFor(
-    () => {
-      for (const el of elements) {
-        const style = getComputedStyle(el);
-        expect(style.transform).toBe("none");
-        expect(style.opacity).toBe("1");
-      }
-    },
-    { timeout: 3000 }
-  );
+  waitFor(() => {
+    for (const el of elements) {
+      const style = getComputedStyle(el);
+      expect(style.transform).toBe("none");
+      expect(style.opacity).toBe("1");
+    }
+  });
 
 // O Chromium dos testes roda sem movimento reduzido: troca o matchMedia enquanto `run` executa, como as stories
 // de ark-motion fazem com as media queries do CSS.
@@ -142,9 +150,7 @@ export const Stagger = {
     // um waitFor sob carga, então o teste roda o mesmo stagger com um intervalo longo; depois, o botão, até o fim.
     void arkStaggerEnter(cards, { preset: "slide-up", interval: 250 });
     await waitFor(() => expect(cards.map((card) => getComputedStyle(card).opacity)).toContain("0"));
-    await waitFor(() => expect(cards.every((card) => getComputedStyle(card).opacity === "1")).toBe(true), {
-      timeout: 6000
-    });
+    await waitFor(() => expect(cards.every((card) => getComputedStyle(card).opacity === "1")).toBe(true));
     await userEvent.click(canvas.getByRole("button", { name: "Reexecutar stagger" }));
     await settled(...cards);
   }
@@ -329,12 +335,11 @@ export const FlipReorder = {
     expect(grid.children).toHaveLength(8);
     expect(grid.lastElementChild).toBe(first);
     // Cada um parte da posição antiga: o primeiro vem de cima e da esquerda, o segundo da direita.
-    await waitFor(() => {
-      expect(offset(first).x).toBeLessThan(0);
-      expect(offset(first).y).toBeLessThan(0);
-      expect(offset(second).x).toBeGreaterThan(0);
-      expect(offset(second).y).toBeCloseTo(0);
+    const crossing = await seenInMotion(() => {
+      const [a, b] = [offset(first), offset(second)];
+      return a.x < 0 && a.y < 0 && b.x > 0 && Math.abs(b.y) < 0.01;
     });
+    expect(crossing).toBe(true);
     expect(last.style.transform).toBe("");
     await run;
     expect(first.style.transform).toBe("none");
@@ -347,10 +352,7 @@ export const FlipReorder = {
     const spacer = document.createElement("div");
     spacer.className = "col-span-3 h-8";
     const push = arkFlip([shuffle, ...cards], () => grid.prepend(spacer), { stiffness: 600, damping: 40 });
-    await waitFor(() => {
-      expect(offset(first).y).toBeLessThan(0);
-      expect(offset(first).x).toBeCloseTo(0);
-    });
+    expect(await seenInMotion(() => offset(first).y < 0 && Math.abs(offset(first).x) < 0.01)).toBe(true);
     expect(shuffle.style.transform).toBe("");
     await push;
     expect(first.style.transform).toBe("none");
@@ -440,8 +442,8 @@ export const Swipe = {
     pointer(card, "pointerup", x0 + 21, y0);
     expect(status.textContent).toBe("Arraste o cartão para os lados");
     // O retorno parte de onde o cartão foi solto; ao terminar a lib grava `transform: none` inline.
-    await waitFor(() => expect(offset(card).x).toBeGreaterThan(0));
-    await waitFor(() => expect(card.style.transform).toBe("none"), { timeout: 3000 });
+    expect(await seenInMotion(() => offset(card).x > 0)).toBe(true);
+    await waitFor(() => expect(card.style.transform).toBe("none"));
 
     // Distância acima do threshold (48px) com velocidade baixa: swipe para a direita.
     pointer(card, "pointerdown", x0, y0);
@@ -451,7 +453,7 @@ export const Swipe = {
     pointer(card, "pointermove", x0 + 81, y0);
     pointer(card, "pointerup", x0 + 81, y0);
     expect(status.textContent).toMatch(/^Swipe → #1 \(delta 81px, \d+px\/s\)$/);
-    await waitFor(() => expect(card.style.transform).toBe("none"), { timeout: 3000 });
+    await waitFor(() => expect(card.style.transform).toBe("none"));
 
     // Abaixo do threshold mas rápido (>= 500px/s): swipe para a esquerda pela velocidade.
     pointer(card, "pointerdown", x0, y0);
@@ -459,7 +461,7 @@ export const Swipe = {
     pointer(card, "pointermove", x0 - 40, y0);
     pointer(card, "pointerup", x0 - 40, y0);
     expect(status.textContent).toMatch(/^Swipe ← #2 \(delta -40px, -\d+px\/s\)$/);
-    await waitFor(() => expect(card.style.transform).toBe("none"), { timeout: 3000 });
+    await waitFor(() => expect(card.style.transform).toBe("none"));
 
     // O mesmo gesto num pointercancel: o navegador assumiu o ponteiro para rolar a página e ninguém soltou nada. O
     // cartão volta ao lugar sem swipe.

@@ -96,6 +96,7 @@ import { expectOwnFieldEvents } from "./field-events";
 import { expectFormDefaultsWrapper } from "./form-default-wrapper";
 import { expectFormNameWrapper } from "./form-name-wrapper";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
+import { moveCaret } from "./move-caret";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOtpWrapper } from "./otp-wrapper";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
@@ -470,7 +471,8 @@ export const SidePackages = {
 
     const type = async (content: HTMLElement): Promise<void> => {
       await userEvent.click(content);
-      for (const key of ["a", "b", "{ArrowLeft}", "X", "Y"]) {
+      for (const key of ["a", "b", "X", "Y"]) {
+        if (key === "X") moveCaret(content, 1);
         await userEvent.keyboard(key);
         detect();
       }

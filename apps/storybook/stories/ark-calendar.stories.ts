@@ -97,8 +97,9 @@ export const Playground = {
 export const WithMinMax = {
   args: {
     lang: "pt",
-    min: new Date(new Date().getFullYear(), new Date().getMonth(), 5).toISOString().slice(0, 10),
-    max: new Date(new Date().getFullYear(), new Date().getMonth(), 25).toISOString().slice(0, 10)
+    // "sv" escreve a data local como YYYY-MM-DD; o toISOString() a daria em UTC, que pode ser outro dia.
+    min: new Date(new Date().getFullYear(), new Date().getMonth(), 5).toLocaleDateString("sv"),
+    max: new Date(new Date().getFullYear(), new Date().getMonth(), 25).toLocaleDateString("sv")
   },
   render: Playground.render
 };

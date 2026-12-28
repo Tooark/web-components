@@ -90,6 +90,7 @@ pinned version from `packageManager`).
    pnpm -r build                 # TypeScript strict per package + the CSS smoke test
    pnpm --filter storybook test  # the whole suite, or one file:
    pnpm --filter storybook exec vitest run --project storybook stories/ark-switch.stories.ts
+   VITEST_BROWSER=firefox pnpm --filter storybook test   # or webkit; worth it for focus, touch and overlays
    ```
 
 6. Update `README.md` **and** `README.pt-BR.md` if public behavior changed

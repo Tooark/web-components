@@ -222,8 +222,9 @@ export const WithMinMax = {
   args: {
     lang: "pt",
     mode: "date",
-    min: new Date(new Date().getFullYear(), new Date().getMonth(), 5).toISOString().slice(0, 10),
-    max: new Date(new Date().getFullYear(), new Date().getMonth(), 25).toISOString().slice(0, 10)
+    // "sv" escreve a data local como YYYY-MM-DD; o toISOString() a daria em UTC, que pode ser outro dia.
+    min: new Date(new Date().getFullYear(), new Date().getMonth(), 5).toLocaleDateString("sv"),
+    max: new Date(new Date().getFullYear(), new Date().getMonth(), 25).toLocaleDateString("sv")
   },
   render: Playground.render
 };
@@ -232,7 +233,7 @@ export const PreselectedDate = {
   args: {
     lang: "en",
     mode: "date",
-    value: new Date().toISOString().slice(0, 10)
+    value: new Date().toLocaleDateString("sv")
   },
   render: Playground.render
 };
@@ -587,12 +588,12 @@ export const WithCalendarEvents = {
     eventDisplay: "dots",
     events: JSON.stringify([
       {
-        date: new Date(new Date().getFullYear(), new Date().getMonth(), 5).toISOString().slice(0, 10),
+        date: new Date(new Date().getFullYear(), new Date().getMonth(), 5).toLocaleDateString("sv"),
         label: "Reunião",
         intent: "info"
       },
       {
-        date: new Date(new Date().getFullYear(), new Date().getMonth(), 18).toISOString().slice(0, 10),
+        date: new Date(new Date().getFullYear(), new Date().getMonth(), 18).toLocaleDateString("sv"),
         label: "Entrega",
         intent: "danger"
       }
@@ -602,7 +603,7 @@ export const WithCalendarEvents = {
 };
 
 export const Disabled = {
-  args: { input: true, mode: "date", lang: "pt", value: new Date().toISOString().slice(0, 10), disabled: true },
+  args: { input: true, mode: "date", lang: "pt", value: new Date().toLocaleDateString("sv"), disabled: true },
   render: Playground.render
 };
 

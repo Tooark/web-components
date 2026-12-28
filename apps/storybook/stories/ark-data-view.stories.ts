@@ -1393,6 +1393,8 @@ export const ReorderAutoScroll = {
     await expect(events).toHaveLength(1);
     await expect(events[0].to).toBeGreaterThan(3);
 
+    // O foco volta à alça, e o navegador rola até ela: o WebKit, um instante depois.
+    await new Promise((resolve) => setTimeout(resolve, 80));
     const top = box.scrollTop;
     await new Promise((resolve) => setTimeout(resolve, 80));
     await expect(box.scrollTop).toBe(top);

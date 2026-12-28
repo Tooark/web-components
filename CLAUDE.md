@@ -34,6 +34,7 @@ Tests are Storybook stories run by the Storybook Vitest addon in real Chromium (
 pnpm --filter storybook exec vitest run --project storybook --coverage                      # what CI runs
 pnpm --filter storybook exec vitest run --project storybook stories/ark-switch.stories.ts   # one file
 pnpm --filter storybook exec vitest run --project storybook stories/ark-switch.stories.ts -t "Toggles On Click"  # one story by display name
+VITEST_BROWSER=firefox pnpm --filter storybook exec vitest run --project storybook          # or webkit; CI runs both in a job of their own
 ```
 
 CI (`.github/workflows/tests.yml`) runs `biome ci .`, the stories typecheck, `pnpm -r build` (with the CSS and tree-shaking checks), `pnpm check:publish`, `pnpm check:ssr`, `pnpm check:consumer`, then the suite.

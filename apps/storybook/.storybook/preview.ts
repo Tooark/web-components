@@ -6,6 +6,11 @@ import { registerTooarkCode } from "@tooark/code";
 import { registerTooarkDiagram } from "@tooark/diagram";
 import { registerTooarkComponents } from "@tooark/web-components";
 import { registerTooarkWysiwyg } from "@tooark/wysiwyg";
+import { configure } from "storybook/test";
+
+// Prazo das esperas (`waitFor`, `findBy*`): o padrão de 1 s vence antes do fim de uma animação numa máquina ocupada. A
+// espera volta assim que a condição vale, então só fica mais lento o teste que falha.
+configure({ asyncUtilTimeout: 10_000 });
 
 registerTooarkComponents();
 registerTooarkChart();

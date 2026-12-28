@@ -85,7 +85,7 @@ type StoryArgs = {
   testid: string;
 };
 
-// Semana da data de referência fixa, para as histórias serem estáveis.
+// Os eventos de exemplo ficam em volta de hoje, a data que a agenda mostra sem o atributo `date`.
 const REFERENCE = new Date();
 
 function at(dayOffset: number, hour: number, minute = 0): string {

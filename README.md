@@ -421,6 +421,18 @@ import "@tooark/web-components/styles.css";
 registerTooarkElements(ArkButton, ArkDialog);
 ```
 
+### Browser support
+
+| Browser             | Minimum version |
+| ------------------- | --------------- |
+| Chrome, Edge        | 123             |
+| Firefox             | 128             |
+| Safari (macOS, iOS) | 17.5            |
+
+These are the first versions with everything the components depend on: `light-dark()`, which gives every color, the Popover API, which opens every panel over the page, and what Tailwind v4, which builds the stylesheet, asks for. Below them there is no fallback: without `light-dark()` the components lose their colors, and without the Popover API `ark-menu` and `ark-popover` do not open. In a supported version only decoration can be missing: Firefox 128 has no `@starting-style`, so `ark-menu` and `ark-popover` open and close at once, without the transition. On iOS and iPadOS before 18.3, tapping outside does not close either of them, a [WebKit bug](https://webkit.org/b/267688).
+
+The test suite runs in the current Chromium, Firefox and WebKit, not in the minimum versions.
+
 ### Vanilla / any framework
 
 ```ts
@@ -1184,6 +1196,7 @@ Component tests run with the **Storybook Vitest addon**: every story is executed
 pnpm exec playwright install chromium        # one-time browser download
 pnpm --filter storybook test                 # run the suite
 pnpm --filter storybook exec vitest run --project storybook --coverage
+VITEST_BROWSER=firefox pnpm --filter storybook test   # or webkit, after installing the browser; CI runs the three
 ```
 
 Tests can also be triggered from the Storybook UI ("Run tests" widget). CI lints, builds every package (including the CSS smoke test), checks the tarballs, the SSR imports and an app built with Vite (`pnpm check:publish`, `pnpm check:ssr`, `pnpm check:consumer`) and then runs the same suite on every push to `main` and every pull request via [GitHub Actions](.github/workflows/tests.yml).
