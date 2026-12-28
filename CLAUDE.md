@@ -28,7 +28,7 @@ pnpm check:consumer                            # build a small app with the work
 pnpm version:sync                              # copy the root package.json version to every packages/*/package.json
 ```
 
-Tests are Storybook stories run by the Storybook Vitest addon in real Chromium (Playwright): every story is a smoke test and `play` functions are the interaction tests.
+Tests are Storybook stories run by the Storybook Vitest addon in real Chromium (Playwright): every story is a smoke test, `play` functions are the interaction tests, and an axe violation fails the story.
 
 ```bash
 pnpm --filter storybook exec vitest run --project storybook --coverage                      # what CI runs

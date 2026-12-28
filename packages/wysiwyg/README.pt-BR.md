@@ -76,6 +76,7 @@ Escolha os grupos da toolbar por instância com `toolbar` e, para ligar imagens 
 
 - Atributos: `theme`, `testid`. Propriedades: `content`, `resolvedTheme`.
 - Hooks: a raiz leva `data-ark="wysiwyg-viewer"` e o conteúdo `wysiwyg-viewer-content`, com o `testid` como no editor.
+- Acessibilidade: o leitor de tela recebe os títulos, as listas e os links de uma página, e não um campo de edição, e a tradução do navegador alcança o texto.
 
 ### Engine e helpers
 

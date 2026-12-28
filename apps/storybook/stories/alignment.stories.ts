@@ -50,10 +50,12 @@ export const SameSizeControls = {
       const input = document.createElement("ark-input");
       input.setAttribute("size", size);
       input.setAttribute("placeholder", `Input ${size}`);
+      input.setAttribute("aria-label", `Input ${size}`);
 
       const select = document.createElement("ark-select");
       select.setAttribute("size", size);
       select.setAttribute("placeholder", `Select ${size}`);
+      select.setAttribute("aria-label", `Select ${size}`);
       select.setAttribute("options", JSON.stringify([{ value: "a", label: "Opção A" }]));
 
       row.append(button, iconOnly, toggle, input, select);

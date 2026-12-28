@@ -578,6 +578,8 @@ export const ClickingSlotEmits = {
 
 // A troca de período vai ao leitor de tela pelo anunciador do core, não por um aria-live no título.
 export const AnnouncesPeriod = {
+  // Uma semana sem eventos não tem nada focável, e a grade rola só com o ponteiro.
+  parameters: { a11y: { config: { rules: [{ id: "scrollable-region-focusable", enabled: false }] } } },
   args: { view: "week", date: "2026-09-15" },
   render: Playground.render,
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {

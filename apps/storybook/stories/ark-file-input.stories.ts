@@ -158,6 +158,8 @@ export const Playground = {
 };
 
 export const States = {
+  // O contraste mínimo não vale para um campo desabilitado, e o axe não sabe que a zona inteira está.
+  parameters: { a11y: { config: { rules: [{ id: "color-contrast", enabled: false }] } } },
   render: () =>
     column(
       createFileInput({

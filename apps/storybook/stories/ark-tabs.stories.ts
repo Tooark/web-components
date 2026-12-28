@@ -6,6 +6,8 @@ import { colorContrast } from "./contrast";
 const meta = {
   title: "Core/ArkTabs",
   parameters: {
+    // O botão de fechar ainda fica dentro da aba, que não aceita outro controle: por ora o axe só avisa.
+    a11y: { test: "todo" },
     docs: {
       description: {
         component:
@@ -130,6 +132,8 @@ export const Chips = {
 };
 
 export const Editor = {
+  // O botão do slot `actions` fica dentro do `role="tablist"`, que só aceita abas.
+  parameters: { a11y: { config: { rules: [{ id: "aria-required-children", enabled: false }] } } },
   render: (args: StoryArgs) => {
     const tabs = createTabs({ ...args, variant: "editor", value: "req-2" }, REQUESTS);
     // O "+" é um ark-button do usuário no slot de ações; vai para o fim da faixa.
@@ -727,6 +731,9 @@ export const PanelLinkedByFor = {
     // O app já apontava a aba para um painel dele: esse valor volta quando o ark-tab-panel sai.
     tabs.querySelector('ark-tab[value="params"]')?.setAttribute("controls", "do-app");
     const elsewhere = document.createElement("section");
+    const own = document.createElement("div");
+    own.id = "do-app";
+    elsewhere.appendChild(own);
     const panel = document.createElement("ark-tab-panel");
     panel.setAttribute("for", "requisicao");
     panel.setAttribute("value", "params");
@@ -746,6 +753,8 @@ export const PanelLinkedByFor = {
 };
 
 export const TestHooks = {
+  // Como na story Editor: o botão do slot `actions` dentro do `role="tablist"`.
+  parameters: { a11y: { config: { rules: [{ id: "aria-required-children", enabled: false }] } } },
   render: () => {
     const tabs = createTabs({ variant: "editor", value: "req-2", label: "Requisições" }, REQUESTS, "requests");
     const add = document.createElement("ark-button");

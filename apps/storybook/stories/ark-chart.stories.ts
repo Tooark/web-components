@@ -1126,6 +1126,8 @@ export const DataTableShapes = {
 // `lang`, o padrão de `setArkLocale()`, que os gráficos já montados seguem.
 export const DataTableLocale = {
   tags: ["!autodocs"],
+  // Um dos gráficos usa `lang="custom"`, que não é um idioma.
+  parameters: { a11y: { config: { rules: [{ id: "valid-lang", enabled: false }] } } },
   render: () => {
     const wrap = sized(document.createElement("div"));
     const make = (id: string, attrs: Record<string, string>): void => {

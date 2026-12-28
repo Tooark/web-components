@@ -298,6 +298,8 @@ export const ChildrenAsLabel = {
     }
     await waitFor(() => expect(host("late").className).toBe(""));
     await expect(track("late")).not.toHaveAttribute("aria-labelledby");
+    host("late").setAttribute("label", "Nome pelo atributo");
+    await expect(track("late")).toHaveAttribute("aria-label", "Nome pelo atributo");
     await expect(changes).toEqual(["email", "email"]);
   }
 };

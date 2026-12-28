@@ -9,6 +9,8 @@ const meta = {
   title: "Core/ArkToaster",
   parameters: {
     layout: "fullscreen",
+    // O título do toast ainda é um `<h3>` solto na página: por ora o axe só avisa.
+    a11y: { test: "todo" },
     docs: {
       description: {
         component:

@@ -594,7 +594,7 @@ export class ArkCombobox extends HTMLElementBase {
       item.setAttribute("role", "option");
       if (option.disabled) item.setAttribute("aria-disabled", "true");
       item.className = [
-        "ark:flex ark:cursor-pointer ark:items-center ark:gap-2 ark:select-none",
+        "ark:group ark:flex ark:cursor-pointer ark:items-center ark:gap-2 ark:select-none",
         size.option,
         option.disabled ? "ark:cursor-not-allowed ark:opacity-50" : ""
       ].join(" ");
@@ -608,7 +608,8 @@ export class ArkCombobox extends HTMLElementBase {
       text.append(name);
       if (option.description) {
         const description = document.createElement("span");
-        description.className = "ark:truncate ark:text-xs ark:opacity-75";
+        // Na opção ativa, a cor do nome: o cinza não chega a 4,5:1 sobre o tom suave de `danger` e `info`.
+        description.className = "ark:truncate ark:text-xs ark:text-fg-muted ark:group-aria-selected:text-inherit";
         description.textContent = option.description;
         text.append(description);
       }

@@ -101,6 +101,8 @@ export const Formats = {
 };
 
 export const Rules = {
+  // Um dos casos é uma tag de idioma inválida, de propósito.
+  parameters: { a11y: { config: { rules: [{ id: "valid-lang", enabled: false }] } } },
   render: () => {
     const wrap = document.createElement("div");
     wrap.className = "grid gap-1 text-sm";

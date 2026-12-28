@@ -110,8 +110,12 @@ export const Sizes = {
   render: () => {
     const wrap = document.createElement("div");
     wrap.className = "flex flex-col gap-6";
-    for (const size of ["xs", "sm", "md", "lg", "xl"] as ArkSize[])
-      wrap.appendChild(createPagination({ page: 4, pageSize: 10, total: 134, pageSizes: "10,25", size, lang: "pt" }));
+    for (const size of ["xs", "sm", "md", "lg", "xl"] as ArkSize[]) {
+      const el = createPagination({ page: 4, pageSize: 10, total: 134, pageSizes: "10,25", size, lang: "pt" });
+      // Várias navegações na mesma página: cada uma com o próprio nome.
+      el.setAttribute("aria-label", `Paginação ${size}`);
+      wrap.appendChild(el);
+    }
     return wrap;
   }
 };

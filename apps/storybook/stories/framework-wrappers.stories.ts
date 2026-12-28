@@ -487,6 +487,8 @@ export const ReactNativeBooleanProps = {
 // Props que os wrappers não repassavam: lang e ação do toaster, error e directory do file-input, wrap do textarea e
 // o resto (data-*, aria-*) nos wrappers que montavam os atributos à mão.
 export const ReactPassThroughProps = {
+  // O relógio usa `lang="custom"`, que não é um idioma.
+  parameters: { a11y: { config: { rules: [{ id: "valid-lang", enabled: false }] } } },
   render: () => document.createElement("div"),
   play: async ({ canvasElement }: Ctx) => {
     const errors: unknown[] = [];
@@ -1283,7 +1285,15 @@ export const ReactDataViewAndPagination = {
         },
         createElement("div", { slot: "selection" }, createElement(ReactArkButton, { intent: "danger" }, "Excluir"))
       ),
-      createElement(ReactArkPagination, { key: "pg", page: 1, pageSize: 10, total: 35, lang: "pt", onPageChange })
+      createElement(ReactArkPagination, {
+        key: "pg",
+        page: 1,
+        pageSize: 10,
+        total: 35,
+        lang: "pt",
+        "aria-label": "Paginação avulsa",
+        onPageChange
+      })
     ];
 
     render(tree(PEOPLE, 1, []));
@@ -1361,6 +1371,7 @@ export const VueDataViewAndPagination = {
             total: 35,
             pageSizes: [10, 20],
             lang: "pt",
+            "aria-label": "Paginação avulsa",
             "onArk-page-change": (event: CustomEvent<ArkPageChangeDetail>) => pages.push(event.detail)
           })
         ])
@@ -1967,6 +1978,7 @@ function SideScreen(): ReactNode {
       }
     }),
     createElement(ReactArkCodeEditor, {
+      "aria-label": "Código",
       value: code,
       maxHeight: "12rem",
       lineNumbers: false,
@@ -2036,6 +2048,7 @@ export const VueSidePackages = {
             }
           }),
           h(VueArkCodeEditor, {
+            "aria-label": "Código",
             value: code.value,
             maxHeight: "12rem",
             lineNumbers: false,

@@ -342,7 +342,7 @@ export const Sizes = {
     const wrap = document.createElement("div");
     wrap.className = "flex items-start gap-4";
     for (const size of ["xs", "sm", "md", "lg", "xl"] as ArkSize[]) {
-      const nav = createNav({ size, value: "/requests", collapsible: "rail" }, MAIN.slice(0, 3));
+      const nav = createNav({ size, value: "/requests", collapsible: "rail", label: size }, MAIN.slice(0, 3));
       nav.style.setProperty("--ark-nav-width", "12rem");
       wrap.appendChild(nav);
     }
@@ -525,11 +525,12 @@ export const CollapseToRail = {
 
 export const CollapseToHidden = {
   render: () => {
-    const nav = createNav({ collapsible: "hidden", collapsed: true, value: "/requests", lang: "en" });
+    const attrs = { collapsible: "hidden", collapsed: true, value: "/requests", lang: "en" } as const;
+    const nav = createNav({ ...attrs, label: "With footer" });
     nav.prepend(createHeader());
     nav.appendChild(createFooter());
     // Uma segunda nav sem rodapé: o botão de expandir tem de ficar logo abaixo do logo do mesmo jeito.
-    const bare = createNav({ collapsible: "hidden", collapsed: true, value: "/requests", lang: "en" });
+    const bare = createNav({ ...attrs, label: "Without footer" });
     bare.prepend(createHeader());
     bare.style.height = "20rem";
     const wrap = document.createElement("div");
@@ -630,10 +631,16 @@ export const HorizontalVariants = {
   render: () => {
     const wrap = document.createElement("div");
     wrap.className = "flex w-[36rem] flex-col gap-6";
-    const navbar = createNav({ variant: "navbar", value: "/requests", collapsible: "rail", collapsed: true });
+    const navbar = createNav({
+      variant: "navbar",
+      value: "/requests",
+      collapsible: "rail",
+      collapsed: true,
+      label: "Topo"
+    });
     navbar.prepend(createHeader());
     navbar.appendChild(createFooter());
-    const tabbar = createNav({ variant: "tabbar", value: "/search" }, MOBILE);
+    const tabbar = createNav({ variant: "tabbar", value: "/search", label: "Rodapé" }, MOBILE);
     wrap.append(navbar, tabbar);
     return wrap;
   },
