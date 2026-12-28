@@ -188,7 +188,7 @@ export class ArkAlert extends HTMLElementBase {
       this.headingEl = el;
     }
     this.headingEl.textContent = heading;
-    this.headingEl.className = "ark:font-semibold";
+    this.headingEl.className = "ark:font-semibold ark:break-words";
   }
 
   // Botão de dispensar no fim do host (chrome), só enquanto `dismissible` existir.

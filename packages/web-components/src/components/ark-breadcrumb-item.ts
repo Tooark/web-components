@@ -227,7 +227,7 @@ export class ArkBreadcrumbItem extends HTMLElementBase {
     const linked = this.anchorEl !== null;
     this.applyOwnClasses(
       [
-        "ark:relative ark:inline-flex ark:min-w-0 ark:items-center ark:rounded-sm",
+        "ark:relative ark:inline-flex ark:min-w-0 ark:items-center ark:rounded-sm ark:[overflow-wrap:anywhere]",
         size,
         current ? "ark:font-medium ark:text-fg" : "ark:text-fg-muted",
         linked ? "ark:cursor-pointer ark:hover:text-fg ark:has-focus-visible:ring-2" : "",

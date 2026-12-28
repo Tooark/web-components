@@ -209,6 +209,33 @@ export const ArrowsNavigate = {
   }
 };
 
+// O navegador guarda o atraso de um timer em 32 bits: 2 ** 31 virava zero, e o carousel trocava de slide sem parar.
+export const HugeAutoplayDelayDoesNotRush = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const el = document.createElement("ark-carousel");
+    for (const text of ["Um", "Dois", "Três"]) {
+      const slide = document.createElement("div");
+      slide.textContent = text;
+      el.append(slide);
+    }
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector<HTMLElement>("ark-carousel")!;
+    let changes = 0;
+    el.addEventListener("ark-slide-change", () => {
+      changes++;
+    });
+    el.setAttribute("loop", "");
+    el.setAttribute("autoplay-delay", String(2 ** 31));
+    el.setAttribute("autoplay", "");
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await expect(changes).toBe(0);
+  }
+};
+
 export const NextBeforeFirstFrame = {
   // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
   tags: ["!autodocs"],

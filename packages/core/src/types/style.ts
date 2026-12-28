@@ -1750,15 +1750,18 @@ export type ArkToasterStyleOptions = {
   theme?: ArkTheme;
   /** Canto da tela onde a pilha é ancorada. Padrão: "bottom-right". */
   position?: ArkToastPosition;
-  /** Colore o card inteiro conforme o tipo, em vez de só o ícone. */
+  /** Borda e fundo do card na cor do tipo; sem ele, só o caractere do ícone muda. */
   richColors?: boolean;
   /** Mostra o botão de fechar em cada toast. Padrão: true. */
   closeButton?: boolean;
   /** Toasts visíveis ao mesmo tempo; o excedente espera na fila. Padrão: 4. */
   maxVisible?: number;
-  /** Tempo em tela em ms; 0 mantém o toast até ser fechado. Padrão: 4000. */
+  /** Tempo em tela em ms; 0 ou Infinity mantêm o toast até ser fechado. Padrão: 4000. */
   duration?: number;
-  /** Idioma do rótulo do botão de fechar (`close`). Padrão: o de `setArkLocale()`, senão "en". */
+  /**
+   * Idioma do rótulo do botão de fechar (`close`) e do tipo dito ao leitor de tela. Padrão: o de `setArkLocale()`,
+   * senão "en".
+   */
   lang?: ArkLang;
 };
 
@@ -1772,7 +1775,7 @@ export type ArkToastOptions = {
   description?: string;
   /** Tipo, que define o ícone e a cor. Padrão: "default". */
   type?: ArkToastType;
-  /** Sobrescreve a duração do toaster em ms; 0 mantém até ser fechado. */
+  /** Sobrescreve a duração do toaster em ms; 0 ou Infinity mantêm até ser fechado. */
   duration?: number;
   /** Rótulo do botão de ação; sem ele o botão não aparece. */
   actionLabel?: string;

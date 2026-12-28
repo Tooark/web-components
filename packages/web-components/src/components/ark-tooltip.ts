@@ -1,6 +1,7 @@
 import { type ArkTooltipSide, coerceBooleanAttr, isPopoverOpen, openPopover, positionAnchored } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { applyTestHooks } from "./test-hooks";
+import { timerDelay } from "./timer-delay";
 import { upgradeProperties } from "./upgrade-properties";
 
 /** Contador para o id do balão, que o `aria-describedby` do gatilho referência. */
@@ -213,7 +214,7 @@ export class ArkTooltip extends HTMLElementBase {
     this.openTimer = setTimeout(() => {
       this.openTimer = null;
       this.show();
-    }, delay);
+    }, timerDelay(delay));
   }
 
   private place(): void {

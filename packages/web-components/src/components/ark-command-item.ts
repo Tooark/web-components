@@ -125,7 +125,7 @@ export class ArkCommandItem extends HTMLElementBase {
     }
 
     this.applyOwnClasses(
-      "ark:flex ark:min-h-9 ark:cursor-pointer ark:items-center ark:gap-2 ark:px-4 ark:py-1.5 ark:text-sm ark:text-fg ark:select-none ark:data-[ark-active]:bg-surface-muted ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50".split(
+      "ark:flex ark:min-h-9 ark:cursor-pointer ark:items-center ark:gap-2 ark:px-4 ark:py-1.5 ark:text-sm ark:[overflow-wrap:anywhere] ark:text-fg ark:select-none ark:data-[ark-active]:bg-surface-muted ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50".split(
         " "
       )
     );

@@ -35,7 +35,9 @@ function getRegion(politeness: ArkAnnouncePoliteness): HTMLElement | null {
 /**
  * Anuncia um texto para leitores de tela por uma live region única em document.body, sem tocar no DOM do componente
  * nem no nome acessível do controle que pediu. Esvazia a região antes de escrever, para o mesmo texto ser anunciado de
- * novo. No-op sem DOM.
+ * novo. A última mensagem vale: o texto entra 50 ms depois, e outra chamada com a mesma urgência antes disso toma o
+ * lugar dele (`polite` e `assertive` são independentes). Quem tem várias mensagens junta tudo num texto só. No-op sem
+ * DOM.
  */
 export function announce(text: string, politeness: ArkAnnouncePoliteness = "polite"): void {
   const region = getRegion(politeness);

@@ -372,7 +372,8 @@ export class ArkDialog extends HTMLElementBase {
       }
       this.titleEl = retagHeading(this.titleEl, tag);
       this.titleEl.textContent = label;
-      this.titleEl.className = "ark:min-w-0 ark:flex-1 ark:text-base ark:leading-6 ark:font-semibold ark:text-fg";
+      this.titleEl.className =
+        "ark:min-w-0 ark:flex-1 ark:text-base ark:leading-6 ark:font-semibold ark:break-words ark:text-fg";
     } else {
       this.titleEl?.remove();
       this.titleEl = null;

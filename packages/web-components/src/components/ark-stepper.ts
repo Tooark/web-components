@@ -13,6 +13,7 @@ import { releaseGroupAttrs, stampGroupAttr } from "./group-attrs";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
+import { timerDelay } from "./timer-delay";
 import { upgradeProperties } from "./upgrade-properties";
 
 /** Atributos do indicador de passos gravados em cada passo. */
@@ -431,7 +432,7 @@ export class ArkStepper extends HTMLElementBase {
         return;
       }
       this.commit(this.value + 1);
-    }, this.autoplayMs);
+    }, timerDelay(this.autoplayMs));
   }
 
   private stopTimer(): void {

@@ -421,7 +421,7 @@ export class ArkDrawer extends HTMLElementBase {
       this.titleEl.textContent = label;
       // Com ações, o título deixa livre a largura medida delas mais o espaço entre as duas.
       this.titleEl.className = [
-        "ark:min-w-0 ark:flex-1 ark:text-base ark:leading-6 ark:font-semibold ark:text-fg",
+        "ark:min-w-0 ark:flex-1 ark:text-base ark:leading-6 ark:font-semibold ark:break-words ark:text-fg",
         withActions ? "ark:me-[calc(var(--ark-drawer-actions-width,0px)+1rem)]" : ""
       ]
         .join(" ")

@@ -180,7 +180,7 @@ export class ArkMenuItem extends HTMLElementBase {
     } else {
       // O foco (não só focus-visible) destaca o item: as setas movem o foco por script.
       host = [
-        "ark:flex ark:w-full ark:shrink-0 ark:cursor-pointer ark:select-none ark:items-center ark:gap-2 ark:rounded-md ark:text-left ark:outline-none ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50 ark:aria-disabled:pointer-events-none",
+        "ark:flex ark:w-full ark:shrink-0 ark:cursor-pointer ark:select-none ark:items-center ark:gap-2 ark:rounded-md ark:text-left ark:[overflow-wrap:anywhere] ark:outline-none ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50 ark:aria-disabled:pointer-events-none",
         size.item,
         this.getPalette()
       ].join(" ");

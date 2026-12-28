@@ -631,6 +631,7 @@
     font-size: 0.75rem;
     line-height: 1rem;
     overflow: visible;
+    overflow-wrap: break-word;
     @apply ark:bg-fg ark:text-surface ark:shadow-md;
   }
 
@@ -1280,8 +1281,11 @@
     padding-bottom: 0;
   }
 
+  /* Um rótulo sem espaços (o nome de um arquivo) quebra em vez de alargar a página. Na horizontal não: em tela estreita o
+     rótulo viraria uma coluna de letras. */
   ark-step[data-ark-orientation="vertical"] > [data-ark-chrome="step"] {
     grid-column: 1 / -1;
+    overflow-wrap: anywhere;
   }
 
   ark-step[data-ark-orientation="vertical"] > :not([data-ark-chrome]) {

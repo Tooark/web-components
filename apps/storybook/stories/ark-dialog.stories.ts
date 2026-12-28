@@ -887,6 +887,19 @@ export const FocusedElementRemovedStaysInTheDialog = {
     await userEvent.click(undo);
     await expect(undo.isConnected).toBe(false);
     await waitFor(() => expect(nome).toHaveFocus());
+
+    // O Firefox e o WebKit não avisam: sem o focusout, quem vê a remoção é o observador do trap, também fora do painel.
+    above.append(undo);
+    undo.focus();
+    await expect(undo).toHaveFocus();
+    const swallow = (event: Event): void => event.stopImmediatePropagation();
+    window.addEventListener("focusout", swallow, true);
+    try {
+      undo.remove();
+      await waitFor(() => expect(nome).toHaveFocus());
+    } finally {
+      window.removeEventListener("focusout", swallow, true);
+    }
     above.hidePopover();
 
     // Um blur() do app, com o campo ainda focável, fica como está.
