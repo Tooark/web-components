@@ -37,16 +37,25 @@ type ArkSchedulerPalette = {
   agendaRow: string;
 };
 
-type PlacedEvent = {
-  event: ArkSchedulerEvent;
-  start: Date;
-  end: Date;
+/** Um evento com as datas já convertidas. */
+type DatedEvent = { event: ArkSchedulerEvent; start: Date; end: Date };
+
+/** Eventos de um dia, em ordem de início: os de dia inteiro e os com hora. */
+type DayEvents = { allDay: DatedEvent[]; timed: DatedEvent[] };
+
+type PlacedEvent = DatedEvent & {
+  /** Começo e fim do que aparece na grade, em minutos desde a meia-noite. */
+  from: number;
+  to: number;
   column: number;
   columns: number;
 };
 
 const HOUR_HEIGHT_PX = 48;
 const DEFAULT_EVENT_MINUTES = 60;
+/** Altura mínima do bloco de um evento: o alvo de clique da WCAG 2.5.8, com lugar para o título. */
+const MIN_EVENT_PX = 24;
+const MIN_EVENT_MINUTES = (MIN_EVENT_PX / HOUR_HEIGHT_PX) * 60;
 
 /**
  * Agenda/scheduler: exibe eventos em quatro views — `week` e `day` com timeline
@@ -65,6 +74,8 @@ export class ArkScheduler extends HTMLElementBase {
   private root: HTMLDivElement | null = null;
   private locale: ArkLocale | null = null;
   private eventsProp: ArkSchedulerEvent[] | null = null;
+  /** Os eventos dos dias na tela, por data ISO; refeito a cada desenho. */
+  private byDay = new Map<string, DayEvents>();
   private refDate: Date = new Date();
   private nowTimer: number | null = null;
   private navDirection: "prev" | "next" | null = null;
@@ -246,64 +257,80 @@ export class ArkScheduler extends HTMLElementBase {
     return parsed;
   }
 
-  private eventsForDay(day: Date, allDay: boolean): ArkSchedulerEvent[] {
-    return this.events
-      .filter((event) => {
-        if (!event || typeof event.start !== "string") return false;
-        if (Boolean(event.allDay) !== allDay) return false;
-        const start = this.eventStart(event);
-        if (!start) return false;
-        if (!allDay) return isSameDay(start, day);
-        // Eventos de dia inteiro podem cobrir um intervalo de dias.
-        const end = this.eventEnd(event, start);
-        return startOfDay(day) >= startOfDay(start) && startOfDay(day) <= startOfDay(end);
-      })
-      .sort((a, b) => this.eventStart(a)!.getTime() - this.eventStart(b)!.getTime());
+  /**
+   * Lê `events` uma vez por desenho e separa os eventos pelos dias da tela. Procurar os de cada dia na lista inteira
+   * relia o JSON do atributo e convertia todas as datas 70 vezes num mês, a maior parte do tempo de trocar de período.
+   */
+  private indexEvents(days: Date[]): void {
+    this.byDay = new Map(days.map((day) => [formatISODate(day), { allDay: [], timed: [] }]));
+    const dated: DatedEvent[] = [];
+    for (const event of this.events) {
+      if (!event || typeof event.start !== "string") continue;
+      const start = this.eventStart(event);
+      if (start) dated.push({ event, start, end: this.eventEnd(event, start) });
+    }
+    // O `sort` é estável: quem começa junto fica na ordem da lista.
+    dated.sort((a, b) => a.start.getTime() - b.start.getTime());
+
+    const first = startOfDay(days[0]).getTime();
+    const last = startOfDay(days[days.length - 1]).getTime();
+    for (const item of dated) {
+      if (!item.event.allDay) {
+        this.byDay.get(formatISODate(item.start))?.timed.push(item);
+        continue;
+      }
+      // Eventos de dia inteiro podem cobrir um intervalo de dias: percorre só os que estão na tela.
+      const end = Math.min(startOfDay(item.end).getTime(), last);
+      let day = new Date(Math.max(startOfDay(item.start).getTime(), first));
+      while (day.getTime() <= end) {
+        this.byDay.get(formatISODate(day))?.allDay.push(item);
+        day = startOfDay(addDays(day, 1));
+      }
+    }
+  }
+
+  private eventsForDay(day: Date, allDay: boolean): DatedEvent[] {
+    const events = this.byDay.get(formatISODate(day));
+    return (allDay ? events?.allDay : events?.timed) ?? [];
   }
 
   /**
    * Resolve sobreposições: agrupa eventos que se cruzam em clusters e distribui
-   * cada cluster em colunas lado a lado (padrão de agenda do Google/MUI).
+   * cada cluster em colunas lado a lado (padrão de agenda do Google/MUI). A conta é
+   * sobre o que aparece na grade, entre `opens` e `closes` (minutos do dia): um
+   * evento curto vale a altura mínima do bloco, senão o seguinte o cobriria.
    */
-  private placeEvents(events: ArkSchedulerEvent[]): PlacedEvent[] {
+  private placeEvents(events: DatedEvent[], day: Date, opens: number, closes: number): PlacedEvent[] {
     const placed: PlacedEvent[] = [];
     let cluster: PlacedEvent[] = [];
-    let clusterEnd: number | null = null;
-
-    const flush = (): void => {
-      const columns = cluster.reduce((max, item) => Math.max(max, item.column + 1), 0);
-      for (const item of cluster) {
-        item.columns = columns;
-      }
-      placed.push(...cluster);
-      cluster = [];
-      clusterEnd = null;
-    };
-
-    // Fim da última ocorrência em cada coluna do cluster corrente.
+    let clusterEnd = 0;
+    // Fim do último bloco em cada coluna do cluster corrente.
     let columnEnds: number[] = [];
 
-    for (const event of events) {
-      const start = this.eventStart(event);
-      if (!start) continue;
-      const end = this.eventEnd(event, start);
+    const flush = (): void => {
+      for (const item of cluster) item.columns = columnEnds.length;
+      placed.push(...cluster);
+      cluster = [];
+      columnEnds = [];
+      clusterEnd = 0;
+    };
 
-      if (clusterEnd !== null && start.getTime() >= clusterEnd) {
-        flush();
-        columnEnds = [];
-      }
+    for (const { event, start, end } of events) {
+      const from = Math.max(minutesSinceMidnight(start), opens);
+      const to = Math.min(isSameDay(end, day) ? minutesSinceMidnight(end) : closes, closes);
+      if (to <= from) continue;
+      if (from >= clusterEnd) flush();
 
-      let column = columnEnds.findIndex((columnEnd) => columnEnd <= start.getTime());
-      if (column === -1) {
-        column = columnEnds.length;
-      }
-      columnEnds[column] = end.getTime();
+      const until = Math.max(to, from + MIN_EVENT_MINUTES);
+      let column = columnEnds.findIndex((columnEnd) => columnEnd <= from);
+      if (column === -1) column = columnEnds.length;
+      columnEnds[column] = until;
 
-      cluster.push({ event, start, end, column, columns: 1 });
-      clusterEnd = Math.max(clusterEnd ?? 0, end.getTime());
+      cluster.push({ event, start, end, from, to, column, columns: 1 });
+      clusterEnd = Math.max(clusterEnd, until);
     }
 
-    if (cluster.length > 0) flush();
+    flush();
     return placed;
   }
 
@@ -443,7 +470,7 @@ export class ArkScheduler extends HTMLElementBase {
     applyTestHooks(this, "scheduler", header, "header");
 
     const left = document.createElement("div");
-    left.className = "ark:flex ark:items-center ark:gap-2";
+    left.className = "ark:flex ark:flex-wrap ark:items-center ark:gap-2";
 
     const todayBtn = document.createElement("button");
     todayBtn.type = "button";
@@ -482,6 +509,7 @@ export class ArkScheduler extends HTMLElementBase {
     // Seletor de views reaproveitando o segmented control da própria família.
     const views = this.getAvailableViews();
     const group = document.createElement("ark-toggle-group");
+    group.className = "ark:flex-wrap";
     group.setAttribute("value", this.view);
     group.setAttribute("size", "sm");
     if (this.hasAttribute("theme")) group.setAttribute("theme", this.getAttribute("theme")!);
@@ -505,7 +533,12 @@ export class ArkScheduler extends HTMLElementBase {
     group.addEventListener("change", (event) => {
       event.stopPropagation();
       const detail = (event as CustomEvent<{ value?: string }>).detail;
-      if (!detail?.value || detail.value === this.view) return;
+      if (!detail?.value) {
+        // Clicar na view ativa solta o botão dela no grupo: a agenda continua nela, e ele volta a ficar marcado.
+        group.setAttribute("value", this.view);
+        return;
+      }
+      if (detail.value === this.view) return;
       this.setAttribute("view", detail.value);
       this.dispatchEvent(
         new CustomEvent("ark-view-change", { detail: { view: detail.value }, bubbles: true, composed: true })
@@ -546,7 +579,8 @@ export class ArkScheduler extends HTMLElementBase {
     button.appendChild(body);
 
     const title = document.createElement("span");
-    title.className = "ark:truncate ark:font-semibold";
+    // Num bloco baixo o título fica inteiro e o horário com o que sobrar: encolhendo juntos, os dois saíam cortados ao meio.
+    title.className = compact ? "ark:truncate ark:font-semibold" : "ark:shrink-0 ark:truncate ark:font-semibold";
     title.textContent = event.title;
     body.appendChild(title);
 
@@ -561,6 +595,8 @@ export class ArkScheduler extends HTMLElementBase {
     button.setAttribute("aria-label", `${event.title}, ${timeLabel}`);
     if (event.id) button.setAttribute("data-event-id", event.id);
     applyTestHooks(this, "scheduler", button, "event");
+    // Os compactos ficam empilhados, sem espaço entre eles: cada um precisa dos 24 px do alvo de clique (WCAG 2.5.8).
+    if (compact) button.classList.add("ark:min-h-6");
     button.addEventListener("click", (domEvent) => {
       domEvent.stopPropagation();
       this.emitEventClick(event);
@@ -569,11 +605,8 @@ export class ArkScheduler extends HTMLElementBase {
     return button;
   }
 
-  private eventTimeLabel(event: ArkSchedulerEvent, loc: ArkLocale): string {
-    const start = this.eventStart(event);
-    if (!start) return "";
+  private eventTimeLabel({ event, start, end }: DatedEvent, loc: ArkLocale): string {
     if (event.allDay) return loc.allDay;
-    const end = this.eventEnd(event, start);
     return `${this.formatHour(start.getHours(), start.getMinutes())} – ${this.formatHour(end.getHours(), end.getMinutes())}`;
   }
 
@@ -583,6 +616,7 @@ export class ArkScheduler extends HTMLElementBase {
     const bodyHeight = (hourEnd - hourStart) * HOUR_HEIGHT_PX;
     const slotMinutes = this.getSlotMinutes();
     const today = new Date();
+    this.indexEvents(days);
 
     const wrapper = document.createElement("div");
     wrapper.className = "ark:flex ark:flex-col";
@@ -607,7 +641,8 @@ export class ArkScheduler extends HTMLElementBase {
     for (const day of days) {
       const isToday = isSameDay(day, today);
       const column = document.createElement("div");
-      column.className = `ark:flex-1 ark:border-l ark:px-2 ark:py-2 ${palette.columnBorder} ${isToday ? palette.todayColumn : ""}`;
+      // min-w-0: sem ele o título de um evento de dia inteiro alargava a coluna, e os nomes dos dias saíam do lugar.
+      column.className = `ark:min-w-0 ark:flex-1 ark:border-l ark:px-2 ark:py-2 ${palette.columnBorder} ${isToday ? palette.todayColumn : ""}`;
 
       const label = document.createElement("div");
       label.className = `ark:text-center ark:text-xs ark:font-medium ${isToday ? "" : palette.mutedText}`;
@@ -619,7 +654,7 @@ export class ArkScheduler extends HTMLElementBase {
       const allDayWrap = document.createElement("div");
       allDayWrap.className = "ark:mt-1 ark:flex ark:flex-col ark:gap-0.5";
       applyTestHooks(this, "scheduler", allDayWrap, "allday");
-      for (const event of allDayEvents) {
+      for (const { event } of allDayEvents) {
         allDayWrap.appendChild(this.buildEventButton(event, loc.allDay, true));
       }
       column.appendChild(allDayWrap);
@@ -681,22 +716,18 @@ export class ArkScheduler extends HTMLElementBase {
       }
 
       // Eventos posicionados por horário.
-      const placed = this.placeEvents(this.eventsForDay(day, false));
+      const placed = this.placeEvents(this.eventsForDay(day, false), day, hourStart * 60, hourEnd * 60);
       for (const item of placed) {
-        const startMinutes = minutesSinceMidnight(item.start);
-        const endMinutes = isSameDay(item.end, day) ? minutesSinceMidnight(item.end) : hourEnd * 60;
-        const top = ((Math.max(startMinutes, hourStart * 60) - hourStart * 60) / totalMinutes) * bodyHeight;
-        const rawHeight =
-          ((Math.min(endMinutes, hourEnd * 60) - Math.max(startMinutes, hourStart * 60)) / totalMinutes) * bodyHeight;
-        if (rawHeight <= 0) continue;
+        const top = ((item.from - hourStart * 60) / totalMinutes) * bodyHeight;
+        const height = ((item.to - item.from) / totalMinutes) * bodyHeight;
 
         const holder = document.createElement("div");
         holder.className = "ark:absolute ark:px-0.5";
         holder.style.top = `${top}px`;
-        holder.style.height = `${Math.max(rawHeight, 18)}px`;
+        holder.style.height = `${Math.max(height, MIN_EVENT_PX)}px`;
         holder.style.left = `${(item.column / item.columns) * 100}%`;
         holder.style.width = `${(1 / item.columns) * 100}%`;
-        holder.appendChild(this.buildEventButton(item.event, this.eventTimeLabel(item.event, loc), false));
+        holder.appendChild(this.buildEventButton(item.event, this.eventTimeLabel(item, loc), false));
         column.appendChild(holder);
       }
 
@@ -734,19 +765,14 @@ export class ArkScheduler extends HTMLElementBase {
     const keepScroll = renderKey === this.lastRenderKey;
     this.lastRenderKey = renderKey;
 
+    // Período novo: abre perto do primeiro evento (ou 8h) em vez da madrugada.
+    const targetHour = days.flatMap((day) => this.eventsForDay(day, false))[0]?.start.getHours() ?? 8;
     requestAnimationFrame(() => {
       if (keepScroll) {
         // Mesmo período: devolve o scroll onde o usuário estava.
         scroller.scrollTop = this.lastScrollTop;
         return;
       }
-      // Período novo: abre perto do primeiro evento (ou 8h) em vez da madrugada.
-      const firstEvent = days
-        .flatMap((day) => this.eventsForDay(day, false))
-        .map((event) => this.eventStart(event))
-        .filter((date): date is Date => date !== null)
-        .sort((a, b) => a.getTime() - b.getTime())[0];
-      const targetHour = firstEvent ? firstEvent.getHours() : 8;
       scroller.scrollTop = Math.max(0, (targetHour - hourStart - 0.5) * HOUR_HEIGHT_PX);
       this.lastScrollTop = scroller.scrollTop;
     });
@@ -784,11 +810,11 @@ export class ArkScheduler extends HTMLElementBase {
     applyTestHooks(this, "scheduler", grid, "grid");
 
     const today = new Date();
+    const cellDates = Array.from({ length: totalCells }, (_, index) => new Date(year, month, index - startOffset + 1));
+    this.indexEvents(cellDates);
 
-    for (let index = 0; index < totalCells; index++) {
-      const dayNumber = index - startOffset + 1;
-      const cellDate = new Date(year, month, dayNumber);
-      const inMonth = dayNumber >= 1 && dayNumber <= lastOfMonth.getDate();
+    for (const cellDate of cellDates) {
+      const inMonth = cellDate.getMonth() === month;
       const isToday = isSameDay(cellDate, today);
 
       const cell = document.createElement("div");
@@ -811,13 +837,13 @@ export class ArkScheduler extends HTMLElementBase {
 
       const dayEvents = [...this.eventsForDay(cellDate, true), ...this.eventsForDay(cellDate, false)];
       const maxChips = 3;
-      for (const event of dayEvents.slice(0, maxChips)) {
-        cell.appendChild(this.buildEventButton(event, this.eventTimeLabel(event, loc), true));
+      for (const item of dayEvents.slice(0, maxChips)) {
+        cell.appendChild(this.buildEventButton(item.event, this.eventTimeLabel(item, loc), true));
       }
       if (dayEvents.length > maxChips) {
         const more = document.createElement("button");
         more.type = "button";
-        more.className = `ark:mt-0.5 ark:block ark:w-full ark:px-1 ark:text-left ark:text-2xs ${palette.mutedText} ark:hover:underline`;
+        more.className = `ark:mt-0.5 ark:block ark:min-h-6 ark:w-full ark:px-1 ark:text-left ark:text-2xs ${palette.mutedText} ark:hover:underline`;
         more.textContent = `+${dayEvents.length - maxChips}`;
         applyTestHooks(this, "scheduler", more, "event-more");
         // Ver todos: abre o dia clicado na view "day".
@@ -846,6 +872,7 @@ export class ArkScheduler extends HTMLElementBase {
     applyTestHooks(this, "scheduler", wrapper, "scroller");
 
     const { days } = this.getRange();
+    this.indexEvents(days);
     const today = new Date();
     let rendered = 0;
 
@@ -854,8 +881,10 @@ export class ArkScheduler extends HTMLElementBase {
       if (dayEvents.length === 0) continue;
       rendered++;
 
+      // Numa tela estreita as linhas quebram: o dia, o horário e o título não cabem lado a lado num celular em pé, e a
+      // lista rolava para o lado com o título fora da vista.
       const row = document.createElement("div");
-      row.className = `ark:flex ark:gap-4 ark:border-b ark:px-4 ark:py-3 ${palette.agendaRow}`;
+      row.className = `ark:flex ark:flex-wrap ark:gap-4 ark:border-b ark:px-4 ark:py-3 ${palette.agendaRow}`;
       row.setAttribute("data-date", formatISODate(day));
       applyTestHooks(this, "scheduler", row, "day");
 
@@ -873,12 +902,14 @@ export class ArkScheduler extends HTMLElementBase {
       dayLabel.appendChild(dayName);
 
       const list = document.createElement("div");
-      list.className = "ark:flex ark:flex-1 ark:flex-col ark:gap-1";
+      list.className = "ark:flex ark:min-w-0 ark:flex-[1_1_8rem] ark:flex-col ark:gap-1";
 
-      for (const event of dayEvents) {
+      for (const dated of dayEvents) {
+        const event = dated.event;
+        const timeLabel = this.eventTimeLabel(dated, loc);
         const item = document.createElement("button");
         item.type = "button";
-        item.className = `ark:flex ark:items-center ark:gap-2 ark:rounded-md ark:px-2 ark:py-1.5 ark:text-left ark:text-sm ark:transition ${palette.slotHover} ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-offset-1`;
+        item.className = `ark:flex ark:flex-wrap ark:items-center ark:gap-2 ark:rounded-md ark:px-2 ark:py-1.5 ark:text-left ark:text-sm ark:transition ${palette.slotHover} ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-offset-1`;
         if (event.id) item.setAttribute("data-event-id", event.id);
         applyTestHooks(this, "scheduler", item, "event");
 
@@ -887,16 +918,17 @@ export class ArkScheduler extends HTMLElementBase {
         dot.style.backgroundColor = this.eventColors(event).bg;
 
         const time = document.createElement("span");
-        time.className = `ark:w-28 ark:shrink-0 ark:text-xs ${palette.mutedText}`;
-        time.textContent = this.eventTimeLabel(event, loc);
+        // O limite é o lugar do ponto: sem ele, em 320 px, o ponto ficaria sozinho numa linha.
+        time.className = `ark:w-28 ark:max-w-[calc(100%-1.125rem)] ark:shrink-0 ark:text-xs ${palette.mutedText}`;
+        time.textContent = timeLabel;
 
         const title = document.createElement("span");
-        title.className = "ark:truncate ark:font-medium";
+        title.className = "ark:min-w-0 ark:max-w-full ark:flex-[1_1_10rem] ark:font-medium ark:wrap-anywhere";
         title.textContent = event.title;
-        // Na agenda só o título pode ser cortado: o texto inteiro ao passar o mouse.
-        title.title = this.eventHoverText(event, this.eventTimeLabel(event, loc));
+        // O local não é escrito na agenda: fica no texto que aparece ao passar o mouse.
+        title.title = this.eventHoverText(event, timeLabel);
 
-        item.setAttribute("aria-label", `${event.title}, ${this.eventTimeLabel(event, loc)}`);
+        item.setAttribute("aria-label", `${event.title}, ${timeLabel}`);
         item.appendChild(dot);
         item.appendChild(time);
         item.appendChild(title);

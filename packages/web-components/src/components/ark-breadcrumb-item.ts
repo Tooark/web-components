@@ -169,7 +169,7 @@ export class ArkBreadcrumbItem extends HTMLElementBase {
       const separator = document.createElement("span");
       separator.setAttribute("data-ark-chrome", "separator");
       separator.setAttribute("aria-hidden", "true");
-      separator.className = "ark:relative ark:z-10 ark:inline-flex ark:text-fg-muted";
+      separator.className = "ark:relative ark:z-1 ark:inline-flex ark:text-fg-muted";
       this.separatorEl = separator;
       this.prepend(separator);
     }

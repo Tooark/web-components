@@ -5,6 +5,19 @@
  * do ark-input, os slides do ark-carousel) sem tocar neles.
  */
 @layer components.ark-structure {
+  /* ---------- Partes com z-index alto: ficam dentro do próprio componente ---------- */
+
+  /* A linha dos dias da agenda, o cabeçalho da gaveta no fluxo, os controles do carrossel e os do menu lateral usam
+     z-index para ficar por cima do que rola neles. Sem isolar, o número disputava com a página inteira, e ao rolar
+     cobriam o cabeçalho fixo do app. Só estes hosts: num que recebe conteúdo do app sem recortar (ark-card, ark-input),
+     o isolamento esconderia um menu do app atrás do elemento seguinte. */
+  ark-scheduler,
+  ark-drawer,
+  ark-carousel,
+  ark-nav[data-ark-variant="sidebar"] {
+    isolation: isolate;
+  }
+
   /* ---------- ark-input: grid label / campo / mensagem ---------- */
 
   ark-input {
