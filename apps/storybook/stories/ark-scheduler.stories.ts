@@ -1,5 +1,5 @@
 import type { ArkIntent, ArkSchedulerEvent, ArkSchedulerView, ArkTheme } from "@tooark/core";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, spyOn, userEvent, waitFor } from "storybook/test";
 import { withDocs } from "./arg-docs";
 import { textContrast } from "./contrast";
 
@@ -274,6 +274,22 @@ export const EventHoverText = {
   }
 };
 
+// Cada nome de dia fica sobre a coluna dele: mesma posição e mesma largura.
+function expectHeaderOverColumns(canvasElement: HTMLElement): void {
+  const headerColumns = Array.from(
+    canvasElement.querySelectorAll<HTMLElement>('[data-ark="scheduler-days"] > :not(:first-child)')
+  );
+  const dayColumns = Array.from(canvasElement.querySelectorAll<HTMLElement>('[data-ark="scheduler-day"]'));
+  expect(headerColumns).toHaveLength(7);
+  expect(dayColumns).toHaveLength(7);
+  headerColumns.forEach((header, index) => {
+    const top = header.getBoundingClientRect();
+    const grid = dayColumns[index].getBoundingClientRect();
+    expect(Math.abs(top.left - grid.left)).toBeLessThan(1);
+    expect(Math.abs(top.width - grid.width)).toBeLessThan(1);
+  });
+}
+
 export const HeaderAlignsWithGrid = {
   args: { view: "week", hourStart: 0, hourEnd: 24 },
   render: Playground.render,
@@ -281,20 +297,197 @@ export const HeaderAlignsWithGrid = {
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const scroller = canvasElement.querySelector<HTMLElement>('[data-ark="scheduler-scroller"]')!;
     await expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
+    expectHeaderOverColumns(canvasElement);
+  }
+};
 
-    const headerColumns = Array.from(
-      canvasElement.querySelectorAll<HTMLElement>('[data-ark="scheduler-days"] > :not(:first-child)')
+// Um evento de dia inteiro não alarga a coluna do cabeçalho: o título é cortado, e os nomes dos dias ficam no lugar.
+export const LongAllDayTitle = {
+  render: () =>
+    createScheduler({
+      date: "2026-06-10",
+      hourStart: 8,
+      hourEnd: 12,
+      events: [
+        {
+          id: "long",
+          title:
+            "Treinamento obrigatório de segurança da informação para todas as equipes da empresa, com prova no fim e certificado",
+          start: "2026-06-10",
+          allDay: true
+        },
+        { id: "short", title: "Reunião", start: "2026-06-10T09:00", end: "2026-06-10T10:00" }
+      ]
+    }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    expectHeaderOverColumns(canvasElement);
+  }
+};
+
+// Uma hora tem 48 px, e o bloco de um evento, no mínimo 24: um evento de 15 minutos divide a largura com o seguinte em
+// vez de ficar embaixo dele.
+export const ShortEvents = {
+  render: () =>
+    createScheduler({
+      view: "day",
+      date: "2026-06-10",
+      hourStart: 8,
+      hourEnd: 13,
+      events: [
+        { id: "a", title: "Triagem", start: "2026-06-10T09:00", end: "2026-06-10T09:15" },
+        { id: "b", title: "Retorno", start: "2026-06-10T09:15", end: "2026-06-10T09:30", intent: "success" },
+        { id: "c", title: "Consulta", start: "2026-06-10T09:30", end: "2026-06-10T10:30", intent: "danger" },
+        { id: "d", title: "Exame", start: "2026-06-10T11:00", end: "2026-06-10T11:30", intent: "warning" },
+        { id: "e", title: "Laudo", start: "2026-06-10T11:30", end: "2026-06-10T12:30", intent: "info" }
+      ]
+    }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const scheduler = canvasElement.querySelector("ark-scheduler") as HTMLElement;
+    scheduler.scrollIntoView({ block: "nearest" });
+    const blocks = Array.from(scheduler.querySelectorAll<HTMLElement>("button[data-event-id]"));
+    await expect(blocks).toHaveLength(5);
+    for (const block of blocks) {
+      const box = block.getBoundingClientRect();
+      await expect(box.height, block.dataset.eventId).toBeGreaterThanOrEqual(24);
+      // Perto da base também é o próprio evento que recebe o clique, não o que começa logo depois.
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.bottom - 3);
+      await expect(hit?.closest("button"), block.dataset.eventId).toBe(block);
+      // O título aparece inteiro na altura, também no bloco mais baixo.
+      const title = block.querySelector("span > span") as HTMLElement;
+      await expect(title.scrollHeight, block.dataset.eventId).toBeLessThanOrEqual(title.clientHeight);
+    }
+    // Meia hora já vale os 24 px: quem vem depois dela continua com a largura inteira.
+    const holder = (id: string): HTMLElement =>
+      scheduler.querySelector(`button[data-event-id="${id}"]`)?.parentElement as HTMLElement;
+    await expect(holder("d").style.width).toBe("100%");
+    await expect(holder("e").style.width).toBe("100%");
+    // Fora das horas da grade o evento não aparece, e também não tira a largura de quem aparece.
+    scheduler.setAttribute("hour-start", "11");
+    await waitFor(() => expect(scheduler.querySelectorAll("button[data-event-id]")).toHaveLength(2));
+    await expect(holder("d").style.width).toBe("100%");
+  }
+};
+
+// No mês, cada evento e o "+N" têm os 24 px do alvo de clique (WCAG 2.5.8): ficam empilhados, sem espaço entre eles.
+export const MonthTargets = {
+  render: () =>
+    createScheduler({
+      view: "month",
+      date: "2026-06-10",
+      events: ["Triagem", "Retorno", "Consulta", "Exame", "Laudo"].map((title, index) => ({
+        id: title,
+        title,
+        start: `2026-06-10T${10 + index}:00`
+      }))
+    }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const events = Array.from(canvasElement.querySelectorAll<HTMLElement>('[data-ark="scheduler-event"]'));
+    const more = canvasElement.querySelector<HTMLElement>('[data-ark="scheduler-event-more"]')!;
+    await expect(events).toHaveLength(3);
+    await expect(more).toHaveTextContent("+2");
+    for (const target of [...events, more]) {
+      await expect(target.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+    }
+  }
+};
+
+// Num celular em pé a agenda quebra a linha: o título fica inteiro, embaixo do horário, e a lista não rola para o lado.
+export const AgendaOnNarrowScreen = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Numa caixa de 360 px o dia, o horário e o título não cabem lado a lado: o título passa para a linha de baixo, inteiro, em vez de sair da área visível."
+      }
+    }
+  },
+  render: () => {
+    const box = document.createElement("div");
+    box.style.width = "360px";
+    box.append(
+      createScheduler({
+        view: "agenda",
+        date: "2026-06-10",
+        events: [
+          { id: "short", title: "Dentista", start: "2026-06-10T09:00", end: "2026-06-10T10:00" },
+          {
+            id: "long",
+            title: "Vistoria do apartamento com o corretor e entrega das chaves do depósito",
+            start: "2026-06-10T14:00",
+            end: "2026-06-10T15:30",
+            intent: "success"
+          },
+          { id: "day", title: "Aniversário da Beatriz", start: "2026-06-12", allDay: true, intent: "info" }
+        ]
+      })
     );
-    const dayColumns = Array.from(canvasElement.querySelectorAll<HTMLElement>('[data-ark="scheduler-day"]'));
-    await expect(headerColumns).toHaveLength(7);
-    await expect(dayColumns).toHaveLength(7);
+    return box;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const scroller = canvasElement.querySelector<HTMLElement>('[data-ark="scheduler-scroller"]')!;
+    await expect(scroller.scrollWidth).toBe(scroller.clientWidth);
+    const list = scroller.getBoundingClientRect();
+    const events = Array.from(scroller.querySelectorAll<HTMLElement>("button[data-event-id]"));
+    await expect(events).toHaveLength(3);
+    for (const event of events) {
+      const [dot, time, title] = Array.from(event.children) as HTMLElement[];
+      const text = document.createRange();
+      text.selectNodeContents(title);
+      // O texto inteiro na área visível, sem reticências.
+      await expect(title.scrollWidth, event.dataset.eventId).toBeLessThanOrEqual(title.clientWidth);
+      await expect(text.getBoundingClientRect().right, event.dataset.eventId).toBeLessThanOrEqual(list.right);
+      // O ponto da cor continua na linha do horário.
+      const [mark, hour] = [dot.getBoundingClientRect(), time.getBoundingClientRect()];
+      await expect(mark.top).toBeGreaterThanOrEqual(hour.top);
+      await expect(mark.bottom).toBeLessThanOrEqual(hour.bottom);
+    }
+    // O seletor de views também cabe no cartão.
+    const header = canvasElement.querySelector('[data-ark="scheduler-header"]') as HTMLElement;
+    const views = canvasElement.querySelector('[data-ark="scheduler-views"]') as HTMLElement;
+    await expect(views.getBoundingClientRect().right).toBeLessThanOrEqual(header.getBoundingClientRect().right);
+  }
+};
 
-    headerColumns.forEach((header, index) => {
-      const top = header.getBoundingClientRect();
-      const grid = dayColumns[index].getBoundingClientRect();
-      expect(Math.abs(top.left - grid.left)).toBeLessThan(1);
-      expect(Math.abs(top.width - grid.width)).toBeLessThan(1);
-    });
+// A lista de eventos é lida uma vez por desenho e separada por dia; o resultado não depende da ordem dela.
+export const EventsByDay = {
+  render: () =>
+    createScheduler({
+      view: "month",
+      date: "2026-06-10",
+      events: [
+        { id: "late", title: "Tarde", start: "2026-06-10T15:00" },
+        { id: "early", title: "Manhã", start: "2026-06-10T08:00" },
+        // Começa em maio e termina em julho: aparece em todos os dias da tela, e só neles.
+        { id: "season", title: "Temporada", start: "2026-05-02", end: "2026-07-20", allDay: true },
+        { id: "trip", title: "Viagem", start: "2026-06-29", end: "2026-07-02", allDay: true },
+        null as unknown as ArkSchedulerEvent,
+        { id: "broken", title: "Sem data", start: "amanhã" }
+      ]
+    }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const scheduler = canvasElement.querySelector("ark-scheduler") as HTMLElement;
+    const idsOn = (date: string): string[] =>
+      Array.from(scheduler.querySelectorAll<HTMLElement>(`[data-date="${date}"] button[data-event-id]`)).map(
+        (button) => button.dataset.eventId as string
+      );
+    const cells = scheduler.querySelectorAll('[data-ark="scheduler-day"]').length;
+    await expect(scheduler.querySelectorAll('[data-event-id="season"]')).toHaveLength(cells);
+    // Os de dia inteiro primeiro, depois os com hora, em ordem.
+    await expect(idsOn("2026-06-10")).toEqual(["season", "early", "late"]);
+    // Os dias do mês seguinte que completam a última semana também mostram os eventos deles.
+    await expect(idsOn("2026-07-02")).toEqual(["season", "trip"]);
+    await expect(idsOn("2026-07-03")).toEqual(["season"]);
+    await expect(scheduler.querySelector('[data-event-id="broken"]')).toBeNull();
+
+    const json = scheduler.getAttribute("events");
+    const parse = spyOn(JSON, "parse");
+    try {
+      await userEvent.click(scheduler.querySelector('[data-ark="scheduler-next"]') as HTMLElement);
+      await expect(idsOn("2026-07-02")).toEqual(["season", "trip"]);
+      await expect(parse.mock.calls.filter(([text]) => text === json)).toHaveLength(1);
+    } finally {
+      parse.mockRestore();
+    }
   }
 };
 
@@ -320,6 +513,32 @@ export const SwitchingViews = {
     const range = events[1].detail;
     await expect(range.view).toBe("month");
     await expect(range.start <= "2026-09-01" && range.end >= "2026-09-30").toBe(true);
+  }
+};
+
+// Clicar na view em uso não a solta: ela continua marcada, e a agenda não emite nada.
+export const ClickingActiveView = {
+  args: { view: "week" },
+  render: Playground.render,
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const scheduler = canvasElement.querySelector("ark-scheduler")!;
+    const events: string[] = [];
+    for (const type of ["ark-view-change", "ark-range-change", "change"]) {
+      scheduler.addEventListener(type, () => events.push(type));
+    }
+    const week = canvasElement.querySelector<HTMLElement>('[data-ark="scheduler-view-week"]')!;
+    await expect(week).toHaveAttribute("aria-pressed", "true");
+
+    await userEvent.click(week);
+    await waitFor(() => expect(week).toHaveAttribute("aria-pressed", "true"));
+    await expect(week).toBeInTheDocument();
+    await expect(scheduler).toHaveAttribute("view", "week");
+    await expect(events).toEqual([]);
+
+    // E a troca de view continua valendo depois disso.
+    await userEvent.click(canvasElement.querySelector<HTMLElement>('[data-ark="scheduler-view-day"]')!);
+    await expect(scheduler).toHaveAttribute("view", "day");
+    await expect(events).toEqual(["ark-view-change", "ark-range-change"]);
   }
 };
 
