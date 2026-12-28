@@ -2,6 +2,7 @@ import { type ArkAnchorRect, coerceBooleanAttr, positionAnchored } from "@tooark
 import type { ArkElementClass } from "../register-elements";
 import { ArkMenuGroup } from "./ark-menu-group";
 import { ArkMenuItem } from "./ark-menu-item";
+import { forTarget, isWrapper, nameByTrigger } from "./for-target";
 import { HTMLElementBase } from "./html-element-base";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -47,7 +48,7 @@ export class ArkMenu extends HTMLElementBase {
   private suppressTriggerClick = false;
 
   static get observedAttributes(): string[] {
-    return ["for", "open", "align", "direction", "size", "theme", "class", "testid"];
+    return ["for", "open", "align", "direction", "size", "theme", "aria-label", "class", "testid"];
   }
 
   constructor() {
@@ -94,6 +95,10 @@ export class ArkMenu extends HTMLElementBase {
 
     if (name === "for") {
       this.resolveTrigger();
+      return;
+    }
+    if (name === "aria-label") {
+      nameByTrigger(this, this.trigger);
       return;
     }
     if (name === "open") {
@@ -256,15 +261,15 @@ export class ArkMenu extends HTMLElementBase {
 
   private resolveTrigger(): void {
     const id = this.getAttribute("for");
-    const root = this.getRootNode() as Document | ShadowRoot;
-    const found = id && typeof root.getElementById === "function" ? root.getElementById(id) : null;
+    const found = id ? forTarget(this, id) : null;
     this.wireTrigger(found instanceof HTMLElement ? found : null);
 
-    if (id && !found) {
-      // O gatilho pode montar depois do menu (frameworks): observa a raiz até ele aparecer.
+    if (id && (!found || isWrapper(found))) {
+      // O gatilho pode montar depois do menu (frameworks), e o wrapper do Angular entra na página antes do `ark-*`
+      // dele: observa a raiz até ele aparecer.
       if (!this.triggerObserver) {
         this.triggerObserver = new MutationObserver(() => this.resolveTrigger());
-        this.triggerObserver.observe(root, { childList: true, subtree: true });
+        this.triggerObserver.observe(this.getRootNode(), { childList: true, subtree: true });
       }
       return;
     }
@@ -294,9 +299,7 @@ export class ArkMenu extends HTMLElementBase {
     next.setAttribute("aria-haspopup", "menu");
     next.setAttribute("aria-expanded", this.isOpen ? "true" : "false");
     next.setAttribute("aria-controls", this.id);
-    if (!this.hasAttribute("aria-label") && !this.hasAttribute("aria-labelledby")) {
-      this.setAttribute("aria-labelledby", next.id);
-    }
+    nameByTrigger(this, next);
     next.addEventListener("click", this.handleTriggerClick);
     next.addEventListener("keydown", this.handleTriggerKeydown);
     next.addEventListener("pointerdown", this.handleTriggerPointerdown);

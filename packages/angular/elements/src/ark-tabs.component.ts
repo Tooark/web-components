@@ -131,12 +131,11 @@ export class ArkTabComponent {
   @Input() dirty = false;
 }
 
+// O painel é um bloco do layout do app: o wrapper não vira uma caixa inline em volta dele (components.css).
 @Component({
   selector: "ark-tab-panel-wrapper",
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  // O painel é um bloco do layout do app: o wrapper não pode virar uma caixa inline em volta dele.
-  host: { style: "display: contents" },
   template: `
   <ark-tab-panel
     [attr.testid]="testid"

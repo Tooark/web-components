@@ -1,5 +1,6 @@
 import { type ArkLocale, announce, resolveLocale } from "@tooark/core";
 import { ArkButton } from "./ark-button";
+import { forTarget } from "./for-target";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
@@ -73,9 +74,7 @@ export class ArkCopyButton extends ArkButton {
     const value = this.getAttribute("value");
     if (value !== null) return value;
     const id = this.getAttribute("for");
-    if (!id) return "";
-    const root = this.getRootNode() as Document | ShadowRoot;
-    const target = typeof root.getElementById === "function" ? root.getElementById(id) : null;
+    const target = id ? forTarget(this, id) : null;
     if (!target) return "";
     if ("value" in target && typeof (target as HTMLInputElement).value === "string") {
       return (target as HTMLInputElement).value;

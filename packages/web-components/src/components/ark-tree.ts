@@ -54,6 +54,8 @@ export class ArkTree extends HTMLElementBase {
       "propagate",
       "value",
       "label",
+      // Observado: um framework que o tira (o [attr.aria-label] vazio do Angular) recebe o nome de volta.
+      "aria-label",
       "icons",
       "icon-color",
       "size",
@@ -107,7 +109,7 @@ export class ArkTree extends HTMLElementBase {
       return;
     }
     this.updateAppearance();
-    this.syncItems();
+    if (name !== "aria-label") this.syncItems();
   }
 
   /** none (só navega, expande e ativa), single ou multiple. Padrão: "none". */

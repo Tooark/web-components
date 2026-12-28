@@ -91,6 +91,8 @@ export class ArkCommandPalette extends HTMLElementBase {
       "filter",
       "query-delay",
       "label",
+      // Observado: um framework que o tira (o [attr.aria-label] vazio do Angular) recebe o nome de volta.
+      "aria-label",
       "hint",
       "busy",
       "theme",
@@ -581,14 +583,17 @@ export class ArkCommandPalette extends HTMLElementBase {
     });
   }
 
+  // Numa microtarefa: no Angular o `open` chega antes do `label`, e a conferência na hora acusaria um nome que já vem.
   private warnWithoutName(): void {
-    if (this.warned || this.hasAttribute("label") || this.hasAttribute("aria-label")) return;
-    if (this.hasAttribute("aria-labelledby")) return;
-    this.warned = true;
-    console.warn(
-      "[ark-command-palette] sem `label`, `aria-label` ou `aria-labelledby`: a paleta fica sem nome acessível.",
-      this
-    );
+    queueMicrotask(() => {
+      if (this.warned || this.state !== "open" || this.hasAttribute("label") || this.hasAttribute("aria-label")) return;
+      if (this.hasAttribute("aria-labelledby")) return;
+      this.warned = true;
+      console.warn(
+        "[ark-command-palette] sem `label`, `aria-label` ou `aria-labelledby`: a paleta fica sem nome acessível.",
+        this
+      );
+    });
   }
 
   // --- Aparência ---

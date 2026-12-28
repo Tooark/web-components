@@ -30,12 +30,11 @@ export class ArkTimelineComponent {
   @Input() theme: ArkTheme | undefined;
 }
 
+// O item fica direto na coluna da linha do tempo: o wrapper não vira uma caixa em volta dele (components.css).
 @Component({
   selector: "ark-timeline-item-wrapper",
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  // O item fica direto na coluna da linha do tempo: o wrapper não vira uma caixa em volta dele.
-  host: { style: "display: contents" },
   template: `
   <ark-timeline-item
     [attr.testid]="testid"

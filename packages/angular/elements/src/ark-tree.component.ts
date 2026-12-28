@@ -81,13 +81,12 @@ export class ArkTreeComponent {
   };
 }
 
-// Entre a árvore (ou o item pai) e o item: display: contents, para a grid do item pai e a coluna da árvore verem o
-// ark-tree-item como se o wrapper não existisse. A árvore acha os itens por descendência.
+// Entre a árvore (ou o item pai) e o item, sem caixa própria (components.css): a grid do item pai e a coluna da árvore
+// veem o ark-tree-item como se o wrapper não existisse. A árvore acha os itens por descendência.
 @Component({
   selector: "ark-tree-item-wrapper",
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  host: { style: "display: contents" },
   template: `
   <ark-tree-item
     [attr.testid]="testid"
