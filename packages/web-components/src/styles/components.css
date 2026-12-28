@@ -1603,6 +1603,35 @@
     margin-inline-end: 0.375rem;
   }
 
+  /*
+   * Área de clique do chevron e da caixa, invisível e da altura da linha: são
+   * peças de 12 a 20px por cima da linha, que faz outra coisa, e quem errasse
+   * por pouco abriria o item em vez do ramo. Uma folha não tem chevron, e o
+   * lugar dele é da linha.
+   */
+  ark-tree-item > [data-ark-chrome="toggle"]:where(:not(:empty))::before,
+  ark-tree-item > [data-ark-chrome="check"]::before {
+    content: "";
+    position: absolute;
+    inset: -0.375rem -0.25rem;
+  }
+
+  /* A borda da caixa fica fora da conta do inset. */
+  ark-tree-item > [data-ark-chrome="check"]::before {
+    margin: -1px;
+  }
+
+  /* No toque as duas se afastam do que vem depois, e a área passa de 24px de largura em todo size (WCAG 2.5.8). */
+  @media (pointer: coarse) {
+    ark-tree-item > :is([data-ark-chrome="toggle"], [data-ark-chrome="check"]) {
+      margin-inline: 0.25rem 0.5rem;
+    }
+
+    ark-tree-item > :is([data-ark-chrome="toggle"], [data-ark-chrome="check"])::before {
+      inset-inline-end: -0.5rem;
+    }
+  }
+
   ark-tree-item > [slot="icon"],
   ark-tree-item > [data-ark-chrome="icon"] {
     grid-column: 4;

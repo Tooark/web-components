@@ -543,6 +543,64 @@ export const Tree = {
   }
 };
 
+// O Angular grava os atributos do pai antes dos atributos dos filhos fixos no template: a árvore e o grupo recebem o
+// `value` com os itens ainda sem o deles, e a escolha do app vale mesmo assim, na raiz e num bloco que entra depois.
+class InitialValueHost {
+  open = false;
+  boxes = ["a", "c1"];
+  events: string[] = [];
+}
+
+export const InitialValue = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const scene = `
+      <section>
+        <ark-tree-wrapper label="Um" selection="single" value="b" (arkSelectionChange)="events.push('tree')">
+          <ark-tree-item-wrapper value="a" label="A"></ark-tree-item-wrapper>
+          <ark-tree-item-wrapper value="b" label="B"></ark-tree-item-wrapper>
+        </ark-tree-wrapper>
+        <ark-tree-wrapper label="Vários" selection="multiple" [checkboxes]="true" [value]="boxes"
+          (arkSelectionChange)="events.push('boxes')">
+          <ark-tree-item-wrapper value="a" label="A"></ark-tree-item-wrapper>
+          <ark-tree-item-wrapper value="c" label="C" [expanded]="true">
+            <ark-tree-item-wrapper value="c1" label="C1"></ark-tree-item-wrapper>
+          </ark-tree-item-wrapper>
+        </ark-tree-wrapper>
+        <ark-toggle-group-wrapper value="b" (changed)="events.push('group')">
+          <ark-toggle-wrapper value="a">A</ark-toggle-wrapper>
+          <ark-toggle-wrapper value="b">B</ark-toggle-wrapper>
+        </ark-toggle-group-wrapper>
+      </section>`;
+    const Host = Component({
+      standalone: true,
+      imports: [ArkTreeComponent, ArkTreeItemComponent, ArkToggleGroupComponent, ArkToggleComponent],
+      template: `${scene} @if (open) { ${scene} }`
+    })(InitialValueHost);
+
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    const expectChosen = async (section: Element): Promise<void> => {
+      const [single, boxes] = Array.from(section.querySelectorAll("ark-tree"));
+      const values = (selector: string) =>
+        Array.from(section.querySelectorAll(selector)).map((el) => el.getAttribute("value"));
+      await waitFor(() => expect(values("ark-toggle[pressed]")).toEqual(["b"]));
+      await waitFor(() => expect(values("ark-tree-item[selected]")).toEqual(["b"]));
+      await expect(values("ark-tree-item[checked]")).toEqual(["a", "c1"]);
+      await expect(single).toHaveAttribute("value", "b");
+      await expect(boxes).toHaveAttribute("value", '["a","c1"]');
+    };
+    await expectChosen(canvasElement.querySelectorAll("section")[0]);
+    host.open = true;
+    detect();
+    await expectChosen(canvasElement.querySelectorAll("section")[1]);
+    await expect(host.events).toEqual([]);
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
 // ark-button-group-wrapper e ark-radio-group-wrapper: os wrappers dos filhos (ark-button-wrapper, ark-radio-wrapper)
 // ficam entre o grupo e o elemento e gravam os próprios padrões, e mesmo assim o atributo do grupo vale, os botões
 // saem colados (o wrapper vira display: contents dentro do grupo) e o output do grupo recebe um `change` só.

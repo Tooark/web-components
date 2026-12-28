@@ -59,6 +59,8 @@ export class ArkToggleGroup extends HTMLElementBase {
 
   connectedCallback(): void {
     upgradeProperties(this);
+    // Inserido como texto (`innerHTML`), o grupo vira componente antes dos itens dele, que aqui já precisam responder.
+    customElements.upgrade(this);
     if (!this.observer) {
       this.observer = new MutationObserver(() => this.syncToggles());
       this.observer.observe(this, { childList: true, subtree: true });
@@ -80,7 +82,8 @@ export class ArkToggleGroup extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
-    if (!this.isConnected) return;
+    // No upgrade os atributos chegam antes do connectedCallback, que lê todos com os itens prontos.
+    if (!this.isConnected || !this.observer) return;
     if (name === "name") {
       this.formValue.sync();
       return;
@@ -89,7 +92,9 @@ export class ArkToggleGroup extends HTMLElementBase {
     this.updateAppearance();
 
     if (name === "value" && !this.syncingValue) {
-      this.applyValueToToggles();
+      // Um valor sem item pode só ter chegado antes dele (o Angular grava o `value` do grupo antes do `value` dos
+      // itens): confere de novo no fim do código em andamento.
+      if (!this.applyValueToToggles()) queueMicrotask(() => this.applyValueToToggles());
     } else if (name !== "value") {
       this.syncToggles();
     }
@@ -185,11 +190,12 @@ export class ArkToggleGroup extends HTMLElementBase {
     );
   };
 
-  private applyValueToToggles(): void {
+  /** Pressiona só os itens do `value`; devolve se todo valor pedido tem item. */
+  private applyValueToToggles(): boolean {
     const values = this.values;
-    this.getToggles().forEach((toggle) => {
-      toggle.pressed = values.includes(toggle.value);
-    });
+    const toggles = this.getToggles();
+    for (const toggle of toggles) toggle.pressed = values.includes(toggle.value);
+    return values.every((value) => toggles.some((toggle) => toggle.value === value));
   }
 
   /** Propaga size/intent/theme/disabled do grupo para os itens. */

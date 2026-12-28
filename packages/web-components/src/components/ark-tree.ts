@@ -38,6 +38,8 @@ export class ArkTree extends HTMLElementBase {
   private tabStop: ArkTreeItem | null = null;
   /** Escrevendo `value` a partir da seleção: o attributeChangedCallback não relê. */
   private syncingValue = false;
+  /** O `value` do app tem um valor ainda sem item: ele não é reescrito até os itens chegarem. */
+  private awaitingItems = false;
   /** Itens já vistos, para um filho que chega depois (carga de um `lazy`) herdar a caixa marcada do pai. */
   private known = new WeakSet<ArkTreeItem>();
   private typeahead = "";
@@ -70,10 +72,11 @@ export class ArkTree extends HTMLElementBase {
 
   connectedCallback(): void {
     upgradeProperties(this);
+    // Inserida como texto (`innerHTML`), a árvore vira componente antes dos itens dela, que aqui já precisam responder.
+    customElements.upgrade(this);
     if (!this.observer) {
-      // Itens que entram ou saem (frameworks, carga de um `lazy`) refazem a estrutura.
-      this.observer = new MutationObserver(() => this.syncItems());
-      this.observer.observe(this, { childList: true, subtree: true });
+      this.observer = new MutationObserver(this.handleMutations);
+      this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["expanded"] });
     }
     this.updateAppearance();
     this.syncItems();
@@ -97,7 +100,8 @@ export class ArkTree extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
-    if (!this.isConnected) return;
+    // No upgrade os atributos chegam antes do connectedCallback, que lê todos com os itens prontos.
+    if (!this.isConnected || !this.observer) return;
     if (name === "value") {
       if (!this.syncingValue) this.applyValue();
       return;
@@ -197,15 +201,7 @@ export class ArkTree extends HTMLElementBase {
   toggleItem(item: ArkTreeItem, expanded = !item.expanded): void {
     if (!item.isBranch || item.expanded === expanded) return;
     item.expanded = expanded;
-    // Recolher com o foco (ou o tab stop) num descendente devolve os dois ao item recolhido.
-    if (!expanded) {
-      const focused = (document.activeElement as Element | null)?.closest<ArkTreeItem>("ark-tree-item");
-      if (focused && focused !== item && item.contains(focused)) {
-        this.focusItem(item);
-      } else if (this.tabStop && this.tabStop !== item && item.contains(this.tabStop)) {
-        this.setTabStop(item);
-      }
-    }
+    if (!expanded) this.leaveHiddenItems();
     this.dispatchEvent(
       new CustomEvent("ark-toggle", { detail: { value: item.value, expanded, item }, bubbles: true, composed: true })
     );
@@ -228,6 +224,26 @@ export class ArkTree extends HTMLElementBase {
 
   private checkMode(): boolean {
     return this.checkboxes && this.selection === "multiple";
+  }
+
+  // Itens que entram ou saem (frameworks, carga de um `lazy`) refazem a estrutura; um `expanded` gravado direto no
+  // item (um "Recolher tudo" do app) pode ter escondido a linha com o foco ou com o tab stop.
+  private readonly handleMutations = (records: MutationRecord[]): void => {
+    if (records.some((record) => record.type === "childList")) this.syncItems();
+    this.leaveHiddenItems();
+  };
+
+  // Com o foco (ou o tab stop) numa linha que ficou dentro de um ramo recolhido, os dois sobem ao ancestral visível:
+  // senão o foco cairia no body e o Tab não acharia mais a árvore.
+  private leaveHiddenItems(): void {
+    const focused = (document.activeElement as Element | null)?.closest<ArkTreeItem>("ark-tree-item");
+    if (focused?.closest("ark-tree") === this && !this.isVisible(focused)) {
+      this.tabStop = focused;
+      this.syncTabStop();
+      this.tabStop?.rowElement?.focus();
+    } else if (this.tabStop && !this.isVisible(this.tabStop)) {
+      this.syncTabStop();
+    }
   }
 
   /** Recalcula a estrutura: nível, posição, atributos propagados, caixas herdadas e o tab stop. */
@@ -269,7 +285,11 @@ export class ArkTree extends HTMLElementBase {
       item.syncStructure();
     }
     if (checkMode && this.propagate) this.recomputeParents();
-    if (inherited) this.syncValue();
+    if (this.awaitingItems) {
+      this.applyValue();
+    } else if (inherited) {
+      this.syncValue();
+    }
     this.syncTabStop();
   }
 
@@ -282,8 +302,13 @@ export class ArkTree extends HTMLElementBase {
       stop = this.tabStop;
       while (stop && !visible.includes(stop)) stop = stop.parentItem;
     }
-    stop ??= visible.find((item) => item.selected || item.checked === "true") ?? visible[0] ?? null;
+    stop ??= this.firstChosen() ?? visible[0] ?? null;
     this.setTabStop(stop);
+  }
+
+  /** O primeiro escolhido à vista, por onde o Tab entra. */
+  private firstChosen(): ArkTreeItem | null {
+    return this.items.find((item) => (item.selected || item.checked === "true") && this.isVisible(item)) ?? null;
   }
 
   private setTabStop(stop: ArkTreeItem | null): void {
@@ -296,15 +321,14 @@ export class ArkTree extends HTMLElementBase {
   // --- Seleção ---
 
   /** Itens escolhidos: selecionados, ou marcados por inteiro com `checkboxes`. */
-  private chosenItems(): ArkTreeItem[] {
+  private chosenItems(items = this.items): ArkTreeItem[] {
     if (this.selection === "none") return [];
-    return this.checkMode()
-      ? this.items.filter((item) => item.checked === "true")
-      : this.items.filter((item) => item.selected);
+    return this.checkMode() ? items.filter((item) => item.checked === "true") : items.filter((item) => item.selected);
   }
 
   /** Reescreve o `value` a partir do estado dos itens (sem reler pelo attributeChangedCallback). */
   private syncValue(): void {
+    this.awaitingItems = false;
     const values = this.chosenItems().map((item) => item.value);
     const next =
       this.selection === "none"
@@ -323,21 +347,47 @@ export class ArkTree extends HTMLElementBase {
     this.syncingValue = false;
   }
 
-  /** Aplica o `value` (atribuído pelo app) aos itens. */
+  // Aplica o `value` (atribuído pelo app) aos itens. Um valor sem item pode só ter chegado antes dele: o Angular grava
+  // os atributos da árvore antes dos atributos dos itens. Quem decide é a conferência no fim do código em andamento.
   private applyValue(): void {
     if (this.selection === "none") return;
+    if (this.chooseWanted()) {
+      this.syncValue();
+    } else {
+      this.awaitingItems = true;
+      queueMicrotask(this.settleValue);
+    }
+  }
+
+  // O valor que continua sem item sai do `value`, salvo se os itens ainda vão entrar: a árvore está vazia, ou o HTML da
+  // página ainda está sendo lido. Nesses casos o observer aplica o `value` de novo a cada item que chega.
+  private readonly settleValue = (): void => {
+    if (!this.awaitingItems || !this.isConnected) return;
+    if (!this.chooseWanted() && (this.items.length === 0 || document.readyState === "loading")) return;
+    this.syncValue();
+  };
+
+  /** Deixa escolhidos só os itens do `value`; devolve se todo valor pedido tem item. */
+  private chooseWanted(): boolean {
     const wanted = new Set(this.selection === "single" ? [this.value].filter(Boolean) : parseValues(this.value));
+    const items = this.items;
+    const before = new Set(this.chosenItems(items));
     if (this.checkMode()) {
-      for (const item of this.items) item.checked = wanted.has(item.value);
+      for (const item of items) item.checked = wanted.has(item.value);
       if (this.propagate) {
         // Marcar um pai pelo value marca os descendentes, como o clique.
-        for (const item of this.items) if (item.checked === "true") this.setSubtree(item, true);
+        for (const item of items) if (item.checked === "true") this.setSubtree(item, true);
         this.recomputeParents();
       }
     } else {
-      for (const item of this.items) item.selected = wanted.has(item.value);
+      for (const item of items) item.selected = wanted.has(item.value);
     }
-    this.syncValue();
+    // O Tab entra no escolhido também quando quem escolhe é o app; com a pessoa dentro da árvore, a parada é dela.
+    if (this.chosenItems(items).some((item) => !before.has(item)) && !this.contains(document.activeElement)) {
+      this.setTabStop(this.firstChosen() ?? this.tabStop);
+    }
+    for (const item of items) wanted.delete(item.value);
+    return wanted.size === 0;
   }
 
   private emitSelection(): void {
@@ -433,7 +483,8 @@ export class ArkTree extends HTMLElementBase {
     const { item, target } = hit;
     // O clique tira o foco de onde estava (o chevron não é focável): o item clicado fica com ele, como num explorador.
     this.focusItem(item);
-    if (item.toggleElement?.contains(target)) {
+    // Numa folha o lugar do chevron está vazio e conta como a linha.
+    if (item.isBranch && item.toggleElement?.contains(target)) {
       this.toggleItem(item);
       return;
     }
