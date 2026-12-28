@@ -31,7 +31,7 @@ The `@tooark/angular` package provides:
 - one standalone component per element (`ArkButtonComponent`, `ArkInputComponent`, `ArkDialogComponent`, …) with the `<ark-*-wrapper>` selector and `CUSTOM_ELEMENTS_SCHEMA`;
 - `@Input()`s bound to the element's attributes (`[attr.*]`), object inputs serialized for you (`events`, `options`, and `localeJson` on the calendar and datepicker; elsewhere `localeJson` is a JSON string), and the key/value editor's `rows` assigned as a property;
 - `@Output()`s re-emitting the custom events (`arkClose`, `arkSelect`, `changed`, …) as the original `CustomEvent` or, on the calendar, clock, datepicker, carousel and scheduler (`arkChange`, `arkSlideChange`, `arkEventClick`, …), its `detail`;
-- registration in each wrapper constructor, skipped without `customElements` — SSR and Angular Universal safe: every element from `@tooark/angular`, only the wrapper's own from `@tooark/angular/elements` (see [Configuration](#️-configuration));
+- the elements register themselves with the first wrapper, browser only, and on a server-rendered page after Angular has hydrated it: every element from `@tooark/angular`, only the wrapper's own from `@tooark/angular/elements` (see [Configuration](#️-configuration));
 - built with ng-packagr in partial Ivy: works in AOT production builds;
 - `toast`, `showToast`, `dismissToast` and `setArkLocale`, `getArkLocale`, `observeArkLocale` (the app-wide default language) re-exported from `@tooark/core`.
 
@@ -63,6 +63,22 @@ Add the stylesheet to `angular.json` (or import it from your global `styles.css`
 ```ts
 import { ArkButtonComponent, ArkDialogComponent } from "@tooark/angular/elements";
 ```
+
+**Server-side rendering.** The wrappers work with `provideClientHydration()`, event replay and incremental hydration included. The server sends the `ark-*` tags with your content, and each element builds its inner parts in the browser: the wrappers register the elements once the root component and the initial route are hydrated, or one second after the first render when the route takes longer. Three cases need something from you:
+
+- **Methods of `element` while the page loads.** On a hydrated page the element does not have them yet in `ngAfterViewInit`. Wait for the registration:
+
+  ```ts
+  afterNextRender(async () => {
+    await customElements.whenDefined("ark-dialog");
+    this.dialog.element?.show();
+  });
+  ```
+
+- **A part that hydrates later** (a slow route, a `@defer` with `hydrate on …`) finds the elements registered. A wrapper without content (`<ark-input-wrapper>`, `<ark-select-wrapper>`…) hydrates normally there and keeps what the person has already typed. One with content is rendered again in the browser: the result is right, but the text typed inside it before that is lost, and in a `hydrate on interaction` block the first click only hydrates the block.
+- **Raw `ark-*` tags** (without a wrapper): do not call `registerTooarkComponents()` before `bootstrapApplication()`, or Angular finds nodes it does not expect (NG0500). Call it when the app is stable: `inject(ApplicationRef).whenStable().then(() => registerTooarkComponents())`.
+
+**With zone.js** the timers and listeners inside the elements run outside Angular's zone, so a clock or a carousel on the screen neither triggers change detection nor keeps the app unstable. Your code still runs inside it: the outputs, the `valueField` function of the key/value editor, and what you pass to the side packages (chart, code, diagram, wysiwyg), whose elements stay in the zone.
 
 ---
 

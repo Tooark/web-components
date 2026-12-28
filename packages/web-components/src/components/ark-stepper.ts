@@ -82,6 +82,13 @@ export class ArkStepper extends HTMLElementBase {
     super();
     this.addEventListener("click", this.handleClick);
     this.addEventListener("keydown", this.handleKeydown);
+  }
+
+  /**
+   * Liga o que pausa e retoma o autoplay (repetir não duplica). No connect, e não no construtor: criado pelo Angular
+   * dentro da zona dele, o temporizador religado ao sair o ponteiro não deixaria o app estabilizar.
+   */
+  private listenToHold(): void {
     this.addEventListener("focusin", this.handleHold);
     this.addEventListener("pointerenter", this.handleHold);
     this.addEventListener("focusout", this.handleRelease);
@@ -90,6 +97,7 @@ export class ArkStepper extends HTMLElementBase {
 
   connectedCallback(): void {
     upgradeProperties(this);
+    this.listenToHold();
     followArkLocale(this);
     if (!this.observer) {
       // Passos que entram ou saem (frameworks) e um status trocado num passo.
