@@ -357,7 +357,8 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
         "Opções como JSON (ou a propriedade JS `options`): `{ value, label, description?, disabled?, lang? }[]`.",
       type: "JSON"
     },
-    value: "Valor da opção escolhida; um `reset` do formulário volta ao do HTML.",
+    value:
+      "Valor da opção escolhida, que guarda o rótulo mesmo depois de sair de `options`; um `reset` do formulário volta ao do HTML.",
     mode: {
       description: "`client` filtra as opções aqui; `server` só emite `ark-query` e deixa o filtro com o app.",
       type: "client | server",

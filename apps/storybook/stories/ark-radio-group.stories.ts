@@ -329,6 +329,38 @@ export const LateRadioAndMessage = {
   }
 };
 
+// O `value` que ainda não tem rádio espera por ele mesmo quando os rádios antigos se redesenham no intervalo (aqui, o
+// grupo desabilitado durante a carga). O grupo entra na página como HTML pronto, lido à parte: é assim que o rádio
+// antigo já nasce marcado.
+export const ValueWaitsForRadio = {
+  render: () => {
+    const html = `
+      <ark-radio-group label="Plano" name="plano" value="free">
+        <ark-radio value="free" label="Gratuito"></ark-radio>
+        <ark-radio value="pro" label="Profissional"></ark-radio>
+      </ark-radio-group>`;
+    return new DOMParser().parseFromString(html, "text/html").body.firstElementChild as HTMLElement;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const group = canvasElement.querySelector("ark-radio-group") as ArkRadioGroup;
+    await expect(checkedValues(group)).toEqual(["free"]);
+    group.value = "team";
+    group.disabled = true;
+    // O observer do grupo responde num microtask: um macrotask depois ele já passou.
+    await new Promise((resolve) => setTimeout(resolve));
+    await expect(group.value).toBe("team");
+    group.appendChild(createRadio("team", "Equipe"));
+    group.disabled = false;
+    await waitFor(() => expect(checkedValues(group)).toEqual(["team"]));
+    await expect(group.value).toBe("team");
+
+    // Um `checked` que o app grava direto num rádio continua mandando no grupo.
+    byValue(group, "pro").checked = true;
+    await waitFor(() => expect(group.value).toBe("pro"));
+    await expect(checkedValues(group)).toEqual(["pro"]);
+  }
+};
+
 export const Horizontal = {
   render: () => createGroup({ orientation: "horizontal", helper: "Cobrança no cartão." }),
   // Horizontal: os rádios numa fila, com a legenda acima e a mensagem abaixo, na largura toda.

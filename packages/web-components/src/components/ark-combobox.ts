@@ -129,6 +129,8 @@ export class ArkCombobox extends HTMLElementBase {
   private emptyEl: HTMLParagraphElement | null = null;
   private messageEl: HTMLParagraphElement | null = null;
   private optionsProp: ArkComboboxOption[] | null = null;
+  /** Opções que já foram a escolhida, por valor: a lista pode mudar depois (uma busca) sem levar o rótulo da escolha. */
+  private readonly known = new Map<string, ArkComboboxOption>();
   private readonly baseId = `ark-combobox-${++arkComboboxSeq}`;
   /** Texto digitado desde a última escolha; `null` quando o campo mostra o rótulo da opção escolhida. */
   private query: string | null = null;
@@ -243,11 +245,11 @@ export class ArkCombobox extends HTMLElementBase {
     }
   }
 
-  /** A opção escolhida, ou `null`. */
+  /** A opção escolhida, também depois de sair da lista; `null` sem escolha, ou com um `value` que nunca esteve nela. */
   get selectedOption(): ArkComboboxOption | null {
     const value = this.value;
     if (!value) return null;
-    return this.options.find((option) => String(option.value) === value) ?? null;
+    return this.options.find((option) => String(option.value) === value) ?? this.known.get(value) ?? null;
   }
 
   /** Mostra o botão que limpa a escolha. Padrão: desligado. */
@@ -319,8 +321,7 @@ export class ArkCombobox extends HTMLElementBase {
     input.setAttribute("aria-controls", `${this.baseId}-listbox`);
     input.addEventListener("input", this.handleInput);
     input.addEventListener("keydown", this.handleKeydown);
-    // O change nativo do texto não sobe: o host emite o próprio, com a opção escolhida.
-    input.addEventListener("change", (event) => event.stopPropagation());
+    input.addEventListener("change", this.handleNativeChange);
 
     const buttons = document.createElement("span");
     const clear = document.createElement("button");
@@ -389,6 +390,14 @@ export class ArkCombobox extends HTMLElementBase {
     this.dispatchEvent(new CustomEvent("ark-query", { detail: { query: this.query }, bubbles: true, composed: true }));
     this.openPopup();
     this.renderList(true);
+  };
+
+  // O change nativo do texto não sobe: o host emite o próprio, com a opção escolhida. O preenchimento automático do
+  // navegador escreve no campo sem passar pelo foco, então é aqui que o texto dele vira escolha.
+  private readonly handleNativeChange = (event: Event): void => {
+    event.stopPropagation();
+    this.commitQuery(this.inputEl?.matches(":autofill"));
+    this.closePopup();
   };
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
@@ -478,6 +487,7 @@ export class ArkCombobox extends HTMLElementBase {
     const value = option ? String(option.value) : "";
     const changed = value !== this.value;
     this.query = null;
+    if (option) this.known.set(value, option);
     if (changed) {
       this.committing = true;
       this.value = value;
@@ -492,17 +502,19 @@ export class ArkCombobox extends HTMLElementBase {
   }
 
   // O texto digitado vale como escolha só quando é o rótulo de uma opção habilitada (sem caixa e sem acento); vazio
-  // limpa a escolha; qualquer outro volta ao rótulo da escolhida.
-  private commitQuery(): void {
+  // limpa a escolha; qualquer outro volta ao rótulo da escolhida. Com `autofilled` vale também o `value` da opção: o
+  // navegador pode preencher "SP" onde o rótulo é "São Paulo", e digitado "SP" não é uma escolha.
+  private commitQuery(autofilled = false): void {
     if (this.query === null) return;
     const typed = fold(this.query.trim());
     if (!typed) {
       this.choose(null);
       return;
     }
-    const match = this.options.find(
-      (option) => !option.disabled && fold(option.label ?? String(option.value)) === typed
-    );
+    const enabled = this.options.filter((option) => !option.disabled);
+    const match =
+      enabled.find((option) => fold(option.label ?? String(option.value)) === typed) ??
+      (autofilled ? enabled.find((option) => fold(String(option.value)) === typed) : undefined);
     if (match) {
       this.choose(match);
       return;
@@ -652,6 +664,7 @@ export class ArkCombobox extends HTMLElementBase {
   private syncText(): void {
     if (!this.inputEl || !this.hiddenEl) return;
     const option = this.selectedOption;
+    if (option) this.known.set(this.value, option);
     if (this.query === null) this.inputEl.value = option ? (option.label ?? String(option.value)) : "";
     this.hiddenEl.value = this.value;
     if (this.clearEl) this.clearEl.hidden = !(this.clearable && this.value && !this.hasAttribute("disabled"));
