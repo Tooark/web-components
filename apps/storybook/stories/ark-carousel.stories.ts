@@ -1,6 +1,7 @@
 import type { ArkCarouselSnap, ArkCarouselStyleOptions } from "@tooark/core";
 import { expect, userEvent, waitFor } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { textContrast } from "./contrast";
 
 const meta = {
   title: "Core/ArkCarousel",
@@ -284,5 +285,327 @@ export const DynamicSlides = {
 
     carousel.removeChild(carousel.lastElementChild!);
     await waitFor(() => expect(dots()).toBe(5));
+  }
+};
+
+type CarouselElement = HTMLElement & { index: number };
+
+// Mouse simulado: o arrasto olha `buttons`, que num evento criado à mão nasce 0.
+function mouse(target: Element, type: string, clientX: number): void {
+  target.dispatchEvent(
+    new PointerEvent(type, {
+      pointerId: 1,
+      pointerType: "mouse",
+      isPrimary: true,
+      button: type === "pointermove" ? -1 : 0,
+      buttons: type === "pointerup" ? 0 : 1,
+      clientX,
+      clientY: 40,
+      bubbles: true,
+      cancelable: true
+    })
+  );
+}
+
+// Um carousel com controles de verdade no primeiro slide, e os ouvidos que as cenas de arrasto usam.
+function renderControls(attributes: Record<string, string> = {}): HTMLElement {
+  const el = document.createElement("ark-carousel");
+  el.style.maxWidth = "480px";
+  for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value);
+  for (const title of ["Um", "Dois", "Três"]) {
+    const slide = createSlide(title, "Arraste a partir daqui", "#e2e8f0");
+    slide.insertAdjacentHTML(
+      "beforeend",
+      `<button type="button">Abrir ${title}</button><input aria-label="Nota ${title}" value="texto">
+       <img alt="" width="40" height="20" draggable="true"><img alt="" width="40" height="20" class="comum">`
+    );
+    el.append(slide);
+  }
+  return el;
+}
+
+// Capturar o ponteiro no aperto levava o click para o host: nenhum botão ou link do slide respondia ao mouse.
+export const PressIsAClickUntilItMoves = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => renderControls(),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const carousel = canvasElement.querySelector<CarouselElement>("ark-carousel")!;
+    const button = carousel.querySelector<HTMLButtonElement>("article button")!;
+    const captures: number[] = [];
+    carousel.setPointerCapture = (id) => captures.push(id);
+    let clicks = 0;
+    button.addEventListener("click", () => {
+      clicks++;
+    });
+
+    // Até 4 px é um clique: sem captura, sem o estado de arrasto e com o click entregue ao botão.
+    mouse(button, "pointerdown", 200);
+    mouse(button, "pointermove", 197);
+    await expect(captures).toEqual([]);
+    await expect(carousel).not.toHaveAttribute("data-ark-dragging");
+    mouse(button, "pointerup", 197);
+    button.click();
+    await expect(clicks).toBe(1);
+
+    // Dali em diante é arrasto: uma captura só, a rolagem própria do navegador desligada, e o click não vale.
+    mouse(button, "pointerdown", 200);
+    mouse(button, "pointermove", 190);
+    mouse(button, "pointermove", 150);
+    await expect(captures).toEqual([1]);
+    await expect(carousel).toHaveAttribute("data-ark-dragging");
+    await expect(getComputedStyle(carousel).overflowX).toBe("hidden");
+    await expect(carousel.scrollLeft).toBe(50);
+    mouse(button, "pointerup", 150);
+    button.click();
+    await expect(clicks).toBe(1);
+    await expect(carousel).not.toHaveAttribute("data-ark-dragging");
+    await expect(getComputedStyle(carousel).overflowX).toBe("auto");
+
+    // O click seguinte não paga pelo arrasto, mesmo quando o do próprio arrasto não chega.
+    mouse(button, "pointerdown", 200);
+    mouse(button, "pointermove", 180);
+    mouse(button, "pointerup", 180);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    button.click();
+    await expect(clicks).toBe(2);
+
+    // Soltou fora antes de virar arrasto: o ponteiro volta sem botão apertado, e a faixa não o segue.
+    await waitFor(() => expect(carousel.scrollLeft).toBe(0));
+    mouse(button, "pointerdown", 200);
+    carousel.dispatchEvent(
+      new PointerEvent("pointermove", { pointerId: 1, pointerType: "mouse", clientX: 60, bubbles: true })
+    );
+    mouse(button, "pointermove", 40);
+    await expect(carousel.scrollLeft).toBe(0);
+  }
+};
+
+export const FieldsAndChildrenKeepThePointer = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => renderControls(),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const carousel = canvasElement.querySelector<CarouselElement>("ark-carousel")!;
+    const field = carousel.querySelector<HTMLInputElement>("article input")!;
+    const text = carousel.querySelector<HTMLElement>("article p")!;
+
+    // Num campo, o mouse marca o texto: o carousel nem começa.
+    mouse(field, "pointerdown", 200);
+    mouse(field, "pointermove", 120);
+    await expect(carousel).not.toHaveAttribute("data-ark-dragging");
+    mouse(field, "pointerup", 120);
+
+    // Um filho que capturou o ponteiro (um slider, uma alça) fica com o gesto.
+    mouse(text, "pointerdown", 200);
+    text.dispatchEvent(new PointerEvent("gotpointercapture", { pointerId: 1, pointerType: "mouse", bubbles: true }));
+    mouse(text, "pointermove", 120);
+    await expect(carousel).not.toHaveAttribute("data-ark-dragging");
+    await expect(carousel.scrollLeft).toBe(0);
+    mouse(text, "pointerup", 120);
+
+    // O arrastar e soltar do navegador numa imagem tomaria o ponteiro; só o que o app pediu segue.
+    const nativeDrag = (target: Element): boolean =>
+      target.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true }));
+    const [asked, plain] = Array.from(carousel.querySelectorAll<HTMLImageElement>("article:nth-of-type(1) img"));
+    mouse(plain, "pointerdown", 200);
+    mouse(plain, "pointermove", 180);
+    await expect(nativeDrag(plain)).toBe(false);
+    await expect(carousel).toHaveAttribute("data-ark-dragging");
+    mouse(plain, "pointerup", 180);
+    await waitFor(() => expect(carousel.scrollLeft).toBe(0));
+
+    mouse(asked, "pointerdown", 200);
+    mouse(asked, "pointermove", 180);
+    await expect(nativeDrag(asked)).toBe(true);
+    await expect(carousel).not.toHaveAttribute("data-ark-dragging");
+    await waitFor(() => expect(carousel.scrollLeft).toBe(0));
+    // Sem gesto do carousel, o arrastar e soltar da página é dela.
+    await expect(nativeDrag(plain)).toBe(true);
+  }
+};
+
+export const DragFreeStaysWhereItStops = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const root = document.createElement("div");
+    root.append(renderControls({ "drag-free": "" }), renderControls());
+    return root;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [free, snapped] = Array.from(canvasElement.querySelectorAll<CarouselElement>("ark-carousel"));
+    const drag = (carousel: CarouselElement, distance: number): void => {
+      const text = carousel.querySelector<HTMLElement>("article p")!;
+      mouse(text, "pointerdown", 400);
+      mouse(text, "pointermove", 390);
+      mouse(text, "pointermove", 400 - distance);
+      mouse(text, "pointerup", 400 - distance);
+    };
+
+    // O posicionamento inicial espera um quadro, e o ResizeObserver avisa uma vez ao começar.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    drag(free, 140);
+    drag(snapped, 140);
+    await waitFor(() => expect(snapped.scrollLeft).toBe(0));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await expect(free.scrollLeft).toBe(140);
+    await expect(free.index).toBe(0);
+
+    // O índice e o evento saem da própria rolagem.
+    const changes: number[] = [];
+    free.addEventListener("ark-slide-change", (event) => changes.push((event as CustomEvent).detail.index));
+    drag(free, 200);
+    await waitFor(() => expect(changes).toEqual([1]));
+    await expect(free.scrollLeft).toBe(340);
+  }
+};
+
+// Os pontos e as setas eram refeitos a cada troca, e a seta da ponta ficava `disabled`: o foco caía no <body>.
+export const KeyboardKeepsItsPlace = {
+  render: renderCarousel,
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const carousel = canvasElement.querySelector<CarouselElement>("ark-carousel")!;
+    const part = (name: string) => carousel.querySelector<HTMLButtonElement>(`[data-ark="carousel-${name}"]`)!;
+    const changes: number[] = [];
+    carousel.addEventListener("ark-slide-change", (event) => changes.push((event as CustomEvent).detail.index));
+
+    // Ponto a ponto: um Tab até o seguinte, e o Enter não tira o foco dele.
+    part("dot-0").focus();
+    for (const index of [1, 2]) {
+      await userEvent.tab();
+      const dot = part(`dot-${index}`);
+      await expect(dot).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
+      await expect(carousel.index).toBe(index);
+      await expect(dot).toHaveFocus();
+      await expect(dot).toHaveAttribute("aria-current", "true");
+    }
+    await expect(carousel.querySelectorAll("[aria-current]").length).toBe(1);
+
+    // Rolagem, atributo e slide novo também não refazem o botão com foco.
+    const dot = part("dot-2");
+    carousel.setAttribute("intent", "danger");
+    carousel.setAttribute("gap", "20");
+    carousel.append(createSlide("Seis", "Entrou depois", "#e2e8f0"));
+    await waitFor(() => expect(part("dot-5")).toBeInTheDocument());
+    await expect(dot).toHaveFocus();
+
+    // Na ponta a seta avisa que não há mais slide, sem perder o foco nem emitir de novo.
+    const next = part("arrow-next");
+    next.focus();
+    await userEvent.keyboard("{Enter}{Enter}{Enter}");
+    await expect(carousel.index).toBe(5);
+    await expect(next).toHaveAttribute("aria-disabled", "true");
+    await expect(next).toHaveFocus();
+    await userEvent.keyboard("{Enter}{Enter}");
+    await expect(carousel.index).toBe(5);
+    await expect(changes).toEqual([1, 2, 3, 4, 5]);
+    await userEvent.click(part("arrow-prev"));
+    await expect(next).not.toHaveAttribute("aria-disabled");
+
+    // Regravar o mesmo start-index volta ao slide pedido, como antes.
+    carousel.setAttribute("start-index", "0");
+    await expect(carousel.index).toBe(0);
+    await expect(part("arrow-prev")).toHaveAttribute("aria-disabled", "true");
+  }
+};
+
+// A rolagem é lida 80 ms depois de parar. Um `next()` nesse intervalo voltava ao slide anterior e repetia o evento.
+export const NextRightAfterTheScrollStops = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: renderCarousel,
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const carousel = canvasElement.querySelector<CarouselElement & { next(): void }>("ark-carousel")!;
+    const changes: number[] = [];
+    carousel.addEventListener("ark-slide-change", (event) => changes.push((event as CustomEvent).detail.index));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    carousel.dispatchEvent(new Event("scroll"));
+    await new Promise((resolve) => setTimeout(resolve, 70));
+    carousel.next();
+    const slide = canvasElement.querySelector<HTMLElement>('[data-ark="carousel-slide-1"]')!;
+    await waitFor(() => expect(Math.abs(carousel.scrollLeft - slide.offsetLeft)).toBeLessThan(2));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await expect(carousel.index).toBe(1);
+    await expect(changes).toEqual([1]);
+  }
+};
+
+// Página ocupada no meio da rolagem suave: os 80 ms passam antes do quadro seguinte, e o slide mais próximo ainda é o de
+// antes. O índice voltava a ele e avançava de novo, com três eventos para uma troca.
+export const BusyPageDoesNotGoBack = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: renderCarousel,
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const carousel = canvasElement.querySelector<CarouselElement & { next(): void }>("ark-carousel")!;
+    const slide = canvasElement.querySelector<HTMLElement>('[data-ark="carousel-slide-1"]')!;
+    const changes: number[] = [];
+    carousel.addEventListener("ark-slide-change", (event) => changes.push((event as CustomEvent).detail.index));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    // Prende a página por mais de 80 ms no primeiro quadro da rolagem e em cada um até a metade do caminho.
+    let busy = false;
+    carousel.addEventListener("scroll", () => {
+      if (busy && carousel.scrollLeft > slide.offsetLeft / 2) return;
+      busy = true;
+      const end = performance.now() + 100;
+      while (performance.now() < end);
+    });
+    carousel.next();
+    await waitFor(() => expect(Math.abs(carousel.scrollLeft - slide.offsetLeft)).toBeLessThan(2));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await expect(busy).toBe(true);
+    await expect(carousel.index).toBe(1);
+    await expect(changes).toEqual([1]);
+  }
+};
+
+export const DotsAreVisibleAndLargeEnough = {
+  // Cena de teste: fica fora da Docs (uma grade de todos os intents nos dois temas), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const root = document.createElement("div");
+    root.style.cssText = "display:grid;gap:12px;max-width:360px";
+    for (const theme of ["light", "dark"]) {
+      for (const intent of ["primary", "secondary", "success", "warning", "danger", "info", "neutral"]) {
+        const el = document.createElement("ark-carousel");
+        el.setAttribute("theme", theme);
+        el.setAttribute("intent", intent);
+        for (let i = 0; i < 3; i++) {
+          const slide = document.createElement("p");
+          slide.textContent = `${intent} ${i + 1}`;
+          el.append(slide);
+        }
+        root.append(el);
+      }
+    }
+    return root;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const carousel of canvasElement.querySelectorAll<CarouselElement>("ark-carousel")) {
+      const dots = Array.from(carousel.querySelectorAll<HTMLElement>('[data-ark^="carousel-dot-"]'));
+      const [current, other] = dots.map((dot) => dot.firstElementChild as HTMLElement);
+      const name = `${carousel.getAttribute("intent")} no ${carousel.getAttribute("theme")}`;
+
+      // WCAG 2.5.8: 24 px por alvo, sem espaço morto entre eles; o desenho continua com 10 px.
+      for (const dot of dots) await expect(dot.getBoundingClientRect().width, name).toBeCloseTo(24, 0);
+      await expect(current.getBoundingClientRect().width, name).toBeCloseTo(10, 0);
+
+      // WCAG 1.4.11: o ponto atual é cheio na cor do intent, os outros são um anel vazio, e os dois passam de 3:1.
+      const painted = (el: HTMLElement, color: string): number => {
+        const probe = document.createElement("span");
+        probe.style.color = color;
+        el.parentElement!.append(probe);
+        const ratio = textContrast(probe);
+        probe.remove();
+        return ratio;
+      };
+      await expect(painted(current, getComputedStyle(current).backgroundColor), name).toBeGreaterThanOrEqual(3);
+      await expect(painted(other, getComputedStyle(other).borderTopColor), name).toBeGreaterThanOrEqual(3);
+      await expect(getComputedStyle(other).backgroundColor, name).toBe("rgba(0, 0, 0, 0)");
+    }
   }
 };

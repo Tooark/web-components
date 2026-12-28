@@ -1150,6 +1150,8 @@
   ark-carousel[data-ark-dragging] {
     cursor: grabbing;
     user-select: none;
+    /* O WebKit rola a caixa sozinho quando o ponteiro sai dela com o botão apertado. */
+    overflow-x: hidden;
   }
 
   /* Slides: filhos do usuário (tudo que não é o overlay do componente). */
