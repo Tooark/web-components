@@ -193,7 +193,7 @@ The wrappers need `@tooark/web-components` next to them, and chart, wysiwyg and 
 
 **`ark-clock`** — `value` (reads `HH:mm[:ss]`, always 24h; a pick writes it back as `HH:mm:ss`, with `:00` when there is no seconds column), `seconds` (seconds column), `step-minutes`, `hours-format` (`24` default or `12` with an AM/PM column), `lang` (`en`/`pt`/`es`/`custom` + `locale-json`), `theme`, `intent`. Emits `ark-change` with `detail: { value }`, always `HH:mm:ss`. The host is `display: inline-block`, so a `width` on it sizes the clock.
 
-**`ark-file-input`** — the `ark-input` grid (`label`, `helper`, `error` (boolean, the error state without a message) / `error-message` with `aria-invalid`/`aria-describedby`) around a drop zone: a dashed box with the component's own choose button (`chooseFile`), the drop hint (`dropHint`) and the list of selected file names (or `noFile`). A hidden native `<input type="file">` (`hidden`, `tabindex="-1"`) carries `name`, `accept`, `multiple`, `required` and `disabled` to the form, so `<fieldset disabled>` and `FormData` work as usual; the button opens the native picker and drag and drop onto the zone (highlighted with `data-ark-dragover`) sets the same input (only the first file without `multiple`; `accept` is enforced by the picker, not by the drop, unless `strict-accept` is set). A dropped folder is not a file (the browser hands it over as an empty `File` that cannot be read), so it is left out: the files dropped with it are kept, the list shows `foldersNotAccepted` and the announcement carries it, and a drop of folders alone changes nothing and emits no `change`. On every change it emits `change` with `detail: { files }` (an array of `File`) and announces the chosen names, or `noFile`, through core's `announce()`. `directory` (opt-in) turns the field into a folder picker: the hidden input gets `webkitdirectory` (plus `multiple`, so a browser without folder selection, as older mobile ones, falls back to choosing the folder's files), the button and the hint read `chooseFolder`/`dropFolderHint`, and a folder dropped on the zone is read to the end, subfolders included (loose files dropped with it are kept under their own name). The list becomes one summary line (the folder name when there is a single one, `fileCount` and the total size; `noFolder` when empty) and so does the announcement, and `change` carries `detail: { files, paths }`, where `paths[i]` is the path of `files[i]` from the folder name down (`collection/auth/login.bru`); `accept` does not filter a folder's content, and a form submits a dropped folder's files under their plain names, so read `paths` when the structure matters. Refusals (opt-in, outside `directory`): `strict-accept` applies `accept` to dropped files too, and to a file chosen through the picker's "All files" option (an extension like `.png`, a MIME type like `image/jpeg` or `image/*`; some systems hand a file over with an empty type, so list the extensions as well), and `max-size` (bytes) refuses larger files on both paths. Each reason emits one `ark-reject` with `detail: { files, reason }` (`"accept"` or `"size"`), the list shows `typeNotAccepted`/`sizeExceeded` with the names until the next selection and the announcement carries them; when nothing is left, the selection stays as it was and no `change` is emitted. `transient` hands the files over and empties itself (upload on select): `change` carries the files, then the field goes back to empty without a list of its own (only the refusal notices show up), so the list of uploaded files is yours; with it the form does not submit the files. A `reset` of the form empties the list along with the hidden input, without `change`, as `clear()` does. `size` (button height by the `--ark-size-*` token and text sizes), `intent` (focus, button and drag highlight), `rounded` (zone corners, default `lg`), `theme`, `lang`/`locale-json`, `testid`. JS: `files` (array), `paths` (array, the path of each file), `multiple`, `directory`, `disabled`, `clear()`, `focus()`, `inputElement`.
+**`ark-file-input`** — the `ark-input` grid (`label`, `helper`, `error` (boolean, the error state without a message) / `error-message` with `aria-invalid`/`aria-describedby`) around a drop zone: a dashed box with the component's own choose button (`chooseFile`), the drop hint (`dropHint`) and the list of selected file names (or `noFile`). A hidden native `<input type="file">` (`hidden`, `tabindex="-1"`) carries `name`, `accept`, `multiple`, `required` and `disabled` to the form, so `<fieldset disabled>` and `FormData` work as usual. With `required` it leaves `hidden` and stays in the layout, out of sight, so that a submit (or a `reportValidity()`) without a file stops at this field: the browser's own message shows under the zone, and the button gets `aria-invalid` and the focus, until a file is chosen; `checkValidity()` alone shows nothing. The description of the button says that the field is required and which files are in it. The button opens the native picker and drag and drop onto the zone (highlighted with `data-ark-dragover`) sets the same input (only the first file without `multiple`; `accept` is enforced by the picker, not by the drop, unless `strict-accept` is set). A dropped folder is not a file (the browser hands it over as an empty `File` that cannot be read), so it is left out: the files dropped with it are kept, the list shows `foldersNotAccepted` and the announcement carries it, and a drop of folders alone changes nothing and emits no `change`. On every change it emits `change` with `detail: { files }` (an array of `File`) and announces the chosen names, or `noFile`, through core's `announce()`. `directory` (opt-in) turns the field into a folder picker: the hidden input gets `webkitdirectory` (plus `multiple`, so a browser without folder selection, as older mobile ones, falls back to choosing the folder's files), the button and the hint read `chooseFolder`/`dropFolderHint`, and a folder dropped on the zone is read to the end, subfolders included (loose files dropped with it are kept under their own name). While it is read the zone is `aria-busy`, the list says `readingFolder` and the previous selection stands; another selection, `clear()` or taking the field out of the page ends the reading, with no `change`. It was made for folders of up to a few thousand files: 5,000 take seconds, and a project dropped with its `node_modules` can take minutes. The list becomes one summary line (the folder name when there is a single one, `fileCount` and the total size; `noFolder` when empty) and so does the announcement, and `change` carries `detail: { files, paths }`, where `paths[i]` is the path of `files[i]` from the folder name down (`collection/auth/login.bru`); `accept` does not filter a folder's content, and a form submits a dropped folder's files under their plain names, so read `paths` when the structure matters. Refusals (opt-in, outside `directory`): `strict-accept` applies `accept` to dropped files too, and to a file chosen through the picker's "All files" option (an extension like `.png`, a MIME type like `image/jpeg` or `image/*`; some systems hand a file over with an empty type, so list the extensions as well), and `max-size` (bytes) refuses larger files on both paths. Each reason emits one `ark-reject` with `detail: { files, reason }` (`"accept"` or `"size"`), the list shows `typeNotAccepted`/`sizeExceeded` with the names until the next selection and the announcement carries them; when nothing is left, the selection stays as it was and no `change` is emitted. With many files the names show at once and `change` does not wait for the sizes, which the browser fetches from the disk one by one: they follow in the list (`max-size` has to read them first). `transient` hands the files over and empties itself (upload on select): `change` carries the files, then the field goes back to empty without a list of its own (only the refusal notices show up), so the list of uploaded files is yours (see [Recipes](#recipes)); with it the form does not submit the files. A `reset` of the form empties the list along with the hidden input, without `change`, as `clear()` does. `size` (button height by the `--ark-size-*` token and text sizes), `intent` (focus, button and drag highlight), `rounded` (zone corners, default `lg`), `theme`, `lang`/`locale-json`, `testid`. JS: `files` (array), `paths` (array, the path of each file), `multiple`, `directory`, `disabled`, `clear()`, `focus()`, `inputElement`.
 
 **`ark-input`** — `type` (`text`, `password`, `email`, `number`, `tel`, `url`, `search`, `date`, `time`, `datetime-local`), `label` (becomes a real `<label for>`), `placeholder`, `value`, `name`, `size`, `intent`, `theme`, `rounded`, `helper`, `error`/`error-message` (with `aria-invalid`/`aria-describedby`), `disabled`, `required`, `readonly`. Prefix and suffix via children with `slot="prefix"`/`slot="suffix"`, positioned over the field's edges without being moved. A control of your own in one of them (a `<select>` for the unit, an `ark-select`) sends its `input`/`change` through the `ark-input` like the field's own, as any child does: a listener on the host checks `event.target`. `reveal` on a `type="password"` field adds a show/hide button (`aria-pressed`, labelled by `lang`/`locale-json`) that toggles the type; it coexists with a user suffix. Native attributes are mirrored onto the inner `<input>` as-is: `autocomplete`, `autofocus`, `inputmode`, `maxlength`, `minlength`, `pattern`, `min`, `max`, `step`, `spellcheck`, `list` (the id of a `<datalist>` on the page with the suggestions), `aria-label`. For composition: `focus()` and the `inputElement` getter. Stretched to a taller row (a flex row with the default `align-items: stretch`, or a grid row), label, field and message stay where they would be on their own and the extra height goes below; a field with neither label nor message stays centered in the row. The same holds for `ark-select`, `ark-file-input`, and `ark-checkbox`/`ark-radio` with `helper`. A form `reset` puts the `value` of the HTML back: the attribute is the field's default, as on the native `<input>`.
 
@@ -840,7 +840,7 @@ toast.success("Saved", { description: "Your changes were published." });
 
 ### Recipes
 
-Three things that are compositions of what already ships, not components of their own.
+Four things that are compositions of what already ships, not components of their own.
 
 **"Was this helpful?"** — two toggles in an exclusive group. Each toggle is named by its `aria-label`, the group by its own, and a second click on the pressed one clears the answer (`value` goes back to `""`):
 
@@ -898,6 +898,87 @@ document.querySelector("#helpful")!.addEventListener("change", (event) => {
   outline: 2px solid var(--ark-color-primary-ring);
 }
 ```
+
+**Upload as soon as a file is chosen** — with `transient`, `ark-file-input` hands the files over and goes back to empty, so the list of uploads, the progress and what the form submits are yours. Each upload gets an `ark-progress`, and once it ends a hidden field with the id your server answered (`announce` comes from `@tooark/core`):
+
+```html
+<ark-file-input
+  id="picker"
+  label="Evidence"
+  multiple
+  transient
+  accept=".png,.pdf"
+  strict-accept
+  max-size="5000000"
+></ark-file-input>
+<ul id="uploads" aria-label="Uploads"></ul>
+```
+
+```js
+const picker = document.querySelector("#picker");
+const uploads = document.querySelector("#uploads");
+
+// Your own rule: the reason for refusing a file, or "" when it is fine.
+const refuse = (file) => (file.name.includes(" ") ? `${file.name}: the name cannot have spaces.` : "");
+
+picker.addEventListener("ark-reject", () => picker.removeAttribute("error-message"));
+picker.addEventListener("change", async (event) => {
+  const files = event.detail.files;
+  const accepted = files.filter((file) => !refuse(file));
+  const problems = files.map(refuse).filter(Boolean).join(" ");
+  if (problems) {
+    picker.setAttribute("error-message", problems);
+    announce(problems, "assertive"); // writing error-message says nothing by itself
+  } else {
+    picker.removeAttribute("error-message");
+  }
+  if (accepted.length === 0) return;
+  const sent = (await Promise.all(accepted.map(send))).filter(Boolean).length;
+  announce(`${sent} of ${accepted.length} files sent`); // one message per choice: two in a row erase each other
+});
+
+async function send(file) {
+  const item = document.createElement("li");
+  const progress = document.createElement("ark-progress");
+  progress.setAttribute("label", `Upload of ${file.name}`);
+  progress.setAttribute("show-value", "");
+  item.append(file.name, progress);
+  uploads.append(item);
+  try {
+    const { id } = await uploadFile(file, (percent) => {
+      progress.value = percent;
+    });
+    const field = document.createElement("input"); // the form submits the id, not the file
+    field.type = "hidden";
+    field.name = "evidence";
+    field.value = id;
+    item.append(field);
+    return true;
+  } catch {
+    progress.replaceWith(" was not sent");
+    return false;
+  }
+}
+
+// XMLHttpRequest because fetch does not report the progress of an upload.
+function uploadFile(file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.upload.addEventListener("progress", (event) => onProgress(Math.round((100 * event.loaded) / event.total)));
+    request.addEventListener("load", () => {
+      if (request.status < 400) resolve(JSON.parse(request.responseText));
+      else reject(new Error("upload"));
+    });
+    request.addEventListener("error", () => reject(new Error("upload")));
+    request.open("POST", "/api/evidence");
+    const body = new FormData();
+    body.append("file", file);
+    request.send(body);
+  });
+}
+```
+
+Leave `name` and `required` out of this field: it always goes back to empty, so with `name` the form would submit an empty file, and with `required` it would never be valid. And hold the submit button until every upload ends, because only those have their hidden field in the form.
 
 ### Server-side rendering
 

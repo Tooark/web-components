@@ -193,7 +193,7 @@ Os wrappers pedem o `@tooark/web-components` junto, e chart, wysiwyg e code pede
 
 **`ark-clock`** — `value` (lê `HH:mm[:ss]`, sempre 24h; uma escolha o regrava como `HH:mm:ss`, com `:00` quando não há coluna de segundos), `seconds` (coluna de segundos), `step-minutes`, `hours-format` (`24` padrão ou `12` com coluna AM/PM), `lang` (`en`/`pt`/`es`/`custom` + `locale-json`), `theme`, `intent`. Emite `ark-change` com `detail: { value }`, sempre `HH:mm:ss`. O host é `display: inline-block`, então um `width` nele dimensiona o relógio.
 
-**`ark-file-input`** — a grid do `ark-input` (`label`, `helper`, `error` (booleano, o estado de erro sem mensagem) / `error-message` com `aria-invalid`/`aria-describedby`) em volta de uma zona de soltar: uma caixa tracejada com o botão de escolher do próprio componente (`chooseFile`), a dica de arrastar (`dropHint`) e a lista dos nomes escolhidos (ou `noFile`). Um `<input type="file">` nativo oculto (`hidden`, `tabindex="-1"`) leva `name`, `accept`, `multiple`, `required` e `disabled` ao formulário, então `<fieldset disabled>` e `FormData` funcionam como sempre; o botão abre o seletor nativo e arrastar e soltar na zona (realçada com `data-ark-dragover`) alimenta o mesmo input (só o primeiro arquivo sem `multiple`; `accept` é aplicado pelo seletor, não pelo drop, a menos que `strict-accept` esteja presente). Uma pasta solta não é um arquivo (o navegador a entrega como um `File` vazio que não dá para ler), então fica de fora: os arquivos soltos junto seguem, a lista mostra `foldersNotAccepted` e o anúncio o leva, e um drop só de pastas não muda nada nem emite `change`. A cada mudança emite `change` com `detail: { files }` (um array de `File`) e anuncia os nomes escolhidos, ou `noFile`, pelo `announce()` do core. `directory` (opt-in) faz do campo um seletor de pasta: o input oculto ganha `webkitdirectory` (e `multiple`, para o navegador sem seleção de pasta, como os mobile mais antigos, cair na escolha dos arquivos da pasta), o botão e a dica passam a `chooseFolder`/`dropFolderHint`, e uma pasta solta na zona é lida até o fim, com as subpastas (arquivos soltos junto seguem com o próprio nome). A lista vira uma linha de resumo (o nome da pasta quando é uma só, `fileCount` e o tamanho total; `noFolder` quando vazia), o anúncio também, e `change` leva `detail: { files, paths }`, em que `paths[i]` é o caminho de `files[i]` a partir do nome da pasta (`colecao/auth/login.bru`); `accept` não filtra o conteúdo de uma pasta, e um formulário envia os arquivos de uma pasta solta só com o nome, então leia `paths` quando a estrutura importar. Recusas (opt-in, fora de `directory`): `strict-accept` aplica o `accept` também aos arquivos soltos, e a um arquivo escolhido pela opção "Todos os arquivos" do seletor (uma extensão como `.png`, um tipo MIME como `image/jpeg` ou `image/*`; alguns sistemas entregam o arquivo com tipo vazio, então liste as extensões também), e `max-size` (bytes) recusa arquivos maiores nos dois caminhos. Cada motivo emite um `ark-reject` com `detail: { files, reason }` (`"accept"` ou `"size"`), a lista mostra `typeNotAccepted`/`sizeExceeded` com os nomes até a próxima seleção e o anúncio os leva; quando nada sobra, a seleção fica como estava e não há `change`. `transient` entrega os arquivos e se esvazia (envio ao escolher): o `change` leva os arquivos, depois o campo volta vazio, sem lista própria (só os avisos de recusa aparecem), então a lista dos enviados é sua; com ele o formulário não envia os arquivos. Um `reset` do formulário esvazia a lista junto com o input oculto, sem `change`, como o `clear()`. `size` (altura do botão pelo token `--ark-size-*` e tamanho dos textos), `intent` (foco, botão e realce ao arrastar), `rounded` (cantos da zona, padrão `lg`), `theme`, `lang`/`locale-json`, `testid`. JS: `files` (array), `paths` (array, o caminho de cada arquivo), `multiple`, `directory`, `disabled`, `clear()`, `focus()`, `inputElement`.
+**`ark-file-input`** — a grid do `ark-input` (`label`, `helper`, `error` (booleano, o estado de erro sem mensagem) / `error-message` com `aria-invalid`/`aria-describedby`) em volta de uma zona de soltar: uma caixa tracejada com o botão de escolher do próprio componente (`chooseFile`), a dica de arrastar (`dropHint`) e a lista dos nomes escolhidos (ou `noFile`). Um `<input type="file">` nativo oculto (`hidden`, `tabindex="-1"`) leva `name`, `accept`, `multiple`, `required` e `disabled` ao formulário, então `<fieldset disabled>` e `FormData` funcionam como sempre. Com `required` ele sai do `hidden` e fica no layout, fora da vista, para um envio (ou um `reportValidity()`) sem arquivo parar neste campo: a mensagem do próprio navegador aparece embaixo da zona, e o botão recebe `aria-invalid` e o foco, até um arquivo ser escolhido; o `checkValidity()` sozinho não mostra nada. A descrição do botão diz que o campo é obrigatório e quais arquivos estão nele. O botão abre o seletor nativo e arrastar e soltar na zona (realçada com `data-ark-dragover`) alimenta o mesmo input (só o primeiro arquivo sem `multiple`; `accept` é aplicado pelo seletor, não pelo drop, a menos que `strict-accept` esteja presente). Uma pasta solta não é um arquivo (o navegador a entrega como um `File` vazio que não dá para ler), então fica de fora: os arquivos soltos junto seguem, a lista mostra `foldersNotAccepted` e o anúncio o leva, e um drop só de pastas não muda nada nem emite `change`. A cada mudança emite `change` com `detail: { files }` (um array de `File`) e anuncia os nomes escolhidos, ou `noFile`, pelo `announce()` do core. `directory` (opt-in) faz do campo um seletor de pasta: o input oculto ganha `webkitdirectory` (e `multiple`, para o navegador sem seleção de pasta, como os mobile mais antigos, cair na escolha dos arquivos da pasta), o botão e a dica passam a `chooseFolder`/`dropFolderHint`, e uma pasta solta na zona é lida até o fim, com as subpastas (arquivos soltos junto seguem com o próprio nome). Durante a leitura a zona fica `aria-busy`, a lista diz `readingFolder` e a seleção anterior continua valendo; outra seleção, o `clear()` ou tirar o campo da página encerra a leitura, sem `change`. O campo foi pensado para pastas de até alguns milhares de arquivos: 5.000 levam segundos, e um projeto solto com o `node_modules` pode levar minutos. A lista vira uma linha de resumo (o nome da pasta quando é uma só, `fileCount` e o tamanho total; `noFolder` quando vazia), o anúncio também, e `change` leva `detail: { files, paths }`, em que `paths[i]` é o caminho de `files[i]` a partir do nome da pasta (`colecao/auth/login.bru`); `accept` não filtra o conteúdo de uma pasta, e um formulário envia os arquivos de uma pasta solta só com o nome, então leia `paths` quando a estrutura importar. Recusas (opt-in, fora de `directory`): `strict-accept` aplica o `accept` também aos arquivos soltos, e a um arquivo escolhido pela opção "Todos os arquivos" do seletor (uma extensão como `.png`, um tipo MIME como `image/jpeg` ou `image/*`; alguns sistemas entregam o arquivo com tipo vazio, então liste as extensões também), e `max-size` (bytes) recusa arquivos maiores nos dois caminhos. Cada motivo emite um `ark-reject` com `detail: { files, reason }` (`"accept"` ou `"size"`), a lista mostra `typeNotAccepted`/`sizeExceeded` com os nomes até a próxima seleção e o anúncio os leva; quando nada sobra, a seleção fica como estava e não há `change`. Com muitos arquivos os nomes aparecem na hora e o `change` não espera pelos tamanhos, que o navegador busca no disco um por um: eles chegam depois à lista (o `max-size` precisa lê-los antes). `transient` entrega os arquivos e se esvazia (envio ao escolher): o `change` leva os arquivos, depois o campo volta vazio, sem lista própria (só os avisos de recusa aparecem), então a lista dos enviados é sua (veja [Receitas](#receitas)); com ele o formulário não envia os arquivos. Um `reset` do formulário esvazia a lista junto com o input oculto, sem `change`, como o `clear()`. `size` (altura do botão pelo token `--ark-size-*` e tamanho dos textos), `intent` (foco, botão e realce ao arrastar), `rounded` (cantos da zona, padrão `lg`), `theme`, `lang`/`locale-json`, `testid`. JS: `files` (array), `paths` (array, o caminho de cada arquivo), `multiple`, `directory`, `disabled`, `clear()`, `focus()`, `inputElement`.
 
 **`ark-input`** — `type` (`text`, `password`, `email`, `number`, `tel`, `url`, `search`, `date`, `time`, `datetime-local`), `label` (vira `<label for>` real), `placeholder`, `value`, `name`, `size`, `intent`, `theme`, `rounded`, `helper`, `error`/`error-message` (com `aria-invalid`/`aria-describedby`), `disabled`, `required`, `readonly`. Prefixo e sufixo via filhos com `slot="prefix"`/`slot="suffix"`, posicionados sobre as pontas do campo sem serem movidos. Um controle seu num deles (um `<select>` de unidade, um `ark-select`) manda o `input`/`change` dele pelo `ark-input` como os do próprio campo, como qualquer filho: um listener no host confere `event.target`. `reveal` num campo `type="password"` adiciona um botão de mostrar/ocultar (`aria-pressed`, rotulado por `lang`/`locale-json`) que alterna o tipo; convive com um sufixo do usuário. Atributos nativos são espelhados no `<input>` interno sem interpretação: `autocomplete`, `autofocus`, `inputmode`, `maxlength`, `minlength`, `pattern`, `min`, `max`, `step`, `spellcheck`, `list` (o id de um `<datalist>` da página com as sugestões), `aria-label`. Para composição: `focus()` e o getter `inputElement`. Esticado numa linha mais alta (um flex com o `align-items: stretch` padrão, ou uma linha de grid), rótulo, campo e mensagem ficam onde ficariam sozinhos e a sobra vai para baixo; um campo sem rótulo nem mensagem segue centrado na linha. Vale também para `ark-select`, `ark-file-input` e `ark-checkbox`/`ark-radio` com `helper`. Um `reset` do formulário devolve o `value` do HTML: o atributo é o padrão do campo, como no `<input>` nativo.
 
@@ -840,7 +840,7 @@ toast.success("Salvo", { description: "Suas alterações foram publicadas." });
 
 ### Receitas
 
-Três coisas que são composições do que já existe, e não componentes próprios.
+Quatro coisas que são composições do que já existe, e não componentes próprios.
 
 **"Isto ajudou?"** — dois toggles num grupo exclusivo. Cada toggle é nomeado pelo próprio `aria-label`, o grupo pelo dele, e um segundo clique no que está pressionado limpa a resposta (`value` volta a `""`):
 
@@ -898,6 +898,87 @@ document.querySelector("#ajudou")!.addEventListener("change", (event) => {
   outline: 2px solid var(--ark-color-primary-ring);
 }
 ```
+
+**Envio assim que o arquivo é escolhido** — com `transient`, o `ark-file-input` entrega os arquivos e volta vazio, então a lista de envios, o progresso e o que o formulário envia são seus. Cada envio ganha um `ark-progress` e, quando termina, um campo oculto com o id que o seu servidor respondeu (`announce` vem de `@tooark/core`):
+
+```html
+<ark-file-input
+  id="picker"
+  label="Evidências"
+  multiple
+  transient
+  accept=".png,.pdf"
+  strict-accept
+  max-size="5000000"
+></ark-file-input>
+<ul id="uploads" aria-label="Envios"></ul>
+```
+
+```js
+const picker = document.querySelector("#picker");
+const uploads = document.querySelector("#uploads");
+
+// A sua regra: o motivo da recusa de um arquivo, ou "" quando ele serve.
+const refuse = (file) => (file.name.includes(" ") ? `${file.name}: o nome não pode ter espaços.` : "");
+
+picker.addEventListener("ark-reject", () => picker.removeAttribute("error-message"));
+picker.addEventListener("change", async (event) => {
+  const files = event.detail.files;
+  const accepted = files.filter((file) => !refuse(file));
+  const problems = files.map(refuse).filter(Boolean).join(" ");
+  if (problems) {
+    picker.setAttribute("error-message", problems);
+    announce(problems, "assertive"); // gravar o error-message não fala sozinho
+  } else {
+    picker.removeAttribute("error-message");
+  }
+  if (accepted.length === 0) return;
+  const sent = (await Promise.all(accepted.map(send))).filter(Boolean).length;
+  announce(`${sent} de ${accepted.length} arquivos enviados`); // um aviso por escolha: dois seguidos se apagam
+});
+
+async function send(file) {
+  const item = document.createElement("li");
+  const progress = document.createElement("ark-progress");
+  progress.setAttribute("label", `Envio de ${file.name}`);
+  progress.setAttribute("show-value", "");
+  item.append(file.name, progress);
+  uploads.append(item);
+  try {
+    const { id } = await uploadFile(file, (percent) => {
+      progress.value = percent;
+    });
+    const field = document.createElement("input"); // o formulário leva o id, não o arquivo
+    field.type = "hidden";
+    field.name = "evidence";
+    field.value = id;
+    item.append(field);
+    return true;
+  } catch {
+    progress.replaceWith(" não foi enviado");
+    return false;
+  }
+}
+
+// XMLHttpRequest porque o fetch não informa o progresso de um envio.
+function uploadFile(file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.upload.addEventListener("progress", (event) => onProgress(Math.round((100 * event.loaded) / event.total)));
+    request.addEventListener("load", () => {
+      if (request.status < 400) resolve(JSON.parse(request.responseText));
+      else reject(new Error("upload"));
+    });
+    request.addEventListener("error", () => reject(new Error("upload")));
+    request.open("POST", "/api/evidence");
+    const body = new FormData();
+    body.append("file", file);
+    request.send(body);
+  });
+}
+```
+
+Deixe `name` e `required` fora deste campo: ele sempre volta vazio, então com `name` o formulário enviaria um arquivo vazio, e com `required` ele nunca seria válido. E segure o botão de salvar até todos os envios terminarem, porque só esses têm o campo oculto no formulário.
 
 ### Renderização no servidor
 

@@ -689,3 +689,245 @@ export const FormReset = {
     await expect(changes).toEqual(["a.pdf,b.pdf", "c.pdf"]);
   }
 };
+
+// Com `required`, um envio sem arquivo para no campo e diz o motivo: a mensagem do navegador na página, `aria-invalid`
+// e o foco no botão. O `checkValidity()`, que um app chama a cada tecla para ligar o botão de enviar, não mostra nada
+// nem tira o foco de quem digita. A descrição do botão diz que o campo é obrigatório e quais arquivos estão nele.
+export const RequiredSaysWhatIsMissing = {
+  render: () => {
+    const form = document.createElement("form");
+    form.className = "grid justify-items-start gap-3";
+    const name = document.createElement("input");
+    name.setAttribute("aria-label", "Nome");
+    name.className = "rounded-md border border-slate-300 px-3 py-1.5 text-sm";
+    const send = document.createElement("button");
+    send.className = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700";
+    send.textContent = "Enviar";
+    form.append(
+      name,
+      createFileInput({ label: "Comprovante", helper: "PDF de até 2 MB", name: "f", required: true, lang: "pt" }),
+      send
+    );
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const host = canvasElement.querySelector("ark-file-input") as FileInputEl;
+    const input = host.inputElement;
+    const button = canvas.getByRole("button", { name: "Comprovante Escolher arquivo" });
+    const name = canvas.getByRole("textbox", { name: "Nome" });
+    const send = canvas.getByRole("button", { name: "Enviar" });
+    const message = () => host.querySelector<HTMLElement>("p")?.textContent;
+    let submits = 0;
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      submits += 1;
+    });
+    await expect(button).toHaveAccessibleDescription("Obrigatório PDF de até 2 MB");
+
+    // A conferência a cada tecla continua silenciosa.
+    form.addEventListener("input", () => form.checkValidity());
+    await userEvent.type(name, "Ana");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await expect(name).toHaveFocus();
+    await expect(name).toHaveValue("Ana");
+    await expect(button).toHaveAttribute("aria-invalid", "false");
+    await expect(message()).toBe("PDF de até 2 MB");
+
+    // O envio para no campo.
+    await userEvent.click(send);
+    await waitFor(() => expect(button).toHaveFocus());
+    await expect(submits).toBe(0);
+    await expect(input.validationMessage).not.toBe("");
+    await expect(message()).toBe(input.validationMessage);
+    await expect(button).toHaveAttribute("aria-invalid", "true");
+    await expect(button).toHaveAccessibleDescription(`Obrigatório ${input.validationMessage}`);
+
+    // De novo, a partir de outro campo: o foco volta ao botão.
+    name.focus();
+    form.requestSubmit();
+    await waitFor(() => expect(button).toHaveFocus());
+
+    // Com o arquivo a mensagem sai, a descrição passa a dizer qual é, e o envio segue.
+    input.files = fileList("recibo.pdf");
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    await expect(message()).toBe("PDF de até 2 MB");
+    await expect(button).toHaveAttribute("aria-invalid", "false");
+    await expect(button).toHaveAccessibleDescription(/^Obrigatório recibo\.pdf \d+ B PDF de até 2 MB$/);
+    await userEvent.click(send);
+    await expect(submits).toBe(1);
+
+    // O clique no rótulo leva ao botão, sem reclamar do campo vazio.
+    host.clear();
+    await userEvent.click(host.querySelector("label") as HTMLElement);
+    await expect(button).toHaveFocus();
+    await expect(button).toHaveAttribute("aria-invalid", "false");
+
+    // Sem `required` o input volta a ficar oculto de todo, como sempre foi.
+    await expect(input.hidden).toBe(false);
+    host.removeAttribute("required");
+    await expect(input.hidden).toBe(true);
+    await expect(button).toHaveAccessibleDescription("PDF de até 2 MB");
+  }
+};
+
+// O tamanho de um arquivo do disco custa uma consulta ao sistema, com a aba parada. Com muitos arquivos os nomes e o
+// `change` não esperam por ela: os tamanhos que faltam chegam depois. Com poucos, a lista já sai completa no `change`.
+// Em `transient`, que não tem lista, nenhum é lido.
+export const SizesDoNotHoldTheChange = {
+  tags: ["!autodocs"],
+  render: () => {
+    const transient = createFileInput({ label: "Anexar", multiple: true, lang: "pt" });
+    transient.setAttribute("transient", "");
+    return column(createFileInput({ label: "Anexos", multiple: true, lang: "pt" }), transient);
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [host, transient] = Array.from(canvasElement.querySelectorAll("ark-file-input")) as FileInputEl[];
+    const names = (total: number) => Array.from({ length: total }, (_, index) => `a${index}.txt`);
+    const sized = () =>
+      Array.from(host.querySelectorAll('[data-ark="file-input-item"]')).filter((item) =>
+        /\d B$/.test(item.textContent ?? "")
+      ).length;
+    const pick = (field: FileInputEl, total: number) => {
+      field.inputElement.files = fileList(...names(total));
+      field.inputElement.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    const native = Object.getOwnPropertyDescriptor(Blob.prototype, "size") as PropertyDescriptor;
+    let reads = 0;
+    // Um disco lento: 4 ms por arquivo, com a aba parada, como no Chromium e no WebKit.
+    Object.defineProperty(Blob.prototype, "size", {
+      configurable: true,
+      get() {
+        reads += 1;
+        const end = performance.now() + 4;
+        while (performance.now() < end);
+        return native.get?.call(this);
+      }
+    });
+    try {
+      const atChange: Array<{ items: number; sized: number }> = [];
+      host.addEventListener("change", () => {
+        atChange.push({ items: host.querySelectorAll('[data-ark="file-input-item"]').length, sized: sized() });
+      });
+      pick(host, 60);
+      await expect(atChange).toHaveLength(1);
+      await expect(atChange[0].items).toBe(60);
+      await expect(atChange[0].sized).toBeLessThan(60);
+      await waitFor(() => expect(sized()).toBe(60), { timeout: 3000 });
+
+      pick(host, 5);
+      await expect(atChange[1]).toEqual({ items: 5, sized: 5 });
+
+      reads = 0;
+      pick(transient, 60);
+      await expect(transient.files).toHaveLength(0);
+      await expect(reads).toBe(0);
+    } finally {
+      Object.defineProperty(Blob.prototype, "size", native);
+    }
+  }
+};
+
+// A leitura de uma pasta solta pode levar segundos. Enquanto ela dura, a zona fica `aria-busy`, a lista diz o que está
+// acontecendo e a seleção anterior vale inteira, com os caminhos. Outra seleção, o `clear()` e a saída da página
+// encerram a leitura, sem `change` nem anúncio; mudar o campo de lugar, não.
+export const FolderReadingCanStop = {
+  tags: ["!autodocs"],
+  render: () => createFileInput({ label: "Pasta", directory: true, lang: "pt" }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const host = canvasElement.querySelector("ark-file-input") as FileInputEl;
+    const zone = host.querySelector('[data-ark="file-input-zone"]') as HTMLElement;
+    const list = host.querySelector('[data-ark="file-input-list"]') as HTMLElement;
+    const changes: string[][] = [];
+    host.addEventListener("change", (event) => changes.push((event as CustomEvent<{ paths: string[] }>).detail.paths));
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    let asked = 0;
+    let open = 0;
+    let together = 0;
+    // Uma pasta de um lote só, cujos arquivos respondem 10 ms depois do pedido.
+    const drop = (folder: string, total: number, subfolders = 0) => {
+      const file = (name: string) => ({
+        name,
+        isFile: true,
+        isDirectory: false,
+        file: (ok: (file: File) => void) => {
+          asked += 1;
+          open += 1;
+          together = Math.max(together, open);
+          setTimeout(() => {
+            open -= 1;
+            ok(new File(["x"], name));
+          }, 10);
+        }
+      });
+      const directory = (name: string, children: object[]) => {
+        const batches = [children, []];
+        return {
+          name,
+          isFile: false,
+          isDirectory: true,
+          createReader: () => ({ readEntries: (ok: (batch: object[]) => void) => ok(batches.shift() ?? []) })
+        };
+      };
+      const files = () => Array.from({ length: total }, (_, index) => file(`${index}.txt`));
+      const inner = Array.from({ length: subfolders }, (_, index) => directory(`sub${index}`, files()));
+      const event = new Event("drop", { bubbles: true, cancelable: true });
+      const entry = directory(folder, [...inner, ...files()]);
+      Object.defineProperty(event, "dataTransfer", {
+        value: { items: [{ kind: "file", webkitGetAsEntry: () => entry, getAsFile: () => null }], files: [] }
+      });
+      zone.dispatchEvent(event);
+    };
+
+    // Os arquivos de um lote são pedidos juntos, e a ordem final continua a dos caminhos.
+    drop("pequena", 3, 1);
+    await expect(zone).toHaveAttribute("aria-busy", "true");
+    await expect(list.textContent).toBe("Lendo a pasta…");
+    await waitFor(() => expect(changes).toHaveLength(1));
+    const small = ["0.txt", "1.txt", "2.txt", "sub0/0.txt", "sub0/1.txt", "sub0/2.txt"].map(
+      (path) => `pequena/${path}`
+    );
+    await expect(changes[0]).toEqual(small);
+    await expect(together).toBe(3);
+    await expect(zone).not.toHaveAttribute("aria-busy");
+    await expect(list.textContent).toMatch(/^pequena6 arquivo\(s\) · 6 B$/);
+
+    // No meio da leitura seguinte, a seleção anterior ainda é a do campo, com os caminhos.
+    drop("grande", 2, 20);
+    await wait(25);
+    await expect(host.paths).toEqual(small);
+
+    // clear() encerra: nada mais é pedido, nada sai, e a zona volta ao normal.
+    host.clear();
+    await expect(zone).not.toHaveAttribute("aria-busy");
+    await expect(list.textContent).toBe("Nenhuma pasta selecionada");
+    await wait(20);
+    asked = 0;
+    await wait(80);
+    await expect(asked).toBe(0);
+    await expect(changes).toHaveLength(1);
+
+    // Mudar o campo de lugar na página não encerra.
+    drop("movida", 1, 4);
+    await wait(15);
+    const place = document.createElement("div");
+    canvasElement.append(place);
+    place.append(host);
+    await waitFor(() => expect(changes).toHaveLength(2));
+    await expect(changes[1]).toHaveLength(5);
+
+    // Tirar da página encerra; de volta, o campo mostra a seleção que tinha.
+    drop("grande", 2, 20);
+    await wait(25);
+    host.remove();
+    await wait(20);
+    asked = 0;
+    await wait(80);
+    await expect(asked).toBe(0);
+    await expect(changes).toHaveLength(2);
+    place.append(host);
+    await expect(zone).not.toHaveAttribute("aria-busy");
+    await expect(list.textContent).toMatch(/^movida5 arquivo\(s\) · 5 B$/);
+  }
+};

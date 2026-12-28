@@ -349,6 +349,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     transient: "Entrega os arquivos em `change` e esvazia (envio ao escolher), sem lista própria.",
     multiple: "Vários arquivos.",
     directory: "Seleção de uma pasta inteira.",
+    required: "Sem arquivo, o envio para no campo, com a mensagem do navegador embaixo da zona e o foco no botão.",
     rounded: { description: "Cantos da zona.", type: ROUNDED, default: "lg" }
   },
   "ark-combobox": {

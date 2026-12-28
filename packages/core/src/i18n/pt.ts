@@ -79,6 +79,8 @@ export const pt: ArkLocale = {
   dropFolderHint: "ou arraste e solte uma pasta aqui",
   noFolder: "Nenhuma pasta selecionada",
   fileCount: "{count} arquivo(s)",
+  readingFolder: "Lendo a pasta…",
+  required: "Obrigatório",
   showPassword: "Mostrar senha",
   hidePassword: "Ocultar senha",
   loading: "Carregando",

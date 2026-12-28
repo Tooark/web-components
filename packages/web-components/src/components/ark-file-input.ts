@@ -19,6 +19,40 @@ let arkFileInputIdCounter = 0;
 /** Arquivos recusados por motivo, para os avisos da lista. */
 type Rejected = { accept: File[]; size: File[] };
 
+/** Um arquivo de uma pasta solta e o caminho dele a partir do nome da pasta. */
+type FoundFile = { file: File; path: string };
+
+/** Quantos arquivos de uma pasta são pedidos juntos ao navegador: o tamanho do lote do `readEntries` no Chromium. */
+const READ_TOGETHER = 100;
+
+/** Tempo, em ms, que uma fatia de trabalho segura a aba antes de devolver a vez à página. */
+const SLICE_MS = 8;
+
+/** Tempo, em ms, que a leitura dos tamanhos pode levar antes de mostrar a lista; o resto deles vem em fatias. */
+const FIRST_SIZES_MS = 50;
+
+/**
+ * Passa `work` por todos os itens, em fatias: esgotado o tempo da fatia, a página responde antes da próxima. A
+ * primeira roda na hora, sem esperar nada. Para, e devolve `false`, quando `valid` diz que o trabalho não serve mais.
+ */
+async function inSlices<T>(
+  items: readonly T[],
+  work: (item: T, index: number) => void,
+  valid: () => boolean,
+  first = SLICE_MS
+): Promise<boolean> {
+  let end = performance.now() + first;
+  for (let index = 0; index < items.length; index += 1) {
+    if (performance.now() >= end) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      if (!valid()) return false;
+      end = performance.now() + SLICE_MS;
+    }
+    work(items[index], index);
+  }
+  return true;
+}
+
 /** Ícone de enviar (seta para cima numa bandeja), chrome do botão de escolher. */
 const UPLOAD_SVG = `
   <svg class="ark:h-[1em] ark:w-[1em]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -47,10 +81,12 @@ type ArkFileInputPalette = {
  * seletor nativo e soltar arquivos na zona alimenta o mesmo input. Toda
  * mudança emite `change` com os arquivos e anuncia os nomes ao leitor de
  * tela. O rótulo aponta para o input (associação nativa) e nomeia o botão
- * junto do próprio texto dele. Com `directory` o campo escolhe uma pasta: o
- * seletor abre em modo pasta, uma pasta solta é lida até o fim, a lista vira
- * um resumo e `change` leva também o caminho de cada arquivo. Sem ele, uma
- * pasta solta é recusada com aviso.
+ * junto do próprio texto dele. Com `required`, um envio sem arquivo para
+ * neste campo: a mensagem do navegador aparece embaixo da zona e o botão
+ * recebe o foco. Com `directory` o campo escolhe uma pasta: o seletor abre em
+ * modo pasta, uma pasta solta é lida até o fim, a lista vira um resumo e
+ * `change` leva também o caminho de cada arquivo. Sem ele, uma pasta solta é
+ * recusada com aviso.
  */
 export class ArkFileInput extends HTMLElementBase {
   static readonly tagName = "ark-file-input";
@@ -61,6 +97,7 @@ export class ArkFileInput extends HTMLElementBase {
   private buttonEl: HTMLButtonElement | null = null;
   private hintEl: HTMLSpanElement | null = null;
   private listEl: HTMLUListElement | null = null;
+  private requiredEl: HTMLSpanElement | null = null;
   private messageEl: HTMLParagraphElement | null = null;
   /** Profundidade de dragenter/dragleave, porque eles disparam também nos filhos da zona. */
   private dragDepth = 0;
@@ -70,12 +107,20 @@ export class ArkFileInput extends HTMLElementBase {
   private droppedPaths: string[] | null = null;
   /** Conta as seleções: a leitura assíncrona de uma pasta solta só é publicada se nada veio depois dela. */
   private selectionSeq = 0;
+  /** Uma pasta solta está sendo lida: a lista diz isso, e a seleção anterior continua valendo até o fim. */
+  private reading = false;
+  /** Conta as montagens da lista: os tamanhos que faltam só são lidos enquanto ela for a que está na tela. */
+  private listSeq = 0;
   /** Arquivos recusados na última seleção (`strict-accept`, `max-size`): a lista mostra o aviso até a próxima. */
   private rejected: Rejected = { accept: [], size: [] };
   /** Seleção publicada por último, para voltar a ela quando o seletor trouxe só arquivos recusados. */
   private lastFiles: File[] = [];
   /** Formulário do input oculto enquanto o host está conectado: o `reset` dele esvazia a lista. */
   private resetForm: HTMLFormElement | null = null;
+  /** O navegador acabou de recusar o campo; vale até o fim da tarefa, em que ele escolhe quem recebe o foco. */
+  private refused = false;
+  /** O envio parou neste campo: a mensagem do navegador fica na tela até a próxima seleção. */
+  private missing = false;
 
   static get observedAttributes(): string[] {
     return [
@@ -174,7 +219,7 @@ export class ArkFileInput extends HTMLElementBase {
     // Sem isso, um seletor que trouxesse só recusados devolveria a seleção que acabou de ser limpa.
     this.lastFiles = [];
     this.resetSelection();
-    this.syncList();
+    this.updateAppearance();
   }
 
   focus(options?: FocusOptions): void {
@@ -203,7 +248,7 @@ export class ArkFileInput extends HTMLElementBase {
         // Só arquivos recusados: a seleção volta à anterior e não há `change`, como num drop sem nada aproveitável.
         this.inputEl.files = ArkFileInput.toFileList(this.lastFiles);
         this.rejected = rejected;
-        this.syncList();
+        this.updateAppearance();
         announce(this.notices(this.getLocale()).join(". "));
         return;
       }
@@ -222,17 +267,50 @@ export class ArkFileInput extends HTMLElementBase {
       if (event.defaultPrevented || !this.inputEl || this.inputEl.files?.length) return;
       this.lastFiles = [];
       this.resetSelection();
-      this.syncList();
+      this.updateAppearance();
     }, 0);
   };
 
-  // Uma seleção nova (seletor, drop ou clear) descarta os avisos, os caminhos do drop anterior e a leitura em curso.
+  // Uma seleção nova (seletor, drop ou clear) descarta os avisos, os caminhos do drop anterior e a leitura em curso. A
+  // mensagem de campo obrigatório também sai, mesmo no clear(): só um envio novo a traz de volta.
   private resetSelection(): void {
     this.folderRejected = false;
     this.droppedPaths = null;
     this.rejected = { accept: [], size: [] };
     this.selectionSeq += 1;
+    this.missing = false;
+    this.setReading(false);
   }
+
+  private setReading(reading: boolean): void {
+    this.reading = reading;
+    if (reading) this.zoneEl?.setAttribute("aria-busy", "true");
+    else this.zoneEl?.removeAttribute("aria-busy");
+  }
+
+  // O navegador recusa o campo no envio, no `reportValidity()` e também no `checkValidity()`, que um app pode chamar a
+  // cada tecla de outro campo para ligar o botão de enviar. O evento é o mesmo; o que muda é que só nos dois primeiros
+  // ele leva o foco ao input, na mesma tarefa, e é esse foco que pede a mensagem (ver `handleInputFocus`). O foco passa
+  // ao botão na tarefa seguinte: aí o balão do navegador já existe e fecha ao perder o campo. Na mesma, ele ficaria por
+  // cima da zona, e o Firefox, que não veria a saída, não voltaria a dar o foco no próximo envio.
+  private readonly handleInvalid = (): void => {
+    this.refused = true;
+    setTimeout(() => {
+      this.refused = false;
+      if (this.inputEl?.matches(":focus")) this.buttonEl?.focus();
+    }, 0);
+  };
+
+  // O input nativo, que ninguém vê, recebe o foco do navegador num envio recusado, quando a mensagem dele passa a fazer
+  // parte da página (o leitor de tela a lê na descrição do botão), e no clique do rótulo, que só vai ao botão.
+  private readonly handleInputFocus = (): void => {
+    if (!this.refused) {
+      this.buttonEl?.focus();
+      return;
+    }
+    this.missing = true;
+    this.updateAppearance();
+  };
 
   private static toFileList(files: File[]): FileList {
     const transfer = new DataTransfer();
@@ -282,23 +360,27 @@ export class ArkFileInput extends HTMLElementBase {
     }
     for (const reason of ["accept", "size"] as const) {
       if (rejected[reason].length === 0) continue;
-      const detail: ArkFileRejectDetail = { files: rejected[reason], reason };
+      // Uma cópia: esta lista ainda vai virar o aviso na tela, e o app pode alterar a que recebe.
+      const detail: ArkFileRejectDetail = { files: rejected[reason].slice(), reason };
       this.dispatchEvent(new CustomEvent("ark-reject", { detail, bubbles: true, composed: true }));
     }
     return { kept, rejected };
   }
 
-  // Avisos da última seleção, na ordem da lista: pasta recusada, tipo recusado, tamanho excedido.
+  // Avisos da última seleção, na ordem da lista: pasta recusada, tipo recusado, tamanho excedido. Os nomes entram por
+  // uma função porque, num texto, o `replace` daria sentido próprio a um `$&` ou `$$` do nome do arquivo.
   private notices(locale: ArkLocale): string[] {
     const names = (files: File[]): string => files.map((file) => file.name).join(", ");
     const notes: string[] = [];
     if (this.folderRejected) notes.push(locale.foldersNotAccepted);
-    if (this.rejected.accept.length) notes.push(locale.typeNotAccepted.replace("{files}", names(this.rejected.accept)));
+    if (this.rejected.accept.length) {
+      notes.push(locale.typeNotAccepted.replace("{files}", () => names(this.rejected.accept)));
+    }
     if (this.rejected.size.length) {
       notes.push(
         locale.sizeExceeded
           .replace("{size}", ArkFileInput.formatSize(this.maxSize()))
-          .replace("{files}", names(this.rejected.size))
+          .replace("{files}", () => names(this.rejected.size))
       );
     }
     return notes;
@@ -307,7 +389,7 @@ export class ArkFileInput extends HTMLElementBase {
   // Lista, anúncio e `change` da seleção atual do input. Em modo pasta o anúncio é o resumo e `detail` leva os
   // caminhos; fora dele o detail é só `{ files }`, como sempre foi.
   private publish(): void {
-    this.syncList();
+    this.updateAppearance();
     const files = this.files;
     const locale = this.getLocale();
     if (this.directory) {
@@ -326,19 +408,17 @@ export class ArkFileInput extends HTMLElementBase {
     if (this.hasAttribute("transient") && this.inputEl) {
       this.inputEl.value = "";
       this.lastFiles = [];
-      this.syncList();
     }
   }
 
-  // Resumo da seleção em modo pasta: o nome da pasta, quando todos os caminhos saem da mesma, a contagem e o tamanho.
-  private summarize(locale: ArkLocale): { folder: string; count: string; size: number } {
-    const files = this.files;
-    const roots = new Set(this.paths.map((path) => (path.includes("/") ? path.slice(0, path.indexOf("/")) : "")));
+  // Resumo da seleção em modo pasta: o nome da pasta, quando todos os caminhos saem da mesma, e a contagem.
+  private summarize(locale: ArkLocale): { folder: string; count: string } {
+    const paths = this.paths;
+    const roots = new Set(paths.map((path) => (path.includes("/") ? path.slice(0, path.indexOf("/")) : "")));
     const [root = ""] = roots;
     return {
       folder: roots.size === 1 ? root : "",
-      count: locale.fileCount.replace("{count}", String(files.length)),
-      size: files.reduce((total, file) => total + file.size, 0)
+      count: locale.fileCount.replace("{count}", String(paths.length))
     };
   }
 
@@ -362,45 +442,65 @@ export class ArkFileInput extends HTMLElementBase {
     return { files, folders };
   }
 
-  // Lê uma pasta solta até o fim, descendo nas subpastas. readEntries devolve lotes (100 no Chromium), então é
-  // chamado até vir vazio; uma entrada que falha ao ler fica de fora sem derrubar o resto.
+  // Lê uma pasta solta até o fim, descendo nas subpastas. readEntries devolve lotes (100 no Chromium, a pasta inteira
+  // em outros), então é chamado até vir vazio; uma entrada que falha ao ler fica de fora sem derrubar o resto. Os
+  // arquivos de um lote são pedidos juntos: um por vez, a leitura seria a soma das esperas. Para no meio, sem terminar
+  // de ler, quando `valid` diz que a seleção não serve mais.
   private static async readFolder(
     folder: FileSystemDirectoryEntry,
     prefix: string,
-    found: Array<{ file: File; path: string }>
+    found: FoundFile[],
+    valid: () => boolean
   ): Promise<void> {
     const reader = folder.createReader();
-    for (;;) {
+    const entries: FileSystemEntry[] = [];
+    while (valid()) {
       const batch = await new Promise<FileSystemEntry[]>((resolve) => {
         reader.readEntries(resolve, () => resolve([]));
       });
-      if (batch.length === 0) return;
-      for (const entry of batch) {
-        const path = `${prefix}${entry.name}`;
-        if (entry.isDirectory) {
-          await ArkFileInput.readFolder(entry as FileSystemDirectoryEntry, `${path}/`, found);
-        } else if (entry.isFile) {
-          const file = await new Promise<File | null>((resolve) => {
-            (entry as FileSystemFileEntry).file(resolve, () => resolve(null));
-          });
-          if (file) found.push({ file, path });
-        }
-      }
+      if (batch.length === 0) break;
+      for (const entry of batch) entries.push(entry);
+    }
+    const files = entries.filter((entry): entry is FileSystemFileEntry => entry.isFile);
+    for (let start = 0; start < files.length && valid(); start += READ_TOGETHER) {
+      const together = files.slice(start, start + READ_TOGETHER);
+      const read = await Promise.all(
+        together.map((entry) => new Promise<File | null>((resolve) => entry.file(resolve, () => resolve(null))))
+      );
+      read.forEach((file, index) => {
+        if (file) found.push({ file, path: `${prefix}${together[index].name}` });
+      });
+    }
+    for (const entry of entries) {
+      if (!valid()) return;
+      if (!entry.isDirectory) continue;
+      await ArkFileInput.readFolder(entry as FileSystemDirectoryEntry, `${prefix}${entry.name}/`, found, valid);
     }
   }
 
   // Drop em modo pasta: as pastas são lidas até o fim e tudo vai para o input, cada arquivo de pasta com o caminho a
-  // partir do nome dela (como o webkitRelativePath do seletor) e os arquivos soltos junto com o próprio nome.
+  // partir do nome dela (como o webkitRelativePath do seletor) e os arquivos soltos junto com o próprio nome. A seleção
+  // anterior vale inteira, com os caminhos, até a nova entrar no lugar.
   private async selectDropped(files: File[], folders: FileSystemDirectoryEntry[]): Promise<void> {
-    this.resetSelection();
+    this.selectionSeq += 1;
     const seq = this.selectionSeq;
-    const found = files.map((file) => ({ file, path: file.name }));
-    for (const folder of folders) await ArkFileInput.readFolder(folder, `${folder.name}/`, found);
-    // Outra seleção chegou enquanto a pasta era lida: esta não vale mais.
-    if (seq !== this.selectionSeq || !this.inputEl) return;
+    // Outra seleção que chega, ou o campo que sai da página, encerra a leitura. Mudar de lugar na página não: as
+    // conferências rodam depois, com o campo já no lugar novo.
+    const valid = (): boolean => seq === this.selectionSeq && this.isConnected;
+    this.setReading(true);
+    this.updateAppearance();
+    const found: FoundFile[] = files.map((file) => ({ file, path: file.name }));
+    for (const folder of folders) await ArkFileInput.readFolder(folder, `${folder.name}/`, found, valid);
     found.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+    // Encher o DataTransfer encarece a cada arquivo no Chromium: com milhares, numa tarefa só a aba travaria.
     const transfer = new DataTransfer();
-    for (const entry of found) transfer.items.add(entry.file);
+    const complete = valid() && (await inSlices(found, (entry) => transfer.items.add(entry.file), valid));
+    if (!complete || !this.inputEl) {
+      // Só a saída da página deixa o aviso de leitura para trás; uma seleção mais nova já cuidou dele.
+      if (seq === this.selectionSeq) this.setReading(false);
+      return;
+    }
+    this.resetSelection();
     this.inputEl.files = transfer.files;
     this.droppedPaths = found.map((entry) => entry.path);
     this.publish();
@@ -445,7 +545,7 @@ export class ArkFileInput extends HTMLElementBase {
       // Só pastas ou só arquivos recusados: a seleção fica como estava e não há `change`.
       this.folderRejected = folders.length > 0;
       this.rejected = rejected;
-      this.syncList();
+      this.updateAppearance();
       announce(this.notices(this.getLocale()).join(". "));
       return;
     }
@@ -559,6 +659,8 @@ export class ArkFileInput extends HTMLElementBase {
     input.tabIndex = -1;
     input.setAttribute("aria-hidden", "true");
     input.addEventListener("change", this.handleChange);
+    input.addEventListener("invalid", this.handleInvalid);
+    input.addEventListener("focus", this.handleInputFocus);
 
     const zone = document.createElement("div");
     zone.setAttribute("data-ark-chrome", "zone");
@@ -574,7 +676,12 @@ export class ArkFileInput extends HTMLElementBase {
 
     const hint = document.createElement("span");
     const list = document.createElement("ul");
-    zone.append(button, hint, list);
+    list.id = `${id}-list`;
+    // Só a descrição do botão lê este texto: `aria-required` não é permitido num botão.
+    const required = document.createElement("span");
+    required.id = `${id}-required`;
+    required.hidden = true;
+    zone.append(button, hint, list, required);
 
     const message = document.createElement("p");
     message.id = `${id}-message`;
@@ -588,7 +695,17 @@ export class ArkFileInput extends HTMLElementBase {
     this.buttonEl = button;
     this.hintEl = hint;
     this.listEl = list;
+    this.requiredEl = required;
     this.messageEl = message;
+  }
+
+  // A primeira leitura do `size` de um arquivo do disco prende a aba até o navegador consultá-lo (Chromium e WebKit).
+  // Com muitos arquivos a lista aparece sem esperar por isso: os tamanhos que cabem no primeiro prazo saem na hora, e
+  // os outros em fatias, enquanto a lista for a mesma.
+  private readSizes(files: File[], show: (size: number, index: number) => void): void {
+    const seq = this.listSeq;
+    const valid = (): boolean => seq === this.listSeq && this.isConnected;
+    void inSlices(files, (file, index) => show(file.size, index), valid, FIRST_SIZES_MS);
   }
 
   private static formatSize(bytes: number): string {
@@ -602,12 +719,13 @@ export class ArkFileInput extends HTMLElementBase {
   // total. Com `transient` a lista é do app: só os avisos aparecem, e sem eles a lista some.
   private syncList(): void {
     if (!this.listEl) return;
-    const files = this.files;
     const locale = this.getLocale();
     const directory = this.directory;
     const text = this.getSizing().text;
-    const transient = this.hasAttribute("transient");
+    const transient = this.hasAttribute("transient") && !this.reading;
+    const files = transient ? [] : this.files;
     const notices = this.notices(locale);
+    this.listSeq += 1;
     this.listEl.textContent = "";
     // max-w-full: centrada na zona, a lista teria a largura do nome mais longo e o truncate dos itens nunca cortaria.
     this.listEl.className = [
@@ -617,11 +735,12 @@ export class ArkFileInput extends HTMLElementBase {
     this.listEl.hidden = transient && notices.length === 0;
     if (transient) {
       // Só os avisos (a lista de arquivos é do app).
-    } else if (files.length === 0) {
+    } else if (this.reading || files.length === 0) {
       const item = document.createElement("li");
       item.className = "ark:text-fg-muted";
-      item.textContent = directory ? locale.noFolder : locale.noFile;
+      item.textContent = this.reading ? locale.readingFolder : directory ? locale.noFolder : locale.noFile;
       this.listEl.appendChild(item);
+      if (this.reading) return;
     } else if (directory) {
       const summary = this.summarize(locale);
       const item = document.createElement("li");
@@ -635,12 +754,20 @@ export class ArkFileInput extends HTMLElementBase {
       }
       const total = document.createElement("span");
       total.className = summary.folder ? "ark:shrink-0 ark:text-xs ark:text-fg-muted" : "ark:shrink-0";
-      total.textContent = `${summary.count} · ${ArkFileInput.formatSize(summary.size)}`;
+      total.textContent = summary.count;
       item.appendChild(total);
       applyTestHooks(this, "file-input", item, "summary");
       this.listEl.appendChild(item);
+      let bytes = 0;
+      this.readSizes(files, (size, index) => {
+        bytes += size;
+        if (index === files.length - 1) {
+          total.textContent = `${summary.count} · ${ArkFileInput.formatSize(bytes)}`;
+        }
+      });
       return;
     }
+    const sizes: HTMLSpanElement[] = [];
     for (const file of files) {
       const item = document.createElement("li");
       item.setAttribute("data-ark-chrome", "item");
@@ -650,11 +777,14 @@ export class ArkFileInput extends HTMLElementBase {
       name.textContent = file.name;
       const size = document.createElement("span");
       size.className = "ark:shrink-0 ark:text-xs ark:text-fg-muted";
-      size.textContent = ArkFileInput.formatSize(file.size);
+      sizes.push(size);
       item.append(name, size);
       applyTestHooks(this, "file-input", item, "item");
       this.listEl.appendChild(item);
     }
+    this.readSizes(files, (size, index) => {
+      sizes[index].textContent = ArkFileInput.formatSize(size);
+    });
     for (const notice of notices) {
       const item = document.createElement("li");
       item.className = "ark:text-danger-soft-fg";
@@ -672,6 +802,7 @@ export class ArkFileInput extends HTMLElementBase {
       !this.buttonEl ||
       !this.hintEl ||
       !this.listEl ||
+      !this.requiredEl ||
       !this.messageEl
     ) {
       return;
@@ -683,7 +814,9 @@ export class ArkFileInput extends HTMLElementBase {
     const sizing = this.getSizing();
     const disabled = this.disabled;
     const directory = this.directory;
-    const error = this.hasAttribute("error") || this.hasAttribute("error-message");
+    const required = this.hasAttribute("required");
+    if (!required || disabled) this.missing = false;
+    const error = this.hasAttribute("error") || this.hasAttribute("error-message") || this.missing;
     const dragover = this.hasAttribute("data-ark-dragover");
 
     this.inputEl.name = this.getAttribute("name") || "";
@@ -691,7 +824,10 @@ export class ArkFileInput extends HTMLElementBase {
     // não faz nada e sobra o seletor de arquivos: `multiple` deixa escolher os arquivos da pasta de uma vez.
     this.inputEl.multiple = this.multiple || directory;
     this.inputEl.toggleAttribute("webkitdirectory", directory);
-    this.inputEl.required = this.hasAttribute("required");
+    this.inputEl.required = required;
+    // Com `hidden` o navegador barra o envio sem arquivo e não tem onde dizer o motivo. Com `required` o input entra no
+    // layout, fora da vista (components.css), para receber o foco dele e o balão.
+    if (this.inputEl.hidden === required) this.inputEl.hidden = !required;
     this.inputEl.disabled = disabled;
     const accept = this.getAttribute("accept");
     if (accept) {
@@ -754,8 +890,9 @@ export class ArkFileInput extends HTMLElementBase {
       this.buttonEl.removeAttribute("aria-labelledby");
     }
 
-    // Mensagem (erro tem precedência sobre helper), descrevendo o botão, que é o controle focável.
-    const errorMessage = this.getAttribute("error-message") || "";
+    // Mensagem (erro tem precedência sobre helper), descrevendo o botão, que é o controle focável. O texto do envio sem
+    // arquivo é o do navegador, no idioma dele, igual ao do balão.
+    const errorMessage = this.getAttribute("error-message") || (this.missing ? this.inputEl.validationMessage : "");
     const helper = this.getAttribute("helper") || "";
     const message = errorMessage || helper;
     this.messageEl.textContent = message;
@@ -764,8 +901,19 @@ export class ArkFileInput extends HTMLElementBase {
       "ark:mt-1 ark:text-xs",
       errorMessage ? "ark:text-danger-soft-fg" : "ark:text-fg-muted"
     ].join(" ");
-    if (message) {
-      this.buttonEl.setAttribute("aria-describedby", this.messageEl.id);
+    // A descrição diz também que o campo é obrigatório e, quando há seleção ou aviso, o que está na lista: quem volta ao
+    // campo pelo teclado não a lê de outro jeito.
+    this.requiredEl.textContent = required ? locale.required : "";
+    const listed = this.files.length > 0 || this.reading || this.notices(locale).length > 0;
+    const description = [
+      required ? this.requiredEl.id : "",
+      listed && !this.listEl.hidden ? this.listEl.id : "",
+      message ? this.messageEl.id : ""
+    ]
+      .filter(Boolean)
+      .join(" ");
+    if (description) {
+      this.buttonEl.setAttribute("aria-describedby", description);
     } else {
       this.buttonEl.removeAttribute("aria-describedby");
     }

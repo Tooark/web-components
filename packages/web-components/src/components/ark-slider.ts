@@ -585,7 +585,11 @@ export class ArkSlider extends HTMLElementBase {
       // Nome: o rótulo visível (aria-labelledby), ou o aria-label do host; com duas alças, "mínimo" e "máximo".
       if (values.length === 2) {
         const base = label || ariaLabel || "";
-        set("aria-label", (index === 0 ? locale.rangeMinimum : locale.rangeMaximum).replace("{label}", base));
+        // Uma função: num texto, o `replace` daria sentido próprio a um `$&` ou `$$` do rótulo.
+        set(
+          "aria-label",
+          (index === 0 ? locale.rangeMinimum : locale.rangeMaximum).replace("{label}", () => base)
+        );
         set("aria-labelledby", null);
       } else if (label) {
         set("aria-labelledby", labelTextEl.id);
