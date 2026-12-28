@@ -1,9 +1,9 @@
 import type { ArkSkeletonStyleOptions } from "@tooark/core";
 import { ArkSkeleton as ArkSkeletonElement } from "@tooark/web-components";
-import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
+import React, { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
-import { textChild } from "./text-child.js";
+import { useArkHost } from "./use-ark-host.js";
 
 export type ArkSkeletonProps = PropsWithChildren<
   ArkDomProps<
@@ -34,6 +34,6 @@ export const ArkSkeleton = forwardRef<ArkSkeletonElement, ArkSkeletonProps>(
       animated: animated ? "" : undefined
     };
 
-    return createElement("ark-skeleton", attrs, textChild(children));
+    return useArkHost("ark-skeleton", attrs, children);
   }
 );

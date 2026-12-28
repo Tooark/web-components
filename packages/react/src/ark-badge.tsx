@@ -1,9 +1,9 @@
 import type { ArkBadgeStyleOptions } from "@tooark/core";
 import { ArkBadge as ArkBadgeElement } from "@tooark/web-components";
-import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
+import React, { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
-import { textChild } from "./text-child.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkBadgeProps = PropsWithChildren<
@@ -43,6 +43,6 @@ export const ArkBadge = forwardRef<ArkBadgeElement, ArkBadgeProps>(
       "locale-json": localeJson
     };
 
-    return createElement("ark-badge", attrs, textChild(children));
+    return useArkHost("ark-badge", attrs, children);
   }
 );

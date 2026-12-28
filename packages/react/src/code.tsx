@@ -15,8 +15,9 @@ import {
 } from "@tooark/code";
 import type { ArkSize } from "@tooark/core";
 import type React from "react";
-import { createElement, forwardRef, useEffect } from "react";
+import { forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
@@ -210,6 +211,6 @@ export const ArkCodeEditor = forwardRef<ArkCodeEditorElement, ArkCodeEditorProps
       "single-line": singleLine ? "" : undefined
     };
 
-    return createElement("ark-code-editor", attrs);
+    return useArkHost("ark-code-editor", attrs);
   }
 );

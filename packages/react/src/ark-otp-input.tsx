@@ -1,9 +1,10 @@
 import type { ArkOtpInputStyleOptions } from "@tooark/core";
 import { ArkOtpInput as ArkOtpInputElement } from "@tooark/web-components";
 import type React from "react";
-import { createElement, forwardRef, useEffect } from "react";
+import { forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkOtpInputProps = ArkDomProps<
@@ -59,6 +60,6 @@ export const ArkOtpInput = forwardRef<ArkOtpInputElement, ArkOtpInputProps>(
       disabled: disabled ? "" : undefined
     };
 
-    return createElement("ark-otp-input", attrs);
+    return useArkHost("ark-otp-input", attrs);
   }
 );

@@ -1,9 +1,9 @@
 import type { ArkTreeItemStyleOptions, ArkTreeSelection, ArkTreeStyleOptions } from "@tooark/core";
 import { ArkTree as ArkTreeElement, ArkTreeItem as ArkTreeItemElement } from "@tooark/web-components";
-import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
+import React, { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
-import { textChild } from "./text-child.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
@@ -89,7 +89,7 @@ export const ArkTree = forwardRef<ArkTreeElement, ArkTreeProps>(
       value: Array.isArray(value) ? (value.length ? JSON.stringify(value) : undefined) : value || undefined
     };
 
-    return createElement("ark-tree", attrs, textChild(children));
+    return useArkHost("ark-tree", attrs, children);
   }
 );
 
@@ -133,6 +133,6 @@ export const ArkTreeItem = forwardRef<ArkTreeItemElement, ArkTreeItemProps>(
       disabled: disabled ? "" : undefined
     };
 
-    return createElement("ark-tree-item", attrs, textChild(children));
+    return useArkHost("ark-tree-item", attrs, children);
   }
 );

@@ -31,7 +31,7 @@ O pacote `@tooark/react` fornece:
 - um componente por elemento (67 wrappers: `ArkAlert`, `ArkAvatar`, `ArkBadge`, `ArkButton`, `ArkCalendar`, `ArkCard`, …) com props tipadas que estendem os `Ark*StyleOptions` do `@tooark/core`;
 - props camelCase viram atributos; booleanos vão como presente/ausente; props de objeto (`events`, `rows`, `options` e o `localeJson` de `ArkCalendar`/`ArkDatepicker`) são serializadas ou atribuídas como propriedade para você (nos demais wrappers o `localeJson` é uma string JSON);
 - eventos customizados viram handlers que recebem o `CustomEvent` (`onChange`, `onClose`, `onSelect`, …) ou, no calendário, datepicker, relógio, carrossel e agenda, o `detail` dele; todo tipo de props também aceita os atributos e handlers DOM do React (`id`, `style`, `title`, `tabIndex`, `aria-*`, `data-*`, `onClick`, `onKeyDown`, `onFocus`, …), tipados e repassados ao elemento; o que o wrapper define vale sobre a prop do React de mesmo nome (`onChange` é o `CustomEvent` do elemento), e um botão `disabled` ou `loading` nunca dispara o `onClick`;
-- os elementos se registram no primeiro render, só no navegador, então frameworks com SSR funcionam: todos pelo `@tooark/react`, só o do wrapper pelo `@tooark/react/elements` (veja [Configuração](#️-configuração));
+- os elementos se registram no primeiro render, só no navegador, depois que o React assumiu o HTML do servidor, e cada módulo de componente começa com `"use client"`, então um Server Component pode importá-lo: todos pelo `@tooark/react`, só o do wrapper pelo `@tooark/react/elements` (veja [Configuração](#️-configuração));
 - tipagens `IntrinsicElements` de toda tag `ark-*`, para os pacotes laterais ou quando você preferir o elemento cru;
 - `toast`, `showToast`, `dismissToast` e `setArkLocale`, `getArkLocale`, `observeArkLocale` (o idioma padrão do app) reexportados do `@tooark/core`.
 
@@ -62,6 +62,11 @@ import "@tooark/web-components/styles.css";
 ```tsx
 import { ArkButton, ArkDialog } from "@tooark/react/elements";
 ```
+
+**Renderização no servidor (Next.js).** Os wrappers funcionam em Client e em Server Components: cada módulo começa com `"use client"`, então uma página sem handlers pode importá-los direto, de `@tooark/react` ou de `@tooark/react/elements`. O servidor envia as tags `ark-*` com o seu conteúdo, e cada elemento monta as partes internas no navegador, depois que o React o hidratou. Dois casos dependem de você:
+
+- **Uma parte da página que hidrata depois** (o conteúdo de um `<Suspense>`, `lazy`, streaming) encontra os elementos já registrados pelo resto da página. Um wrapper sem `children` (`ArkInput`, `ArkSelect`, `ArkDataView`…) hidrata normalmente ali e mantém o que a pessoa já digitou. Um com `children` costuma fazer o React redesenhar aquela parte inteira no cliente: o resultado sai certo, mas o texto digitado ali se perde e o React avisa de um erro recuperável. Quando isso importa, renderize-o só no cliente (`dynamic(..., { ssr: false })` num Client Component, ou depois do primeiro efeito).
+- **Tags `ark-*` cruas** (sem wrapper): num Server Component o navegador carrega o módulo de cada wrapper, e não a entrada principal, então só os elementos dos wrappers usados são registrados. Registre as tags cruas você mesmo num Client Component, dentro de um efeito, com o `registerTooarkElements` do `@tooark/web-components`.
 
 ---
 

@@ -1,8 +1,9 @@
 import type { ArkCarouselSnap, ArkCarouselStyleOptions } from "@tooark/core";
 import { ArkCarousel as ArkCarouselElement } from "@tooark/web-components";
-import React, { createElement, forwardRef, type PropsWithChildren, useCallback, useEffect } from "react";
+import React, { forwardRef, type PropsWithChildren, useCallback, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkCarouselProps = PropsWithChildren<
@@ -82,6 +83,6 @@ export const ArkCarousel = forwardRef<ArkCarouselElement, ArkCarouselProps>(
       "show-arrows": showArrows === undefined ? undefined : showArrows ? true : "false"
     };
 
-    return createElement("ark-carousel", { ...attrs, ref: setRef }, children);
+    return useArkHost("ark-carousel", { ...attrs, ref: setRef }, children);
   }
 );

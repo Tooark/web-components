@@ -1,9 +1,10 @@
 import type { ArkCodeBlockStyleOptions } from "@tooark/core";
 import { ArkCodeBlock as ArkCodeBlockElement } from "@tooark/web-components";
 import type React from "react";
-import { createElement, forwardRef, useEffect } from "react";
+import { forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkCodeBlockProps = ArkDomProps<ArkCodeBlockStyleOptions & { className?: string }>;
@@ -36,6 +37,6 @@ export const ArkCodeBlock = forwardRef<ArkCodeBlockElement, ArkCodeBlockProps>(
       copy: copy ? "" : undefined
     };
 
-    return createElement("ark-code-block", attrs);
+    return useArkHost("ark-code-block", attrs);
   }
 );

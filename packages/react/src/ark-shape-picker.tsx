@@ -1,9 +1,10 @@
 import type { ArkMarkShape, ArkShapePickerStyleOptions } from "@tooark/core";
 import { ArkShapePicker as ArkShapePickerElement } from "@tooark/web-components";
 import type React from "react";
-import { createElement, forwardRef, useEffect } from "react";
+import { forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkShapePickerProps = ArkDomProps<
@@ -56,6 +57,6 @@ export const ArkShapePicker = forwardRef<ArkShapePickerElement, ArkShapePickerPr
       "locale-json": localeJson
     };
 
-    return createElement("ark-shape-picker", attrs);
+    return useArkHost("ark-shape-picker", attrs);
   }
 );

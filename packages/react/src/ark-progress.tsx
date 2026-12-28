@@ -1,9 +1,10 @@
 import type { ArkProgressStyleOptions } from "@tooark/core";
 import { ArkProgress as ArkProgressElement } from "@tooark/web-components";
 import type React from "react";
-import { createElement, forwardRef, useEffect } from "react";
+import { forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
+import { useArkHost } from "./use-ark-host.js";
 
 export type ArkProgressProps = ArkDomProps<
   ArkProgressStyleOptions & {
@@ -39,6 +40,6 @@ export const ArkProgress = forwardRef<ArkProgressElement, ArkProgressProps>(
       "show-value": showValue ? "" : undefined
     };
 
-    return createElement("ark-progress", attrs);
+    return useArkHost("ark-progress", attrs);
   }
 );

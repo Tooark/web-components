@@ -11,8 +11,9 @@ import {
   registerTooarkDiagram
 } from "@tooark/diagram";
 import type React from "react";
-import { createElement, forwardRef, useEffect } from "react";
+import { forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
@@ -146,6 +147,6 @@ export const ArkDiagram = forwardRef<ArkDiagramElement, ArkDiagramProps>(
       "locale-json": typeof localeJson === "object" ? JSON.stringify(localeJson) : localeJson
     };
 
-    return createElement("ark-diagram", attrs);
+    return useArkHost("ark-diagram", attrs);
   }
 );

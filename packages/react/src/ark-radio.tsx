@@ -1,9 +1,9 @@
 import type { ArkRadioGroupStyleOptions, ArkRadioStyleOptions } from "@tooark/core";
 import { ArkRadio as ArkRadioElement, ArkRadioGroup as ArkRadioGroupElement } from "@tooark/web-components";
-import React, { createElement, forwardRef, type PropsWithChildren, useEffect } from "react";
+import React, { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
-import { textChild } from "./text-child.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkRadioProps = PropsWithChildren<
@@ -62,7 +62,7 @@ export const ArkRadio = forwardRef<ArkRadioElement, ArkRadioProps>(
       disabled: disabled ? "" : undefined
     };
 
-    return createElement("ark-radio", attrs, textChild(children));
+    return useArkHost("ark-radio", attrs, children);
   }
 );
 
@@ -133,6 +133,6 @@ export const ArkRadioGroup = forwardRef<ArkRadioGroupElement, ArkRadioGroupProps
       disabled: disabled ? "" : undefined
     };
 
-    return createElement("ark-radio-group", attrs, textChild(children));
+    return useArkHost("ark-radio-group", attrs, children);
   }
 );

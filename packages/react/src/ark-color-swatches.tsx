@@ -1,9 +1,10 @@
 import type { ArkColorSwatch, ArkColorSwatchesStyleOptions } from "@tooark/core";
 import { ArkColorSwatches as ArkColorSwatchesElement } from "@tooark/web-components";
 import type React from "react";
-import { createElement, forwardRef, useEffect } from "react";
+import { forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkColorSwatchesProps = ArkDomProps<
@@ -55,6 +56,6 @@ export const ArkColorSwatches = forwardRef<ArkColorSwatchesElement, ArkColorSwat
       disabled: disabled ? "" : undefined
     };
 
-    return createElement("ark-color-swatches", attrs);
+    return useArkHost("ark-color-swatches", attrs);
   }
 );

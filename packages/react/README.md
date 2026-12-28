@@ -31,7 +31,7 @@ The `@tooark/react` package provides:
 - one component per element (67 wrappers: `ArkAlert`, `ArkAvatar`, `ArkBadge`, `ArkButton`, `ArkCalendar`, `ArkCard`, …) with typed props that extend the `Ark*StyleOptions` from `@tooark/core`;
 - camelCase props map to attributes; booleans are passed as present/absent; object props (`events`, `rows`, `options`, and `localeJson` on `ArkCalendar`/`ArkDatepicker`) are serialized or assigned as properties for you (on the other wrappers `localeJson` is a JSON string);
 - custom events become handlers receiving the `CustomEvent` (`onChange`, `onClose`, `onSelect`, …) or, on the calendar, datepicker, clock, carousel and scheduler, its `detail`; every props type also takes React's DOM attributes and handlers (`id`, `style`, `title`, `tabIndex`, `aria-*`, `data-*`, `onClick`, `onKeyDown`, `onFocus`, …), typed and forwarded to the element; what the wrapper defines wins over the React prop of the same name (`onChange` is the element's `CustomEvent`), and a `disabled` or `loading` button never fires `onClick`;
-- the elements register themselves on first render, browser only, so SSR frameworks are fine: every element from `@tooark/react`, only the wrapper's own from `@tooark/react/elements` (see [Configuration](#️-configuration));
+- the elements register themselves on first render, browser only, after React has taken over the server's HTML, and every component module starts with `"use client"`, so a Server Component can import it: every element from `@tooark/react`, only the wrapper's own from `@tooark/react/elements` (see [Configuration](#️-configuration));
 - `IntrinsicElements` typings for every `ark-*` tag, for the side packages or when you prefer the raw element;
 - `toast`, `showToast`, `dismissToast` and `setArkLocale`, `getArkLocale`, `observeArkLocale` (the app-wide default language) re-exported from `@tooark/core`.
 
@@ -62,6 +62,11 @@ import "@tooark/web-components/styles.css";
 ```tsx
 import { ArkButton, ArkDialog } from "@tooark/react/elements";
 ```
+
+**Server-side rendering (Next.js).** The wrappers work in Client and Server Components: each module starts with `"use client"`, so a page without handlers can import them directly, from `@tooark/react` or `@tooark/react/elements`. The server sends the `ark-*` tags with your content, and each element builds its inner parts in the browser after React has hydrated it. Two cases need something from you:
+
+- **A part of the page that hydrates later** (the content of a `<Suspense>`, `lazy`, streaming) finds the elements already registered by the rest of the page. A wrapper without `children` (`ArkInput`, `ArkSelect`, `ArkDataView`…) hydrates normally there and keeps what the person has already typed. One with `children` usually makes React redraw that whole part on the client: the result is right, but the text typed there is lost and React reports a recoverable error. When that matters, render it only on the client (`dynamic(..., { ssr: false })` in a Client Component, or after the first effect).
+- **Raw `ark-*` tags** (without a wrapper): in a Server Component the browser loads the module of each wrapper and not the main entry, so only the elements of the wrappers you use are registered. Register the raw tags yourself in a Client Component, inside an effect, with `registerTooarkElements` from `@tooark/web-components`.
 
 ---
 

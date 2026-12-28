@@ -1,9 +1,10 @@
 import type { ArkPageChangeDetail, ArkPaginationStyleOptions } from "@tooark/core";
 import { ArkPagination as ArkPaginationElement } from "@tooark/web-components";
 import type React from "react";
-import { createElement, forwardRef, useEffect } from "react";
+import { forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkPaginationProps = ArkDomProps<
@@ -57,6 +58,6 @@ export const ArkPagination = forwardRef<ArkPaginationElement, ArkPaginationProps
       "locale-json": localeJson
     };
 
-    return createElement("ark-pagination", attrs);
+    return useArkHost("ark-pagination", attrs);
   }
 );

@@ -3,8 +3,9 @@
 // subpath chart-core não levar o ECharts. Também tipa a tag crua <ark-chart> com as propriedades JS.
 import type { ArkChart as ArkChartElement, EChartsOption } from "@tooark/chart";
 import type React from "react";
-import { createElement, forwardRef, useEffect } from "react";
+import { forwardRef, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
+import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
@@ -97,6 +98,6 @@ export function createArkChart(register?: () => void) {
       "locale-json": localeJson
     };
 
-    return createElement("ark-chart", attrs);
+    return useArkHost("ark-chart", attrs);
   });
 }
