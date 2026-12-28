@@ -24,7 +24,7 @@ export type ArkCodeCompletionSource = (
 
 /**
  * Formatador fornecido pelo app (Prettier, js-yaml...): recebe o texto e a linguagem e devolve o texto formatado.
- * Sem ele, só `json` tem formatação (nativa, com o recuo configurado).
+ * Sem ele, só `json` tem formatação: nativa, com o recuo configurado, e que só muda os espaços entre os valores.
  */
 export type ArkCodeFormatter = (value: string, language: ArkCodeLanguage) => string | Promise<string>;
 
@@ -57,7 +57,10 @@ export type ArkCodeEditorOptions = {
   language?: ArkCodeLanguage;
   /** Tema visual. Padrão: "auto". */
   theme?: ArkCodeTheme;
-  /** Somente leitura: sem cursor de edição nem realce da linha ativa. Padrão: false. */
+  /**
+   * Somente leitura: sem edição nem realce da linha ativa; o texto recebe o foco, para rolar, selecionar, copiar e
+   * buscar pelo teclado. Padrão: false.
+   */
   readonly?: boolean;
   /** Texto exibido com o documento vazio. */
   placeholder?: string;
@@ -78,7 +81,7 @@ export type ArkCodeEditorOptions = {
   maxHeight?: string;
   /** Recuo com espaços ou tabulação. Padrão: "space". */
   indentStyle?: ArkCodeIndentStyle;
-  /** Tamanho do recuo: espaços por nível, ou largura visual da tabulação. Padrão: 2. */
+  /** Tamanho do recuo, de 1 a 16: espaços por nível, ou largura visual da tabulação. Padrão: 2. */
   indentSize?: number;
   /** Fim de linha do valor. Padrão: "auto". */
   lineEnding?: ArkCodeLineEnding;

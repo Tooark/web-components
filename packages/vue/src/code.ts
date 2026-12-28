@@ -99,6 +99,8 @@ export const ArkCodeEditor = defineComponent({
       elRef.value?.removeEventListener("ark-format-error", errorHandler);
     });
 
+    // `^` força o atributo: `fold` e `autocomplete` são propriedades booleanas do elemento, e o Vue gravaria a prop
+    // ausente como `false`, que desliga os dois.
     const off = (on: boolean | undefined): string | undefined => (on === false ? "false" : undefined);
     return () =>
       h("ark-code-editor", {
@@ -112,13 +114,13 @@ export const ArkCodeEditor = defineComponent({
         "min-height": props.minHeight,
         "max-height": props.maxHeight,
         "line-numbers": off(props.lineNumbers),
-        fold: off(props.fold),
+        "^fold": off(props.fold),
         wrap: props.wrap ? "" : undefined,
         "indent-style": props.indentStyle,
         "indent-size": props.indentSize,
         "line-ending": props.lineEnding,
         "tab-indent": off(props.tabIndent),
-        autocomplete: off(props.autocomplete),
+        "^autocomplete": off(props.autocomplete),
         "mark-unknown-variables": props.markUnknownVariables ? "" : undefined,
         "single-line": props.singleLine ? "" : undefined,
         size: props.size

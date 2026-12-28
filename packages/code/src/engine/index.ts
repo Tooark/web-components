@@ -100,7 +100,7 @@ export type ArkCodeEditorInstance = {
   setMinHeight(value: string): void;
   /** Altura máxima (comprimento CSS), com rolagem interna acima dela; vazio remove o limite. */
   setMaxHeight(value?: string): void;
-  /** Recuo: espaços ou tabulação, e o tamanho (espaços por nível ou largura da tabulação). */
+  /** Recuo: espaços ou tabulação, e o tamanho (espaços por nível ou largura da tabulação), de 1 a 16. */
   setIndent(style: ArkCodeIndentStyle, size: number): void;
   /** Fim de linha do valor (`getValue`, `onChange`); "auto" segue o último `setValue`. */
   setLineEnding(lineEnding: ArkCodeLineEnding): void;
@@ -128,7 +128,10 @@ export type ArkCodeEditorInstance = {
   setFormatter(formatter: ArkCodeFormatter | undefined): void;
   /** Troca as extensões do app sem recriar o editor (texto, histórico e seleção ficam); `[]` remove todas. */
   setExtensions(extensions: ArkCodeExtension): void;
-  /** Formata o documento (formatador do app, ou JSON nativo); `false` sem formatador ou quando falha. */
+  /**
+   * Formata o documento (formatador do app, ou JSON nativo, que só muda os espaços); `false` sem formatador ou quando
+   * falha. Vale também em `readonly`, onde o atalho não age.
+   */
   format(): Promise<boolean>;
   /** Indica se há como formatar a linguagem atual. */
   canFormat(): boolean;
@@ -155,13 +158,13 @@ export function resolveCodeTheme(theme: ArkCodeTheme | undefined, element?: Elem
 const SYNTAX = {
   light: {
     keyword: "#6d28d9",
-    string: "#15803d",
-    number: "#b45309",
+    string: "#166534",
+    number: "#92400e",
     property: "#1d4ed8",
-    comment: "#64748b",
+    comment: "#586579",
     atom: "#0f766e",
     punctuation: "#475569",
-    invalid: "#dc2626"
+    invalid: "#b91c1c"
   },
   dark: {
     keyword: "#c4b5fd",
@@ -175,27 +178,28 @@ const SYNTAX = {
   }
 } as const;
 
+// Os mesmos tons dos tokens `--ark-color-*` (a `code-colors.stories.ts` compara os dois); `match` é o realce da busca.
 const FALLBACK = {
   light: {
     surface: "#ffffff",
     surfaceMuted: "#f8fafc",
     fg: "#0f172a",
     fgMuted: "#64748b",
-    placeholder: "#94a3b8",
+    placeholder: "#64748b",
     border: "#e2e8f0",
-    primary: "#4f46e5",
-    ring: "#a5b4fc",
+    primary: "#b45309",
+    ring: "#d97706",
     match: "#fef3c7"
   },
   dark: {
     surface: "#0f172a",
     surfaceMuted: "#1e293b",
-    fg: "#e2e8f0",
+    fg: "#f1f5f9",
     fgMuted: "#94a3b8",
-    placeholder: "#64748b",
+    placeholder: "#94a3b8",
     border: "#334155",
-    primary: "#818cf8",
-    ring: "#6366f1",
+    primary: "#f59e0b",
+    ring: "#f59e0b",
     match: "#78350f"
   }
 } as const;
@@ -290,8 +294,13 @@ function chromeTheme(side: ArkThemeSelected): Extension {
       ".cm-activeLine": {
         backgroundColor: tint("fg", f.fg, 6)
       },
+      // Com o documento vazio a linha ativa é a do placeholder, que perderia contraste sobre o realce.
+      ".cm-activeLine:has(> .cm-placeholder)": {
+        backgroundColor: "transparent"
+      },
       ".cm-activeLineGutter": {
-        backgroundColor: tint("fg", f.fg, 8)
+        backgroundColor: tint("fg", f.fg, 8),
+        color: v("fg", f.fg)
       },
       ".cm-cursor, .cm-dropCursor": {
         borderLeftColor: v("fg", f.fg)
@@ -344,6 +353,10 @@ function chromeTheme(side: ArkThemeSelected): Extension {
         color: v("fg", f.fg),
         border: `1px solid ${v("border", f.border)}`,
         borderRadius: "0.25rem"
+      },
+      ".cm-panel.cm-search input::placeholder": {
+        color: v("fg-placeholder", f.placeholder),
+        opacity: "1"
       },
       ".cm-tooltip": {
         backgroundColor: v("surface", f.surface),
@@ -619,9 +632,18 @@ function singleLineExtensions(on: boolean, submit: () => void): Extension {
 
 // --- Recuo, fim de linha e formatação ---
 
+// Espaços por nível, de 1 a 16; um valor inválido vale o padrão. A mesma conta no Tab e no `format()`.
+function indentWidth(size: number): number {
+  const width = Math.floor(size);
+  return width >= 1 ? Math.min(16, width) : 2;
+}
+
+function indentText(style: ArkCodeIndentStyle, size: number): string {
+  return style === "tab" ? "\t" : " ".repeat(indentWidth(size));
+}
+
 function indentExtensions(style: ArkCodeIndentStyle, size: number): Extension {
-  const width = Math.max(1, Math.min(16, Math.floor(size) || 2));
-  return [indentUnit.of(style === "tab" ? "\t" : " ".repeat(width)), EditorState.tabSize.of(width)];
+  return [indentUnit.of(indentText(style, size)), EditorState.tabSize.of(indentWidth(size))];
 }
 
 // O documento fica sempre em LF por dentro (colar CRLF num doc LF não deixa \r solto); o fim de linha só vale
@@ -632,6 +654,18 @@ function detectLineEnding(value: string): "lf" | "crlf" {
 
 function normalizeNewlines(value: string): string {
   return value.replace(/\r\n?/g, "\n");
+}
+
+/** Fim de linha de um texto fora do editor: o pedido ou, em "auto", o que o texto traz. */
+export function lineEndingOf(value: string, lineEnding: ArkCodeLineEnding): "lf" | "crlf" {
+  return lineEnding === "auto" ? detectLineEnding(value) : lineEnding;
+}
+
+/** O texto como o editor montado o devolveria: no fim de linha em vigor e, em `singleLine`, sem quebras. */
+export function boundaryText(value: string, lineEnding: ArkCodeLineEnding, singleLine: boolean): string {
+  const text = normalizeNewlines(value);
+  if (singleLine) return text.replace(/\n/g, "");
+  return lineEndingOf(value, lineEnding) === "crlf" ? text.replace(/\n/g, "\r\n") : text;
 }
 
 function completionsSource(items: ArkCodeCompletion[]): ArkCodeCompletionSource {
@@ -665,8 +699,37 @@ function tabExtensions(on: boolean): Extension {
   return on ? keymap.of([indentWithTab]) : [];
 }
 
+// Texto entre aspas, pontuação, ou o resto (número, true, false, null).
+const JSON_TOKEN = /"[^"\\]*(?:\\.[^"\\]*)*"|[[\]{}:,]|[^\s[\]{}:,"]+/g;
+
+// Só os espaços entre os tokens mudam. O JSON.parse serve para recusar o que não é JSON: pelo JSON.stringify do que ele
+// devolve, um inteiro de 64 bits mudava de valor, `10.50` virava `10.5` e uma chave repetida sumia.
 function formatJson(value: string, unit: string): string {
-  return JSON.stringify(JSON.parse(value), null, unit);
+  JSON.parse(value);
+  const tokens = value.match(JSON_TOKEN) ?? [];
+  let text = "";
+  let depth = 0;
+  const breakLine = (): string => `\n${unit.repeat(depth)}`;
+  tokens.forEach((token, index) => {
+    if (token === "{" || token === "[") {
+      text += token;
+      // Vazio fica numa linha só: {} e [].
+      if (tokens[index + 1] === "}" || tokens[index + 1] === "]") return;
+      depth++;
+      text += breakLine();
+    } else if (token === "}" || token === "]") {
+      if (tokens[index - 1] !== "{" && tokens[index - 1] !== "[") {
+        depth--;
+        text += breakLine();
+      }
+      text += token;
+    } else if (token === ",") {
+      text += token + breakLine();
+    } else {
+      text += token === ":" ? ": " : token;
+    }
+  });
+  return text;
 }
 
 // --- Instância ---
@@ -721,6 +784,8 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
   const readonlyExtensions = (): Extension => [
     EditorState.readOnly.of(readonlyOn),
     EditorView.editable.of(!readonlyOn),
+    // Sem ser editável o conteúdo sai do Tab, e com ele iam a rolagem, a seleção, a cópia e a busca pelo teclado.
+    readonlyOn ? EditorView.contentAttributes.of({ tabindex: "0" }) : [],
     readonlyOn || singleLine ? [] : [highlightActiveLine(), highlightActiveLineGutter()]
   ];
   const numbersExtension = (): Extension => (lineNumbersOn && !singleLine ? lineNumbers() : []);
@@ -736,12 +801,11 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
     ...variableKeys.filter((key) => !variables.has(key)).map((key): VariableEntry => ({ key, intent: "primary" }))
   ];
   const marksExtension = (): Extension => variableExtensions(variables, new Set(variableKeys), markUnknown);
+  // Em `readonly` a lista abriria com Ctrl+Espaço sem poder entrar no texto.
+  const completionExtension = (): Extension =>
+    completionExtensions(autocomplete && !readonlyOn, variableEntries(), completions, completionSource);
   const reconfigureCompletion = (): void => {
-    view.dispatch({
-      effects: completion.reconfigure(
-        completionExtensions(autocomplete, variableEntries(), completions, completionSource)
-      )
-    });
+    view.dispatch({ effects: completion.reconfigure(completionExtension()) });
   };
   const eol = (): "\n" | "\r\n" => ((lineEnding === "auto" ? detected : lineEnding) === "crlf" ? "\r\n" : "\n");
   // Texto como o documento guarda: sempre LF e, em `singleLine`, sem quebras.
@@ -763,7 +827,7 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
       if (formatter) {
         next = normalizeNewlines(await formatter(source, currentLanguage));
       } else if (currentLanguage === "json") {
-        next = formatJson(source, indentStyle === "tab" ? "\t" : " ".repeat(indentSize));
+        next = formatJson(source, indentText(indentStyle, indentSize));
       } else {
         return false;
       }
@@ -808,6 +872,8 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
         {
           key: "Shift-Alt-f",
           run: () => {
+            // Um texto só de leitura não muda pelo teclado; ali quem formata é o `format()` chamado pelo app.
+            if (readonlyOn) return false;
             void format();
             return true;
           }
@@ -823,7 +889,7 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
       wrapping.of(options.wrap ? EditorView.lineWrapping : []),
       indentation.of(indentExtensions(indentStyle, indentSize)),
       tabKey.of(tabExtension()),
-      completion.of(completionExtensions(autocomplete, variableEntries(), completions, completionSource)),
+      completion.of(completionExtension()),
       variableMarks.of(marksExtension()),
       lineMode.of(lineModeExtension()),
       EditorView.updateListener.of((update) => {
@@ -836,6 +902,8 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
   });
 
   const view = new EditorView({ state, parent });
+  // O `change` nativo dos campos do painel de busca não sobe: o elemento usa o mesmo nome para avisar que o texto mudou.
+  view.dom.addEventListener("change", (event) => event.stopPropagation());
   view.dom.style.setProperty("--ark-code-min-height", options.minHeight ?? "8rem");
   const applyMaxHeight = (value?: string): void => {
     if (value?.trim()) {
@@ -873,7 +941,9 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
     },
     setReadonly: (on) => {
       readonlyOn = on;
-      view.dispatch({ effects: readonly.reconfigure(readonlyExtensions()) });
+      view.dispatch({
+        effects: [readonly.reconfigure(readonlyExtensions()), completion.reconfigure(completionExtension())]
+      });
     },
     setPlaceholder: (text) =>
       view.dispatch({ effects: placeholder.reconfigure(text ? placeholderExtension(text) : []) }),

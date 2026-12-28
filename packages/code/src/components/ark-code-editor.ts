@@ -1,6 +1,6 @@
 import type { EditorView } from "@codemirror/view";
 import { ARK_SIZE_CSS, type ArkSize, type ArkThemeSelected, observeColorScheme } from "@tooark/tokens";
-import { type ArkCodeEditorInstance, createCodeEditor } from "../engine";
+import { type ArkCodeEditorInstance, boundaryText, createCodeEditor, lineEndingOf } from "../engine";
 import type {
   ArkCodeCompletion,
   ArkCodeCompletionSource,
@@ -34,6 +34,15 @@ function reflectAttr(el: Element, name: string, value: unknown): void {
 
 /** Sem extensões do app; uma referência só, para `null` repetido não reconfigurar o editor. */
 const NO_EXTENSIONS: ArkCodeExtension = [];
+
+/** Recurso ligado por padrão: "false" desliga, e `null` ou `undefined` (a prop ausente) voltam ao padrão. */
+function reflectDefaultOn(el: Element, name: string, value: unknown): void {
+  if (value === null || value === undefined) {
+    el.removeAttribute(name);
+  } else {
+    el.setAttribute(name, truthy(value) ? "true" : "false");
+  }
+}
 
 /**
  * Custom Element que renderiza um editor de código CodeMirror 6.
@@ -106,7 +115,8 @@ export class ArkCodeEditor extends HTMLElementBase {
 
   /** Texto do editor. Atribuir substitui tudo sem disparar `change`. */
   get value(): string {
-    return this.instance ? this.instance.getValue() : this.pendingValue;
+    if (this.instance) return this.instance.getValue();
+    return boundaryText(this.pendingValue, this.lineEnding, this.singleLine);
   }
 
   set value(next: string | null | undefined) {
@@ -241,7 +251,7 @@ export class ArkCodeEditor extends HTMLElementBase {
 
   /** Fim de linha em vigor depois de resolver `auto` (o do último valor atribuído). */
   get resolvedLineEnding(): "lf" | "crlf" {
-    return this.instance ? this.instance.resolvedLineEnding() : this.pendingValue.includes("\r\n") ? "crlf" : "lf";
+    return this.instance ? this.instance.resolvedLineEnding() : lineEndingOf(this.pendingValue, this.lineEnding);
   }
 
   /** Tab recua e Esc+Tab sai; ligado salvo `tab-indent="false"`. */
@@ -250,7 +260,7 @@ export class ArkCodeEditor extends HTMLElementBase {
   }
 
   set tabIndent(value: boolean | string | null | undefined) {
-    this.setAttribute("tab-indent", truthy(value) ? "true" : "false");
+    reflectDefaultOn(this, "tab-indent", value);
   }
 
   /** Completions ligadas salvo `autocomplete="false"`. */
@@ -259,7 +269,7 @@ export class ArkCodeEditor extends HTMLElementBase {
   }
 
   set autocomplete(value: boolean | string | null | undefined) {
-    this.setAttribute("autocomplete", truthy(value) ? "true" : "false");
+    reflectDefaultOn(this, "autocomplete", value);
   }
 
   /** Linguagem do realce (atributo `language`). Padrão: "text". */
@@ -295,7 +305,7 @@ export class ArkCodeEditor extends HTMLElementBase {
   }
 
   set lineNumbers(value: boolean | string | null | undefined) {
-    this.setAttribute("line-numbers", truthy(value) ? "true" : "false");
+    reflectDefaultOn(this, "line-numbers", value);
   }
 
   /** Calha de dobra; ligada salvo `fold="false"`. */
@@ -304,7 +314,7 @@ export class ArkCodeEditor extends HTMLElementBase {
   }
 
   set fold(value: boolean | string | null | undefined) {
-    this.setAttribute("fold", truthy(value) ? "true" : "false");
+    reflectDefaultOn(this, "fold", value);
   }
 
   get placeholder(): string {
@@ -411,7 +421,10 @@ export class ArkCodeEditor extends HTMLElementBase {
     this.instance?.focus();
   }
 
-  /** Formata o documento com `formatter` (ou JSON nativo); `false` sem formatador ou quando falha (`ark-format-error`). */
+  /**
+   * Formata o documento com `formatter` (ou JSON nativo, que só muda os espaços); `false` sem formatador ou quando
+   * falha (`ark-format-error`). Vale também em `readonly`, onde o atalho não age.
+   */
   format(): Promise<boolean> {
     return this.instance ? this.instance.format() : Promise.resolve(false);
   }

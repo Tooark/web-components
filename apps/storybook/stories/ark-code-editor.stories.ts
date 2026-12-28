@@ -22,6 +22,7 @@ import type {
   ArkCodeTheme,
   ArkCodeVariable
 } from "@tooark/code";
+import { createCodeEditor } from "@tooark/code";
 import type { ArkSize } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
@@ -442,7 +443,8 @@ const meta = {
     },
     readonly: {
       control: "boolean",
-      description: "Somente leitura: sem cursor de edição nem realce da linha ativa.",
+      description:
+        "Somente leitura: sem edição nem realce da linha ativa. O texto recebe o foco, para rolar, selecionar, copiar e buscar pelo teclado.",
       table: row(CONTENT, "boolean", "false")
     },
     placeholder: {
@@ -753,11 +755,142 @@ export const Readonly = {
   parameters: {
     docs: {
       description: {
-        story: "Somente leitura: sem cursor de edição nem realce da linha ativa; a busca (Ctrl+F) e a dobra continuam."
+        story:
+          "Somente leitura: sem edição nem realce da linha ativa. O texto recebe o foco pelo Tab, e daí o teclado rola, seleciona, copia, busca (Ctrl+F) e dobra."
       }
     }
   },
   render: (args: StoryArgs) => createEditor(args)
+};
+
+export const ReadonlyByKeyboard = {
+  args: { language: "json", readonly: true, minHeight: "0", maxHeight: "12rem", ariaLabel: "Resposta" },
+  // Um visualizador de código que o teclado não alcança reprova a suíte.
+  parameters: {
+    a11y: { test: "error" },
+    docs: {
+      description: {
+        story:
+          "Um arquivo maior que o `max-height`: o Tab entra no texto, Page Down rola, Ctrl+F busca e o Tab seguinte sai. Os atalhos que mudariam o texto (Shift+Alt+F, Ctrl+Espaço) não agem; o `format()` chamado pelo app continua valendo."
+      }
+    }
+  },
+  render: (args: StoryArgs) => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col items-start gap-3";
+    const button = (label: string): HTMLButtonElement => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "rounded border border-slate-300 px-3 py-1 text-sm";
+      el.textContent = label;
+      return el;
+    };
+    const editor = createEditor(args);
+    editor.style.width = "100%";
+    const rows = Array.from({ length: 80 }, (_, index) => `  "linha${index + 1}": ${index + 1}`);
+    editor.value = `{\n${rows.join(",\n")}\n}`;
+    wrap.append(button("Antes"), editor, button("Depois"));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-code-editor") as ArkCodeEditor;
+    const content = editor.querySelector<HTMLElement>(".cm-content")!;
+    const scroller = editor.querySelector<HTMLElement>(".cm-scroller")!;
+    const [before, after] = Array.from(canvasElement.querySelectorAll<HTMLButtonElement>(":scope button")).filter(
+      (el) => !editor.contains(el)
+    );
+    const text = editor.value;
+    let asked = 0;
+    editor.completionSource = () => {
+      asked++;
+      return null;
+    };
+
+    // O Tab entra no texto, que se diz somente leitura a um leitor de tela.
+    before.focus();
+    await userEvent.tab();
+    await expect(content).toHaveFocus();
+    await expect(content).toHaveAttribute("aria-readonly", "true");
+    await expect(content).toHaveAccessibleName("Resposta");
+
+    // Page Down rola; Ctrl+A leva o arquivo inteiro, e não a página.
+    await userEvent.keyboard("{PageDown}{PageDown}");
+    await waitFor(() => expect(scroller.scrollTop).toBeGreaterThan(0));
+    await userEvent.keyboard("{Control>}a{/Control}");
+    const selection = editor.view!.state.selection.main;
+    await expect([selection.from, selection.to]).toEqual([0, text.length]);
+
+    // Nada do teclado muda o texto, e a lista de sugestões, que não teria onde entrar, nem abre.
+    await userEvent.keyboard("x{Enter}{Backspace}{Shift>}{Alt>}f{/Alt}{/Shift}{Control>} {/Control}");
+    await expect(editor.value).toBe(text);
+    await expect(asked).toBe(0);
+
+    // A busca abre dali e devolve o foco ao texto ao fechar.
+    await userEvent.keyboard("{Control>}f{/Control}");
+    await waitFor(() => expect(editor.querySelector(".cm-panel.cm-search")).not.toBeNull());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(editor.querySelector(".cm-panel.cm-search")).toBeNull());
+    await expect(content).toHaveFocus();
+
+    // O Tab não recua nem prende: segue para o próximo campo.
+    await userEvent.tab();
+    await expect(after).toHaveFocus();
+    await expect(editor.value).toBe(text);
+
+    // Quem formata um texto só de leitura é o app; sem `readonly` o editor volta a ser o de sempre.
+    editor.value = '{"a":1}';
+    await expect(editor.format()).resolves.toBe(true);
+    await expect(editor.value).toBe('{\n  "a": 1\n}');
+    editor.readonly = false;
+    await expect(content).not.toHaveAttribute("tabindex");
+    await userEvent.click(content);
+    await userEvent.keyboard("{Control>} {/Control}");
+    await waitFor(() => expect(asked).toBeGreaterThan(0));
+    editor.readonly = true;
+    editor.completionSource = undefined;
+    editor.value = text;
+  }
+};
+
+export const SearchSendsNoChange = {
+  args: { language: "json", minHeight: "6rem", value: '{ "porta": 8080 }', ariaLabel: "Configuração" },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Os campos do painel de busca (Ctrl+F) são nativos e têm um `change` próprio, que não chega ao app: o `change` do elemento é só o do texto, sempre com `detail.value`."
+      }
+    }
+  },
+  render: (args: StoryArgs) => createEditor(args),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-code-editor") as ArkCodeEditor;
+    const received: unknown[] = [];
+    const listen = (event: Event): unknown => received.push((event as CustomEvent<{ value: string } | null>).detail);
+    canvasElement.addEventListener("change", listen);
+
+    await userEvent.click(editor.querySelector<HTMLElement>(".cm-content")!);
+    await userEvent.keyboard("{Control>}f{/Control}");
+    const field = await waitFor(() => {
+      const input = editor.querySelector<HTMLInputElement>('.cm-search input[name="search"]');
+      expect(input).not.toBeNull();
+      return input!;
+    });
+    // Digitar e sair do campo, e ligar uma das caixas: três `change` nativos.
+    await userEvent.clear(field);
+    await userEvent.type(field, "8080");
+    await userEvent.tab();
+    await userEvent.click(editor.querySelector<HTMLInputElement>('.cm-search input[name="case"]')!);
+    await expect(received).toEqual([]);
+
+    // Trocar pelo painel muda o texto: um `change`, com o texto novo.
+    const replace = editor.querySelector<HTMLInputElement>('.cm-search input[name="replace"]')!;
+    await userEvent.type(replace, "9090");
+    await userEvent.click(editor.querySelector<HTMLButtonElement>('.cm-search button[name="replaceAll"]')!);
+    await expect(received).toEqual([{ value: '{ "porta": 9090 }' }]);
+    canvasElement.removeEventListener("change", listen);
+    await userEvent.click(editor.querySelector<HTMLButtonElement>('.cm-search button[name="close"]')!);
+  }
 };
 
 export const Empty = {
@@ -1411,6 +1544,181 @@ export const Formatting = {
   }
 };
 
+// O que o JSON.parse/JSON.stringify trocava calado: inteiro de 64 bits, casas decimais, número além do alcance de um
+// double, zero negativo, chave repetida, ordem de chaves numéricas e escapes.
+const DATA_JSON = `{"id":9007199254740993,"preco":10.50,"maximo":1E400,"zero":-0,"a":1,"a":2,"10":[],"2":{},"texto":"caf\\u00e9 {\\"x\\": [1,2]} \\\\"}`;
+const DATA_FORMATTED = `{
+  "id": 9007199254740993,
+  "preco": 10.50,
+  "maximo": 1E400,
+  "zero": -0,
+  "a": 1,
+  "a": 2,
+  "10": [],
+  "2": {},
+  "texto": "caf\\u00e9 {\\"x\\": [1,2]} \\\\"
+}`;
+
+export const FormattingKeepsData = {
+  args: { language: "json", minHeight: "8rem", value: DATA_JSON },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "O formatador nativo de JSON só muda os espaços entre os valores: um inteiro de 64 bits, `10.50`, uma chave repetida e os escapes saem como foram escritos. Um documento já formatado não muda nem emite `change`."
+      }
+    }
+  },
+  render: (args: StoryArgs) => createEditor(args),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-code-editor") as ArkCodeEditor;
+    const changes: string[] = [];
+    const listen = (event: Event): unknown => changes.push((event as CustomEvent<{ value: string }>).detail.value);
+    editor.addEventListener("change", listen);
+
+    await expect(editor.format()).resolves.toBe(true);
+    await expect(editor.value).toBe(DATA_FORMATTED);
+    await expect(changes).toEqual([DATA_FORMATTED]);
+
+    // Já formatado: nada muda e nada é avisado.
+    await expect(editor.format()).resolves.toBe(true);
+    await expect(changes.length).toBe(1);
+
+    // Nos documentos comuns o resultado é o mesmo do `JSON.stringify`, com qualquer recuo.
+    const sample = { a: 1, b: [1, 2, { c: true, d: [] }], e: {}, f: null, g: ["", [[]]], h: 'á "{,}" \n' };
+    for (const [style, size, unit] of [
+      ["space", 2, "  "],
+      ["space", 4, "    "],
+      ["tab", 2, "\t"]
+    ] as const) {
+      editor.setAttribute("indent-style", style);
+      editor.setAttribute("indent-size", String(size));
+      editor.value = JSON.stringify(sample);
+      await expect(editor.format()).resolves.toBe(true);
+      await expect(editor.value).toBe(JSON.stringify(sample, null, unit));
+    }
+    // Um valor solto também é JSON.
+    for (const value of ["12.0", '"x"', "true", "[]", "{ }"]) {
+      editor.value = value;
+      await expect(editor.format()).resolves.toBe(true);
+      await expect(editor.value).toBe(value.replace(" ", ""));
+    }
+
+    // Um texto longo não trava a página nem estoura a pilha: 1 MB com uma string de 200 mil escapes.
+    const long = `{"t":"${"\\n".repeat(200_000)}","n":[${"12345678,".repeat(60_000)}0]}`;
+    editor.value = long;
+    await expect(editor.format()).resolves.toBe(true);
+    await expect(editor.value.replace(/\s+/g, "").length).toBe(long.length);
+
+    editor.removeEventListener("change", listen);
+    editor.removeAttribute("indent-style");
+    editor.removeAttribute("indent-size");
+    editor.value = DATA_FORMATTED;
+  }
+};
+
+export const IndentSizeRange = {
+  args: { language: "json", minHeight: "6rem", value: '{"a":1}' },
+  tags: ["!autodocs"],
+  // O Tab e o `format()` recuam igual em toda a faixa, e um tamanho inválido vale o padrão, também no engine direto.
+  render: (args: StoryArgs) => createEditor(args),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-code-editor") as ArkCodeEditor;
+    const content = editor.querySelector<HTMLElement>(".cm-content")!;
+    for (const [attribute, width] of [
+      ["1", 1],
+      ["8", 8],
+      ["12", 12],
+      ["16", 16],
+      ["40", 2],
+      ["0", 2],
+      ["-3", 2],
+      ["abc", 2]
+    ] as const) {
+      editor.setAttribute("indent-size", attribute);
+      editor.value = "x";
+      await userEvent.click(content);
+      await userEvent.keyboard("{Home}{Tab}");
+      await expect(editor.value).toBe(`${" ".repeat(width)}x`);
+      editor.value = '{"a":1}';
+      await expect(editor.format()).resolves.toBe(true);
+      await expect(editor.value).toBe(`{\n${" ".repeat(width)}"a": 1\n}`);
+    }
+
+    const host = document.createElement("div");
+    canvasElement.append(host);
+    const errors: unknown[] = [];
+    for (const [indentSize, width] of [
+      [Number.NaN, 2],
+      [-1, 2],
+      [0, 2],
+      [2.9, 2],
+      [12, 12],
+      [Number.POSITIVE_INFINITY, 16]
+    ] as const) {
+      const direct = createCodeEditor(host, {
+        value: '{"a":1}',
+        language: "json",
+        indentSize,
+        onFormatError: (error) => errors.push(error)
+      });
+      await expect(direct.format()).resolves.toBe(true);
+      await expect(direct.getValue()).toBe(`{\n${" ".repeat(width)}"a": 1\n}`);
+      direct.destroy();
+    }
+    await expect(errors).toEqual([]);
+    host.remove();
+  }
+};
+
+export const ValueOutsideThePage = {
+  tags: ["!autodocs"],
+  // `value` e `resolvedLineEnding` respondem igual antes de entrar na página, montado, retirado e reinserido.
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    // Numa linha só não há quebra, então só o texto conta.
+    const answers = (editor: ArkCodeEditor): string =>
+      JSON.stringify(editor.singleLine ? editor.value : [editor.value, editor.resolvedLineEnding]);
+    for (const lineEnding of ["auto", "lf", "crlf"] as const) {
+      for (const text of ["a\nb\nc", "a\r\nb\r\nc", "a\r\nb\nc", "abc"]) {
+        for (const singleLine of [false, true]) {
+          const editor = document.createElement("ark-code-editor") as ArkCodeEditor;
+          editor.setAttribute("aria-label", "Texto");
+          editor.lineEnding = lineEnding;
+          editor.singleLine = singleLine;
+          editor.value = text;
+          const before = answers(editor);
+          canvasElement.append(editor);
+          const mounted = answers(editor);
+          editor.remove();
+          const removed = answers(editor);
+          canvasElement.append(editor);
+          await expect([lineEnding, text, singleLine, before, removed, answers(editor)]).toEqual([
+            lineEnding,
+            text,
+            singleLine,
+            mounted,
+            mounted,
+            mounted
+          ]);
+          editor.remove();
+        }
+      }
+    }
+
+    // O caso de uso: criar por código, pedir CRLF e ler antes de inserir.
+    const editor = document.createElement("ark-code-editor") as ArkCodeEditor;
+    editor.value = "a\nb";
+    editor.lineEnding = "crlf";
+    await expect(editor.value).toBe("a\r\nb");
+    await expect(editor.resolvedLineEnding).toBe("crlf");
+    editor.lineEnding = "auto";
+    await expect(editor.value).toBe("a\nb");
+    editor.singleLine = true;
+    await expect(editor.value).toBe("ab");
+  }
+};
+
 export const Completions = {
   args: {
     language: "yaml",
@@ -1589,7 +1897,7 @@ export const Properties = {
     docs: {
       description: {
         story:
-          'Cada propriedade JS reflete no atributo correspondente e lê de volta com validação (valor fora da faixa cai no padrão); booleanos seguem a regra dos wrappers ("" e true ligam, false, "false", null e undefined desligam). `variableKeys`, `completions`, `completionSource` e `formatter` também valem depois de montado, e `focus()` foca o CodeMirror.'
+          'Cada propriedade JS reflete no atributo correspondente e lê de volta com validação (valor fora da faixa cai no padrão); booleanos seguem a regra dos wrappers ("" e true ligam, false e "false" desligam; null e undefined voltam ao padrão, que é ligado em `lineNumbers`, `fold`, `tabIndent` e `autocomplete`). `variableKeys`, `completions`, `completionSource` e `formatter` também valem depois de montado, e `focus()` foca o CodeMirror.'
       }
     }
   },
@@ -1656,10 +1964,25 @@ export const Properties = {
     expect(editor.wrap).toBe(false);
     editor.lineNumbers = false;
     expect(editor.querySelector(".cm-lineNumbers")).toBeNull();
-    editor.lineNumbers = undefined;
+    editor.lineNumbers = "false";
     expect(editor.lineNumbers).toBe(false);
     editor.lineNumbers = true;
     expect(editor.querySelector(".cm-lineNumbers")).not.toBeNull();
+    // null e undefined são a prop que saiu: o atributo sai junto e o recurso volta ao padrão, ligado.
+    for (const [name, attribute] of [
+      ["lineNumbers", "line-numbers"],
+      ["fold", "fold"],
+      ["tabIndent", "tab-indent"],
+      ["autocomplete", "autocomplete"]
+    ] as const) {
+      for (const absent of [undefined, null]) {
+        editor[name] = false;
+        await expect(editor).toHaveAttribute(attribute, "false");
+        editor[name] = absent;
+        await expect(editor).not.toHaveAttribute(attribute);
+        expect(editor[name]).toBe(true);
+      }
+    }
     editor.fold = false;
     await expect(editor).toHaveAttribute("fold", "false");
     expect(editor.querySelector(".cm-foldGutter")).toBeNull();
