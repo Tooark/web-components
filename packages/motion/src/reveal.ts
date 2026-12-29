@@ -1,11 +1,32 @@
 import { prefersReducedMotion } from "@tooark/core";
-import { inView } from "motion";
 import { resolveTargets } from "./internal";
 import { arkStaggerEnter } from "./stagger";
 import type { ArkMotionTargets, ArkRevealOptions } from "./types";
 
-/** Fração da tela que o pedaço pedido em `amount` pode ocupar antes de o alvo passar a entrar pelo meio dela. */
-const TALL_VIEWPORT_FRACTION = 0.8;
+/** Fração da área visível que o pedaço pedido em `amount` pode ocupar antes de o alvo contar como alto. */
+const TALL_FRACTION = 0.8;
+
+/** Quanto da área visível um alvo alto precisa ocupar para entrar. */
+const TALL_ENTER_FRACTION = 0.5;
+
+// Frações do alvo em que o observador avisa. Em progressão, e não em passos iguais: um alvo de centenas de telas mostra
+// bem menos de 1% de si por vez, e mesmo assim passa por várias delas enquanto entra.
+const THRESHOLDS = Array.from({ length: 90 }, (_, step) => 0.9 ** step);
+
+/** As áreas que rolam em volta do alvo: cada uma limita quanto dele dá para ver. */
+function scrollAreas(el: Element): Element[] {
+  const areas: Element[] = [];
+  for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(parent).overflowY)) areas.push(parent);
+  }
+  return areas;
+}
+
+/** Quanto a janela de cima encolhe ou amplia esta página, quando ela está num iframe com escala (a prévia de um editor). */
+function frameScale(): number {
+  const frame = window.frameElement as HTMLElement | null;
+  return frame?.offsetHeight ? frame.getBoundingClientRect().height / frame.offsetHeight : 1;
+}
 
 /**
  * Scroll reveal: esconde os alvos e anima a entrada quando cada um aparece
@@ -24,61 +45,50 @@ export function arkReveal(targets: ArkMotionTargets, options: ArkRevealOptions =
   const once = options.once ?? true;
   const amount = options.amount ?? 0.25;
   const fraction = amount === "all" ? 1 : amount === "some" ? 0 : amount;
-  const stops: Array<() => void> = [];
+  const shown = new Set<Element>();
+  const areas = new Map<Element, Element[]>();
 
-  // Inicializa a lista de funções de cleanup para cada elemento observado.
+  // O pedaço pedido apareceu. Num alvo alto ele pode nunca caber na tela, ou na área que rola em volta, e o alvo ficaria
+  // escondido para sempre: aí basta ele ocupar metade dessa área. Depois de entrar, só sai quando some de vista.
+  const isSeen = (entry: IntersectionObserverEntry): boolean => {
+    if (!entry.isIntersecting) return false;
+    if (entry.intersectionRatio >= fraction) return true;
+    const el = entry.target;
+    const around = areas.get(el) ?? scrollAreas(el);
+    areas.set(el, around);
+    // O `rootBounds` já vem com o `margin` descontado, mas nas medidas da janela de cima; o resto está nas desta página.
+    const root = (entry.rootBounds?.height ?? Number.POSITIVE_INFINITY) / frameScale();
+    const room = Math.min(window.innerHeight, root, ...around.map((area) => area.clientHeight));
+    if (entry.boundingClientRect.height * fraction <= room * TALL_FRACTION) return false;
+    return shown.has(el) || entry.intersectionRect.height >= room * TALL_ENTER_FRACTION;
+  };
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const el = entry.target as HTMLElement;
+        const seen = isSeen(entry);
+        if (seen === shown.has(el)) continue;
+        if (seen) {
+          shown.add(el);
+          el.style.opacity = "";
+          void arkStaggerEnter([el], { ...options, interval: 0 });
+          if (once) observer.unobserve(el);
+        } else {
+          // Saiu da viewport: re-esconde para animar de novo.
+          shown.delete(el);
+          el.style.opacity = "0";
+        }
+      }
+    },
+    { rootMargin: options.margin, threshold: [0, fraction, ...THRESHOLDS] }
+  );
+
   for (const el of elements) {
     el.style.opacity = "0";
     el.style.willChange = "opacity, transform";
-
-    // Dois observadores olham o alvo: ele entra com o primeiro que o vê e, com `once: false`, sai com o último.
-    let watching = 0;
-    const show = (): (() => void) | undefined => {
-      watching += 1;
-      if (watching === 1) {
-        el.style.opacity = "";
-        void arkStaggerEnter([el], { ...options, interval: 0 });
-      }
-
-      if (once) {
-        stopElement();
-        return undefined;
-      }
-
-      // Cleanup ao sair da viewport: re-esconde para animar de novo
-      return () => {
-        watching -= 1;
-        if (watching === 0) {
-          el.style.opacity = "0";
-        }
-      };
-    };
-
-    // O pedaço pedido do alvo apareceu.
-    const stopAmount = inView(el, show, { amount, margin: options.margin as never });
-
-    // Num alvo alto, esse pedaço pode nunca caber na tela, e ele ficaria escondido para sempre: aí basta o começo dele
-    // passar do meio. Devolver uma função mantém a observação do alvo que ainda vai crescer.
-    const stopTall = inView(
-      el,
-      (_target, entry) =>
-        entry.boundingClientRect.height * fraction > window.innerHeight * TALL_VIEWPORT_FRACTION
-          ? show()
-          : () => undefined,
-      { amount: "some", margin: "0px 0px -50% 0px" }
-    );
-
-    const stopElement = (): void => {
-      stopAmount();
-      stopTall();
-    };
-
-    // Adiciona a função de cleanup do elemento à lista de stops.
-    stops.push(stopElement);
+    observer.observe(el);
   }
 
-  // Retorna uma função de cleanup que chama todas as funções de stop armazenadas.
-  return () => {
-    for (const stop of stops) stop();
-  };
+  return () => observer.disconnect();
 }

@@ -689,6 +689,72 @@ export const RevealTallBlock = {
   }
 };
 
+// Numa área rolável mais baixa que a tela, e com um `margin` que encolhe a conta, cabe ainda menos do alvo: um bloco de
+// duas telas e meia ficava invisível para sempre.
+export const RevealTallBlockInScrollArea = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  parameters: { layout: "fullscreen" },
+  render: (): HTMLElement => {
+    const spacer = (): HTMLElement => {
+      const el = document.createElement("div");
+      el.style.height = "70vh";
+      return el;
+    };
+    const area = document.createElement("div");
+    area.className = "relative h-[50vh] overflow-y-auto";
+    area.tabIndex = 0;
+    area.setAttribute("role", "region");
+    area.setAttribute("aria-label", "Lista");
+    const [tall, growing, shrunk] = ["alto", "que cresce", "com margem"].map((name) => createCard(name, 200));
+    tall.style.height = "250vh";
+    shrunk.style.height = "250vh";
+    area.append(spacer(), tall, spacer(), growing, spacer());
+    const page = document.createElement("div");
+    page.append(area, spacer(), shrunk);
+    return page;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const area = canvasElement.querySelector("[role='region']") as HTMLElement;
+    const [tall, growing, shrunk] = Array.from(canvasElement.querySelectorAll<HTMLElement>(".rounded-xl"));
+    const stops = [arkReveal(tall, { once: false }), arkReveal(growing), arkReveal(shrunk, { margin: "-30% 0px" })];
+    // Quanto do alvo já entrou na área, em alturas dela.
+    const enter = (el: HTMLElement, areas: number): void => {
+      area.scrollTop = el.offsetTop - area.clientHeight * (1 - areas);
+    };
+
+    enter(tall, 0.4);
+    await tick(150);
+    expect(tall.style.opacity).toBe("0");
+    enter(tall, 0.6);
+    await settled(tall);
+    // Com `once: false`, o fim do bloco continua à mostra enquanto sai, e só fora de vista ele volta a se esconder.
+    area.scrollTop = tall.offsetTop + tall.offsetHeight - area.clientHeight * 0.2;
+    await tick(150);
+    expect(tall.style.opacity).not.toBe("0");
+    area.scrollTop = tall.offsetTop + tall.offsetHeight + 10;
+    await waitFor(() => expect(tall.style.opacity).toBe("0"));
+
+    // A lista que chega da rede cresce antes de aparecer.
+    growing.style.height = "250vh";
+    enter(growing, 0.6);
+    await settled(growing);
+
+    // A margem tira 30% de cada lado da tela: sobram 40%, e o bloco entra com metade disso.
+    const line = (screens: number): void => {
+      window.scrollTo(0, window.scrollY + shrunk.getBoundingClientRect().top - window.innerHeight * screens);
+    };
+    line(0.6);
+    await tick(150);
+    expect(shrunk.style.opacity).toBe("0");
+    line(0.45);
+    await settled(shrunk);
+
+    for (const stop of stops) stop();
+    window.scrollTo(0, 0);
+  }
+};
+
 // Com uma curva ou uma duração que a lib Motion não conhece a lista aparecia, mas a promessa não terminava, e o código
 // depois do `await` nunca rodava.
 export const UnknownOptionsStillFinish = {

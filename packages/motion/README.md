@@ -59,7 +59,7 @@ No registration: import the helpers you use. The durations, easings and slide di
 - `arkSwipe(element, { axis?, threshold?, velocityThreshold?, feedback?, resistance?, onSwipe })` → dispose function.
 - `targets`: a selector, an element, an array or a `NodeList` (`ArkMotionTargets`).
 - `duration`: a token (`quick`, `default`, `slow`…) or a number of milliseconds. `ease`: a token (`out`, `standard`, `overshoot`…), a CSS curve (`"ease-in-out"`, `"cubic-bezier(0.2, 0, 0, 1)"`), an array of four points or a Motion name (`easeInOut`, `backOut`, `circIn`…). Any other value falls back to the default.
-- `arkReveal` waits for `amount` of the target to show up (a quarter by default). A target so tall that this part never fits on the screen enters when its start passes the middle. Prefer the cards or the rows to a whole section, or pass `amount: "some"`: inside a short scroll area a very tall target may never enter.
+- `arkReveal` waits for `amount` of the target to show up (a quarter by default). A target so tall that this part never fits on the screen, or in the scroll area around it, enters when it fills half of that space. Prefer the cards or the rows to a whole section: a section enters as a single block.
 - `arkSwipe` keeps the buttons, links and fields inside the element working: a press becomes a gesture only after 4 px, never from a field with the mouse. When the browser takes the pointer over to scroll the page, the element goes back and `onSwipe` is not called.
 - Re-exports from Motion: `animate`, `hover`, `inView`, `press`, `scroll`, `spring`, `stagger`.
 - Types: `ArkMotionPlusOptions`, `ArkStaggerOptions`, `ArkRevealOptions`, `ArkFlipOptions`, `ArkSwipeOptions`, `ArkSwipeDirection`, `ArkSwipeInfo`, `ArkMotionPreset`, `ArkMotionTargets`.
