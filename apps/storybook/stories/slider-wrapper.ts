@@ -10,7 +10,9 @@ export async function expectSliderWrapper(scope: HTMLElement, log: string[]): Pr
   const thumb = await within(scope).findByRole("slider", { name: "Volume" });
   await expect(thumb).toHaveAttribute("aria-valuenow", "30");
   await waitFor(() => expect(thumb).toHaveAttribute("aria-valuetext", "30%"));
-  await expect(scope.querySelector('[data-ark="slider-marks"]')?.children).toHaveLength(3);
+  // O React e o Vue entregam o `format` depois de o elemento entrar na página, com as marcas já escritas.
+  const marks = scope.querySelectorAll('[data-ark="slider-marks"] > *');
+  await expect(Array.from(marks, (mark) => mark.textContent)).toEqual(["0%", "50%", "100%"]);
   thumb.focus();
   await userEvent.keyboard("{ArrowRight}");
   await expect(log).toEqual(["change:31"]);

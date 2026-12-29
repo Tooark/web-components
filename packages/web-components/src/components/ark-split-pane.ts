@@ -435,7 +435,8 @@ export class ArkSplitPane extends HTMLElementBase {
     const grid = `${this.direction} ${count}`;
     if (this.grid !== grid) this.layOut(Array.from({ length: count }, () => 1));
     this.grid = grid;
-    this.shown = this.measure(this.panelSpace());
+    const space = this.panelSpace();
+    this.shown = this.measure(space);
     this.layOut(this.shown.map((track) => track.size));
 
     this.handles.forEach((handle, index) => {
@@ -447,11 +448,18 @@ export class ArkSplitPane extends HTMLElementBase {
       handle.setAttribute("aria-valuemin", String(Math.round(Math.min(min, now))));
       handle.setAttribute("aria-valuemax", String(Math.round(Math.max(max, now))));
       handle.setAttribute("aria-valuenow", String(Math.round(now)));
+      // No toque a alça tem uma área de 24px (components.css), que passa dela o que falta para isso, mas não dos painéis:
+      // ao lado de um recolhido em 0 ela cobriria a alça seguinte ou, na ponta, sairia do host, e a página rolaria.
+      const touch = [now, this.shown[index + 1].size].map(
+        (size) => `clamp(${(-size * space) / 100}px, (var(--ark-split-pane-handle, 0.375rem) - 1.5rem) / 2, 0px)`
+      );
+      handle.style.setProperty("--ark-split-pane-touch", touch.join(" "));
       // A faixa inteira é a área de arrasto: divisor de 1px ao fundo e um pegador no meio, que ganha a cor
       // primary com hover/foco (e a faixa, o tint soft) para a alça ser reconhecível sem ser pesada.
       handle.className = [
-        "ark:group ark:relative ark:flex ark:shrink-0 ark:items-center ark:justify-center ark:outline-none ark:select-none ark:touch-none ark:transition-colors ark:duration-(--ark-duration-quick) ark:hover:bg-primary-soft ark:focus-visible:bg-primary-soft ark:data-[ark-active]:bg-primary-soft",
-        horizontal ? "ark:cursor-col-resize" : "ark:cursor-row-resize"
+        "ark:group ark:relative ark:flex ark:shrink-0 ark:items-center ark:justify-center ark:outline-none ark:select-none ark:transition-colors ark:duration-(--ark-duration-quick) ark:hover:bg-primary-soft ark:focus-visible:bg-primary-soft ark:data-[ark-active]:bg-primary-soft",
+        // Lado a lado, o dedo que sobe ou desce a partir da alça rola a página: ela só fica com o gesto do eixo dela.
+        horizontal ? "ark:cursor-col-resize ark:touch-pan-y" : "ark:cursor-row-resize ark:touch-none"
       ].join(" ");
       handle.toggleAttribute("data-ark-active", this.drag?.handle === index);
       const line = handle.firstElementChild as HTMLSpanElement | null;

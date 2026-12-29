@@ -222,15 +222,15 @@ export class ArkScheduler extends HTMLElementBase {
   }
 
   private getHourRange(): { start: number; end: number } {
-    const rawStart = Number(this.getAttribute("hour-start") ?? "0");
-    const rawEnd = Number(this.getAttribute("hour-end") ?? "24");
+    const rawStart = Number(this.getAttribute("hour-start") || "0");
+    const rawEnd = Number(this.getAttribute("hour-end") || "24");
     const start = Number.isFinite(rawStart) ? Math.min(23, Math.max(0, Math.floor(rawStart))) : 0;
     const end = Number.isFinite(rawEnd) ? Math.min(24, Math.max(start + 1, Math.floor(rawEnd))) : 24;
     return { start, end };
   }
 
   private getSlotMinutes(): number {
-    const parsed = Number(this.getAttribute("slot-minutes") ?? "60");
+    const parsed = Number(this.getAttribute("slot-minutes") || "60");
     if (!Number.isFinite(parsed)) return 60;
     return Math.min(60, Math.max(15, Math.floor(parsed)));
   }

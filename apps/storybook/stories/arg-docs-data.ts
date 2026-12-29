@@ -328,7 +328,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     color: "Cor CSS do trilho ligado no lugar do intent."
   },
   "ark-slider": {
-    value: { description: 'Número, ou "baixo,alto" com `range`; o atributo é o padrão do `reset`.', type: "string" },
+    value: {
+      description:
+        'Número, ou "baixo,alto" com `range`; sem ele, o mínimo (ou o intervalo inteiro). O atributo é o padrão do `reset`.',
+      type: "string"
+    },
     min: { description: "Mínimo.", type: "number", default: "0" },
     max: { description: "Máximo.", type: "number", default: "100" },
     range: "Duas alças (intervalo).",

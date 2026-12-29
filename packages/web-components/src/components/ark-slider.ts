@@ -38,12 +38,28 @@ const PALETTE: Record<ArkIntent, { fill: string; thumb: string }> = {
   neutral: { fill: "ark:bg-neutral", thumb: "ark:border-neutral ark:focus-visible:ring-neutral-ring" }
 };
 
+/** Quanto o dedo anda para o lado até o gesto ser de ajuste. Antes disso ele ainda pode ser de rolar a página. */
+const TOUCH_SLOP_PX = 6;
+
+/** O gesto do ponteiro em andamento na faixa. */
+type SliderDrag = {
+  /** Índice da alça. */
+  index: number;
+  /** Valores do começo, para emitir `change` só quando mudaram. */
+  from: number[];
+  /** Distância do ponteiro ao centro da alça, quando foi ela que ele pegou; null na faixa. */
+  grip: number | null;
+  /** Onde o dedo encostou, enquanto o gesto não se decide entre ajustar e rolar a página. */
+  touch: { x: number; y: number } | null;
+};
+
 /**
  * Controle deslizante (padrão "slider" da WAI-ARIA): o componente desenha o rótulo (`label`), o valor (`show-value`) e
  * uma faixa com uma alça `role="slider"` (ou duas, com `range`) que respondem a setas, PageUp/PageDown, Home/End e ao
  * arraste; inputs ocultos levam `name` ao formulário. `min`, `max` e `step` (padrão 0, 100 e 1); `value` é o número (ou
  * "baixo,alto" com `range`); `marks` (JSON de números ou `{ value, label }`) desenha marcas embaixo. Emite `input`
  * durante o movimento e `change` ao soltar, com `{ value }` ou `{ values }`. `format` (propriedade JS) escreve o valor.
+ * Com o dedo o valor muda depois de um movimento para o lado, ou ao soltar: a página rola também a partir da faixa.
  */
 export class ArkSlider extends HTMLElementBase {
   static readonly tagName = "ark-slider";
@@ -59,10 +75,7 @@ export class ArkSlider extends HTMLElementBase {
   private thumbEls: HTMLDivElement[] = [];
   private inputEls: HTMLInputElement[] = [];
   private marksEl: HTMLDivElement | null = null;
-  /** Alça arrastada (índice), enquanto o ponteiro está preso. */
-  private dragging = -1;
-  /** Valores do início do arraste, para emitir `change` só quando mudaram. */
-  private dragStart: number[] = [];
+  private drag: SliderDrag | null = null;
   private formatter: ((value: number) => string) | null = null;
   /** `value` do HTML ao conectar, devolvido por um `reset` do formulário sem um `defaultValue` dado. */
   private firstValue: string | null = null;
@@ -70,6 +83,9 @@ export class ArkSlider extends HTMLElementBase {
   private explicitDefaultValue: string | undefined;
   /** Desabilitado por um `<fieldset disabled>` em volta (fora do primeiro `<legend>`); o host é form-associated. */
   private formDisabled = false;
+  /** Há um `updateAppearance` em andamento, e outro foi pedido no meio dele. */
+  private updating = false;
+  private updateAgain = false;
 
   static readonly formAssociated = true;
   private resetForm: HTMLFormElement | null = null;
@@ -130,8 +146,8 @@ export class ArkSlider extends HTMLElementBase {
 
   /** Mínimo. Padrão: 0. */
   get min(): number {
-    const raw = Number(this.getAttribute("min"));
-    return this.hasAttribute("min") && Number.isFinite(raw) ? raw : 0;
+    const raw = Number(this.getAttribute("min") || "0");
+    return Number.isFinite(raw) ? raw : 0;
   }
 
   set min(value: number | string | null | undefined) {
@@ -140,9 +156,8 @@ export class ArkSlider extends HTMLElementBase {
 
   /** Máximo. Padrão: 100. */
   get max(): number {
-    const raw = Number(this.getAttribute("max"));
-    const max = this.hasAttribute("max") && Number.isFinite(raw) ? raw : 100;
-    return Math.max(max, this.min);
+    const raw = Number(this.getAttribute("max") || "100");
+    return Math.max(Number.isFinite(raw) ? raw : 100, this.min);
   }
 
   set max(value: number | string | null | undefined) {
@@ -219,17 +234,16 @@ export class ArkSlider extends HTMLElementBase {
     else this.setAttribute("value", String(next));
   }
 
-  /** Os valores das alças, em ordem (um só sem `range`), já limitados e no passo. */
+  /** Os valores das alças, em ordem (um só sem `range`), já limitados e no passo. O que falta em `value` é a ponta. */
   get values(): number[] {
-    const raw = (this.getAttribute("value") || "")
-      .split(",")
-      .map((part) => Number(part.trim()))
-      .filter((part) => Number.isFinite(part));
+    const raw = (this.getAttribute("value") || "").split(",").map((part) => Number(part.trim() || Number.NaN));
     const count = this.range ? 2 : 1;
     const min = this.min;
     const max = this.max;
     const fallback = this.range ? [min, max] : [min];
-    const list = Array.from({ length: count }, (_, index) => this.snap(raw[index] ?? fallback[index]));
+    const list = Array.from({ length: count }, (_, index) =>
+      this.snap(Number.isFinite(raw[index]) ? raw[index] : fallback[index])
+    );
     if (count === 2 && list[0] > list[1]) list.reverse();
     return list.map((value) => Math.min(max, Math.max(min, value)));
   }
@@ -292,8 +306,8 @@ export class ArkSlider extends HTMLElementBase {
     const step = this.step;
     const min = this.min;
     const snapped = min + Math.round((value - min) / step) * step;
-    // Casas do passo, para 0.1 + 0.2 não virar 0.30000000000000004.
-    const decimals = (String(step).split(".")[1] || "").length;
+    // Casas do passo e do mínimo, de onde a escala parte, para 0.1 + 0.2 não virar 0.30000000000000004.
+    const decimals = Math.max(...[step, min].map((part) => (String(part).split(".")[1] || "").length));
     return Number(snapped.toFixed(decimals));
   }
 
@@ -394,15 +408,28 @@ export class ArkSlider extends HTMLElementBase {
       this.appendChild(box);
       this.marksEl = box;
     }
-    const signature = JSON.stringify(marks) + this.min + this.max;
+    // O texto entra na comparação: ele muda também com `format` e com o idioma, que podem chegar depois das marcas.
+    const ticks = marks.map((mark) => ({
+      at: this.percent(Math.min(this.max, Math.max(this.min, mark.value))),
+      text: mark.label ?? this.formatValue(mark.value)
+    }));
+    const signature = JSON.stringify(ticks);
     if (this.marksEl.getAttribute("data-ark-signature") === signature) return;
     this.marksEl.setAttribute("data-ark-signature", signature);
     this.marksEl.replaceChildren(
-      ...marks.map((mark) => {
+      ...ticks.map(({ at, text }) => {
         const tick = document.createElement("span");
-        tick.className = "ark:absolute ark:top-0 ark:-translate-x-1/2 ark:whitespace-nowrap";
-        tick.style.left = `${this.percent(Math.min(this.max, Math.max(this.min, mark.value)))}%`;
-        tick.textContent = mark.label ?? this.formatValue(mark.value);
+        // Centrada no ponto. Nas pontas o texto passa no máximo 0.5rem da faixa, para não sair da tela.
+        tick.className = [
+          "ark:absolute ark:top-0 ark:whitespace-nowrap",
+          at === 0
+            ? "ark:translate-x-[max(-50%,-0.5rem)]"
+            : at === 100
+              ? "ark:translate-x-[min(-50%,-100%+0.5rem)]"
+              : "ark:-translate-x-1/2"
+        ].join(" ");
+        tick.style.left = `${at}%`;
+        tick.textContent = text;
         return tick;
       })
     );
@@ -431,35 +458,59 @@ export class ArkSlider extends HTMLElementBase {
   private readonly handlePointerDown = (event: PointerEvent): void => {
     if (this.isDisabled() || event.button !== 0 || !this.trackEl) return;
     const value = this.valueAt(event.clientX);
-    const values = this.values;
+    const from = this.values;
     // A alça mais perto do ponto (no empate, a que ainda pode ir para lá).
     let index = 0;
-    if (values.length === 2) {
-      const toLow = Math.abs(value - values[0]);
-      const toHigh = Math.abs(value - values[1]);
-      index = toHigh < toLow || (toHigh === toLow && value > values[1]) ? 1 : 0;
+    if (from.length === 2) {
+      const toLow = Math.abs(value - from[0]);
+      const toHigh = Math.abs(value - from[1]);
+      index = toHigh < toLow || (toHigh === toLow && value > from[1]) ? 1 : 0;
     }
     event.preventDefault();
-    this.dragging = index;
-    this.dragStart = values;
+    const { left, width } = this.trackEl.getBoundingClientRect();
+    const onThumb = this.thumbEls.some((thumb) => thumb === event.target);
+    const touch = event.pointerType === "touch" || event.pointerType === "pen";
+    const drag: SliderDrag = {
+      index,
+      from,
+      grip: onThumb ? event.clientX - left - (this.percent(from[index]) / 100) * width : null,
+      touch: touch ? { x: event.clientX, y: event.clientY } : null
+    };
+    this.drag = drag;
     try {
       this.trackEl.setPointerCapture(event.pointerId);
     } catch {
       // Sem captura o arraste segue enquanto o ponteiro está na faixa.
     }
-    this.thumbEls[index]?.focus({ preventScroll: true });
-    this.commit(this.withValue(index, value), "input");
+    if (!touch) this.grab(drag, event.clientX);
   };
+
+  // O gesto é de ajuste: a alça recebe o foco e, apertada a faixa, vai até o ponto. Quem pega a própria alça não a move.
+  private grab(drag: SliderDrag, clientX: number): void {
+    drag.touch = null;
+    this.thumbEls[drag.index]?.focus({ preventScroll: true });
+    if (drag.grip === null) this.commit(this.withValue(drag.index, this.valueAt(clientX)), "input");
+  }
 
   private readonly handlePointerMove = (event: PointerEvent): void => {
-    if (this.dragging < 0) return;
-    this.commit(this.withValue(this.dragging, this.valueAt(event.clientX)), "input");
+    const drag = this.drag;
+    if (!drag) return;
+    if (drag.touch) {
+      const aside = Math.abs(event.clientX - drag.touch.x);
+      if (aside < TOUCH_SLOP_PX || aside <= Math.abs(event.clientY - drag.touch.y)) return;
+      this.grab(drag, event.clientX);
+    }
+    this.commit(this.withValue(drag.index, this.valueAt(event.clientX - (drag.grip ?? 0))), "input");
   };
 
-  private readonly handlePointerUp = (): void => {
-    if (this.dragging < 0) return;
-    this.dragging = -1;
-    if (this.dragStart.join(",") !== this.value) this.commit(this.values, "change");
+  // Um toque sem arrasto vale ao soltar. No `pointercancel` de um gesto sem decisão o navegador ficou com ele para rolar
+  // a página, e nada muda.
+  private readonly handlePointerUp = (event: PointerEvent): void => {
+    const drag = this.drag;
+    if (!drag) return;
+    this.drag = null;
+    if (drag.touch && event.type === "pointerup") this.grab(drag, drag.touch.x);
+    if (drag.from.join(",") !== this.value) this.commit(this.values, "change");
   };
 
   // Setas mudam um passo, PageUp/PageDown dez, Home/End vão às pontas (ou até a outra alça).
@@ -511,7 +562,26 @@ export class ArkSlider extends HTMLElementBase {
     this.syncingClass = false;
   }
 
+  // Escrever a classe do host pode rodar ali mesmo um callback que estava na fila: no Chromium e no Firefox, o
+  // `formDisabledCallback` de um slider criado já dentro de um <fieldset disabled>. O desenho que ele pede espera este
+  // acabar; senão este terminaria por cima, com o estado antigo.
   private updateAppearance(): void {
+    if (this.updating) {
+      this.updateAgain = true;
+      return;
+    }
+    this.updating = true;
+    try {
+      this.paint();
+    } finally {
+      this.updating = false;
+    }
+    if (!this.updateAgain) return;
+    this.updateAgain = false;
+    this.updateAppearance();
+  }
+
+  private paint(): void {
     const { labelEl, labelTextEl, outputEl, trackEl, fillEl } = this;
     if (!labelEl || !labelTextEl || !outputEl || !trackEl || !fillEl) return;
 
@@ -547,8 +617,13 @@ export class ArkSlider extends HTMLElementBase {
         ? "ark:hidden"
         : `ark:flex ark:items-baseline ark:justify-between ark:gap-2 ${sizing.text}`;
 
+    this.syncMarks();
+    // A área de clique vai a 12 px do centro da faixa, que tem de 4 a 10 px de altura, sem mudar o desenho. Do lado sem
+    // rótulo ou sem marcas ela para na borda do host (a margem da faixa), para não cobrir o vizinho nem criar rolagem.
     trackEl.className = [
-      "ark:relative ark:my-2 ark:w-full ark:touch-none ark:rounded-full ark:bg-muted",
+      "ark:relative ark:my-2 ark:w-full ark:touch-pan-y ark:rounded-full ark:bg-muted ark:before:absolute ark:before:inset-x-0 ark:before:content-['']",
+      label || this.showValue ? "ark:before:top-[calc(50%-0.75rem)]" : "ark:before:top-[max(50%-0.75rem,-0.5rem)]",
+      this.marksEl ? "ark:before:bottom-[calc(50%-0.75rem)]" : "ark:before:bottom-[max(50%-0.75rem,-0.5rem)]",
       sizing.track,
       disabled ? "ark:cursor-not-allowed" : "ark:cursor-pointer"
     ].join(" ");
@@ -606,7 +681,6 @@ export class ArkSlider extends HTMLElementBase {
       }
     });
 
-    this.syncMarks();
     applyTestHooks(this, "slider", this);
     applyTestHooks(this, "slider", labelEl, "label");
     applyTestHooks(this, "slider", trackEl, "track");

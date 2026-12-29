@@ -1330,6 +1330,26 @@
     user-select: none;
   }
 
+  /*
+   * No toque a alça tem uma área de 24px, invisível em volta dela. Só no toque:
+   * com o mouse ela cobriria a borda do painel, onde fica a barra de rolagem
+   * dele. O componente grava em --ark-split-pane-touch até onde ela vai de cada
+   * lado.
+   */
+  @media (pointer: coarse) {
+    ark-split-pane > [data-ark-chrome="handle"]::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline: var(--ark-split-pane-touch);
+    }
+
+    ark-split-pane > [data-ark-chrome="handle"][aria-orientation="horizontal"]::before {
+      inset-block: var(--ark-split-pane-touch);
+      inset-inline: 0;
+    }
+  }
+
   /* ---------- ark-step: linha até o próximo passo; descrição do usuário embaixo do rótulo ---------- */
 
   /* --ark-step-size é o diâmetro do indicador (o mesmo das classes do componente, por size), usado para passar a linha

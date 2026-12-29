@@ -185,7 +185,7 @@ export class ArkTooltip extends HTMLElementBase {
   }
 
   private getDelay(): number {
-    const parsed = Number(this.getAttribute("delay") ?? "200");
+    const parsed = Number(this.getAttribute("delay") || "200");
     return Number.isFinite(parsed) ? Math.max(0, parsed) : 200;
   }
 
