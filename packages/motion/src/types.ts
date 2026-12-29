@@ -30,8 +30,8 @@ export type ArkRevealOptions = ArkMotionPlusOptions & {
   /** Anima apenas na primeira entrada na viewport. Padrão: true. */
   once?: boolean;
   /**
-   * Fração do elemento visível para disparar (0–1, "some" ou "all"). Num elemento tão alto que ela não cabe na tela,
-   * basta o começo dele passar do meio. Padrão: 0.25.
+   * Fração do elemento visível para disparar (0–1, "some" ou "all"). Num elemento tão alto que ela não cabe na tela, ou
+   * na área que rola em volta dele, basta ele ocupar metade dela. Padrão: 0.25.
    */
   amount?: number | "some" | "all";
   /** Margem do observer (sintaxe de rootMargin, ex.: "0px 0px -10% 0px"). */
