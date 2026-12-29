@@ -152,6 +152,37 @@ export const StructureAndOrder = {
   }
 };
 
+// Um nome de arquivo não tem onde quebrar: centralizados, o título e a descrição tomavam a largura dele e passavam da
+// caixa pelos dois lados. O texto comum continua com o limite de 24rem.
+export const LongWords = {
+  render: () => {
+    const empty = createEmpty({
+      heading: "Relatorio_consolidado_vendas_2026_12.xlsx",
+      description: "Não encontramos Relatorio_consolidado_vendas_2026_12_revisado.xlsx nesta pasta, nem nas outras."
+    });
+    empty.style.width = "16rem";
+    return empty;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const empty = canvasElement.querySelector("ark-empty") as HTMLElement;
+    const parts = ["heading", "description"].map(
+      (part) => empty.querySelector(`[data-ark="empty-${part}"]`) as HTMLElement
+    );
+    const box = empty.getBoundingClientRect();
+    for (const part of parts) {
+      const range = document.createRange();
+      range.selectNodeContents(part);
+      const text = range.getBoundingClientRect();
+      await expect(text.left, part.tagName).toBeGreaterThanOrEqual(box.left);
+      await expect(text.right, part.tagName).toBeLessThanOrEqual(box.right);
+    }
+    await expect(empty.scrollWidth).toBeLessThanOrEqual(empty.clientWidth);
+    empty.style.width = "40rem";
+    await expect(Math.round(parts[1].getBoundingClientRect().width)).toBe(384);
+    empty.style.width = "16rem";
+  }
+};
+
 // Ordem de leitura: título e descrição são os primeiros nós do host, antes do ícone, do conteúdo e da ação do app
 // (um leitor de tela lia a ação antes do título). A tela não muda: a ordem visual continua vindo do CSS.
 export const ReadingOrder = {

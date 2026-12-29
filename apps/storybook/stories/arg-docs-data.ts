@@ -162,7 +162,8 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     name: { description: "Nome: vira as iniciais e o `aria-label`.", type: "string" },
     src: { description: "URL da imagem; sem ela, ou se falhar, as iniciais.", type: "string" },
     shape: { description: "Círculo ou quadrado de cantos arredondados.", type: "circle | square", default: "circle" },
-    color: "Cor CSS própria: iniciais escurecidas sobre o fundo suave dela, ou fundo sólido com texto branco.",
+    color:
+      "Cor CSS própria: iniciais escurecidas sobre o fundo suave dela, ou fundo sólido com texto preto ou branco, o que se lê sobre ela.",
     variant: { description: "Fundo suave ou sólido.", type: "soft | solid", default: "soft" },
     size: { description: "Diâmetro de 1,5 a 4 rem.", type: SIZES, default: "md" }
   },
@@ -210,7 +211,13 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     padding: { description: "Padding do host: 0 / 0,75 / 1 / 1,5 rem.", type: "none | sm | md | lg", default: "md" },
     rounded: { description: "Raio dos cantos.", type: ROUNDED, default: "lg" },
     href: "Link esticado sobre o cartão inteiro, nomeado pelo título; emite `ark-navigate` cancelável.",
-    target: "`target` do link do cartão."
+    target: "`target` do link do cartão.",
+    "wrap-actions": {
+      description:
+        "As ações que não cabem ao lado do título quebram em linhas, em vez de o esmagar ou de sair do cartão.",
+      type: "boolean",
+      default: "false"
+    }
   },
   "ark-code-block": {
     code: "O código, como texto (nunca HTML); a propriedade também aceita a string.",
@@ -570,7 +577,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       type: "relative | date | time | datetime",
       default: "date"
     },
-    intent: { description: "Cor do marcador.", type: INTENTS, default: "neutral" }
+    intent: {
+      description: "Cor do marcador. Só cor: escreva o estado também no texto, ou num ícone com nome.",
+      type: INTENTS,
+      default: "neutral"
+    }
   },
   "ark-nav": {
     variant: {

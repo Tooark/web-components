@@ -8,9 +8,10 @@ import {
   resolveLocale
 } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
-import { normalizeIntent } from "./intent-colors";
+import { normalizeIntent, textInColor, textOnColor } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { OwnNodes } from "./own-nodes";
+import { OwnStyle } from "./own-style";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -30,6 +31,7 @@ export class ArkBadge extends HTMLElementBase {
 
   private ownClasses: string[] = [];
   private syncingClass = false;
+  private readonly ownStyle = new OwnStyle(this);
   /** Botão de remover, só com `removable`. */
   private removeEl: HTMLButtonElement | null = null;
   /** Observa o texto do badge enquanto ele tem o botão, para o nome do botão citar o texto atual. */
@@ -139,7 +141,7 @@ export class ArkBadge extends HTMLElementBase {
 
   private computeClasses(): string[] {
     const base =
-      "ark:inline-flex ark:items-center ark:justify-center ark:gap-1 ark:border ark:font-medium ark:whitespace-nowrap ark:align-middle";
+      "ark:inline-flex ark:items-center ark:justify-center ark:gap-1 ark:border ark:font-medium ark:align-middle";
 
     // Rótulo inline: a altura vem da fonte e do padding, não do token de controle.
     const sizes: Record<ArkBadgeSize, string> = {
@@ -167,24 +169,25 @@ export class ArkBadge extends HTMLElementBase {
     return [base, sizes[this.getSize()], rounded, colors].join(" ").split(/\s+/).filter(Boolean);
   }
 
-  // Cor própria do app (métodos HTTP, tags...): texto na cor; fundo suave e contorno por color-mix.
+  // Cor própria do app (métodos HTTP, tags...): texto na cor, escurecida ou clareada para se ler; fundo suave e
+  // contorno por color-mix. No sólido, o fundo é a cor, e o texto é preto ou branco.
   private applyCustomColor(): void {
     const color = this.getAttribute("color")?.trim();
     if (!color) {
-      this.style.removeProperty("--ark-badge-bg");
-      this.style.removeProperty("--ark-badge-fg");
-      this.style.removeProperty("--ark-badge-border");
+      this.ownStyle.set("--ark-badge-bg", "");
+      this.ownStyle.set("--ark-badge-fg", "");
+      this.ownStyle.set("--ark-badge-border", "");
       return;
     }
 
     const variant = this.getVariant();
     const soft = `color-mix(in oklab, ${color} 15%, transparent)`;
     const bg = variant === "solid" ? color : variant === "soft" ? soft : "transparent";
-    const fg = variant === "solid" ? "#fff" : color;
+    const fg = variant === "solid" ? textOnColor(color) : textInColor(color);
     const border = variant === "outline" ? `color-mix(in oklab, ${color} 45%, transparent)` : "transparent";
-    this.style.setProperty("--ark-badge-bg", bg);
-    this.style.setProperty("--ark-badge-fg", fg);
-    this.style.setProperty("--ark-badge-border", border);
+    this.ownStyle.set("--ark-badge-bg", bg);
+    this.ownStyle.set("--ark-badge-fg", fg);
+    this.ownStyle.set("--ark-badge-border", border);
   }
 
   private applyOwnClasses(next: string[]): void {

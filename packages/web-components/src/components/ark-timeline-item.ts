@@ -120,7 +120,7 @@ export class ArkTimelineItem extends HTMLElementBase {
     if (!this.headingEl) {
       const el = document.createElement("p");
       el.setAttribute("data-ark-chrome", "heading");
-      el.className = "ark:font-medium ark:text-fg";
+      el.className = "ark:font-medium ark:break-words ark:text-fg";
       (this.markerEl ?? this).after(el);
       this.headingEl = el;
     }

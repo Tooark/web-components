@@ -1,7 +1,7 @@
 import type { ArkAvatarShape, ArkAvatarVariant, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, waitFor } from "storybook/test";
 import { withDocs } from "./arg-docs";
-import { textContrast } from "./contrast";
+import { colorContrast, textContrast } from "./contrast";
 
 const meta = {
   title: "Core/ArkAvatar",
@@ -117,10 +117,8 @@ function resolvedColor(value: string, host: HTMLElement): string {
 }
 
 // soft (padrão, igual a antes) é fundo suave e texto na cor; solid preenche o fundo: primary com o texto de contraste
-// do token, ou a `color` do app com texto branco. A imagem cobre o fundo nos dois.
+// do token, ou a `color` do app com texto preto ou branco, o que se lê sobre ela. A imagem cobre o fundo nos dois.
 export const Variants = {
-  // As cores de `color` são do app, e o componente não confere o contraste delas com o texto.
-  parameters: { a11y: { config: { rules: [{ id: "color-contrast", enabled: false }] } } },
   render: () => {
     const wrap = document.createElement("div");
     wrap.className = "flex flex-col gap-4";
@@ -151,13 +149,14 @@ export const Variants = {
 
     const solidColor = byId("solid-color");
     await expect(getComputedStyle(solidColor).backgroundColor).toBe("rgb(14, 165, 233)");
-    await expect(getComputedStyle(solidColor).color).toBe("rgb(255, 255, 255)");
+    // Branco dava 2,8:1 neste azul.
+    await expect(textContrast(solidColor)).toBeCloseTo(colorContrast("rgb(0, 0, 0)", solidColor), 2);
 
     // Trocar a variante em tempo de execução refaz a cor própria; sem variant volta ao suave.
     solidColor.removeAttribute("variant");
-    // Suave: o texto é a cor puxada para o preto (lado claro), não a cor pura nem o branco do sólido.
+    // Suave: o texto é a cor puxada para o preto (lado claro), não a cor pura.
     await expect(solidColor.style.getPropertyValue("--ark-avatar-fg")).toContain("color-mix");
-    await expect(getComputedStyle(solidColor).color).not.toBe("rgb(255, 255, 255)");
+    await expect(getComputedStyle(solidColor).color).not.toBe("rgb(14, 165, 233)");
     await expect(getComputedStyle(solidColor).backgroundColor).not.toBe("rgb(14, 165, 233)");
     solidColor.setAttribute("variant", "solid");
     await expect(getComputedStyle(solidColor).backgroundColor).toBe("rgb(14, 165, 233)");
@@ -310,32 +309,53 @@ export const TestHooks = {
   }
 };
 
-// Iniciais sobre o fundo suave de uma cor própria: ao menos 4,5:1 nos dois lados, em cores médias e saturadas (a cor
-// pura como texto dava de 2,3:1 a 3,6:1).
+// Iniciais sobre uma cor própria, suave ou sólida: ao menos 4,5:1 nos dois lados, em cores médias e saturadas e numa
+// quase preta. A cor pura como texto dava de 2,3:1 a 3,6:1, e o branco sobre uma cor clara, menos ainda.
 export const CustomColorContrast = {
   render: () => {
     const wrap = document.createElement("div");
     wrap.className = "flex flex-col gap-3";
     for (const theme of ["light", "dark"]) {
-      // Cada linha sobre a superfície do próprio lado: o fundo suave é translúcido e conta com a página por baixo.
-      const row = document.createElement("div");
-      row.className = "flex flex-wrap items-center gap-3 p-3";
-      row.style.colorScheme = theme;
-      row.style.background = "var(--ark-color-surface)";
-      for (const color of ["#0ea5e9", "#16a34a", "#dc2626", "#f59e0b", "oklch(55% 0.2 300)", "#64748b"]) {
-        row.append(createAvatar({ name: "Ana Lima", color, theme: theme as "light" | "dark" }));
+      for (const variant of ["soft", "solid"]) {
+        // Cada linha sobre a superfície do próprio lado: o fundo suave é translúcido e conta com a página por baixo.
+        const row = document.createElement("div");
+        row.className = "flex flex-wrap items-center gap-3 p-3";
+        row.style.colorScheme = theme;
+        row.style.background = "var(--ark-color-surface)";
+        for (const color of ["#0ea5e9", "#16a34a", "#dc2626", "#f59e0b", "oklch(55% 0.2 300)", "#64748b", "#111827"]) {
+          const options = { name: "Ana Lima", color, theme, variant } as Partial<StoryArgs>;
+          row.append(createAvatar(options));
+        }
+        wrap.append(row);
       }
-      wrap.append(row);
     }
     return wrap;
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     for (const host of Array.from(canvasElement.querySelectorAll("ark-avatar"))) {
       const initials = host.querySelector('[data-ark="avatar-initials"]') as HTMLElement;
-      await expect(
-        textContrast(initials),
-        `${host.getAttribute("color")} ${host.getAttribute("theme")}`
-      ).toBeGreaterThanOrEqual(4.5);
+      const name = ["variant", "color", "theme"].map((attr) => host.getAttribute(attr)).join(" ");
+      await expect(textContrast(initials), name).toBeGreaterThanOrEqual(4.5);
     }
+  }
+};
+
+// O `style` do host também é do app: a variável que ele pôs lá volta quando `color` sai, e nenhum desenho a apaga.
+export const AppVariablesStay = {
+  render: () => {
+    const avatar = createAvatar({ name: "Ana Lima" });
+    avatar.style.setProperty("--ark-avatar-bg", "rebeccapurple");
+    return avatar;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const avatar = canvasElement.querySelector("ark-avatar") as AvatarEl;
+    const variable = (): string => avatar.style.getPropertyValue("--ark-avatar-bg");
+    await expect(variable()).toBe("rebeccapurple");
+    avatar.setAttribute("size", "lg");
+    await expect(variable()).toBe("rebeccapurple");
+    avatar.setAttribute("color", "#16a34a");
+    await expect(variable()).toContain("#16a34a");
+    avatar.removeAttribute("color");
+    await expect(variable()).toBe("rebeccapurple");
   }
 };

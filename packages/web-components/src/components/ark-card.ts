@@ -105,7 +105,7 @@ export class ArkCard extends HTMLElementBase {
     }
     this.headingEl = retagHeading(this.headingEl, tag);
     this.headingEl.textContent = heading;
-    this.headingEl.className = "ark:text-base ark:font-semibold ark:leading-snug ark:text-fg";
+    this.headingEl.className = "ark:text-base ark:font-semibold ark:leading-snug ark:break-words ark:text-fg";
   }
 
   // Link próprio no fim do host, esticado sobre o cartão (o host é `relative`). O nome vem do título próprio, senão do

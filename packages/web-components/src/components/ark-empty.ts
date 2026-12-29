@@ -72,7 +72,9 @@ export class ArkEmpty extends HTMLElementBase {
       }
       this.headingEl = retagHeading(this.headingEl, tag);
       this.headingEl.textContent = heading;
-      this.headingEl.className = "ark:-order-2 ark:text-base ark:font-semibold ark:text-fg";
+      // O max-w faz a palavra comprida quebrar: centralizado na coluna, o título toma a largura da maior palavra.
+      this.headingEl.className =
+        "ark:-order-2 ark:max-w-full ark:text-base ark:font-semibold ark:break-words ark:text-fg";
     } else {
       this.headingEl?.remove();
       this.headingEl = null;
@@ -88,7 +90,8 @@ export class ArkEmpty extends HTMLElementBase {
         this.descriptionEl = el;
       }
       this.descriptionEl.textContent = description;
-      this.descriptionEl.className = "ark:-order-1 ark:max-w-sm ark:text-sm ark:text-fg-muted";
+      this.descriptionEl.className =
+        "ark:-order-1 ark:max-w-[min(100%,24rem)] ark:text-sm ark:break-words ark:text-fg-muted";
     } else {
       this.descriptionEl?.remove();
       this.descriptionEl = null;

@@ -1,6 +1,7 @@
 import type { ArkBadgeSize, ArkBadgeVariant, ArkIntent, ArkRounded, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { colorContrast, textContrast } from "./contrast";
 
 const INTENTS: ArkIntent[] = ["primary", "secondary", "success", "warning", "danger", "info", "neutral"];
 const VARIANTS: ArkBadgeVariant[] = ["soft", "solid", "outline"];
@@ -127,9 +128,26 @@ const HTTP_METHODS: Array<[string, string]> = [
   ["DELETE", "#dc2626"]
 ];
 
+/** Cores de categoria comuns num app, das muito claras às muito escuras, e duas que mudam com o tema. */
+const APP_COLORS = [
+  "#ef4444",
+  "#f97316",
+  "#f59e0b",
+  "#84cc16",
+  "#16a34a",
+  "#0d9488",
+  "#0ea5e9",
+  "#2563eb",
+  "#8b5cf6",
+  "#db2777",
+  "#64748b",
+  "#111827",
+  "#fde68a",
+  "light-dark(#bae6fd, #4c1d95)",
+  "var(--brand)"
+];
+
 export const CustomColors = {
-  // As cores são do app, e o componente não confere o contraste delas com o texto.
-  parameters: { a11y: { config: { rules: [{ id: "color-contrast", enabled: false }] } } },
   render: () => {
     const column = createColumn();
     for (const variant of VARIANTS) {
@@ -210,17 +228,108 @@ export const CustomColorUsesVariables = {
 
     await expect(badge).toHaveClass("ark:text-(--ark-badge-fg)");
     await expect(badge).not.toHaveClass("ark:bg-neutral-soft");
-    await expect(badge.style.getPropertyValue("--ark-badge-fg")).toBe("#2563eb");
+    // O texto é a cor puxada para o preto (lado claro), não a cor pura.
+    await expect(badge.style.getPropertyValue("--ark-badge-fg")).toContain("#2563eb");
     await expect(badge.style.getPropertyValue("--ark-badge-bg")).toContain("color-mix");
-    await expect(getComputedStyle(badge).color).toBe("rgb(37, 99, 235)");
+    await expect(getComputedStyle(badge).color).not.toBe("rgb(37, 99, 235)");
 
+    // Sólido: o fundo é a cor, e o texto é o que se lê sobre ela, aqui o branco.
     badge.setAttribute("variant", "solid");
-    await expect(badge.style.getPropertyValue("--ark-badge-bg")).toBe("#2563eb");
-    await expect(badge.style.getPropertyValue("--ark-badge-fg")).toBe("#fff");
+    await expect(getComputedStyle(badge).backgroundColor).toBe("rgb(37, 99, 235)");
+    await expect(textContrast(badge)).toBeCloseTo(colorContrast("rgb(255, 255, 255)", badge), 2);
 
     badge.removeAttribute("color");
     await expect(badge.style.getPropertyValue("--ark-badge-fg")).toBe("");
     await expect(badge).toHaveClass("ark:bg-neutral");
+  }
+};
+
+// Texto do badge numa cor qualquer do app: ao menos 4,5:1 nas três variantes e nos dois temas, também com uma cor que
+// muda com o tema. A cor pura como texto, e o branco sobre uma cor clara, reprovavam na maioria das cores médias.
+export const CustomColorContrast = {
+  render: () => {
+    const wrap = createColumn();
+    wrap.style.setProperty("--brand", "light-dark(#fde68a, #1e3a8a)");
+    for (const theme of ["light", "dark"]) {
+      // Cada bloco sobre a superfície do próprio lado: o fundo suave é translúcido e conta com a página por baixo.
+      const block = createColumn();
+      block.style.colorScheme = theme;
+      block.style.background = "var(--ark-color-surface)";
+      block.style.padding = "0.75rem";
+      for (const variant of VARIANTS) {
+        const row = createRow();
+        for (const color of APP_COLORS) row.append(createBadge("Tag", { color, variant, theme, size: "sm" }));
+        block.append(row);
+      }
+      wrap.append(block);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const badges = Array.from(canvasElement.querySelectorAll<HTMLElement>("ark-badge"));
+    await expect(badges).toHaveLength(2 * VARIANTS.length * APP_COLORS.length);
+    for (const badge of badges) {
+      const name = ["variant", "color", "theme"].map((attr) => badge.getAttribute(attr)).join(" ");
+      await expect(textContrast(badge), name).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+};
+
+// O `style` do host também é do app: a variável que ele pôs lá volta quando `color` sai, e nenhum desenho a apaga.
+export const AppVariablesStay = {
+  render: () => {
+    const badge = createBadge("Beta");
+    badge.style.setProperty("--ark-badge-bg", "rebeccapurple");
+    return badge;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const badge = canvasElement.querySelector<HTMLElement>("ark-badge")!;
+    const variable = (): string => badge.style.getPropertyValue("--ark-badge-bg");
+    await expect(variable()).toBe("rebeccapurple");
+    badge.setAttribute("size", "xs");
+    await expect(variable()).toBe("rebeccapurple");
+    badge.setAttribute("color", "#16a34a");
+    await expect(variable()).toContain("#16a34a");
+    badge.removeAttribute("color");
+    await expect(variable()).toBe("rebeccapurple");
+  }
+};
+
+// Um selo mais largo que o lugar dele quebra a linha, em vez de sair da borda. Só entre palavras: o contador sobre um
+// ícone fica inteiro. Numa tabela, que rola por dentro, e num pai `nowrap`, o texto segue numa linha só.
+export const WrapsWhenNarrow = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col items-start gap-4";
+    const status = '<ark-badge size="sm" intent="warning">Aguardando documentação</ark-badge>';
+    wrap.innerHTML = `
+      <ark-badge size="sm" intent="success">Ativo</ark-badge>
+      <div data-case="box" style="width: 8rem">${status}</div>
+      <div data-case="row" class="flex items-start gap-2" style="width: 20rem">
+        <span>Contrato de aluguel do galpão</span>${status}
+      </div>
+      <div data-case="counter" class="relative" style="width: 1.5rem; height: 1.5rem">
+        <ark-badge class="absolute left-3" size="sm" variant="solid" intent="danger">99+</ark-badge>
+      </div>
+      <div data-case="table" style="width: 8rem; overflow-x: auto" tabindex="0">
+        <table><tbody><tr><td>${status}</td></tr></tbody></table>
+      </div>
+      <div data-case="nowrap" style="width: 8rem; overflow: hidden; white-space: nowrap">${status}</div>
+      <div data-case="pre" style="white-space: pre-wrap"><ark-badge size="sm">\n    Ativo\n  </ark-badge></div>`;
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const line = canvasElement.querySelector("ark-badge")!.getBoundingClientRect().height;
+    const place = (name: string) => canvasElement.querySelector<HTMLElement>(`[data-case="${name}"]`)!;
+    const badge = (name: string) => place(name).querySelector("ark-badge")!.getBoundingClientRect();
+
+    await expect(badge("box").right).toBeLessThanOrEqual(place("box").getBoundingClientRect().right);
+    await expect(badge("box").height).toBeGreaterThan(line * 1.5);
+    // Ao lado de um título, quem cede é o título.
+    await expect(badge("row").right).toBeLessThanOrEqual(place("row").getBoundingClientRect().right);
+    for (const name of ["row", "counter", "table", "nowrap", "pre"]) {
+      await expect(Math.round(badge(name).height), name).toBe(Math.round(line));
+    }
   }
 };
 

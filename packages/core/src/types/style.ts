@@ -62,7 +62,7 @@ export type ArkHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 /** Forma do ark-avatar. */
 export type ArkAvatarShape = "circle" | "square";
 
-/** Preenchimento do ark-avatar: fundo suave com texto na cor, ou fundo na cor com texto claro. */
+/** Preenchimento do ark-avatar: fundo suave com texto na cor, ou fundo na cor com texto claro ou escuro. */
 export type ArkAvatarVariant = "soft" | "solid";
 
 /** Props de estilo do ark-avatar. */
@@ -73,7 +73,7 @@ export type ArkAvatarStyleOptions = {
   size?: ArkSize;
   /** Círculo ou quadrado de cantos arredondados. Padrão: "circle". */
   shape?: ArkAvatarShape;
-  /** Cor CSS própria: em `soft` o texto na cor e fundo suave por color-mix, em `solid` o fundo. Padrão: o primary. */
+  /** Cor CSS própria: texto e fundo suave (em `solid`, fundo e texto preto ou branco). Padrão: a do intent primary. */
   color?: string;
   /** Preenchimento. Padrão: "soft". */
   variant?: ArkAvatarVariant;
@@ -101,7 +101,7 @@ export type ArkBadgeStyleOptions = {
   size?: ArkBadgeSize;
   /** Raio dos cantos. Padrão: "full". */
   rounded?: ArkRounded;
-  /** Cor própria (qualquer cor CSS) no lugar do intent: texto na cor, fundo suave e contorno por color-mix. */
+  /** Qualquer cor CSS no lugar do intent: texto, fundo suave e contorno (em `solid`, fundo e texto preto ou branco). */
   color?: string;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
   theme?: ArkTheme;
