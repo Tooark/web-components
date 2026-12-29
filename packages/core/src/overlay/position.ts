@@ -1,6 +1,7 @@
 // Posicionamento ancorado por JS para overlays no top layer (menu, tooltip):
 // CSS anchor positioning não é dependência. O painel precisa ser position:
-// fixed (o padrão de [popover]); a posição vai em left/top inline.
+// fixed (o padrão de [popover]) e já estar aberto, porque a conta usa o
+// tamanho dele; a posição vai em left/top inline.
 
 /** Lado da âncora onde o painel abre. */
 export type ArkAnchorSide = "top" | "bottom" | "left" | "right";
@@ -26,6 +27,11 @@ export type ArkPositionAnchoredOptions = {
   padding?: number;
   /** Chamado a cada posicionamento com o lado e o alinhamento efetivos. */
   onPlace?: (placement: ArkAnchorPlacement) => void;
+  /**
+   * Chamado quando a âncora sai da vista: da janela, ou de uma área com rolagem que a contém. Só depois de ter sido
+   * vista (a de uma gaveta que ainda entra não conta) e nunca com um retângulo no lugar da âncora. Padrão: sem aviso.
+   */
+  onAnchorHidden?: () => void;
 };
 
 const OPPOSITE: Record<ArkAnchorSide, ArkAnchorSide> = { top: "bottom", bottom: "top", left: "right", right: "left" };
@@ -60,11 +66,27 @@ function transformOrigin(side: ArkAnchorSide, align: ArkAnchorAlign): string {
   return `${side === "right" ? "left" : "right"} ${vertical}`;
 }
 
+// Animações em curso na âncora ou em quem a contém (a entrada de uma gaveta), que a movem sem rolagem nem resize. As
+// sem fim e as ligadas à rolagem ficam de fora: não levam a âncora a um lugar em que ela pare.
+function movingAnimations(anchor: Element): Animation[] {
+  const found: Animation[] = [];
+  let el: Element | null = anchor;
+  while (el && typeof el.getAnimations === "function") {
+    for (const animation of el.getAnimations()) {
+      const ends = animation.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY;
+      if (animation.playState === "running" && ends && animation.timeline === document.timeline) found.push(animation);
+    }
+    el = el.assignedSlot ?? el.parentElement ?? (el.getRootNode() as ShadowRoot).host ?? null;
+  }
+  return found;
+}
+
 /**
- * Posiciona `panel` (position: fixed, em geral um popover aberto) junto de `anchor`, a partir de
+ * Posiciona `panel` (position: fixed, em geral um popover, já aberto) junto de `anchor`, a partir de
  * `getBoundingClientRect()`: lado preferido com flip para o oposto quando não cabe e o oposto tem mais espaço,
  * alinhamento ao longo do lado e deslizamento para caber na viewport. Escreve left/top e transform-origin inline
- * e `data-ark-side`/`data-ark-align` no painel, e reposiciona em scroll e resize até o dispose devolvido rodar.
+ * e `data-ark-side`/`data-ark-align` no painel, e reposiciona até o dispose devolvido rodar: em scroll e resize, quando
+ * o tamanho do painel muda e enquanto uma animação de quem contém a âncora a move.
  * Mede o painel por offsetWidth/offsetHeight, então um transform de entrada não entra na conta. No-op sem DOM.
  */
 export function positionAnchored(
@@ -77,11 +99,21 @@ export function positionAnchored(
   const offset = options.offset ?? 4;
   const padding = options.padding ?? 8;
   const align = options.align ?? "start";
+  let width = 0;
+  let height = 0;
+
+  // O navegador dá `inset: 0` a um [popover]: com o right e o bottom dele, o painel iria para o meio do espaço que sobra
+  // depois do left/top. O que o app escreveu no próprio elemento fica.
+  if (!panel.style.right) panel.style.right = "auto";
+  if (!panel.style.bottom) panel.style.bottom = "auto";
 
   const place = (): void => {
+    // Um painel sem largura própria só ocupa do left até a borda da janela: medido no lugar da vez anterior, perto da
+    // borda direita, sairia espremido. Com um right do app, essa largura é a que ele quer.
+    if (panel.style.right === "auto") panel.style.left = "0px";
     const rect = toRect(anchor);
-    const width = panel.offsetWidth;
-    const height = panel.offsetHeight;
+    width = panel.offsetWidth;
+    height = panel.offsetHeight;
     const viewportWidth = document.documentElement.clientWidth;
     const viewportHeight = document.documentElement.clientHeight;
 
@@ -118,12 +150,47 @@ export function positionAnchored(
     options.onPlace?.({ side, align });
   };
 
-  place();
+  // Com quem contém a âncora em movimento, o painel a segue a cada quadro; o último já a encontra parada.
+  const animations = anchor instanceof Element ? movingAnimations(anchor) : [];
+  let frame = 0;
+  const follow = (): void => {
+    place();
+    const moving = animations.some((animation) => animation.playState === "running");
+    frame = moving ? requestAnimationFrame(follow) : 0;
+  };
+  follow();
   window.addEventListener("scroll", place, { capture: true, passive: true });
   window.addEventListener("resize", place);
 
+  // O conteúdo que chega com o painel aberto muda o tamanho dele. O observador também avisa ao começar, com o tamanho que
+  // a conta já usou. Refaz no quadro seguinte: um painel sem largura própria muda de tamanho ao mudar de lugar, e fazê-lo
+  // dentro do aviso seria um laço, que o navegador acusa como erro na página.
+  const sizes =
+    typeof ResizeObserver === "function"
+      ? new ResizeObserver(() => {
+          const resized = panel.offsetWidth !== width || panel.offsetHeight !== height;
+          if (resized && !frame) frame = requestAnimationFrame(follow);
+        })
+      : null;
+  sizes?.observe(panel, { box: "border-box" });
+
+  const { onAnchorHidden } = options;
+  let seen = false;
+  const visibility =
+    onAnchorHidden && anchor instanceof Element && typeof IntersectionObserver === "function"
+      ? new IntersectionObserver((entries) => {
+          const visible = entries[entries.length - 1].isIntersecting;
+          if (seen && !visible) onAnchorHidden();
+          seen = visible;
+        })
+      : null;
+  if (anchor instanceof Element) visibility?.observe(anchor);
+
   return () => {
+    cancelAnimationFrame(frame);
     window.removeEventListener("scroll", place, true);
     window.removeEventListener("resize", place);
+    sizes?.disconnect();
+    visibility?.disconnect();
   };
 }

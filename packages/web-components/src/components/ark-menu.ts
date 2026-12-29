@@ -2,7 +2,7 @@ import { type ArkAnchorRect, coerceBooleanAttr, positionAnchored } from "@tooark
 import type { ArkElementClass } from "../register-elements";
 import { ArkMenuGroup } from "./ark-menu-group";
 import { ArkMenuItem } from "./ark-menu-item";
-import { forTarget, isWrapper, nameByTrigger } from "./for-target";
+import { forTarget, isForTarget, nameByTrigger, watchForTarget } from "./for-target";
 import { HTMLElementBase } from "./html-element-base";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -35,7 +35,8 @@ export class ArkMenu extends HTMLElementBase {
   private ownClasses: string[] = [];
   private syncingClass = false;
   private childObserver: MutationObserver | null = null;
-  private triggerObserver: MutationObserver | null = null;
+  /** Para de esperar o gatilho de `for`, que pode montar depois ou ser refeito pelo app. */
+  private unwatchTrigger: (() => void) | null = null;
   /** Gatilho com o `aria-*` e os listeners do componente, para limpar ao trocar ou desconectar. */
   private trigger: HTMLElement | null = null;
   /** Estado real do popover; `open` é refletido a partir dele. */
@@ -44,6 +45,8 @@ export class ArkMenu extends HTMLElementBase {
   private disposePosition: (() => void) | null = null;
   /** Ponto de `openAt`, usado como âncora no lugar do gatilho enquanto aberto. */
   private pointAnchor: ArkAnchorRect | null = null;
+  /** Quem tinha o foco no `openAt`: sem gatilho, é a ele que o foco volta (um popover `manual` não o devolve). */
+  private returnFocus: HTMLElement | null = null;
   /** Com o menu aberto, o pointerdown no gatilho já fecha por light dismiss; o click que segue não deve reabrir. */
   private suppressTriggerClick = false;
 
@@ -73,17 +76,27 @@ export class ArkMenu extends HTMLElementBase {
   }
 
   disconnectedCallback(): void {
+    const wasOpen = this.isOpen;
+    this.isOpen = false;
     this.childObserver?.disconnect();
     this.childObserver = null;
-    this.triggerObserver?.disconnect();
-    this.triggerObserver = null;
+    this.unwatchTrigger?.();
+    this.unwatchTrigger = null;
     this.wireTrigger(null);
     // Fora do DOM o navegador já escondeu o popover, sem eventos.
     this.disposePosition?.();
     this.disposePosition = null;
     document.removeEventListener("pointerdown", this.handleOutsidePointer, true);
-    this.isOpen = false;
     this.pointAnchor = null;
+    this.returnFocus = null;
+    if (!wasOpen) return;
+    // Quem só mudou de lugar já voltou no microtask, e segue aberto. Quem saiu da página (a tela que um roteador guarda)
+    // fecha: com o `open` nele, reabriria sozinho na volta e tomaria o foco.
+    queueMicrotask(() => {
+      if (this.isConnected) return;
+      this.removeAttribute("open");
+      this.dispatchEvent(new CustomEvent("ark-close", { bubbles: true, composed: true }));
+    });
   }
 
   attributeChangedCallback(name: string): void {
@@ -139,15 +152,23 @@ export class ArkMenu extends HTMLElementBase {
 
   /** Abre ancorado ao gatilho (`for`). */
   show(): void {
-    if (this.isOpen || !this.isConnected) return;
+    if (!this.isConnected || (this.isOpen && this.isPopoverOpen())) return;
+    // O navegador fecha o menu no clique fora e só avisa (`toggle`) depois do `click`: quem pede para abrir nesse meio
+    // tempo, de outro botão, o quer aberto ali. Para o app ele não fechou: nem `ark-close` nem outro `ark-open`.
+    const dismissed = this.isOpen;
     this.pointAnchor = null;
+    document.removeEventListener("pointerdown", this.handleOutsidePointer, true);
     this.setPopoverMode("auto");
     this.showNow();
+    if (!dismissed) return;
+    this.place();
+    this.focusItem(this.enabledItems()[0]);
+    this.keepFocus();
   }
 
-  /** Fecha; o foco volta ao gatilho se estava no menu. */
+  /** Fecha; o foco volta ao gatilho (ou, depois de um `openAt`, a quem o tinha) se estava no menu. */
   hide(): void {
-    if (!this.isOpen) return;
+    if (!this.isOpen && !this.isPopoverOpen()) return;
     try {
       this.hidePopover();
     } catch {
@@ -163,6 +184,10 @@ export class ArkMenu extends HTMLElementBase {
    */
   openAt(x: number, y: number): void {
     if (!this.isConnected) return;
+    // Aberto pelo gatilho ele é `auto`, e o clique que pediu o ponto o fecha por fora: fecha antes e reabre no ponto.
+    if (this.isOpen && !(this.pointAnchor && this.isPopoverOpen())) this.hide();
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== document.body && !this.contains(active)) this.returnFocus = active;
     this.pointAnchor = { x, y, width: 0, height: 0 };
     if (this.isOpen) {
       this.place();
@@ -190,6 +215,11 @@ export class ArkMenu extends HTMLElementBase {
 
   /** Único ponto que muda o estado: chamado por show/hide e pelo `toggle` (light dismiss, popovertarget). */
   private syncOpenState(open: boolean): void {
+    // Aberto e fechado pelo navegador antes de avisar, o menu já foi posicionado sem nunca contar como aberto.
+    if (!open) {
+      this.disposePosition?.();
+      this.disposePosition = null;
+    }
     if (open === this.isOpen) return;
     this.isOpen = open;
     this.syncingOpen = true;
@@ -200,35 +230,56 @@ export class ArkMenu extends HTMLElementBase {
     if (open) {
       this.place();
       this.focusItem(this.enabledItems()[0]);
+      const focused = document.activeElement;
       this.dispatchEvent(new CustomEvent("ark-open", { bubbles: true, composed: true }));
+      // Quem levou o foco para fora do menu no `ark-open` fica com ele.
+      if (document.activeElement === focused || this.contains(document.activeElement)) this.keepFocus();
       return;
     }
 
-    this.disposePosition?.();
-    this.disposePosition = null;
     this.pointAnchor = null;
     document.removeEventListener("pointerdown", this.handleOutsidePointer, true);
     this.setPopoverMode("auto");
 
-    // Foco de volta ao gatilho quando estava no menu (ou em lugar nenhum), como o Esc nativo faria.
+    // Foco de volta a quem abriu quando estava no menu (ou em lugar nenhum), como o Esc nativo faria.
     const active = document.activeElement;
-    if ((!active || active === document.body || this.contains(active)) && this.trigger?.isConnected) {
-      this.trigger.focus();
-    }
+    const opener = this.trigger?.isConnected ? this.trigger : this.returnFocus;
+    this.returnFocus = null;
+    if (!active || active === document.body || this.contains(active)) opener?.focus();
     this.dispatchEvent(new CustomEvent("ark-close", { bubbles: true, composed: true }));
   }
 
-  // O popover já está visível no microtask seguinte ao beforetoggle, antes da primeira pintura: mede e posiciona
-  // também quando quem abriu foi o navegador (popovertarget) e não show().
+  /**
+   * Confere no microtask seguinte se o foco ficou no menu. Ao terminar a atualização que o abriu pela prop, o React
+   * devolve o foco a quem o tinha; e num menu que entra na página já aberto, os itens ainda não aceitavam foco.
+   */
+  private keepFocus(): void {
+    const chosen = document.activeElement;
+    queueMicrotask(() => {
+      if (!this.isPopoverOpen() || this.contains(document.activeElement)) return;
+      this.focusItem(chosen instanceof HTMLElement && this.contains(chosen) ? chosen : this.enabledItems()[0]);
+    });
+  }
+
+  // Posiciona antes da primeira pintura também quando quem abre é o navegador, e não show(). Com showPopover() o popover
+  // já está visível no microtask seguinte ao beforetoggle; com um botão popovertarget o microtask roda antes de o
+  // navegador o mostrar, e o quadro seguinte é o primeiro a encontrá-lo.
   private readonly handleBeforeToggle = (event: Event): void => {
     if ((event as ToggleEvent).newState !== "open") return;
     queueMicrotask(() => {
-      if (this.isPopoverOpen()) this.place();
+      if (this.isPopoverOpen()) {
+        this.place();
+        return;
+      }
+      requestAnimationFrame(() => {
+        if (this.isPopoverOpen()) this.place();
+      });
     });
   };
 
+  // O aviso de que abriu pode chegar depois de o menu sair da página, onde ele já não está aberto.
   private readonly handleToggle = (event: Event): void => {
-    this.syncOpenState((event as ToggleEvent).newState === "open");
+    this.syncOpenState((event as ToggleEvent).newState === "open" && this.isPopoverOpen());
   };
 
   private isPopoverOpen(): boolean {
@@ -264,18 +315,19 @@ export class ArkMenu extends HTMLElementBase {
     const found = id ? forTarget(this, id) : null;
     this.wireTrigger(found instanceof HTMLElement ? found : null);
 
-    if (id && (!found || isWrapper(found))) {
-      // O gatilho pode montar depois do menu (frameworks), e o wrapper do Angular entra na página antes do `ark-*`
-      // dele: observa a raiz até ele aparecer.
-      if (!this.triggerObserver) {
-        this.triggerObserver = new MutationObserver(() => this.resolveTrigger());
-        this.triggerObserver.observe(this.getRootNode(), { childList: true, subtree: true });
-      }
-      return;
+    // O gatilho pode montar depois do menu (frameworks), e o wrapper do Angular entra na página antes do `ark-*` dele. E
+    // o app pode refazê-lo, com o mesmo id, a cada vez que redesenha a tela: enquanto houver `for`, segue conferindo.
+    if (id) {
+      this.unwatchTrigger ??= watchForTarget(this, this.checkTrigger);
+    } else {
+      this.unwatchTrigger?.();
+      this.unwatchTrigger = null;
     }
-    this.triggerObserver?.disconnect();
-    this.triggerObserver = null;
   }
+
+  private readonly checkTrigger = (): void => {
+    if (!isForTarget(this.trigger, this.getAttribute("for"))) this.resolveTrigger();
+  };
 
   private wireTrigger(next: HTMLElement | null): void {
     const current = this.trigger;
@@ -292,6 +344,8 @@ export class ArkMenu extends HTMLElementBase {
     }
 
     this.trigger = next;
+    // Aberto, o menu segue ao lado do gatilho novo; sem nenhum, fica onde estava.
+    if (this.isOpen) this.place();
     if (!next) return;
 
     // Exceção ARIA das regras transversais: só aria-* (e um id quando faltar) no gatilho do usuário.
@@ -431,7 +485,7 @@ export class ArkMenu extends HTMLElementBase {
     // text-start: o Chromium trata o atributo `align` de qualquer elemento HTML como dica de apresentação
     // (text-align), e align="end" alinhava à direita o rótulo dos grupos e o conteúdo livre do menu.
     this.applyOwnClasses(
-      "ark:fixed ark:inset-auto ark:m-0 ark:min-w-40 ark:max-w-xs ark:max-h-[calc(100vh-1rem)] ark:overflow-y-auto ark:overscroll-contain ark:rounded-lg ark:border ark:border-border ark:bg-surface ark:p-1 ark:text-start ark:text-fg ark:shadow-lg ark:outline-none".split(
+      "ark:fixed ark:inset-auto ark:m-0 ark:w-max ark:min-w-40 ark:max-w-[min(20rem,calc(100vw-1rem))] ark:max-h-[calc(100dvh-1rem)] ark:overflow-y-auto ark:overscroll-contain ark:rounded-lg ark:border ark:border-border ark:bg-surface ark:p-1 ark:text-start ark:text-fg ark:shadow-lg ark:outline-none".split(
         " "
       )
     );

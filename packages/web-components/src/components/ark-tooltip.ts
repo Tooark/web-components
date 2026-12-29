@@ -224,7 +224,9 @@ export class ArkTooltip extends HTMLElementBase {
     this.disposePosition = positionAnchored(this.bubble, this.trigger, {
       side: this.getSide(),
       align: "center",
-      offset: 6
+      offset: 6,
+      // A dica aberta pelo foco ou pelo toque não fecha com a rolagem: sem o gatilho à vista, ficaria solta na borda.
+      onAnchorHidden: () => this.hide()
     });
   }
 
