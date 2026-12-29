@@ -173,6 +173,11 @@ export class ArkShapePicker extends HTMLElementBase {
     this.dispatchEvent(new CustomEvent("change", { detail: { value: shape }, bubbles: true, composed: true }));
   }
 
+  /** O foco vai à opção que está na ordem do Tab: a escolhida ou, sem uma, a primeira. */
+  focus(options?: FocusOptions): void {
+    this.options.find((option) => option.tabIndex === 0)?.focus(options);
+  }
+
   private readonly handleKeydown = (event: KeyboardEvent): void => {
     if (this.disabled) return;
     const current = this.options.indexOf(event.target as HTMLButtonElement);

@@ -1,5 +1,6 @@
 import { type ArkChoiceVariant, type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import { choiceCardClasses, choiceVariant } from "./choice-card";
+import { clickOnInnerControl, labelContent, observeLabel, phraseClasses } from "./choice-label";
 import { HTMLElementBase } from "./html-element-base";
 import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
@@ -86,10 +87,7 @@ export class ArkRadio extends HTMLElementBase {
     upgradeProperties(this);
     this.ownNodes.connect();
     if (!this.boxEl) this.render();
-    if (!this.observer) {
-      this.observer = new MutationObserver(() => this.syncName());
-      this.observer.observe(this, { childList: true });
-    }
+    this.observer ??= observeLabel(this, () => this.updateAppearance());
     if (this.firstChecked === null) this.firstChecked = this.checked;
     this.updateAppearance();
     this.groupRoot = this.resolveGroupRoot();
@@ -304,7 +302,7 @@ export class ArkRadio extends HTMLElementBase {
     // Pelo caminho do evento, como no ark-checkbox: um nó clicado que o redesenho tira do DOM continua nele.
     const path = event.composedPath();
     if (path.includes(this.boxEl) || (this.labelEl !== null && path.includes(this.labelEl))) return;
-    if (target.closest("a, button, input, select, textarea, label, [contenteditable]") !== null) return;
+    if (clickOnInnerControl(event, this)) return;
     if (this.isDisabled()) return;
     this.boxEl.focus();
     this.select();
@@ -439,14 +437,15 @@ export class ArkRadio extends HTMLElementBase {
     }
     this.labelEl.htmlFor = this.boxEl?.id ?? "";
     this.labelEl.textContent = text;
-    this.labelEl.className = ["ark:col-start-2 ark:cursor-[inherit] ark:select-none ark:text-fg", sizing.label].join(
-      " "
-    );
+    this.labelEl.className = [
+      "ark:col-start-2 ark:min-w-0 ark:cursor-[inherit] ark:select-none ark:text-fg",
+      sizing.label
+    ].join(" ");
   }
 
   // Dica própria: um <span> depois do rótulo, só enquanto `helper` existir, que descreve a opção por aria-describedby.
   // Com ela o host vira grid (updateAppearance): a opção na primeira coluna, rótulo e dica empilhados na segunda.
-  private syncHelper(sizing: ArkRadioSizing): void {
+  private syncHelper(sizing: ArkRadioSizing, phrase: boolean, onSoft: boolean): void {
     if (!this.boxEl) return;
     const text = this.getAttribute("helper");
     if (!text) {
@@ -463,8 +462,18 @@ export class ArkRadio extends HTMLElementBase {
       this.helperEl = helper;
     }
     if (this.helperEl.textContent !== text) this.helperEl.textContent = text;
+    // Com uma frase o host não é grid, e a dica é o bloco que vem depois do texto: precisa ser o último nó.
+    if (phrase && this.lastChild !== this.helperEl) this.append(this.helperEl);
     // order: 1 põe a dica depois do rótulo livre do usuário, que vem depois dos nós próprios.
-    this.helperEl.className = ["ark:col-start-2 ark:order-1 ark:text-fg-muted", sizing.helper].join(" ");
+    this.helperEl.className = [
+      "ark:col-start-2 ark:order-1",
+      phrase ? "ark:mt-0.5 ark:block" : "",
+      // Sobre o fundo suave do cartão marcado, o fg-muted fica abaixo de 4,5:1 em danger e info.
+      onSoft ? "ark:text-fg-soft" : "ark:text-fg-muted",
+      sizing.helper
+    ]
+      .filter(Boolean)
+      .join(" ");
     this.boxEl.setAttribute("aria-describedby", this.helperEl.id);
   }
 
@@ -536,31 +545,44 @@ export class ArkRadio extends HTMLElementBase {
     const sizing = this.getSizing();
     const checked = this.checked;
     const disabled = this.disabled;
+    const card = choiceVariant(this) === "card";
+    const withHelper = this.hasAttribute("helper");
+    const content = this.getAttribute("label")
+      ? "own"
+      : labelContent(this, [this.boxEl, this.inputEl, this.labelEl, this.helperEl]);
+    const phrase = content === "phrase" ? phraseClasses(this.getAttribute("size"), card, withHelper) : null;
 
     // Com `helper` o host é grid: caixa na primeira coluna, rótulo e dica empilhados na segunda. content-start
     // deixa a sobra embaixo quando o host é esticado numa linha alta, em vez de afastar caixa, rótulo e dica.
-    const layout = this.hasAttribute("helper")
-      ? "ark:inline-grid ark:grid-cols-[auto_minmax(0,1fr)] ark:content-start ark:gap-x-2 ark:gap-y-0.5"
-      : "ark:inline-flex ark:gap-2";
+    const layout =
+      phrase?.host ??
+      (withHelper
+        ? "ark:inline-grid ark:grid-cols-[auto_minmax(0,1fr)] ark:content-start ark:gap-x-2 ark:gap-y-0.5"
+        : "ark:inline-flex ark:gap-2");
     // `variant="card"`: um cartão com borda, marcado pelo intent; o `helper` é a descrição na segunda linha.
-    const host =
-      choiceVariant(this) === "card"
-        ? choiceCardClasses(this.getIntent(), checked, this.hasAttribute("helper"))
-        : `${layout} ark:cursor-pointer ark:items-center ark:align-middle ark:has-disabled:cursor-not-allowed ark:has-disabled:opacity-50`;
-    this.applyOwnClasses(host.split(" "));
+    const host = card
+      ? choiceCardClasses(this.getIntent(), checked, withHelper, phrase?.host)
+      : `${layout} ark:cursor-pointer ark:items-center ark:align-middle ark:has-disabled:cursor-not-allowed ark:has-disabled:opacity-50`;
+    // Uma palavra mais larga que a tela quebra: no rótulo próprio, na dica, na frase e num elemento só do app. Nas
+    // outras linhas (ícone e texto) nenhum item encolhe, e um host mais estreito só deixaria o texto fora dele.
+    const breaks = content !== "row" || withHelper ? " ark:max-w-full ark:break-words" : "";
+    this.applyOwnClasses(`${host}${breaks}${content === "element" ? " ark:*:min-w-0" : ""}`.split(" "));
 
     this.boxEl.className = [
       "ark:col-start-1 ark:row-start-1 ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:items-center ark:justify-center ark:rounded-full ark:border ark:outline-none ark:transition-colors ark:duration-(--ark-duration-quick) ark:ease-(--ark-ease-out) ark:focus-visible:ring-2 ark:focus-visible:ring-offset-2 ark:ring-offset-surface ark:disabled:cursor-not-allowed",
       palette.ring,
       sizing.box,
-      checked ? palette.on : "ark:border-border-strong ark:bg-surface ark:text-transparent ark:hover:bg-surface-muted"
-    ].join(" ");
+      checked ? palette.on : "ark:border-border-strong ark:bg-surface ark:text-transparent ark:hover:bg-surface-muted",
+      phrase?.box
+    ]
+      .filter(Boolean)
+      .join(" ");
     this.boxEl.setAttribute("aria-checked", checked ? "true" : "false");
     this.boxEl.disabled = disabled;
 
     this.syncDot(checked, sizing);
     this.syncLabel(sizing);
-    this.syncHelper(sizing);
+    this.syncHelper(sizing, phrase !== null, card && checked);
     this.syncName();
 
     this.inputEl.defaultChecked = this.defaultChecked ?? checked;

@@ -98,6 +98,7 @@ import { expectDiagramWrapper } from "./diagram-wrapper";
 import { expectOwnFieldEvents } from "./field-events";
 import { expectFormDefaultsWrapper } from "./form-default-wrapper";
 import { expectFormNameWrapper } from "./form-name-wrapper";
+import { flowProblems } from "./label-flow";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { moveCaret } from "./move-caret";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
@@ -606,6 +607,54 @@ export const InitialValue = {
     detect();
     await expectChosen(canvasElement.querySelectorAll("section")[1]);
     await expect(host.events).toEqual([]);
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+// O rótulo por interpolação pode chegar depois do elemento: o Angular escreve no nó de texto que já estava na página,
+// vazio. Ele dá o nome ao controle, e uma frase com link corre como texto (label-flow.ts) também num bloco que entra
+// depois.
+class InterpolatedLabelHost {
+  open = false;
+  accept = "Aceito os";
+  terms = "termos de uso";
+  /** Um texto que o app só recebe depois de montar a tela. */
+  late = "";
+}
+
+export const InterpolatedLabel = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const label = '{{ accept }} <a href="#termos" class="underline">{{ terms }}</a>';
+    const Host = Component({
+      standalone: true,
+      imports: [ArkCheckboxComponent, ArkRadioComponent, ArkSwitchComponent],
+      template: `
+        <ark-checkbox-wrapper>{{ late }}</ark-checkbox-wrapper>
+        <ark-radio-wrapper value="a">{{ late }}</ark-radio-wrapper>
+        <ark-switch-wrapper>{{ late }}</ark-switch-wrapper>
+        @if (open) {
+          <ark-checkbox-wrapper>${label}</ark-checkbox-wrapper>
+          <ark-radio-wrapper value="b">${label}</ark-radio-wrapper>
+          <ark-switch-wrapper>${label}</ark-switch-wrapper>
+        }`
+    })(InterpolatedLabelHost);
+
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    host.open = true;
+    host.late = "Avisar por e-mail";
+    detect();
+    const canvas = within(canvasElement);
+    for (const role of ["checkbox", "radio", "switch"]) {
+      for (const name of ["Avisar por e-mail", "Aceito os termos de uso"]) {
+        await waitFor(() => expect(canvas.getByRole(role, { name })).toBeVisible());
+      }
+    }
+    const hosts = Array.from(canvasElement.querySelectorAll<HTMLElement>("ark-checkbox, ark-radio, ark-switch"));
+    await expect(hosts.flatMap(flowProblems)).toEqual([]);
     await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();

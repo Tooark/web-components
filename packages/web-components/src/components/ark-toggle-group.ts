@@ -141,6 +141,12 @@ export class ArkToggleGroup extends HTMLElementBase {
       .filter(Boolean);
   }
 
+  /** O foco vai ao item pressionado ou, sem um, ao primeiro habilitado. */
+  focus(options?: FocusOptions): void {
+    const enabled = this.getToggles().filter((toggle) => !toggle.matches(":disabled"));
+    (enabled.find((toggle) => toggle.pressed) ?? enabled[0])?.focus(options);
+  }
+
   private isMultiple(): boolean {
     return this.hasAttribute("multiple");
   }

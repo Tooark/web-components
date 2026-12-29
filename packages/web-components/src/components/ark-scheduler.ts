@@ -566,8 +566,8 @@ export class ArkScheduler extends HTMLElementBase {
     button.style.color = colors.fg;
     // Sob o ponteiro, uma sombra: a opacidade do bloco inteiro clareava também o texto, abaixo de 4,5:1.
     button.className = compact
-      ? "ark:flex ark:w-full ark:items-center ark:gap-1 ark:truncate ark:rounded ark:px-1 ark:py-0.5 ark:text-left ark:text-2xs ark:font-medium ark:transition ark:hover:shadow-md ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-ring ark:focus:ring-offset-1"
-      : "ark:flex ark:h-full ark:w-full ark:flex-col ark:overflow-hidden ark:rounded-md ark:px-1.5 ark:py-1 ark:text-left ark:text-2xs ark:leading-tight ark:transition ark:hover:shadow-md ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-ring ark:focus:ring-offset-1";
+      ? "ark:flex ark:w-full ark:items-center ark:gap-1 ark:truncate ark:rounded ark:px-1 ark:py-0.5 ark:text-left ark:text-2xs ark:font-medium ark:transition ark:hover:shadow-md ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-ring ark:focus:ring-offset-1 ark:ring-offset-surface"
+      : "ark:flex ark:h-full ark:w-full ark:flex-col ark:overflow-hidden ark:rounded-md ark:px-1.5 ark:py-1 ark:text-left ark:text-2xs ark:leading-tight ark:transition ark:hover:shadow-md ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-ring ark:focus:ring-offset-1 ark:ring-offset-surface";
 
     // O texto que cabe no bloco costuma ser cortado (um evento de 15 minutos, a célula do mês): o corpo ocupa o bloco
     // e leva o `title` com título, horário e local, lidos ao passar o mouse. No próprio botão, nomeado por aria-label,
@@ -910,7 +910,7 @@ export class ArkScheduler extends HTMLElementBase {
         const timeLabel = this.eventTimeLabel(dated, loc);
         const item = document.createElement("button");
         item.type = "button";
-        item.className = `ark:flex ark:flex-wrap ark:items-center ark:gap-2 ark:rounded-md ark:px-2 ark:py-1.5 ark:text-left ark:text-sm ark:transition ${palette.slotHover} ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-offset-1`;
+        item.className = `ark:flex ark:flex-wrap ark:items-center ark:gap-2 ark:rounded-md ark:px-2 ark:py-1.5 ark:text-left ark:text-sm ark:transition ${palette.slotHover} ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-ring ark:focus:ring-offset-1 ark:ring-offset-surface`;
         if (event.id) item.setAttribute("data-event-id", event.id);
         applyTestHooks(this, "scheduler", item, "event");
 

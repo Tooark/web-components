@@ -20,11 +20,16 @@ export function choiceVariant(host: Element): ArkChoiceVariant {
   return (host.getAttribute("variant") || "").toLowerCase() === "card" ? "card" : "default";
 }
 
-/** Classes do host em `variant="card"`: com `helper`, grid de duas colunas (controle | rótulo e descrição). */
-export function choiceCardClasses(intent: ArkIntent, checked: boolean, withHelper: boolean): string {
-  const layout = withHelper
-    ? "ark:grid ark:grid-cols-[auto_minmax(0,1fr)] ark:content-start ark:items-start ark:gap-x-3 ark:gap-y-0.5"
-    : "ark:flex ark:items-start ark:gap-3";
+/**
+ * Classes do host em `variant="card"`: com `helper`, grid de duas colunas (controle | rótulo e descrição). `phrase` é o
+ * arranjo de um rótulo que é uma frase, no lugar das colunas (ver phraseClasses).
+ */
+export function choiceCardClasses(intent: ArkIntent, checked: boolean, withHelper: boolean, phrase?: string): string {
+  const layout =
+    phrase ??
+    (withHelper
+      ? "ark:grid ark:grid-cols-[auto_minmax(0,1fr)] ark:content-start ark:items-start ark:gap-x-3 ark:gap-y-0.5"
+      : "ark:flex ark:items-start ark:gap-3");
   const state = checked ? CHECKED[intent] : "ark:border-border ark:bg-surface ark:hover:bg-surface-muted";
   return [
     layout,

@@ -71,6 +71,11 @@ export class ArkClock extends HTMLElementBase {
     reflectAttr(this, "value", value);
   }
 
+  /** O foco vai à hora que está na ordem do Tab: a escolhida ou, sem uma, a primeira. */
+  focus(options?: FocusOptions): void {
+    this.columnEls.get("hours")?.querySelector<HTMLElement>('button[tabindex="0"]')?.focus(options);
+  }
+
   private getIntent(): ArkIntent {
     const intent = (this.getAttribute("intent") || "").toLowerCase();
     if (

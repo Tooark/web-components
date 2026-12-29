@@ -869,6 +869,13 @@ export class ArkDatepicker extends HTMLElementBase {
     return true;
   }
 
+  // --- Foco ---
+
+  /** O foco vai ao campo, no modo `input`; sem ele, ao dia (ou à hora, em `mode="time"`) que está na ordem do Tab. */
+  focus(options?: FocusOptions): void {
+    (this.inputComp ?? this.calendarEl ?? this.clockEl)?.focus(options);
+  }
+
   // --- Popup ---
 
   private focusPanel(): void {
