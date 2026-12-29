@@ -86,6 +86,7 @@ Every color is `light-dark(...)`, so theming is pure CSS (`theme="light|dark"` s
 10. A composite lists in `static dependencies` every `ark-*` it creates (`register-elements.stories.ts` checks it).
 11. Everything added after a release is opt-in: an element without the new attribute renders and behaves as before.
 12. Overlays use the Popover API, never `z-index` stacking; read `docs/claude/overlays-and-focus.md` before touching a dialog, drawer, palette, menu, popover, tooltip or the focus trap.
+13. `innerHTML` and `insertAdjacentHTML` take only a constant of the module (an icon). Text goes in through `textContent` and a style through the CSSOM (`el.style`, `setProperty`), never as a `style` attribute or a `<style>` element: an app under a strict CSP refuses both. `content-security-policy.stories.ts` checks it, and also that the Trusted Types policy in the README accepts every icon.
 
 Per-component patterns (drawn form controls, groups, tab panels, tree, data view, navigation, toasts, value pickers, own nodes, headings): `docs/claude/components.md`.
 

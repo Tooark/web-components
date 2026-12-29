@@ -164,8 +164,7 @@ export const InlineConsole = {
   }
 };
 
-// 3 s: a entrada dura uns 500 ms, mas com a suíte inteira rodando em paralelo o fim da animação passou de 1 s (o padrão
-// do waitFor) e a story falhou só ali.
+// Espera a entrada ou a saída acabar. O prazo de toda espera da suíte está no .storybook/preview.ts.
 const settled = (el: HTMLElement) => waitFor(() => expect(el.getAnimations()).toHaveLength(0));
 
 // Ações do app na linha do cabeçalho (slot="actions"), entre o título e o fechar: um console com a contagem e os

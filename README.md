@@ -61,7 +61,7 @@ Every package shares one version and is published together to npm under the [`@t
 | `@tooark/diagram`        | [![npm](https://img.shields.io/npm/v/@tooark/diagram.svg)](https://www.npmjs.com/package/@tooark/diagram)               | [![npm](https://img.shields.io/npm/d18m/@tooark/diagram.svg)](https://www.npmjs.com/package/@tooark/diagram)               | `pnpm add @tooark/diagram`        |
 | `@tooark/motion`         | [![npm](https://img.shields.io/npm/v/@tooark/motion.svg)](https://www.npmjs.com/package/@tooark/motion)                 | [![npm](https://img.shields.io/npm/d18m/@tooark/motion.svg)](https://www.npmjs.com/package/@tooark/motion)                 | `pnpm add @tooark/motion`         |
 
-The wrappers need `@tooark/web-components` next to them, and chart, wysiwyg and code need their peer dependencies: see [Installation](#installation). What each package provides:
+The wrappers need `@tooark/web-components` next to them, and chart and code need their peer dependencies: see [Installation](#installation). What each package provides:
 
 | Package                  | Description                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -89,7 +89,7 @@ The wrappers need `@tooark/web-components` next to them, and chart, wysiwyg and 
 | `ark-avatar`          | web-components | Avatar (`role="img"` named by `name`): initials from `name`, `src` image that falls back to the initials on load error, `size`, `shape` circle/square, custom `color`, `variant` soft/solid.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `ark-badge`           | web-components | Short status/category label: intents, `soft`/`solid`/`outline`, `xs`–`md`, `rounded`, custom `color` via `color-mix`. The host is the badge; icon and text stay as its children.                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `ark-breadcrumb`      | web-components | Breadcrumb trail: the host is the `navigation` landmark (named by `label` or the locale), your `ark-breadcrumb-item`s stay in place; the last item is the current page unless one has `current`; `size`, `intent`.                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `ark-breadcrumb-item` | web-components | Step: your children are the label; with `href` a stretched link named by them, a plain click emits a cancelable `ark-navigate` with `{ href }`; the current page has no link and `aria-current="page"`.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `ark-breadcrumb-item` | web-components | Step: your children are the label; with `href` a stretched link named by them, a plain click emits a cancelable `ark-navigate` with `{ href, value }`; the current page has no link and `aria-current="page"`.                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `ark-button`          | web-components | Intents, sizes, style variants (solid/outline/ghost/soft), `rounded` (up to `full`), `loading`/`icon-only`/`full-width` states, `status` feedback (success/error glyph + announcement), link mode (`href`).                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `ark-button-group`    | web-components | Group of `ark-button`s (`role="group"`): joined by default (one outline, a divider between the buttons) or `spaced`; `orientation`, `full-width`; `variant`/`intent`/`size`/`rounded`/`theme`/`disabled` apply to every button. A split button is this group plus an `ark-menu`.                                                                                                                                                                                                                                                                                                                                                        |
 | `ark-calendar`        | web-components | Inline month grid (MUI DateCalendar-style): localized, WAI-ARIA keyboard navigation, motion, month/year views from the title and colored events (`dots`/`count`/`list`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -422,7 +422,7 @@ Easing curves (`ArkEasing` in TypeScript, `--ark-ease-*` in CSS, `ARK_EASING_CSS
 | `overshoot` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Playful enters that overshoot and settle (Motion's `backOut`). For real spring physics use `@tooark/motion`. |
 | `sheet`     | `cubic-bezier(0.32, 0.72, 0, 1)`    | Sheets and drawers sliding in from an edge: fast start, long settle (`ark-drawer` enter).                    |
 
-Motion tokens are overridden like the color tokens, with one rule: keep duration overrides inside `@media (prefers-reduced-motion: no-preference)`. Under `reduce` everything the library animates stops: the transitions of the controls (color, ring, the `ark-switch` thumb) last `--ark-duration-quick`, which becomes 0, the `.ark-animate-*` presets and the JS helpers run at 0 ms regardless of `--ark-animate-duration` or of a token redefined on a subtree, and the root tokens are zeroed with `!important`, so a `:root` override written outside that media query cannot re-enable your own token-driven CSS by accident. To deliberately keep motion under reduced motion, declare the token with `!important` (or override the preset's `animation-duration`) inside your own `@media (prefers-reduced-motion: reduce)` block.
+Motion tokens are overridden like the color tokens, with one rule: keep duration overrides inside `@media (prefers-reduced-motion: no-preference)`. Under `reduce` everything the components of `@tooark/web-components` animate stops: the transitions of the controls (color, ring, the `ark-switch` thumb) last `--ark-duration-quick`, which becomes 0, the `.ark-animate-*` presets and the JS helpers run at 0 ms regardless of `--ark-animate-duration` or of a token redefined on a subtree, and the root tokens are zeroed with `!important`, so a `:root` override written outside that media query cannot re-enable your own token-driven CSS by accident. To deliberately keep motion under reduced motion, declare the token with `!important` (or override the preset's `animation-duration`) inside your own `@media (prefers-reduced-motion: reduce)` block, in a stylesheet that loads after the library's.
 
 ```css
 @media (prefers-reduced-motion: no-preference) {
@@ -433,7 +433,19 @@ Motion tokens are overridden like the color tokens, with one rule: keep duration
 }
 ```
 
-**Continuous loaders are exempt from reduced motion by design.** `.ark-animate-spin` (the spinner inside `ark-button`) keeps spinning under `prefers-reduced-motion: reduce`: reduced motion exists to avoid vestibular discomfort, which a 1 em rotation does not cause, while a frozen spinner removes the only sign that something is in progress. That is also why it runs on a fixed `1s` instead of a duration token, which the zeroing would freeze. Attention loops do stop: `.ark-animate-shake`, `.ark-animate-pulse` and `.ark-skeleton-animated`. `.ark-skeleton` itself is static by default (an infinite pulse on the one region with nothing to read draws the eye and falls under WCAG 2.2.2); add `.ark-skeleton-animated` to opt into the shimmer (a highlight sweeping left to right; shift its phase with a negative `animation-delay` so neighbours do not sweep together, as `ark-skeleton` does), and give the content that replaces a skeleton `.ark-animate-fade-in` if you want it to ease in.
+**Continuous loaders are exempt from reduced motion by design.** `.ark-animate-spin` (the spinner inside `ark-button`) keeps spinning under `prefers-reduced-motion: reduce`: reduced motion exists to avoid vestibular discomfort, which a 1 em rotation does not cause, while a frozen spinner removes the only sign that something is in progress. That is also why it runs on a fixed `1s` instead of a duration token, which the zeroing would freeze. Attention loops do stop: `.ark-animate-shake`, `.ark-animate-pulse` and `.ark-skeleton-animated`. `.ark-skeleton` itself is static by default (an infinite pulse on the one region with nothing to read draws the eye and falls under WCAG 2.2.2); add `.ark-skeleton-animated` to opt into the shimmer (a highlight sweeping left to right; shift its phase with a negative `animation-delay` so neighbours do not sweep together, as `ark-skeleton` does), and give the content that replaces a skeleton `.ark-animate-fade-in` if you want it to ease in. If your app has a rule that zeroes every animation under reduced motion, leave the loaders out of it. Both selectors are public; the second is the bar of an indeterminate `ark-progress`:
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  :not(.ark-animate-spin, ark-progress[data-ark-indeterminate] [data-ark="progress-bar"]),
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+```
 
 ---
 
@@ -454,12 +466,12 @@ All `@tooark/*` packages are published together, with one version and TypeScript
 | Charts (`ark-chart`)            | `pnpm add @tooark/chart echarts` (wrappers: `@tooark/react/chart`, `@tooark/vue/chart`, `@tooark/angular/chart`; with your own `echarts/core` build, `@tooark/chart/core` and the `/chart-core` subpaths)                                 | `echarts` ≥ 5                                                |
 | Rich text (`ark-wysiwyg-*`)     | `pnpm add @tooark/wysiwyg` (wrappers: the `/wysiwyg` subpath of each wrapper package)                                                                                                                                                     | — (Tiptap comes as a dependency)                             |
 | Code editor (`ark-code-editor`) | `pnpm add @tooark/code @codemirror/state @codemirror/view @codemirror/language @codemirror/commands @codemirror/search @codemirror/autocomplete @codemirror/lang-json @codemirror/lang-javascript @codemirror/lang-yaml @lezer/highlight` | the CodeMirror packages, so your page keeps one copy of each |
-| Diagrams (`ark-diagram`)        | `pnpm add @tooark/diagram` (wrappers: `@tooark/react/diagram`, `@tooark/vue/diagram`, `@tooark/angular/diagram`)                                                                                                                          |
+| Diagrams (`ark-diagram`)        | `pnpm add @tooark/diagram` (wrappers: `@tooark/react/diagram`, `@tooark/vue/diagram`, `@tooark/angular/diagram`)                                                                                                                          | —                                                            |
 | Advanced motion                 | `pnpm add @tooark/motion`                                                                                                                                                                                                                 | — (the Motion library comes as a dependency)                 |
 
-Two things every setup needs, whatever the framework: **import the stylesheet once** (`@tooark/web-components/styles.css`, the only CSS you need — tokens, motion presets and component styles) and **register the elements** (`registerTooarkComponents()`; the React, Vue and Angular wrappers do this for you on first render). The side packages register their own elements (`registerTooarkChart()`, `registerTooarkWysiwyg()`, `registerTooarkCode()`).
+Two things every setup needs, whatever the framework: **import the stylesheet once** (`@tooark/web-components/styles.css`, the only CSS you need — tokens, motion presets and component styles) and **register the elements** (`registerTooarkComponents()`; the React, Vue and Angular wrappers do this for you on first render). The side packages register their own elements (`registerTooarkChart()`, `registerTooarkWysiwyg()`, `registerTooarkCode()`, `registerTooarkDiagram()`), and their wrappers call these functions for you.
 
-**Bundle size.** `registerTooarkComponents()` defines every element, so a bundle that calls it carries all of them, whichever ones the page uses: about 479 kB minified and before compression (108 kB gzip), `@tooark/core` not counted. Since 1.10.0 the package ships one file per module, so a page that imports only some classes and defines them by hand carries only those: about 8 kB for `ArkBadge`, 9 kB for `ArkInput`, 10 kB for `ArkDialog` and 17 kB for `ArkButton`, with esbuild and Rolldown alike (on 1.9.4 a single class still carried about 389 kB). `registerTooarkElements(...classes)` defines the classes you pass and, before each one, what it creates inside or coordinates, which every class lists in its static `dependencies` (the input, calendar and clock of `ark-datepicker`, the select of `ark-pagination`, the tab of `ark-tabs`, the items of `ark-menu`, `ark-nav`, `ark-tree`, `ark-accordion`, `ark-breadcrumb`, `ark-stepper` and `ark-timeline`, the radios of `ark-radio-group`...), so you name only the elements your page writes; it skips a tag already defined, and does nothing without `customElements`. The wrapper packages offer the same choice: their main entry (`@tooark/react`, `@tooark/vue`, `@tooark/angular`) registers every element on the first wrapper, as always (a raw tag next to a wrapper relies on it), while `@tooark/react/elements`, `@tooark/vue/elements` and `@tooark/angular/elements` export the same wrappers, each registering only its own element and its `dependencies`: about 22 kB for `ArkButton` from `@tooark/react/elements` against 481 kB from `@tooark/react`, and 28 kB against 507 kB for `ArkButtonComponent` in a production `ng build` (each package's README has the details). Otherwise, load the library in a lazy chunk if the first screen does not need it, keeping the `styles.css` import in your entry (see below).
+**Bundle size.** `registerTooarkComponents()` defines every element, so a bundle that calls it carries all of them, whichever ones the page uses: about 530 kB minified and before compression (121 kB gzip) on 1.13.0, `@tooark/core` not counted. Since 1.10.0 the package ships one file per module, so a page that imports only some classes and defines them by hand carries only those: about 9 kB for `ArkBadge`, 10 kB for `ArkInput`, 11 kB for `ArkDialog` and 18 kB for `ArkButton`, with esbuild and Rolldown alike (on 1.9.4 a single class still carried about 389 kB). `registerTooarkElements(...classes)` defines the classes you pass and, before each one, what it creates inside or coordinates, which every class lists in its static `dependencies` (the input, calendar and clock of `ark-datepicker`, the select of `ark-pagination`, the tab of `ark-tabs`, the items of `ark-menu`, `ark-nav`, `ark-tree`, `ark-accordion`, `ark-breadcrumb`, `ark-stepper` and `ark-timeline`, the radios of `ark-radio-group`...), so you name only the elements your page writes; it skips a tag already defined, and does nothing without `customElements`. The wrapper packages offer the same choice: their main entry (`@tooark/react`, `@tooark/vue`, `@tooark/angular`) registers every element on the first wrapper, as always (a raw tag next to a wrapper relies on it), while `@tooark/react/elements`, `@tooark/vue/elements` and `@tooark/angular/elements` export the same wrappers, each registering only its own element and its `dependencies`: about 24 kB for `ArkButton` from `@tooark/react/elements` against 535 kB from `@tooark/react`, and 28 kB against 507 kB for `ArkButtonComponent` in a production `ng build` of 1.10.0 (each package's README has the details). Otherwise, load the library in a lazy chunk if the first screen does not need it, keeping the `styles.css` import in your entry (see below). The stylesheet has no such choice: it is one file for every component, whichever ones the page uses, about 115 kB minified (17 kB gzip).
 
 ```ts
 import { ArkButton, ArkDialog, registerTooarkElements } from "@tooark/web-components";
@@ -477,9 +489,11 @@ registerTooarkElements(ArkButton, ArkDialog);
 | Firefox             | 128             |
 | Safari (macOS, iOS) | 17.5            |
 
-These are the first versions with everything the components depend on: `light-dark()`, which gives every color, the Popover API, which opens every panel over the page, and what Tailwind v4, which builds the stylesheet, asks for. Below them there is no fallback: without `light-dark()` the components lose their colors, and without the Popover API `ark-menu` and `ark-popover` do not open. In a supported version only decoration can be missing: Firefox 128 has no `@starting-style`, so `ark-menu` and `ark-popover` open and close at once, without the transition. On iOS and iPadOS before 18.3, tapping outside does not close either of them, a [WebKit bug](https://webkit.org/b/267688).
+These are the first versions with everything the components depend on: `light-dark()`, which gives every color, the Popover API, which opens every panel over the page, and what Tailwind v4, which builds the stylesheet, asks for. Below them there is no fallback: without `light-dark()` the components lose their colors, and without the Popover API `ark-menu` and `ark-popover` do not show. In a supported version only decoration can be missing: Firefox 128 has no `@starting-style`, so `ark-menu` and `ark-popover` open and close at once, without the transition. On iOS and iPadOS before 18.3, tapping outside does not close either of them, a [WebKit bug](https://webkit.org/b/267688).
 
 The test suite runs in the current Chromium, Firefox and WebKit, not in the minimum versions.
+
+In a browser without the Popover API some closed panels also stay in the page. The bubble of `ark-tooltip` and the color and link panels of the `ark-wysiwyg-editor` toolbar are always in view. The calendar of `ark-datepicker` shows from the start; once closed, it and the list of `ark-combobox` are transparent but still catch the clicks meant for what is under them.
 
 ### Vanilla / any framework
 
@@ -639,7 +653,7 @@ export function ProfileForm() {
 }
 ```
 
-Works with React 18 (attributes) and React 19 (properties): the boolean setters of every element accept both (see `coerceBooleanAttr` in the notes below). Every wrapper forwards `ref` to its `ark-*` element, typed as the element class (`React.ComponentRef<typeof ArkDialog>`), for methods such as `show()` or `focus()`. Every props type also takes React's DOM attributes and handlers (`id`, `style`, `aria-*`, `onClick`, …), typed and forwarded to the element; a boolean `aria-*` (`aria-pressed={true}`) reaches it as `"true"`/`"false"`, while on a raw `ark-*` tag React 19 writes `true` as an empty attribute, so pass the string there. For elements without a wrapper (the side packages), use the tag directly with `registerTooark*()` in an effect and a `ref` to set the JS properties; `@tooark/react` ships the `IntrinsicElements` typings for every `ark-*` tag.
+Works with React 18 (attributes) and React 19 (properties): the boolean setters of every element accept both (see `coerceBooleanAttr` in the notes below). Every wrapper forwards `ref` to its `ark-*` element, typed as the element class (`React.ComponentRef<typeof ArkDialog>`), for methods such as `show()` or `focus()`. Every props type also takes React's DOM attributes and handlers (`id`, `style`, `aria-*`, `onClick`, …), typed and forwarded to the element; a boolean `aria-*` (`aria-pressed={true}`) reaches it as `"true"`/`"false"`, while on a raw `ark-*` tag React 19 writes `true` as an empty attribute, so pass the string there. The side packages have wrappers too, in subpaths such as `@tooark/react/chart` ([below](#charts-rich-text-code-and-diagrams)). You can also write any `ark-*` tag directly: `@tooark/react` ships the `IntrinsicElements` typings for all of them, and the tag of a side package needs its `registerTooark*()` in an effect and a `ref` to set the JS properties.
 
 `ArkDataView` draws a column's `render` as JSX: it returns whatever a component would (elements, your own components, text, `null` for nothing), runs again on every render like any child and may close over state. `columns` needs no `useMemo`: a new `render` does not rebuild the table, and a component drawn in a cell stays mounted, with its state, while the table shows its record. `cardRender` does the same for a whole card body.
 
@@ -723,7 +737,7 @@ function publish() {
 </template>
 ```
 
-Tell Vue's compiler that `ark-*` tags are custom elements when you use one without a wrapper (side packages): `compilerOptions.isCustomElement = (tag) => tag.startsWith("ark-")` in `vite.config.ts` (`plugins: [vue({ template: { compilerOptions } })]`).
+The side packages have wrappers too, in subpaths such as `@tooark/vue/chart` ([below](#charts-rich-text-code-and-diagrams)). When you write an `ark-*` tag directly, tell Vue's compiler that it is a custom element: `compilerOptions.isCustomElement = (tag) => tag.startsWith("ark-")` in `vite.config.ts` (`plugins: [vue({ template: { compilerOptions } })]`).
 
 On `ArkDataView` the content of a cell is a scoped slot named `cell-<key>` (`{ row, column, value, index, view }`), and `#card` (`{ row, index }`) draws a whole card body; a column `render` returning VNodes works too. The slots are reactive like any other: they follow your state and the fields of the record without the element redrawing its cells.
 
@@ -814,7 +828,7 @@ export class ProfileFormComponent {
 }
 ```
 
-The package is built with `ng-packagr` in partial Ivy compilation, so it works in AOT production builds, and requires Angular ≥ 21.2.19 (the floor the workspace enforces for security fixes). The custom elements are registered lazily in each wrapper constructor and skipped on the server, so the wrappers are SSR-safe. To use an `ark-*` tag without a wrapper (side packages), add `schemas: [CUSTOM_ELEMENTS_SCHEMA]` to the component and call the `registerTooark*()` function in the browser.
+The package is built with `ng-packagr` in partial Ivy compilation, so it works in AOT production builds, and requires Angular ≥ 21.2.19 (the floor the workspace enforces for security fixes). The custom elements are registered lazily in each wrapper constructor and skipped on the server, so the wrappers are SSR-safe. The side packages have wrappers too, in secondary entries such as `@tooark/angular/chart` ([below](#charts-rich-text-code-and-diagrams)). To write an `ark-*` tag directly, add `schemas: [CUSTOM_ELEMENTS_SCHEMA]` to the component and call the `registerTooark*()` function in the browser.
 
 On `<ark-data-view-wrapper>` the content of a cell is an `ng-template` marked with `arkDataViewCell="<key>"` (the record in `let-row`, the rest by name: `let-value="value"`, `let-index="index"`, `let-view="view"`), and `arkDataViewCard` draws a whole card body. Import `ArkDataViewCellDirective` and `ArkDataViewCardDirective` next to `ArkDataViewComponent`; the templates are checked with the component that declares them, so they follow its state.
 
@@ -842,7 +856,7 @@ On `<ark-data-view-wrapper>` the content of a cell is an `ng-template` marked wi
 
 ### Charts, rich text, code and diagrams
 
-The side packages ship their own Custom Elements, with the same theming (`theme="auto"` follows the page's `color-scheme`, including runtime toggles) and framework wrappers in subpath entry points, so ECharts, CodeMirror and Tiptap only reach the apps that import them: `@tooark/react/chart`, `/code` and `/wysiwyg` (`ArkChart`, `ArkCodeEditor`, `ArkWysiwygEditor`, `ArkWysiwygViewer`), the same subpaths in `@tooark/vue`, and the Angular secondary entries `@tooark/angular/chart`, `/code` and `/wysiwyg` (`<ark-chart-wrapper>`, `<ark-code-editor-wrapper>`, `<ark-wysiwyg-editor-wrapper>`, `<ark-wysiwyg-viewer-wrapper>`). The side package is an optional peer of the wrapper package, so install it yourself (table above); the main entries never import it. For charts there is also `/chart-core` in the three packages: the same wrapper without the registration, for an app that registers `<ark-chart>` through `@tooark/chart/core` with the ECharts it assembles from `echarts/core`, so the whole `echarts` package stays out of the bundle. The wrappers pass `option`, `value`, the code editor's lists and functions and the wysiwyg `content`/`uploadFile` as properties, only when the reference changes, and a controlled editor keeps its cursor (the value or JSON the change event just delivered, passed back, does not rewrite the editor). In React, importing a subpath also types the raw tag's JS properties in JSX (`<ark-chart option={…}>`, `<ark-code-editor value="…" extensions={…}>`); the wysiwyg `content` stays on the wrapper or the ref, because React already types `content` as the `<meta>` text attribute on every element. The tags still work directly in any framework, as described above. A JS property assigned before `registerTooark*()` runs (a framework binding `option`, `value` or `content` to the tag before registration) is picked up when the element upgrades, so registering in `main.ts` or in the component's effect both work. `@tooark/diagram` follows the same model, with no third-party dependency: `@tooark/react/diagram` and `@tooark/vue/diagram` (`ArkDiagram`) and `@tooark/angular/diagram` (`<ark-diagram-wrapper>`), with `spec` and `highlight` as properties and `ark-select`/`ark-hover` passed on only from the diagram itself.
+The side packages ship their own Custom Elements, with the same theming (`theme="auto"` follows the page's `color-scheme`, including runtime toggles) and framework wrappers in subpath entry points, so ECharts, CodeMirror and Tiptap only reach the apps that import them: `@tooark/react/chart`, `/code` and `/wysiwyg` (`ArkChart`, `ArkCodeEditor`, `ArkWysiwygEditor`, `ArkWysiwygViewer`), the same subpaths in `@tooark/vue`, and the Angular secondary entries `@tooark/angular/chart`, `/code` and `/wysiwyg` (`<ark-chart-wrapper>`, `<ark-code-editor-wrapper>`, `<ark-wysiwyg-editor-wrapper>`, `<ark-wysiwyg-viewer-wrapper>`). The side package is an optional peer of the wrapper package, so install it yourself (table above); the main entries never import it. For charts there is also `/chart-core` in the three packages: the same wrapper without the registration, for an app that registers `<ark-chart>` through `@tooark/chart/core` with the ECharts it assembles from `echarts/core`, so the whole `echarts` package stays out of the bundle. The wrappers pass `option`, `value`, the code editor's lists and functions and the wysiwyg `content`/`uploadFile` as properties, only when the reference changes, and a controlled editor keeps its cursor (the value or JSON the change event just delivered, passed back, does not rewrite the editor). In React, importing a subpath also types the raw tag's JS properties in JSX (`<ark-chart option={…}>`, `<ark-code-editor value="…" extensions={…}>`); the wysiwyg `content` stays on the wrapper or the ref, because React already types `content` as the `<meta>` text attribute on every element. The tags still work directly in any framework, as described above. In plain JavaScript and in Angular, registering in `main.ts` or later both work: a JS property assigned before `registerTooark*()` runs is picked up when the element upgrades. In React and Vue, register before the app mounts: on a tag that is not registered yet they write `option` or `content` as text, which is lost. On a server-rendered page, where the registration waits for the hydration, use the wrappers (or, in Vue, the `.prop` modifier, which works in any order). `@tooark/diagram` follows the same model, with no third-party dependency: `@tooark/react/diagram` and `@tooark/vue/diagram` (`ArkDiagram`) and `@tooark/angular/diagram` (`<ark-diagram-wrapper>`), with `spec` and `highlight` as properties and `ark-select`/`ark-hover` passed on only from the diagram itself.
 
 ```ts
 import { registerTooarkChart } from "@tooark/chart"; // ECharts is a peer dependency
@@ -912,7 +926,13 @@ diagram.addEventListener("ark-select", (event) => {
 // The same editor through the React subpath (also @tooark/vue/code and @tooark/angular/code).
 import { ArkCodeEditor } from "@tooark/react/code";
 
-<ArkCodeEditor language="json" value={body} maxHeight="24rem" onChange={(event) => setBody(event.detail.value)} />;
+<ArkCodeEditor
+  aria-label="Request body"
+  language="json"
+  value={body}
+  maxHeight="24rem"
+  onChange={(event) => setBody(event.detail.value)}
+/>;
 ```
 
 ```ts
@@ -1075,33 +1095,118 @@ Every `ark-*` element, from any package, also takes JS properties assigned befor
 
 The events bubble, so on a raw tag a listener also hears the elements inside: the `change` of an `ark-select` in the label of an `ark-checkbox`, or of an `ark-switch` in `slot="actions"` of `ark-tabs`, reaches the listener of the checkbox or of the tabs with the `detail` of the inner control. Compare `event.target` with the element you listen on. The React, Vue and Angular wrappers do it for you: `onChange`, `onSelect`, `onOpen` and `onClose` come only from the element of the wrapper, once per action, also while a React `<Suspense>` hides the screen. Two kinds of event pass on purpose: the native `input` and `change` of `ArkInput` and `ArkTextarea`, which are those of the field, and `ark-navigate` on `ArkNav`, which comes from every item and link inside the bar.
 
-Text children can change freely. React replaces a lone string child with `textContent` when the element has other children, and so does a Vue template with a single interpolation on a raw tag, which removes every child at once, the element's own nodes included. The elements that take text as content (`ark-badge`, `ark-button`, `ark-checkbox`, `ark-radio`, `ark-switch`, `ark-dialog`, `ark-drawer`, `ark-alert`, `ark-card`, `ark-empty`, `ark-nav-item`, `ark-menu-item`, `ark-tab`, and the accordion and breadcrumb items) put their own nodes back, the same nodes, with the focus if one of them had it; the React wrappers also pass a lone string as a one-item list, so React updates the text node in place and nothing leaves the host. The elements that draw their whole content (the fields, the pickers, the calendar, the scheduler, the data view, the pagination, the progress, the spinner, the toaster, the tooltip, whose trigger is an element) take no loose text: writing `textContent` on them removes what they drew.
+Text children can change freely. React replaces a lone string child with `textContent` when the element has other children, and so does a Vue template with a single interpolation on a raw tag, which removes every child at once, the element's own nodes included. The elements that take text as content (`ark-badge`, `ark-button`, `ark-checkbox`, `ark-radio`, `ark-switch`, `ark-dialog`, `ark-drawer`, `ark-alert`, `ark-card`, `ark-empty`, `ark-nav-item`, `ark-menu-item`, `ark-tab`, and the accordion and breadcrumb items) put their own nodes back, the same nodes, with the focus if one of them had it; the React wrappers also pass a lone string as a one-item list, so React updates the text node in place and nothing leaves the host. On `ark-nav-item` prefer `label` to loose text: in a nav collapsed to icons the component hides the `label` and shows it as the item's `title`, while loose text stays in view, cut by the width of the rail. An element whose content is other elements puts its own nodes back the same way when you replace every child at once (`replaceChildren()`, `innerHTML`): `ark-command-palette`, `ark-nav`, `ark-nav-group`, `ark-menu-group`, `ark-radio-group`, `ark-stepper`, `ark-carousel`, `ark-tree-item`, `ark-tooltip` and, with their slots, `ark-input` and `ark-progress`. The other elements that draw their whole content (the other fields, the pickers, the calendar, the scheduler, the data view, the pagination, the spinner, the toaster) take no loose text: writing `textContent` on them removes what they drew.
 
 Elements that show text take `lang`: `en`, `pt`, `es`, or `custom`. `locale-json` (a JSON with the keys of `ArkLocale`: strings, the lists of months and weekdays in full, and `firstDayOfWeek`, from `0`, Sunday, to `6`) replaces them key by key over any language: over the language of `lang` (so the host keeps a valid language tag, `lang="pt" locale-json='{"close":"Sair"}'`), over English with `custom`, and, without `lang`, over the default of `setArkLocale()`. Unknown keys, empty strings, a value in another format and invalid JSON are ignored. A tag with a region, as `<html lang>` or `navigator.language` give it (`pt-BR`, `es-419`, `en_US`, any case), uses the table of its base language; a language without a table falls back to English. The wrapper props stay typed as `ArkLang` (`en | pt | es | custom`).
 
 To set the language once for the whole app instead of a `lang` on each element, call `setArkLocale(lang, localeJson?)` from `@tooark/core` (the React, Vue and Angular packages re-export it next to `toast`): every component without its own `lang` takes it, mounted ones redraw at once (one that was out of the DOM during the change redraws on its next connect), and an element's own `lang` still wins. It takes the tag as your app has it (`setArkLocale(navigator.language)`, `"pt-BR"`), `custom` with your strings as an object or JSON (invalid JSON throws at the call), and `null` to go back to English; the `@tooark/wysiwyg` editor follows it too. `getArkLocale()` reads it and `observeArkLocale(onChange)` watches it (returns the function that stops). It is opt-in: without the call nothing changes, and `<html lang>` is never read. Screen readers pick the pronunciation from the `lang` the page or an ancestor declares, so keep `<html lang>` in step with the language you pass.
 
+The library translates only its own texts. The messages of your app stay in the catalog you choose, and one function switches the two together:
+
+```ts
+import { setArkLocale } from "@tooark/core";
+
+// Call it once at start too: until the first call the components are in English.
+export function setAppLanguage(lang: string): void {
+  catalog.use(lang); // the catalog of your app
+  setArkLocale(lang); // every ark-* without a `lang` of its own, the mounted ones included
+  document.documentElement.lang = lang; // screen readers pick the pronunciation from it
+}
+```
+
+Keep the current language in your app, not in `getArkLocale()`: it answers `en` until someone calls `setArkLocale()`, and `custom` when that is what the call received.
+
+#### Icons
+
+The library ships no icons. An SVG, or an icon component of your app, goes in as a child or in a slot, with `aria-hidden="true"` when it only decorates. Who gives it a size depends on the place:
+
+- `slot="icon"` of `ark-alert` and `ark-nav-item`: the component, 20 px whatever the icon brings.
+- `slot="icon"` of `ark-empty`: the component, 40 px, for an SVG inside another element (`<span slot="icon">`). An SVG that carries the `slot` itself brings its own size.
+- `slot="icon"` of `ark-timeline-item`: the icon, up to `1.25rem`, the width of the column.
+- `slot="icon"` of `ark-tree-item`: your CSS, with `width: var(--ark-tree-icon-size)`.
+- A child of `ark-button`, `ark-badge`, `ark-tab`, `ark-toggle`, `ark-breadcrumb-item`, `ark-menu-item` or `ark-command-item`, and `slot="prefix"` of `ark-input`: the icon, and `1em` fits all of them. With only a `viewBox`, an SVG disappears in some of these and overflows in others.
+
+```html
+<ark-button>
+  <svg width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true">…</svg>
+  Save
+</ark-button>
+
+<ark-empty heading="Nothing here">
+  <span slot="icon"><svg viewBox="0 0 24 24" aria-hidden="true">…</svg></span>
+</ark-empty>
+```
+
+Icon components usually draw at 24 px, which makes an `md` button 2 px taller: pass them a size.
+
+```tsx
+<ArkNavItem href="/settings" label="Settings">
+  <Settings slot="icon" aria-hidden="true" />
+</ArkNavItem>
+
+<ArkButton iconOnly aria-label="Save">
+  <Save size={16} aria-hidden="true" />
+</ArkButton>
+```
+
+#### Inside a shadow root
+
+The `ark-*` elements are made for the regular DOM of the page, not for the shadow root of another component, which is where Lit draws by default and Stencil when asked. The page's stylesheet does not reach in there. Even with `styles.css` adopted by the root too, the library takes what happens inside it for something outside its panels: a click in a field closes `ark-dialog` and `ark-drawer`, a click on a command closes `ark-command-palette` without running it, and a click held for a moment on an option or a day closes `ark-combobox` and `ark-datepicker` with nothing chosen.
+
+Draw them in the regular DOM: in Lit, `createRenderRoot() { return this; }`; in Stencil, a component without `shadow: true`. If the shadow root has to stay, load `styles.css` in the document and adopt it in the root as well, and leave out of the root the dialog, the drawer, the palette, the combobox, the datepicker, and also the wysiwyg editor and viewer and the diagram, whose CSS goes to the `<head>` of the page.
+
 ### Theming and design tokens
 
 Every color the components use is a semantic token with a light and a dark value (`light-dark()`), so theming is pure CSS:
 
-- **Theme**: by default components inherit the page's `color-scheme`, like native controls: a light page gets light components even on a dark OS, and an app that declares `:root { color-scheme: light dark }` follows the system. `theme="light"` or `theme="dark"` on an element forces one side for it and its descendants. No JavaScript is involved.
-- **Brand**: override the tokens in your own CSS. Inside the component stylesheet they carry the `ark` prefix:
+- **Theme**: by default components inherit the page's `color-scheme`, like native controls: a light page gets light components even on a dark OS, and an app that declares `:root { color-scheme: light dark }` follows the system. `theme="light"` or `theme="dark"` on an element forces one side for it and its descendants. It switches the colors and paints no background: on a page of the other side, what the element draws outside a box of its own (the label of a field, the text of a checkbox, the focus ring of a button) loses its contrast. For an area on the other side, put the surface on the container, with no `theme` on the elements inside it: `color-scheme: dark; background: var(--ark-color-surface); color: var(--ark-color-fg)`. An `ark-card theme="dark"` already does that. No JavaScript is involved.
+- **Brand**: override the tokens in your own CSS. Inside the component stylesheet they carry the `ark` prefix. Give the seven roles of an intent together, because the ones you leave out keep the library's color, and give `-fg` one value per side: the dark side of a primary is a light color, on which white text cannot be read:
 
 ```css
 :root {
   --ark-color-primary: light-dark(oklch(45% 0.2 264), oklch(80% 0.15 264));
-  --ark-color-primary-fg: #fff;
+  --ark-color-primary-fg: light-dark(#fff, oklch(12.9% 0.042 264.695));
   --ark-color-primary-hover: light-dark(oklch(40% 0.2 264), oklch(85% 0.15 264));
+  --ark-color-primary-soft: light-dark(oklch(97% 0.02 264), oklch(30% 0.08 264));
+  --ark-color-primary-soft-fg: light-dark(oklch(45% 0.2 264), oklch(85% 0.12 264));
+  --ark-color-primary-border: light-dark(oklch(60% 0.2 264), oklch(70% 0.15 264));
+  --ark-color-primary-ring: light-dark(oklch(60% 0.2 264), oklch(70% 0.15 264));
 }
 ```
+
+The seven can also come out of two colors of your brand, one per side:
+
+```css
+:root {
+  --brand: #1d4ed8; /* 4.5:1 or more with white */
+  --brand-dark: #93c5fd; /* 4.5:1 or more with the dark surface */
+  --ark-color-primary: light-dark(var(--brand), var(--brand-dark));
+  --ark-color-primary-fg: light-dark(#fff, oklch(12.9% 0.042 264.695));
+  --ark-color-primary-hover: light-dark(
+    color-mix(in oklab, var(--brand) 85%, black),
+    color-mix(in oklab, var(--brand-dark) 85%, white)
+  );
+  --ark-color-primary-soft: light-dark(
+    color-mix(in oklab, var(--brand) 8%, white),
+    color-mix(in oklab, var(--brand-dark) 18%, transparent)
+  );
+  --ark-color-primary-soft-fg: light-dark(
+    color-mix(in oklab, var(--brand) 85%, black),
+    color-mix(in oklab, var(--brand-dark) 60%, white)
+  );
+  --ark-color-primary-border: light-dark(var(--brand), var(--brand-dark));
+  --ark-color-primary-ring: light-dark(var(--brand), var(--brand-dark));
+}
+```
+
+Those two contrasts are what you have to check; with both met, the other roles pass too. Declare the two variables, always: without one of them the whole `light-dark()` is invalid and the color is lost on both sides. The tokens read them where they are declared, in `:root`, so changing only `--brand` in a part of the page changes nothing there: redeclare the `--ark-color-*` in it. A brand that only passes with dark text on the light side, such as a yellow, does not fit this recipe and needs its seven roles written by hand.
 
 Each intent (`primary`, `secondary`, `success`, `warning`, `danger`, `info`, `neutral`) has `<intent>`, `-fg`, `-hover`, `-soft`, `-soft-fg`, `-border` and `-ring`; neutral surfaces are `surface`, `surface-muted`, `surface-strong`, `surface-raised`, `fg`, `fg-soft`, `fg-muted`, `fg-faint`, `fg-placeholder`, `border`, `border-strong`, `muted` and `ring`. The full list with its roles lives in [tokens.css](packages/tokens/tokens.css). The focus rings (`-ring` of each intent and `ring`) contrast at least 3:1 with `surface` and `surface-muted` on both sides (WCAG 1.4.11); keep that when you override them for your brand.
 
 Two more scales are shared by the form controls:
 
 - **`size`** (`xs`/`sm`/`md`/`lg`/`xl`) maps to the `--ark-size-*` tokens (1.5 / 1.75 / 2.25 / 2.75 / 3.25 rem, i.e. 24 to 52 px). `ark-button`, `ark-input` and `ark-toggle` apply the token as `min-height` (and as `min-width` on icon-only buttons), so controls of the same size line up in a row and overriding `--ark-size-md` resizes every control at once; `ark-switch`, `ark-checkbox` and `ark-radio` use proportional dimensions on the spacing scale instead (track and box are glyphs beside text, not full-height controls).
-- **`rounded`** (`none`/`xs`/`sm`/`md`/`lg`/`xl`/`full`) maps to Tailwind's radius scale (`--ark-radius-xs` … `--ark-radius-xl`, 0.125 to 0.75 rem).
+- **`rounded`** (`none`/`xs`/`sm`/`md`/`lg`/`xl`/`full`) maps to Tailwind's radius scale (`--ark-radius-xs` … `--ark-radius-xl`, 0.125 to 0.75 rem). Overriding a step, `--ark-radius-lg: 0.625rem`, moves every component that uses it, the ones with a fixed radius included: `lg` is also the radius of `ark-alert`, `ark-calendar`, `ark-clock`, `ark-code-block`, `ark-data-view`, `ark-kv-editor`, `ark-menu`, `ark-popover`, `ark-scheduler`, `ark-toggle-group`, the list of `ark-combobox` and the `variant="card"` of checkbox and radio. The `@tooark/wysiwyg` and `@tooark/code` editors keep their own 8 px. A radius outside the scale, for markup of your own, is a token of your app's theme.
 
 Popups (menus, dialogs, tooltips, toasts) open in the browser's top layer, above any `z-index` of yours. In the page itself no part of a component goes above `z-index: 1`: a fixed or sticky header of your app needs `z-index: 2` or more to stay over what scrolls under it.
 
@@ -1182,6 +1287,8 @@ The components live in cascade layers, and CSS outside any layer beats layered C
 
 Keep the `.app`: Tailwind v3 drops a base written in plain `@layer base`, and a layer with a name of its own (`reset`) only loses to the components when it loads before the stylesheet. Tailwind v4 needs nothing, because its preflight is already in `base`.
 
+A focus rule for the whole page goes in `@layer base` too: `@layer base { :focus-visible { … } }`. It reaches your own elements, and each component keeps its own ring. Outside a layer, or in `utilities`, a Tailwind `ring-*` replaces the ring of the components, and an `outline` shows up together with it.
+
 The library's own reset covers the HTML you write inside a component too. In the body of an `ark-card` or an `ark-dialog`, headings, lists, links and native fields lose the browser's default style, an `<hr>` has no line, and a Tailwind v3 `border` without a color takes the text color (write `border border-gray-200`). An app under Tailwind's preflight already works like this. If yours has no reset and counts on the browser defaults, give them back to the content you choose, here everything inside `.content`:
 
 ```css
@@ -1224,6 +1331,51 @@ export default defineConfig({
 
 `lightningcss` is the package Vite 8 already uses; with pnpm, add it to your `devDependencies` to import it. Without the import, `build: { cssTarget: ["chrome123", "edge123", "firefox120", "safari17.5"] }` (the first versions with `light-dark()`, which the published stylesheet uses in any case) does the same, unless you set `css.transformer: "lightningcss"`.
 
+### Display modes
+
+What the components do with a preference of the system or of the browser, on paper and in a right-to-left page:
+
+- **Theme**: CSS alone, from the page's `color-scheme`, `ark-diagram` included. `ark-chart`, `ark-code-editor` and the wysiwyg editor and viewer choose the side in JavaScript. On a page that declares no `color-scheme` these follow the system while the components stay light, so declare it.
+- **Reduced motion** (`prefers-reduced-motion`): transitions and entrances stop, `ark-carousel` and `ark-stepper` do not start moving on their own, and the loaders keep turning by design ([motion system](#-motion-system)).
+- **Forced colors** (the contrast themes of Windows): text, borders and the focus outline stay. A state told only by a background color does not: the chosen `ark-radio`, the pressed `ark-toggle`, the selected tab, the current item of `ark-nav`, `ark-pagination` and `ark-stepper`, the active option of `ark-combobox`, the value of a linear `ark-progress`, `ark-status-dot`, the colors of `ark-color-swatches`, the events of `ark-scheduler` and the series of `ark-chart` look like what is around them. Where one of these matters, say it in text too.
+- **More contrast** (`prefers-contrast`): nothing changes. The tokens can, inside your own `@media (prefers-contrast: more)`.
+- **Print**: there are no rules for it. Close the dialogs before printing: in Chromium an open one takes the text of the page off the paper. An area that scrolls, such as a wide `ark-data-view` or an `ark-code-block` with a maximum height, prints only the part in view. Browsers leave backgrounds out by default, and with them `ark-status-dot` and the bar of `ark-progress`.
+- **Right to left** (`dir="rtl"`): most components mirror. `ark-carousel`, `ark-switch`, `ark-input` with `slot="prefix"` or `slot="suffix"` and `ark-drawer` with `slot="actions"` do not work yet: their parts overlap or leave the box. `side` is a physical side, so in such a page `ark-nav` takes `side="right"` and `ark-drawer`, `side="left"`.
+- **Larger text and zoom**: the heights of the controls are in `rem` and grow with the font size of the browser.
+
+### Content Security Policy
+
+The components, `@tooark/core` and the wrappers work under `default-src 'self'`, with neither `'unsafe-inline'` nor `'unsafe-eval'`: the stylesheet is a file, no text runs as code, and a style set at run time goes through `element.style`, which the policy lets through. The side packages bring CSS of their own, and each has a way past a strict `style-src`:
+
+| Package           | What to do                                                                                                                                                                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@tooark/chart`   | `tooltip: { renderMode: "richText" }` in the `option`. The HTML tooltip loses the color marker of each series, which is a `style` attribute                                                                                                                         |
+| `@tooark/code`    | `EditorView.cspNonce.of(nonce)` in `extensions`, with the nonce of your `style-src`                                                                                                                                                                                 |
+| `@tooark/diagram` | The CSS in a file of yours, linked with `id="ark-diagram-styles"` ([how](packages/diagram/README.md#️-configuration))                                                                                                                                               |
+| `@tooark/wysiwyg` | Its two stylesheets already in the page when the first editor mounts, each in a `<style nonce="…">`: the exported `wysiwygCss` with `id="ark-wysiwyg-styles"`, and the base CSS of Tiptap (`src/style.ts` of `@tiptap/core`) with the attribute `data-tiptap-style` |
+
+**Trusted Types.** Under `require-trusted-types-for 'script'` the browser refuses plain text in `innerHTML`, which is how the components draw their icons: without a policy many of them do not mount, the chart stays empty and the wysiwyg editor has no toolbar. Create this `default` one before the first component. It lets through text without markup and an `<svg>` made only of the shapes and attributes of those icons, and the browser goes on refusing the rest, the HTML of your app included:
+
+```js
+const S = "[ \\t\\r\\n]";
+const NAMES =
+  "aria-hidden|class|c[xy]|d|fill|fill-opacity|height|opacity|pathLength|points|r[xy]?|stroke|stroke-linecap|" +
+  "stroke-linejoin|stroke-width|viewBox|width|xmlns|[xy][12]?";
+const ATTRIBUTES = `(?:${S}+(?:${NAMES})="[^"<>]*")*${S}*`;
+const SHAPE = `${S}*</?(?:circle|line|path|polyline|rect)${ATTRIBUTES}/?>`;
+const ICON = new RegExp(`^${S}*<svg${ATTRIBUTES}>(?:${SHAPE})*${S}*</svg>${S}*(?:<span></span>)?${S}*$`);
+
+window.trustedTypes?.createPolicy("default", {
+  createHTML(text, _type, sink) {
+    // Without a sink the call comes from ProseMirror and not from the browser: the error sends it to its own policy.
+    if (sink === undefined) throw new TypeError("The default policy only answers the browser.");
+    return !text.includes("<") || ICON.test(text) ? text : null; // null: the browser refuses it
+  }
+});
+```
+
+Do not trade it for a policy that returns whatever it receives, which turns the protection off for the whole page. If your CSP also lists the names allowed, add these two to the ones of your app: `trusted-types default ProseMirrorClipboard`, the second for the wysiwyg editor. Two things stay refused: the HTML tooltip of `ark-chart` (`renderMode: "richText"` again) and HTML in text passed to the Tiptap API (pass the JSON).
+
 ---
 
 ## 🛠️ Development
@@ -1257,7 +1409,7 @@ pnpm --filter storybook exec vitest run --project storybook --coverage
 VITEST_BROWSER=firefox pnpm --filter storybook test   # or webkit, after installing the browser; CI runs the three
 ```
 
-Tests can also be triggered from the Storybook UI ("Run tests" widget). CI lints, builds every package (including the CSS smoke test), checks the tarballs, the SSR imports and an app built with Vite (`pnpm check:publish`, `pnpm check:ssr`, `pnpm check:consumer`) and then runs the same suite on every push to `main` and every pull request via [GitHub Actions](.github/workflows/tests.yml).
+Tests can also be triggered from the Storybook UI ("Run tests" widget). CI lints, compares the tables of the READMEs with the manifests (`node scripts/check-readme-tables.mjs`), builds every package (including the CSS smoke test), checks the tarballs, the SSR imports and an app built with Vite (`pnpm check:publish`, `pnpm check:ssr`, `pnpm check:consumer`) and then runs the same suite on every push to `main` and every pull request via [GitHub Actions](.github/workflows/tests.yml).
 
 ### E2E test hooks
 

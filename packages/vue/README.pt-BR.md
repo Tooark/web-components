@@ -32,7 +32,7 @@ O pacote `@tooark/vue` fornece:
 - eventos customizados reemitidos com o nome nativo (`@ark-close`, `@ark-select`, `@change` no `ArkSelect`, …) entregando o `CustomEvent` ou, no calendário, datepicker, relógio, carrossel e agenda, o `detail` dele;
 - props de objeto (`events`, `rows`, `options` e o `localeJson` de `ArkCalendar`/`ArkDatepicker`) serializadas ou atribuídas como propriedade para você (nos demais wrappers o `localeJson` é uma string JSON);
 - os elementos se registram no primeiro render, só no navegador, e numa página renderizada no servidor (Nuxt) depois que o Vue assumiu o HTML: todos pelo `@tooark/vue`, só o do wrapper pelo `@tooark/vue/elements` (veja [Configuração](#️-configuração));
-- `toast` e `setArkLocale`, `getArkLocale`, `observeArkLocale` (o idioma padrão do app) reexportados do `@tooark/core`.
+- `toast`, `announce` e `setArkLocale`, `getArkLocale`, `observeArkLocale` (o idioma padrão do app) reexportados do `@tooark/core`.
 
 ---
 
@@ -50,7 +50,7 @@ Peer dependency: `vue` ≥ 3.2.
 
 ## ⚙️ Configuração
 
-Importe a folha de estilo uma vez no `main.ts`. Se também usar tags `ark-*` cruas (pacotes laterais), avise o compilador de que são custom elements:
+Importe a folha de estilo uma vez no `main.ts`. Se também usar tags `ark-*` cruas, avise o compilador de que são custom elements:
 
 ```ts
 // main.ts
@@ -66,11 +66,43 @@ export default {
 };
 ```
 
-**Bundles menores: `@tooark/vue/elements`.** A entrada principal registra todos os elementos no primeiro wrapper, então uma tag `ark-*` crua ao lado de um wrapper simplesmente funciona, e o bundle leva todos eles: cerca de 481 kB minificado e antes da compressão, sem contar o Vue e o `@tooark/core`. O `@tooark/vue/elements` exporta os mesmos wrappers e tipos, e cada um registra só o próprio elemento e o que ele cria por dentro ou coordena (os itens de um menu, o input e o calendário de um datepicker): cerca de 22 kB para o `ArkButton`, 42 kB para `ArkButton`, `ArkDialog` e `ArkInput`. Importe todos os wrappers dela: um import do `@tooark/vue` em qualquer lugar do app, seu ou de uma dependência, traz de volta o registro de todos os elementos. Uma tag `ark-*` crua que você escreve sem o wrapper fica, então, por sua conta, com o `registerTooarkElements` do `@tooark/web-components`.
+Com o `eslint-plugin-vue`, desligue a regra `vue/no-deprecated-slot-attribute` nos arquivos que usam os wrappers. Um filho diz onde entra pelo atributo `slot` (`<div slot="footer">` dentro do `ArkDialog`), e a regra o toma pela sintaxe antiga de slot do Vue 2. A correção automática dela, `<template v-slot:footer>`, faz o conteúdo sumir sem erro, porque os wrappers não leem slot com nome (só o `ArkDataView` tem alguns: `#card` e `#cell-<key>`).
+
+**Bundles menores: `@tooark/vue/elements`.** A entrada principal registra todos os elementos no primeiro wrapper, também os que você escreve como tag `ark-*` crua, e o bundle leva todos eles: cerca de 535 kB minificado e antes da compressão, sem contar o Vue e o `@tooark/core`. O `@tooark/vue/elements` exporta os mesmos wrappers e tipos, e cada um registra só o próprio elemento e o que ele cria por dentro ou coordena (os itens de um menu, o input e o calendário de um datepicker): cerca de 24 kB para o `ArkButton`, 44 kB para `ArkButton`, `ArkDialog` e `ArkInput`. Importe todos os wrappers dela: um import do `@tooark/vue` em qualquer lugar do app, seu ou de uma dependência, traz de volta o registro de todos os elementos. Uma tag `ark-*` crua que você escreve sem o wrapper fica, então, por sua conta, com o `registerTooarkElements` do `@tooark/web-components`.
 
 ```ts
 import { ArkButton, ArkDialog } from "@tooark/vue/elements";
 ```
+
+Nada avisa quando um import do `@tooark/vue` volta: o app funciona, só que maior. Deixe o linter recusar esse caminho exato; o `@tooark/vue/elements` e as outras subpaths continuam livres. No Biome (no ESLint a regra é `no-restricted-imports`):
+
+```json
+{
+  "linter": {
+    "rules": {
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": { "paths": { "@tooark/vue": "Import it from @tooark/vue/elements." } }
+        }
+      }
+    }
+  }
+}
+```
+
+O linter não vê um import feito por uma dependência. Esse aparece no build de produção: procure nos arquivos `.js` gerados uma tag que o app não usa, como `ark-scheduler`. Deixe o `.css` fora da busca, porque ele tem todas as tags.
+
+**Tags `ark-*` cruas: registre antes de montar.** Uma tag crua que recebe uma lista, um objeto, uma função ou um booleano precisa do elemento registrado antes de o Vue a montar. Numa tag que o navegador ainda não conhece, o Vue grava texto: `:options="estados"` se perde e o select fica vazio, e `:open="false"` vira o texto `"false"`, que abre o diálogo, sem erro nenhum. O primeiro wrapper registra os elementos quando é criado, então as tags cruas que vêm antes dele são as atingidas:
+
+```ts
+import { registerTooarkComponents } from "@tooark/web-components";
+
+registerTooarkComponents(); // ou registerTooarkElements(ArkSelect, …); para um <ark-chart> cru, registerTooarkChart()
+createApp(App).mount("#app");
+```
+
+O modificador `.prop` vale em qualquer ordem: `:options.prop="estados"`, `:open.prop="aberto"`. Use-o numa página renderizada no servidor (Nuxt), onde o registro espera a hidratação.
 
 **Renderização no servidor (Nuxt).** O servidor envia as tags `ark-*` com o seu conteúdo, e cada elemento monta as partes internas no navegador. Numa página que o Vue hidrata, os wrappers só registram os elementos quando o app está montado: registrados antes, eles acrescentariam nós que o Vue não espera e remove. Dois casos dependem de você:
 
@@ -100,7 +132,7 @@ import { ArkButton, ArkDialog } from "@tooark/vue/elements";
 Um wrapper por elemento, com o nome dele: `ark-button` → `ArkButton`, `ark-kv-editor` → `ArkKvEditor`, `ark-command-palette` → `ArkCommandPalette` + `ArkCommandItem`.
 
 - Props: os atributos do elemento em camelCase (`iconOnly`, `stepMinutes`, `localeJson`), `testid` para os hooks de E2E, mais as propriedades JS onde importam (`events`, `rows`, `options`, `sizes`, `valueField` no `ArkKvEditor`, e `columns`, `selected`, `cardRender`, `rowIntent` e `rowIntentLabel` no `ArkDataView`). No `ArkDataView` o conteúdo de uma célula é o slot com escopo `#cell-<key>="{ row, column, value, index, view }"` e `#card="{ row, index }"` desenha o corpo de um card, teleportados para as células e reativos como qualquer slot; um `render` de coluna que devolve VNodes também funciona.
-- Eventos: os customizados com o nome nativo (`@ark-close` em `ArkDialog`/`ArkDrawer`, `@ark-select` em `ArkMenu`/`ArkCommandPalette`, `@change` em `ArkSelect`/`ArkKvEditor` com `$event.detail`, …); `@ark-change` em `ArkCalendar`/`ArkDatepicker`/`ArkClock`, `@ark-slide-change` em `ArkCarousel` e `@ark-event-click`/`@ark-slot-click`/`@ark-view-change`/`@ark-range-change` em `ArkScheduler` entregam o próprio `detail`; eventos nativos sobem do controle interno (`@input` em `ArkInput`: leia `$event.target.value`).
+- Eventos: os customizados com o nome nativo (`@ark-close` em `ArkDialog`/`ArkDrawer`, `@ark-select` em `ArkMenu`/`ArkCommandPalette`, `@change` em `ArkSelect`/`ArkKvEditor` com `$event.detail`, …); `@ark-change` em `ArkCalendar`/`ArkDatepicker`/`ArkClock`, `@ark-invalid` em `ArkDatepicker`, `@ark-slide-change` em `ArkCarousel` e `@ark-event-click`/`@ark-slot-click`/`@ark-view-change`/`@ark-range-change` em `ArkScheduler` entregam o próprio `detail`; eventos nativos sobem do controle interno (`@input` em `ArkInput`: leia `$event.target.value`).
 - Estado: atributos como `open` são a fonte da verdade (`:open="bool"` + `@ark-close`). `@ark-open`/`@ark-close` em `ArkDialog`, `ArkDrawer`, `ArkCommandPalette`, `ArkMenu` e `ArkPopover` só são emitidos para o evento do próprio elemento, e `@ark-close` em `ArkTabs` só para as abas dele: os eventos do DOM borbulham, e os de um overlay de dentro (um `ArkMenu` num diálogo) não são reemitidos pelo componente de fora. O `@ark-query` em `ArkCommandPalette` e `ArkCombobox` só é emitido para o do próprio elemento (os dois elementos o emitem). O mesmo vale para `@ark-resize` em `ArkSplitPane`, `@ark-slide-change` em `ArkCarousel`, `@ark-collapse` em `ArkNav`, `@change` em `ArkStepper`, `@ark-toggle` em `ArkNavGroup` e os eventos de `ArkTree` e `ArkDataView`: um deles dentro de outro (um split pane num painel de outro) não é reemitido pelo de fora. `@ark-toggle` em `ArkAccordion` é emitido só para as seções dele e em `ArkAccordionItem` só para ela mesma (um accordion aninhado num painel fica com os seus). `@input`/`@change` em `ArkInput` são listeners nativos no host, e um controle seu em `slot="prefix"`/`slot="suffix"` manda os dele por ali: confira `$event.target` quando puser um.
 
 ### Pacotes laterais (subpaths)
@@ -110,6 +142,10 @@ Um wrapper por elemento, com o nome dele: `ark-button` → `ArkButton`, `ark-kv-
 `@tooark/vue/chart-core` é o mesmo `ArkChart` sem o registro, para o app que registra o `<ark-chart>` com o ECharts que monta a partir do `echarts/core` (`registerTooarkChart(echarts)` de `@tooark/chart/core`, @tooark/chart 1.12+, antes de montar o app): nada nele importa o `@tooark/chart` como valor, então o pacote `echarts` inteiro fica fora do bundle. Nas duas subpaths, `table` (`"sr-only"` | `"visible"`) liga a tabela de dados do gráfico, com os cabeçalhos no `lang` e no `localeJson` (@tooark/chart 1.12+).
 
 `@tooark/vue/diagram` (`ArkDiagram`) faz o mesmo para o `@tooark/diagram` (peer opcional, sem dependência própria): `spec` e `highlight` entram como propriedades, desembrulhadas do proxy do Vue e só quando a referência muda; `selected` e `selectedEdge` só são gravados quando você os passa, então um novo render não apaga a seleção do usuário; `selectableEdges` e `edgeRouting` entram como atributos. Eventos: `@ark-select` e `@ark-hover` (`$event.detail.id` e `$event.detail.kind`, `node` ou `edge`), só os do próprio diagrama.
+
+### Testes
+
+No Testing Library, procure um campo pelo papel e pelo nome: `getByRole("textbox", { name: "E-mail" })`, em que o nome é o `label` ou o `aria-label` que você deu a ele. Essa consulta acha só o controle. Uma consulta pelo atributo (`getByPlaceholderText`, ou `getByLabelText` com `aria-label`) acha também o elemento `ark-*`, que guarda o atributo e o copia para o controle de dentro, e falha por ambiguidade. O campo do `ArkCommandPalette` é um `combobox`, e o nome dele é o `placeholder`. As outras consultas que funcionam estão no [README da raiz](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#hooks-para-testes-e2e), em "Atributos espelhados no host".
 
 Referência completa de atributos, guia de tema e hooks de E2E: [https://github.com/Tooark/web-components/blob/main/README.pt-BR.md](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md) · exemplos vivos com testes de interação: [Storybook](https://tooark.com/web-components/).
 
@@ -194,14 +230,81 @@ const route = useRoute();
 
 <template>
   <ArkNav :value="route.path">
-    <ArkNavItem href="/courses">Cursos</ArkNavItem>
-    <ArkNavItem href="/settings">Configurações</ArkNavItem>
+    <ArkNavItem href="/courses" label="Cursos" />
+    <ArkNavItem href="/settings" label="Configurações" />
   </ArkNav>
   <RouterView />
 </template>
 ```
 
 No Nuxt, o mesmo listener vai num plugin de cliente (`plugins/ark-navigate.client.ts`, `defineNuxtPlugin`) e roteia com `navigateTo(path)`. Com um caminho base (`basename`, `basepath`, `createWebHistory("/app/")`, `<base href>`), o `href` da página o inclui, e o router espera o caminho sem ele: tire-o antes de rotear.
+
+### Levar o foco quando a rota muda
+
+Um app de página única troca a tela sem carregar uma página: o leitor de tela não diz nada, e o foco fica no link ou cai no `<body>`. Dê o foco ao título de cada tela e ele é lido, sem precisar de `announce()`. Com o Vue Router, num `PageTitle.vue`:
+
+```vue
+<script lang="ts">
+let loaded = false; // fora do setup: sobrevive à troca de tela
+</script>
+
+<script setup lang="ts">
+import { onMounted, ref, watch } from "vue";
+import { useRoute } from "vue-router";
+
+const props = defineProps<{ page?: string }>();
+const route = useRoute();
+const title = ref<HTMLHeadingElement | null>(null);
+const focusTitle = () => setTimeout(() => title.value?.focus()); // depois de um diálogo que fecha na mesma troca
+
+onMounted(() => {
+  if (loaded) focusTitle(); // a primeira carga não move nada
+  loaded = true;
+});
+watch(() => props.page ?? route.path, focusTitle);
+</script>
+
+<template>
+  <h1 ref="title" tabindex="-1"><slot /></h1>
+</template>
+```
+
+Cada tela começa com `<PageTitle>Pedidos</PageTitle>`. Onde as abas são rotas, passe o caminho sem a aba, como em `<PageTitle page="/conta">Conta</PageTitle>`, ou cada seta do teclado tira o foco da faixa. Feche um diálogo antes de a rota mudar ou no mesmo passo: um que fecha depois leva o foco de volta a quem o abriu.
+
+### Um cabeçalho de página e um indicador
+
+Duas das [receitas](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#receitas) do README da raiz, em componentes. O CSS das classes está lá.
+
+```vue
+<script setup lang="ts">
+import { ArkBadge, ArkBreadcrumb, ArkBreadcrumbItem, ArkButton, ArkCard } from "@tooark/vue";
+</script>
+
+<template>
+  <header class="page-header">
+    <ArkBreadcrumb>
+      <ArkBreadcrumbItem href="/projetos">Projetos</ArkBreadcrumbItem>
+      <ArkBreadcrumbItem>Ambientes</ArkBreadcrumbItem>
+    </ArkBreadcrumb>
+    <div class="page-header-row">
+      <div class="page-header-title">
+        <h1>Ambientes</h1>
+        <p>Onde os testes rodam.</p>
+      </div>
+      <div class="page-header-actions">
+        <ArkButton variant="outline">Importar</ArkButton>
+        <ArkButton intent="primary">Novo ambiente</ArkButton>
+      </div>
+    </div>
+  </header>
+  <div class="stats">
+    <ArkCard heading="Requisições" :heading-level="2" padding="sm">
+      <p class="stat-value">1.284</p>
+      <ArkBadge intent="success" variant="soft" size="sm">12% a mais que na semana passada</ArkBadge>
+    </ArkCard>
+  </div>
+</template>
+```
 
 ### Um elemento cru de um pacote lateral
 
@@ -222,7 +325,7 @@ function salvar(valor: string) {
 </script>
 
 <template>
-  <ark-code-editor ref="editor" language="json" @change="salvar($event.detail.value)" />
+  <ark-code-editor ref="editor" aria-label="Configuração" language="json" @change="salvar($event.detail.value)" />
 </template>
 ```
 
@@ -239,7 +342,6 @@ Instaladas automaticamente, salvo as marcadas como peer, que ficam por sua conta
 | [`vue`](https://www.npmjs.com/package/vue)                                       | >=3.2 (peer)             | Vue 3                                                                |
 | [`@tooark/chart`](https://www.npmjs.com/package/@tooark/chart)                   | >=1.0.0 (peer opcional)  | ark-chart, para as subpaths `/chart` e `/chart-core`                 |
 | [`@tooark/code`](https://www.npmjs.com/package/@tooark/code)                     | >=1.6.0 (peer opcional)  | ark-code-editor, para a subpath `/code`                              |
-| -------------------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------- |
 | [`@tooark/diagram`](https://www.npmjs.com/package/@tooark/diagram)               | >=1.12.0 (peer opcional) | ark-diagram, para a subpath `/diagram`                               |
 | [`@tooark/wysiwyg`](https://www.npmjs.com/package/@tooark/wysiwyg)               | >=1.0.0 (peer opcional)  | ark-wysiwyg-*, para a subpath `/wysiwyg`                             |
 

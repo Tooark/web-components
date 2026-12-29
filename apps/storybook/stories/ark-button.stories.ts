@@ -1030,7 +1030,7 @@ export const LinkNavigateAndDownload = {
     docs: {
       description: {
         story:
-          'Com `href`, um clique simples emite `ark-navigate` (cancelável, `detail: { href }`) antes de o navegador seguir o link: um app SPA chama `preventDefault()` e roteia. Clique com Ctrl/Cmd/Shift/Alt, outro botão do mouse, `target="_blank"` e `download` ficam com o navegador, sem evento; um clique já cancelado também. `download` passa ao `<a>`: vazio usa o nome da URL, com valor define o nome do arquivo (para conteúdo gerado, `href` de um `blob:` URL).'
+          'Com `href`, um clique simples emite `ark-navigate` (cancelável, `detail: { href, value }`) antes de o navegador seguir o link: um app SPA chama `preventDefault()` e roteia. Clique com Ctrl/Cmd/Shift/Alt, outro botão do mouse, `target="_blank"` e `download` ficam com o navegador, sem evento; um clique já cancelado também. `download` passa ao `<a>`: vazio usa o nome da URL, com valor define o nome do arquivo (para conteúdo gerado, `href` de um `blob:` URL).'
       }
     }
   },

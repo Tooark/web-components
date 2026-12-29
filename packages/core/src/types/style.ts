@@ -109,7 +109,7 @@ export type ArkBadgeStyleOptions = {
   removable?: boolean;
   /** Idioma do rótulo do botão de remover. Padrão: o de setArkLocale(), ou "en". */
   lang?: ArkLang;
-  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
 };
 
@@ -164,7 +164,7 @@ export type ArkCommandPaletteStyleOptions = {
    * Padrão: o de `setArkLocale()`, senão "en".
    */
   lang?: ArkLang;
-  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
 };
 
@@ -202,7 +202,7 @@ export type ArkCopyButtonStyleOptions = {
   textColor?: string;
   /** Idioma das strings copy/copied. Padrão: o de `setArkLocale()`, senão "en". */
   lang?: ArkLang;
-  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
 };
 
@@ -318,7 +318,7 @@ export type ArkShapePickerStyleOptions = {
   theme?: ArkTheme;
   /** Idioma dos nomes das formas (rótulos acessíveis). Padrão: o de `setArkLocale()`, senão "en". */
   lang?: ArkLang;
-  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
 };
 
@@ -374,7 +374,7 @@ export type ArkKvEditorStyleOptions = {
    * Padrão: o de `setArkLocale()`, senão "en".
    */
   lang?: ArkLang;
-  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
 };
 
@@ -405,7 +405,7 @@ export type ArkPaginationStyleOptions = {
    * Padrão: o de `setArkLocale()`, senão "en".
    */
   lang?: ArkLang;
-  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
 };
 
@@ -614,7 +614,7 @@ export type ArkDataViewStyleOptions = {
    * Padrão: o de `setArkLocale()`, senão "en".
    */
   lang?: ArkLang;
-  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
   /** Apresentação ao carregar; a escolha do usuário no seletor reescreve o atributo. Padrão: "auto". */
   view?: ArkDataViewView;
@@ -669,7 +669,7 @@ export type ArkSplitPaneStyleOptions = {
   theme?: ArkTheme;
   /** Idioma do rótulo acessível das alças (`resize`). Padrão: o de `setArkLocale()`, senão "en". */
   lang?: ArkLang;
-  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
 };
 
@@ -687,7 +687,7 @@ export type ArkSpinnerStyleOptions = {
   theme?: ArkTheme;
   /** Idioma do rótulo para leitores de tela (string `loading`). Padrão: o de `setArkLocale()`, senão "en". */
   lang?: ArkLang;
-  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
 };
 
@@ -1014,7 +1014,7 @@ export type ArkDialogStyleOptions = {
   theme?: ArkTheme;
   /** Idioma do rótulo do botão de fechar. Padrão: o de `setArkLocale()`, senão "en". */
   lang?: ArkLang;
-  /** Strings customizadas (JSON) quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
   /** Nível do título próprio criado por `label` (h1 a h6). Padrão: 2. */
   headingLevel?: ArkHeadingLevel;
@@ -1045,7 +1045,7 @@ export type ArkDrawerStyleOptions = {
   theme?: ArkTheme;
   /** Idioma do rótulo do botão de fechar. Padrão: o de `setArkLocale()`, senão "en". */
   lang?: ArkLang;
-  /** Strings customizadas (JSON) quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
   /** Nível do título próprio criado por `label` (h1 a h6). Padrão: 2. */
   headingLevel?: ArkHeadingLevel;
@@ -1156,7 +1156,7 @@ export type ArkNavStyleOptions = {
   theme?: ArkTheme;
   /** Idioma dos rótulos internos (recolher, expandir). Padrão: o de `setArkLocale()`, senão "en". */
   lang?: ArkLang;
-  /** Strings customizadas (JSON) quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
 };
 
@@ -1270,7 +1270,7 @@ export type ArkAlertStyleOptions = {
   theme?: ArkTheme;
   /** Idioma do rótulo do botão de dispensar. Padrão: o de `setArkLocale()`, senão "en". */
   lang?: ArkLang;
-  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
 };
 
@@ -1330,7 +1330,7 @@ export type ArkFileInputStyleOptions = {
    * Padrão: o de `setArkLocale()`, senão "en".
    */
   lang?: ArkLang;
-  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
   /** O `accept` vale também para os arquivos soltos (e para o "todos os arquivos" do seletor). Padrão: desligado. */
   strictAccept?: boolean;
@@ -1446,7 +1446,7 @@ export type ArkBreadcrumbStyleOptions = {
   theme?: ArkTheme;
   /** Idioma do nome padrão do landmark. Padrão: o de `setArkLocale()`, senão "en". */
   lang?: ArkLang;
-  /** Strings customizadas (JSON) quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
 };
 
@@ -1533,7 +1533,7 @@ export type ArkTabsStyleOptions = {
   theme?: ArkTheme;
   /** Idioma dos rótulos internos (fechar aba, não salvo). Padrão: o de `setArkLocale()`, senão "en". */
   lang?: ArkLang;
-  /** Strings customizadas (JSON) quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
 };
 
@@ -1575,7 +1575,7 @@ export type ArkSliderStyleOptions = {
   theme?: ArkTheme;
   /** Idioma dos números e dos nomes das alças de um intervalo. Padrão: o de setArkLocale(), ou "en". */
   lang?: ArkLang;
-  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
 };
 
@@ -1607,7 +1607,7 @@ export type ArkStepperStyleOptions = {
   theme?: ArkTheme;
   /** Idioma dos nomes ("Passo 3 de 7") e dos controles. Padrão: o de setArkLocale(), ou "en". */
   lang?: ArkLang;
-  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
 };
 
@@ -1639,7 +1639,7 @@ export type ArkTimerStyleOptions = {
   theme?: ArkTheme;
   /** Idioma do nome e dos anúncios. Padrão: o de setArkLocale(), ou "en". */
   lang?: ArkLang;
-  /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;
 };
 

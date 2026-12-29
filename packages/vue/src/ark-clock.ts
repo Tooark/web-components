@@ -14,7 +14,7 @@ export const ArkClock = defineComponent({
     value: { type: String, default: undefined },
     /** Idioma das strings; sem ele, o de setArkLocale(), senão "en". */
     lang: { type: String as PropType<ArkDatepickerLang>, default: undefined },
-    /** JSON com strings próprias (hours, minutes, seconds), mesclado sobre o inglês, quando lang é "custom". */
+    /** JSON com textos do app (hours, minutes, seconds), trocados chave a chave por cima de qualquer idioma. */
     localeJson: { type: String, default: undefined },
     theme: { type: String as PropType<ArkTheme>, default: "auto" },
     intent: { type: String as PropType<ArkIntent>, default: "primary" },

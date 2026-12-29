@@ -82,7 +82,7 @@ export class ArkComboboxComponent {
   @Input() disabled = false;
   @Input() required = false;
   @Input() lang: ArkLang | undefined;
-  /** Strings customizadas (JSON) quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   @Input() localeJson: string | undefined;
   @Output() changed = new EventEmitter<CustomEvent<ArkComboboxChangeDetail>>();
   @Output() arkQuery = new EventEmitter<CustomEvent<ArkComboboxQueryDetail>>();

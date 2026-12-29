@@ -65,9 +65,20 @@ import "@tooark/web-components/styles.css";
 registerTooarkComponents(); // idempotent
 ```
 
-A JS property your framework assigns to a raw tag before this call is picked up when the element upgrades, so the order does not matter.
+A JS property assigned to a raw tag before this call is applied when the element upgrades, so in plain JavaScript and in Angular (`[options]`) the order does not matter. React and Vue write text on a tag that is not registered yet, and a list, an object or a function is lost: there, call it before the app mounts. The READMEs of [`@tooark/react`](https://www.npmjs.com/package/@tooark/react) and [`@tooark/vue`](https://www.npmjs.com/package/@tooark/vue) have the way out for a server-rendered page, where the registration waits for the hydration.
 
-Declare the page's `color-scheme` to pick the theme (`light`, `dark` or `light dark` to follow the system); set `theme="light|dark"` on an element to force one side, and `lang="en|pt|es"` (or `lang="custom"` with `locale-json`) on the elements that show text; a tag with a region (`pt-BR`, `es-419`) uses its base language. To set it once for the app, call `setArkLocale("pt-BR")` from `@tooark/core`: every element without its own `lang` follows it, mounted ones included.
+**Smaller bundles: `registerTooarkElements`.** `registerTooarkComponents()` registers every element, so the bundle carries all of them, used or not: about 530 kB minified and before compression (121 kB gzip), `@tooark/core` not counted. `registerTooarkElements` registers only the classes you pass, and what each one creates inside or coordinates (the items of a menu, the input and calendar of a datepicker): about 18 kB for `ArkButton`, 27 kB for `ArkButton` and `ArkDialog`.
+
+```ts
+import { ArkButton, ArkDialog, registerTooarkElements } from "@tooark/web-components";
+import "@tooark/web-components/styles.css";
+
+registerTooarkElements(ArkButton, ArkDialog); // the ones your page writes
+```
+
+The stylesheet does not shrink with it: it is one file for every component, about 115 kB minified (17 kB gzip).
+
+Declare the page's `color-scheme` to pick the theme (`light`, `dark` or `light dark` to follow the system); set `theme="light|dark"` on an element to force one side, and `lang="en|pt|es"` on the elements that show text; a tag with a region (`pt-BR`, `es-419`) uses its base language. `locale-json` replaces strings key by key over the language of `lang` (`lang="pt" locale-json='{"close":"Sair"}'`), and `lang="custom"` starts from English. To set the language once for the app, call `setArkLocale("pt-BR")` from `@tooark/core`: every element without its own `lang` follows it, mounted ones included.
 
 Two cases need a line in your app, both in the [root README](https://github.com/Tooark/web-components#theming-and-design-tokens): a global reset, or the base styles of Tailwind v3, goes into `@layer base.app`, because CSS outside any layer beats the components; and a production build with Vite 8 only honors `theme` on an element with `css: { lightningcss: { exclude: Features.LightDark } }`.
 
@@ -87,7 +98,7 @@ Two cases need a line in your app, both in the [root README](https://github.com/
 - `ark-carousel` — Native CSS scroll snap (touch/trackpad scroll natively, mouse drag emulated), autoplay, loop, dots and arrows. Slides stay as your direct children.
 - `ark-checkbox` — Checkbox drawn by the component (`role="checkbox"` button + hidden native input for forms and `<fieldset disabled>`): `checked`, `indeterminate`, `label`/`aria-label`/free children as the label, `helper` hint below it, sizes, intents. Emits `change`.
 - `ark-clock` — Time selection with scrollable digital columns (hours/minutes/seconds), 24h/12h, minute step, localized.
-- `ark-code-block` — Read-only code block from `code` (text, never HTML), with optional line numbers, highlighted lines, wrap, max height, file name and copy; highlighting comes from a `highlight` function (`@tooark/code/highlight` builds one from lezer parsers, without bringing CodeMirror into the bundle).
+- `ark-code-block` — Read-only code block from `code` (text, never HTML), with optional line numbers, highlighted lines, wrap, max height, file name and copy; highlighting comes from a `highlight` function (`@tooark/code/highlight` builds one from lezer parsers, without bringing CodeMirror into the bundle). Inside a flex or grid item of yours, that item needs `min-width: 0` (a grid column, `minmax(0, 1fr)`), or a long line makes the page scroll sideways on a phone.
 - `ark-color-swatches` — Color palette as a `radiogroup`: swatches from `colors` (`{ name, value }[]`, JSON attribute or JS property), `value`, arrows navigate, `disabled`, `size`. Emits `change` with the value.
 - `ark-command-item` — Command palette item (the host is the `role="option"`): free children, `slot="trailing"` for a shortcut, `value`, `group`, `label` (filter text), `disabled`. Emits `ark-select`.
 - `ark-combobox` — Field with search and list (WAI-ARIA combobox): typing filters the options (case and accent insensitive) and the value can only be one of them; arrows, Enter, Esc, `clearable`, `mode="server"` with `ark-query`, a hidden input for the form, `change` with `{ value, option }`.
@@ -136,11 +147,13 @@ Two cases need a line in your app, both in the [root README](https://github.com/
 - `ark-timer` — Timer (`role="timer"`): counts down from `duration` or to a `deadline` and stops at zero with `ark-expire`, or counts up; `running`, `warn-at` (color), `announce-at` (spoken milestones). Emits `ark-tick`.
 - `ark-toaster` — Sonner-style toasts: programmatic API, positions, rich colors, actions, animated enter/exit, localized close button.
 - `ark-toggle` — Pressed-state button (`aria-pressed`), standalone (outline/tinted per intent) or as a group item.
-- `ark-toggle-group` — Segmented control: exclusive (default) or multiple selection, synced `value`, propagates `size`/`intent`/`theme`/`disabled` to items.
+- `ark-toggle-group` — Segmented control: exclusive (default) or multiple selection, synced `value`, propagates `size`/`intent`/`theme`/`disabled` to items (`intent` only colors them with `variant="chip"`).
 - `ark-tooltip` — Tooltip on the Popover API: wraps your trigger without moving it, text via `content` or rich `slot="content"`, `side` with flip, `delay`, hover/focus/Esc, `aria-describedby` on the trigger.
 - `ark-tree` / `ark-tree-item` — Declarative tree: nested items stay in place; selection none / single / multiple, checkboxes with propagate, lazy loading, built-in folder/file icons (`icons`, `icon-color`), WAI-ARIA keyboard and typeahead.
 
 Full attribute reference, theming guide and E2E hooks: [https://github.com/Tooark/web-components#readme](https://github.com/Tooark/web-components#readme) · live examples with interaction tests: [Storybook](https://tooark.com/web-components/).
+
+Recipes: compositions of these components, with the HTML, the CSS and the JavaScript to copy, are in the [root README](https://github.com/Tooark/web-components#recipes): "Was this helpful?", a stat tile, the screens of a query, a list of fields to reorder, "Skip to content", the shell of an app, an account menu, a page header, the focus when the route changes, tabs that are routes, a remembered tab, uploads, pictures to choose from, a quiz answer corrected and locked, a group of checkboxes and code to fill in.
 
 ---
 
@@ -156,7 +169,7 @@ Full attribute reference, theming guide and E2E hooks: [https://github.com/Tooar
     label="Role"
     options='[{"value":"dev","label":"Developer"},{"value":"ops","label":"Operations"}]'
   ></ark-select>
-  <ark-datepicker input mode="date" lang="en" name="since"></ark-datepicker>
+  <ark-datepicker input mode="date" lang="en" name="since" label="Member since"></ark-datepicker>
   <ark-button type="submit" intent="primary">Save</ark-button>
 </form>
 

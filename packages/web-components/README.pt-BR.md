@@ -65,9 +65,20 @@ import "@tooark/web-components/styles.css";
 registerTooarkComponents(); // idempotente
 ```
 
-Uma propriedade JS que o framework atribui a uma tag crua antes desta chamada é aplicada quando o elemento faz o upgrade, então a ordem não importa.
+Uma propriedade JS atribuída a uma tag crua antes desta chamada é aplicada quando o elemento faz o upgrade, então em JavaScript direto e no Angular (`[options]`) a ordem não importa. O React e o Vue gravam texto numa tag que ainda não foi registrada, e uma lista, um objeto ou uma função se perde: neles, chame antes de montar o app. Os READMEs do [`@tooark/react`](https://www.npmjs.com/package/@tooark/react) e do [`@tooark/vue`](https://www.npmjs.com/package/@tooark/vue) trazem a saída para uma página renderizada no servidor, onde o registro espera a hidratação.
 
-Declare o `color-scheme` da página para escolher o tema (`light`, `dark` ou `light dark` para seguir o sistema); `theme="light|dark"` num elemento força um lado, e `lang="en|pt|es"` (ou `lang="custom"` com `locale-json`) nos elementos que mostram texto; uma tag com região (`pt-BR`, `es-419`) usa o idioma base. Para definir uma vez para o app, chame `setArkLocale("pt-BR")` do `@tooark/core`: todo elemento sem `lang` próprio segue, inclusive os já montados.
+**Bundles menores: `registerTooarkElements`.** O `registerTooarkComponents()` registra todos os elementos, então o bundle leva todos, usados ou não: cerca de 530 kB minificado e antes da compressão (121 kB em gzip), sem contar o `@tooark/core`. O `registerTooarkElements` registra só as classes que você passa, e o que cada uma cria por dentro ou coordena (os itens de um menu, o input e o calendário de um datepicker): cerca de 18 kB para o `ArkButton`, 27 kB para `ArkButton` e `ArkDialog`.
+
+```ts
+import { ArkButton, ArkDialog, registerTooarkElements } from "@tooark/web-components";
+import "@tooark/web-components/styles.css";
+
+registerTooarkElements(ArkButton, ArkDialog); // os que a sua página escreve
+```
+
+A folha de estilo não diminui com isso: é um arquivo só para todos os componentes, cerca de 115 kB minificada (17 kB em gzip).
+
+Declare o `color-scheme` da página para escolher o tema (`light`, `dark` ou `light dark` para seguir o sistema); `theme="light|dark"` num elemento força um lado, e `lang="en|pt|es"` nos elementos que mostram texto; uma tag com região (`pt-BR`, `es-419`) usa o idioma base. O `locale-json` troca os textos chave a chave por cima do idioma do `lang` (`lang="pt" locale-json='{"close":"Sair"}'`), e `lang="custom"` parte do inglês. Para definir o idioma uma vez para o app, chame `setArkLocale("pt-BR")` do `@tooark/core`: todo elemento sem `lang` próprio segue, inclusive os já montados.
 
 Dois casos pedem uma linha no seu app, os dois no [README da raiz](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#tema-e-design-tokens): um reset global, ou a base do Tailwind v3, vai em `@layer base.app`, porque CSS fora de qualquer layer vence os componentes; e um build de produção com o Vite 8 só respeita o `theme` de um elemento com `css: { lightningcss: { exclude: Features.LightDark } }`.
 
@@ -87,7 +98,7 @@ Dois casos pedem uma linha no seu app, os dois no [README da raiz](https://githu
 - `ark-carousel` — CSS scroll snap nativo (touch/trackpad rolam nativamente, arrasto com mouse emulado), autoplay, loop, dots e setas. Os slides continuam sendo seus filhos diretos.
 - `ark-checkbox` — Checkbox desenhado pelo componente (botão `role="checkbox"` + input nativo oculto para formulário e `<fieldset disabled>`): `checked`, `indeterminate`, `label`/`aria-label`/filhos livres como rótulo, dica `helper` abaixo dele, tamanhos, intents. Emite `change`.
 - `ark-clock` — Seleção de hora em colunas digitais (hora/minuto/segundo), 24h/12h, step de minutos, localizado.
-- `ark-code-block` — Bloco de código só de leitura a partir de `code` (texto, nunca HTML), com números de linha, linhas destacadas, quebra, altura máxima, nome do arquivo e cópia opcionais; o realce vem de uma função `highlight` (`@tooark/code/highlight` monta uma com parsers do lezer, sem levar o CodeMirror para o bundle).
+- `ark-code-block` — Bloco de código só de leitura a partir de `code` (texto, nunca HTML), com números de linha, linhas destacadas, quebra, altura máxima, nome do arquivo e cópia opcionais; o realce vem de uma função `highlight` (`@tooark/code/highlight` monta uma com parsers do lezer, sem levar o CodeMirror para o bundle). Dentro de um item de flex ou de grade seu, esse item precisa de `min-width: 0` (uma coluna de grade, `minmax(0, 1fr)`), senão uma linha comprida faz a página rolar de lado no celular.
 - `ark-color-swatches` — Paleta de cores como `radiogroup`: amostras de `colors` (`{ name, value }[]`, atributo JSON ou propriedade JS), `value`, setas navegam, `disabled`, `size`. Emite `change` com o valor.
 - `ark-command-item` — Item da paleta de comandos (o host é o `role="option"`): filhos livres, `slot="trailing"` para o atalho, `value`, `group`, `label` (texto do filtro), `disabled`. Emite `ark-select`.
 - `ark-combobox` — Campo com busca e lista (combobox da WAI-ARIA): digitar filtra as opções (sem caixa e sem acento) e o valor só pode ser uma delas; setas, Enter, Esc, `clearable`, `mode="server"` com `ark-query`, um input oculto para o formulário, `change` com `{ value, option }`.
@@ -136,11 +147,13 @@ Dois casos pedem uma linha no seu app, os dois no [README da raiz](https://githu
 - `ark-timer` — Temporizador (`role="timer"`): conta para trás a partir de `duration` ou até um `deadline` e para em zero com `ark-expire`, ou conta para cima; `running`, `warn-at` (cor), `announce-at` (marcos anunciados). Emite `ark-tick`.
 - `ark-toaster` — Toasts no estilo Sonner: API programática, posições, rich colors, ações, entrada/saída animadas, botão de fechar localizado.
 - `ark-toggle` — Botão de estado pressionado (`aria-pressed`), standalone (outline/tinted por intent) ou como item de grupo.
-- `ark-toggle-group` — Segmented control: seleção exclusiva (padrão) ou múltipla, `value` sincronizado, propaga `size`/`intent`/`theme`/`disabled` aos itens.
+- `ark-toggle-group` — Segmented control: seleção exclusiva (padrão) ou múltipla, `value` sincronizado, propaga `size`/`intent`/`theme`/`disabled` aos itens (o `intent` só dá cor a eles com `variant="chip"`).
 - `ark-tooltip` — Tooltip sobre a Popover API: envolve o gatilho sem movê-lo, texto por `content` ou `slot="content"` rico, `side` com flip, `delay`, hover/foco/Esc, `aria-describedby` no gatilho.
 - `ark-tree` / `ark-tree-item` — Árvore declarativa: os itens aninhados ficam onde estão; seleção none / single / multiple, caixas com propagate, carga lazy, ícones próprios de pasta e arquivo (`icons`, `icon-color`), teclado WAI-ARIA e busca por digitação.
 
 Referência completa de atributos, guia de tema e hooks de E2E: [https://github.com/Tooark/web-components/blob/main/README.pt-BR.md](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md) · exemplos vivos com testes de interação: [Storybook](https://tooark.com/web-components/).
+
+Receitas: composições destes componentes, com o HTML, o CSS e o JavaScript para copiar, estão no [README da raiz](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#receitas): "Isto ajudou?", um indicador, as telas de uma consulta, uma lista de campos que se reordena, "Pular para o conteúdo", a casca de um app, um menu de conta, um cabeçalho de página, o foco quando a rota muda, abas que são rotas, a aba lembrada, envio de arquivos, imagens para escolher, a resposta de um quiz corrigida e travada, um grupo de caixas e código para completar.
 
 ---
 
@@ -156,7 +169,7 @@ Referência completa de atributos, guia de tema e hooks de E2E: [https://github.
     label="Papel"
     options='[{"value":"dev","label":"Desenvolvimento"},{"value":"ops","label":"Operações"}]'
   ></ark-select>
-  <ark-datepicker input mode="date" lang="pt" name="desde"></ark-datepicker>
+  <ark-datepicker input mode="date" lang="pt" name="desde" label="Membro desde"></ark-datepicker>
   <ark-button type="submit" intent="primary">Salvar</ark-button>
 </form>
 

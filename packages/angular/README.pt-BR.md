@@ -33,7 +33,7 @@ O pacote `@tooark/angular` fornece:
 - `@Output()` reemitindo os eventos customizados (`arkClose`, `arkSelect`, `changed`, …) como o `CustomEvent` original ou, no calendário, relógio, datepicker, carrossel e agenda (`arkChange`, `arkSlideChange`, `arkEventClick`, …), o `detail` dele;
 - os elementos se registram com o primeiro wrapper, só no navegador, e numa página que veio do servidor depois que o Angular a hidratou: todos pelo `@tooark/angular`, só o do wrapper pelo `@tooark/angular/elements` (veja [Configuração](#️-configuração));
 - compilado com ng-packagr em Ivy parcial: funciona em builds AOT de produção;
-- `toast`, `showToast`, `dismissToast` e `setArkLocale`, `getArkLocale`, `observeArkLocale` (o idioma padrão do app) reexportados do `@tooark/core`.
+- `toast`, `showToast`, `dismissToast`, `announce` e `setArkLocale`, `getArkLocale`, `observeArkLocale` (o idioma padrão do app) reexportados do `@tooark/core`.
 
 ---
 
@@ -58,11 +58,30 @@ Adicione a folha de estilo ao `angular.json` (ou importe-a do seu `styles.css` g
 "styles": ["node_modules/@tooark/web-components/dist/styles.css", "src/styles.css"]
 ```
 
-**Bundles menores: `@tooark/angular/elements`.** A entrada principal registra todos os elementos no primeiro wrapper, então uma tag `ark-*` crua ao lado de um wrapper simplesmente funciona, e o bundle leva todos eles: num `ng build` de produção, cerca de 507 kB a mais no app, sem contar o Angular e com o `@tooark/core`. A entrada secundária `@tooark/angular/elements` exporta os mesmos wrappers, e cada um registra só o próprio elemento e o que ele cria por dentro ou coordena (os itens de um menu, o input e o calendário de um datepicker): cerca de 28 kB para o `ArkButtonComponent`, 64 kB para `ArkButtonComponent`, `ArkDialogComponent` e `ArkInputComponent`. Os wrappers que você não usa saem pelo otimizador do Angular CLI nos builds de produção. Importe todos os wrappers dela: um import do `@tooark/angular` em qualquer lugar do app, seu ou de uma biblioteca, traz de volta o registro de todos os elementos. Uma tag `ark-*` crua que você escreve sem o wrapper fica, então, por sua conta, com o `registerTooarkElements` do `@tooark/web-components`.
+**Bundles menores: `@tooark/angular/elements`.** A entrada principal registra todos os elementos no primeiro wrapper, então uma tag `ark-*` crua ao lado de um wrapper simplesmente funciona, e o bundle leva todos eles: num `ng build` de produção, cerca de 507 kB a mais no app (medido na 1.10.0, como os números seguintes), sem contar o Angular e com o `@tooark/core`. A entrada secundária `@tooark/angular/elements` exporta os mesmos wrappers, e cada um registra só o próprio elemento e o que ele cria por dentro ou coordena (os itens de um menu, o input e o calendário de um datepicker): cerca de 28 kB para o `ArkButtonComponent`, 64 kB para `ArkButtonComponent`, `ArkDialogComponent` e `ArkInputComponent`. Os wrappers que você não usa saem pelo otimizador do Angular CLI nos builds de produção. Importe todos os wrappers dela: um import do `@tooark/angular` em qualquer lugar do app, seu ou de uma biblioteca, traz de volta o registro de todos os elementos. Uma tag `ark-*` crua que você escreve sem o wrapper fica, então, por sua conta, com o `registerTooarkElements` do `@tooark/web-components`.
 
 ```ts
 import { ArkButtonComponent, ArkDialogComponent } from "@tooark/angular/elements";
 ```
+
+Nada avisa quando um import do `@tooark/angular` volta: o app funciona, só que maior. Deixe o linter recusar esse caminho exato; o `@tooark/angular/elements` e as outras subpaths continuam livres. No Biome (no ESLint a regra é `no-restricted-imports`):
+
+```json
+{
+  "linter": {
+    "rules": {
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": { "paths": { "@tooark/angular": "Import it from @tooark/angular/elements." } }
+        }
+      }
+    }
+  }
+}
+```
+
+O linter não vê um import feito por uma biblioteca. Esse aparece no build de produção: procure nos arquivos `.js` gerados uma tag que o app não usa, como `ark-scheduler`. Deixe o `.css` fora da busca, porque ele tem todas as tags.
 
 **Renderização no servidor.** Os wrappers funcionam com `provideClientHydration()`, com a repetição de eventos e a hidratação incremental incluídas. O servidor envia as tags `ark-*` com o seu conteúdo, e cada elemento monta as partes internas no navegador: os wrappers registram os elementos quando o componente raiz e a rota inicial terminam de hidratar, ou um segundo depois do primeiro render se a rota demorar mais. Três casos dependem de você:
 
@@ -86,13 +105,13 @@ import { ArkButtonComponent, ArkDialogComponent } from "@tooark/angular/elements
 
 Um componente standalone por elemento: `ark-button` → `ArkButtonComponent` (`<ark-button-wrapper>`), `ark-kv-editor` → `ArkKvEditorComponent` (`<ark-kv-editor-wrapper>`), e assim por diante.
 
-- Inputs: os atributos do elemento em camelCase (`iconOnly`, `stepMinutes`, `localeJson`) mais `ariaLabel` no input, textarea, select, checkbox, radio, switch, toggle, color-swatches, shape-picker, button, copy-button, avatar, dialog, drawer, paleta de comandos, menu e paginação; inputs de objeto onde importam (`events`, `rows`, `options`, `valueField` no editor chave/valor, e `columns`, `selected`, `cardRender`, `rowIntent` e `rowIntentLabel` no data view). No data view o conteúdo de uma célula é um `<ng-template arkDataViewCell="<key>" let-row>` e `<ng-template arkDataViewCard let-row>` desenha o corpo de um card (importe `ArkDataViewCellDirective` e `ArkDataViewCardDirective`); os templates são checados com o componente que os declara.
-- Outputs: os eventos customizados em camelCase (`(arkClose)` no dialog e no drawer, `(arkSelect)` no menu e na paleta, `(changed)` no select e no editor chave/valor, …) entregando o `CustomEvent`; `(arkChange)` no calendário, no relógio e no datepicker, `(arkSlideChange)` no carrossel e `(arkEventClick)`/`(arkSlotClick)`/`(arkViewChange)`/`(arkRangeChange)` na agenda entregam o próprio `detail`; eventos nativos sobem do controle interno (`(input)` no input: leia `$any($event.target).value`).
+- Inputs: os atributos do elemento em camelCase (`iconOnly`, `stepMinutes`, `localeJson`) mais `ariaLabel` no input, textarea, select, combobox, datepicker, otp-input, checkbox, radio, radio-group, switch, slider, toggle, color-swatches, shape-picker, button, button-group, copy-button, avatar, breadcrumb, dialog, drawer, popover, paleta de comandos, menu, menu-group, paginação e árvore, e no gráfico, no editor de código, no diagrama e no editor wysiwyg das entradas secundárias (o gráfico e o diagrama também recebem `ariaLabelledby` e `ariaDescribedby`, com o `id` de um texto da página); inputs de objeto onde importam (`events`, `rows`, `options`, `valueField` no editor chave/valor, e `columns`, `selected`, `cardRender`, `rowIntent` e `rowIntentLabel` no data view). No data view o conteúdo de uma célula é um `<ng-template arkDataViewCell="<key>" let-row>` e `<ng-template arkDataViewCard let-row>` desenha o corpo de um card (importe `ArkDataViewCellDirective` e `ArkDataViewCardDirective`); os templates são checados com o componente que os declara.
+- Outputs: os eventos customizados em camelCase (`(arkClose)` no dialog e no drawer, `(arkSelect)` no menu e na paleta, `(changed)` no select e no editor chave/valor, …) entregando o `CustomEvent`; `(arkChange)` no calendário, no relógio e no datepicker, `(arkInvalid)` no datepicker, `(arkSlideChange)` no carrossel e `(arkEventClick)`/`(arkSlotClick)`/`(arkViewChange)`/`(arkRangeChange)` na agenda entregam o próprio `detail`; eventos nativos sobem do controle interno (`(input)` no input: leia `$any($event.target).value`).
 - Estado: atributos como `open` são a fonte da verdade (`[open]="bool"` + `(arkClose)`). `(arkOpen)`/`(arkClose)` nos wrappers de dialog, drawer, paleta de comandos, menu e popover só emitem para o evento do próprio elemento, e `(arkClose)` no wrapper das abas só para as abas dele: os eventos do DOM borbulham, e os de um overlay de dentro (um menu num diálogo) não são reemitidos pelo wrapper de fora. O `(arkToggle)` do `ark-accordion-wrapper` dispara só para as seções dele e o do `ark-accordion-item-wrapper` só para ela mesma (um accordion aninhado num painel fica com os seus). O `(arkQuery)` nos wrappers da paleta de comandos e do combobox só emite para o do próprio elemento (os dois elementos o emitem). O mesmo vale para `(arkResize)` no split pane, `(arkSlideChange)` no carrossel, `(arkCollapse)` no nav, `(changed)` no stepper, `(arkToggle)` no grupo do nav e os outputs da árvore e do data view: um deles dentro de outro (um split pane num painel de outro) não é reemitido pelo de fora. `(input)`/`(change)` no `ark-input-wrapper` são listeners nativos, e um controle seu em `slot="prefix"`/`slot="suffix"` manda os dele por ali: confira `$event.target` quando puser um.
 - Elemento: todo wrapper expõe o elemento `ark-*` que renderiza em `element`, tipado como a classe do elemento (`null` antes da view): `@ViewChild(ArkDialogComponent) dialog!: ArkDialogComponent;` e depois `this.dialog.element?.show()`. As view children `*Ref` que alguns wrappers já tinham continuam, por compatibilidade.
 - Host do wrapper: o wrapper é um elemento próprio em volta do `ark-*`, então só os inputs chegam ao elemento. Um `id`, `class`, `style` ou `data-*` escrito na tag `<ark-*-wrapper>` fica no wrapper (atribua pelo `element`), e o `aria-label` vai pelo input `ariaLabel`; eventos nativos como `(click)` sobem até o wrapper. Um `for` da biblioteca que cita o `id` de um wrapper (o gatilho do menu e do popover, a origem do botão de copiar, a faixa de um painel de abas) chega ao elemento `ark-*` de dentro.
 - Layout: o wrapper também é uma caixa própria (`display: inline`); numa grade ou numa linha flex sua, quem vira o item e estica é o wrapper, e não o elemento de dentro. Para o elemento ser o item, tire a caixa no seu CSS, nos wrappers que você usa assim: `ark-input-wrapper:not([slot]), ark-card-wrapper:not([slot]) { display: contents; }`. Deixe de fora um wrapper posicionado por `slot` e os slides de um carrossel, e note que uma margem ou uma largura posta no wrapper deixa de valer. Os wrappers de um item filho (`ark-step-wrapper`, `ark-nav-item-wrapper`, `ark-tab-panel-wrapper`…) e de um painel que abre por cima da página (dialog, drawer, menu, popover, paleta de comandos) já não têm caixa, pelo CSS da biblioteca: sem atributo `style`, então uma CSP sem `'unsafe-inline'` não barra.
-- Tags `ark-*` cruas (pacotes laterais): adicione `schemas: [CUSTOM_ELEMENTS_SCHEMA]` ao seu componente e chame a função `registerTooark*()` no navegador.
+- Tags `ark-*` cruas: adicione `schemas: [CUSTOM_ELEMENTS_SCHEMA]` ao seu componente e chame a função `registerTooark*()` no navegador.
 
 ### Pacotes laterais (entradas secundárias)
 
@@ -100,7 +119,11 @@ Um componente standalone por elemento: `ark-button` → `ArkButtonComponent` (`<
 
 `@tooark/angular/chart-core` é o mesmo `ArkChartComponent` sem o registro, para o app que registra o `<ark-chart>` com o ECharts que monta a partir do `echarts/core` (`registerTooarkChart(echarts)` de `@tooark/chart/core`, @tooark/chart 1.12+, antes do bootstrap do app): mesmo seletor `<ark-chart-wrapper>`; nada nele importa o `@tooark/chart` como valor, então o pacote `echarts` inteiro fica fora do bundle. Nas duas subpaths, `table` (`"sr-only"` | `"visible"`) liga a tabela de dados do gráfico, com os cabeçalhos no `lang` e no `localeJson` (@tooark/chart 1.12+).
 
-`@tooark/angular/diagram` (`ArkDiagramComponent`, `<ark-diagram-wrapper>`) faz o mesmo para o `@tooark/diagram` (peer opcional, sem dependência própria): `[spec]` e `[highlight]` são property bindings, reatribuídos só com valor novo, e `[selected]`, `[selectedEdge]`, `[interactive]`, `[selectableEdges]`, `edgeRouting`, `[noFlow]`, `theme`, `lang`, `localeJson` e `ariaLabel` são inputs; outputs `(arkSelect)` e `(arkHover)` (`$event.detail.id` e `$event.detail.kind`, `node` ou `edge`), só os do próprio diagrama.
+`@tooark/angular/diagram` (`ArkDiagramComponent`, `<ark-diagram-wrapper>`) faz o mesmo para o `@tooark/diagram` (peer opcional, sem dependência própria): `[spec]` e `[highlight]` são property bindings, reatribuídos só com valor novo, e `[selected]`, `[selectedEdge]`, `[interactive]`, `[selectableEdges]`, `edgeRouting`, `[noFlow]`, `theme`, `lang`, `localeJson`, `ariaLabel`, `ariaLabelledby` e `ariaDescribedby` são inputs; outputs `(arkSelect)` e `(arkHover)` (`$event.detail.id` e `$event.detail.kind`, `node` ou `edge`), só os do próprio diagrama.
+
+### Testes
+
+No Testing Library, procure um campo pelo papel e pelo nome: `getByRole("textbox", { name: "E-mail" })`, em que o nome é o `label` ou o `ariaLabel` que você deu a ele. Essa consulta acha só o controle. Uma consulta pelo `placeholder` acha dois ou três nós e falha por ambiguidade, porque o atributo está também no elemento `ark-*` e, quando você o escreve sem colchetes, no wrapper. O campo da paleta de comandos é um `combobox`, e o nome dele é o `placeholder`. O motivo está no [README da raiz](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#hooks-para-testes-e2e), em "Atributos espelhados no host".
 
 Referência completa de atributos, guia de tema e hooks de E2E: [https://github.com/Tooark/web-components/blob/main/README.pt-BR.md](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md) · exemplos vivos com testes de interação: [Storybook](https://tooark.com/web-components/).
 
@@ -188,8 +211,8 @@ import { filter, map } from "rxjs";
   host: { "(document:ark-navigate)": "route($event)" },
   template: `
     <ark-nav-wrapper [value]="path()">
-      <ark-nav-item-wrapper href="/courses">Cursos</ark-nav-item-wrapper>
-      <ark-nav-item-wrapper href="/settings">Configurações</ark-nav-item-wrapper>
+      <ark-nav-item-wrapper href="/courses" label="Cursos" />
+      <ark-nav-item-wrapper href="/settings" label="Configurações" />
     </ark-nav-wrapper>
     <router-outlet />
   `
@@ -218,6 +241,61 @@ export class AppComponent {
 ```
 
 Com um caminho base (`basename`, `basepath`, `createWebHistory("/app/")`, `<base href>`), o `href` da página o inclui, e o router espera o caminho sem ele: tire-o antes de rotear.
+
+### Levar o foco quando a rota muda
+
+Um app de página única troca a tela sem carregar uma página: o leitor de tela não diz nada, e o foco fica no link ou cai no `<body>`. Dê ao `<h1>` de cada tela um `tabindex="-1"` e chame o `routeChanged()` da receita ["Quando a rota muda"](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#receitas) do README da raiz quando o router emite o `NavigationEnd`: ele leva o foco a esse título, que então é lido, sem precisar de `announce()`.
+
+### Um cabeçalho de página e um indicador
+
+Duas das [receitas](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#receitas) do README da raiz, em componentes. O CSS das classes está lá: ponha-o na folha global, porque os estilos de um componente não chegam ao elemento que o wrapper desenha.
+
+```ts
+import { Component } from "@angular/core";
+import {
+  ArkBadgeComponent,
+  ArkBreadcrumbComponent,
+  ArkBreadcrumbItemComponent,
+  ArkButtonComponent,
+  ArkCardComponent
+} from "@tooark/angular";
+
+@Component({
+  selector: "app-ambientes",
+  imports: [
+    ArkBadgeComponent,
+    ArkBreadcrumbComponent,
+    ArkBreadcrumbItemComponent,
+    ArkButtonComponent,
+    ArkCardComponent
+  ],
+  template: `
+    <header class="page-header">
+      <ark-breadcrumb-wrapper>
+        <ark-breadcrumb-item-wrapper href="/projetos">Projetos</ark-breadcrumb-item-wrapper>
+        <ark-breadcrumb-item-wrapper>Ambientes</ark-breadcrumb-item-wrapper>
+      </ark-breadcrumb-wrapper>
+      <div class="page-header-row">
+        <div class="page-header-title">
+          <h1>Ambientes</h1>
+          <p>Onde os testes rodam.</p>
+        </div>
+        <div class="page-header-actions">
+          <ark-button-wrapper variant="outline">Importar</ark-button-wrapper>
+          <ark-button-wrapper intent="primary">Novo ambiente</ark-button-wrapper>
+        </div>
+      </div>
+    </header>
+    <div class="stats">
+      <ark-card-wrapper heading="Requisições" [headingLevel]="2" padding="sm">
+        <p class="stat-value">1.284</p>
+        <ark-badge-wrapper intent="success" variant="soft" size="sm">12% a mais que na semana passada</ark-badge-wrapper>
+      </ark-card-wrapper>
+    </div>
+  `
+})
+export class AmbientesComponent {}
+```
 
 ### Um elemento cru de um pacote lateral
 
@@ -256,7 +334,6 @@ Instaladas automaticamente, salvo as marcadas como peer, que ficam por sua conta
 | [`@angular/core`](https://www.npmjs.com/package/@angular/core)                   | >=21.2.19 (peer)         | Núcleo do Angular (piso de segurança do workspace)                   |
 | [`@tooark/chart`](https://www.npmjs.com/package/@tooark/chart)                   | >=1.0.0 (peer opcional)  | ark-chart, para as subpaths `/chart` e `/chart-core`                 |
 | [`@tooark/code`](https://www.npmjs.com/package/@tooark/code)                     | >=1.6.0 (peer opcional)  | ark-code-editor, para a subpath `/code`                              |
-| -------------------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------- |
 | [`@tooark/diagram`](https://www.npmjs.com/package/@tooark/diagram)               | >=1.12.0 (peer opcional) | ark-diagram, para a subpath `/diagram`                               |
 | [`@tooark/wysiwyg`](https://www.npmjs.com/package/@tooark/wysiwyg)               | >=1.0.0 (peer opcional)  | ark-wysiwyg-*, para a subpath `/wysiwyg`                             |
 

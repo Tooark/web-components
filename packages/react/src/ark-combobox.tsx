@@ -32,7 +32,7 @@ export type ArkComboboxProps = PropsWithChildren<
       errorMessage?: string;
       disabled?: boolean;
       required?: boolean;
-      /** Strings customizadas (JSON) quando lang é "custom". */
+      /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
       localeJson?: string;
       className?: string;
       onChange?: (event: CustomEvent<ArkComboboxChangeDetail>) => void;
