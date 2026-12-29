@@ -355,6 +355,45 @@ export const Navigation = {
   }
 };
 
+// Uma lista com `key` do React ou do Vue troca só parte dos itens. O que chegava ganhava o `id` de um que ficou: dois
+// itens marcados, a seta não passava do primeiro, e o Enter executava o comando errado.
+export const PartOfTheListChanges = {
+  render: () =>
+    createScene(
+      createPalette({ lang: "pt" }, [
+        { value: "a", label: "Abrir" },
+        { value: "b", label: "Buscar" },
+        { value: "c", label: "Copiar" }
+      ]),
+      "O primeiro item sai e outro entra no fim."
+    ),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const palette = canvasElement.querySelector("ark-command-palette") as PaletteEl;
+    const chosen: string[] = [];
+    palette.addEventListener("ark-select", (event) => {
+      chosen.push((event as CustomEvent<{ value: string }>).detail.value);
+    });
+    const items = () => Array.from(palette.querySelectorAll("ark-command-item"));
+    const active = () =>
+      items()
+        .filter((item) => item.getAttribute("aria-selected") === "true")
+        .map((item) => item.getAttribute("value"));
+
+    palette.show();
+    await settled(palette);
+    await expect(active()).toEqual(["a"]);
+    items()[0].remove();
+    palette.append(createItem({ value: "d", label: "Duplicar" }));
+    await waitFor(() => expect(active()).toEqual(["b"]));
+    await expect(new Set(items().map((item) => item.id)).size).toBe(3);
+
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await expect(active()).toEqual(["d"]);
+    await userEvent.keyboard("{Enter}");
+    await expect(chosen).toEqual(["d"]);
+  }
+};
+
 // Wrappers de framework (o `<ark-command-item-wrapper>` do Angular) ficam entre a paleta e o item, e o item pode
 // entrar no wrapper depois de o wrapper entrar na paleta.
 export const WrappedItems = {

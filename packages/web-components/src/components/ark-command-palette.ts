@@ -82,6 +82,7 @@ export class ArkCommandPalette extends HTMLElementBase {
   private activeId: string | null = null;
   private warned = false;
   private readonly seq = ++paletteSeq;
+  private itemSeq = 0;
 
   static get observedAttributes(): string[] {
     return [
@@ -264,8 +265,9 @@ export class ArkCommandPalette extends HTMLElementBase {
     // "" é a seção dos itens sem grupo: a primeira, e a única sem cabeçalho.
     const sections = new Map<string, ArkCommandItem[]>([["", []]]);
 
-    items.forEach((item, index) => {
-      if (!item.id) item.id = `ark-command-palette-${this.seq}-item-${index}`;
+    items.forEach((item) => {
+      // Um contador, e não a posição: um item que chega não pode repetir o `id` de um que ficou.
+      if (!item.id) item.id = `ark-command-palette-${this.seq}-item-${++this.itemSeq}`;
       const match = !filter || !query || normalize(item.label).includes(query);
       item.hidden = !match;
       if (!match) return;
