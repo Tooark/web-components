@@ -77,6 +77,8 @@ export class ArkInput extends HTMLElementBase {
   static readonly tagName = "ark-input";
 
   private inputEl: HTMLInputElement | null = null;
+  /** O valor que a propriedade pôs no atributo, porque o <input> ainda não existia. */
+  private earlyValue: string | null = null;
   private labelEl: HTMLLabelElement | null = null;
   private messageEl: HTMLParagraphElement | null = null;
   private revealEl: HTMLButtonElement | null = null;
@@ -121,6 +123,7 @@ export class ArkInput extends HTMLElementBase {
     followArkLocale(this);
     if (!this.inputEl) {
       this.render();
+      this.hideEarlySecret();
     }
     if (!this.observer) {
       // Prefixo/sufixo adicionado ou removido depois da montagem: recalcula o padding.
@@ -167,7 +170,20 @@ export class ArkInput extends HTMLElementBase {
       this.writeValue(String(next ?? ""));
     } else {
       reflectAttr(this, "value", next);
+      this.earlyValue = this.getAttribute("value");
     }
+  }
+
+  // Um framework recria o elemento que volta à tela e grava `value` antes de o pôr na página. Sem o <input>, o valor fica
+  // no atributo, e a senha que a pessoa tinha digitado aparecia no HTML. Aqui ela passa para o <input> e o atributo sai.
+  // Um atributo escrito pelo app fica como está.
+  private hideEarlySecret(): void {
+    const value = this.earlyValue;
+    this.earlyValue = null;
+    const isPassword = this.getAttribute("type")?.toLowerCase() === "password";
+    if (value === null || !isPassword || this.getAttribute("value") !== value) return;
+    this.removeAttribute("value");
+    this.writeValue(value);
   }
 
   // Só escreve um valor diferente do que o campo já tem, como o React e o Vue fazem no <input> nativo: o app que guarda o

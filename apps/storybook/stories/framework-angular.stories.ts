@@ -97,6 +97,7 @@ import { expectDatepickerRefusedWrapper, REFUSED_PROPS, type RefusedLog } from "
 import { SAMPLE_SPEC, SAMPLE_STEPS } from "./diagram-sample";
 import { expectDiagramWrapper } from "./diagram-wrapper";
 import { expectOwnFieldEvents } from "./field-events";
+import { expectFieldValueWrapper } from "./field-value-wrapper";
 import { expectFormDefaultsWrapper } from "./form-default-wrapper";
 import { expectFormNameWrapper } from "./form-name-wrapper";
 import { flowProblems } from "./label-flow";
@@ -1139,6 +1140,116 @@ export const FieldEventsAreItsOwn = {
     const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectOwnFieldEvents(canvasElement.lastElementChild as HTMLElement, host.log);
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+const textOf = (event: Event): string => (event.target as HTMLInputElement).value;
+
+class FieldValueHost {
+  nome = "Ana";
+  nota = "Ligar";
+  senha = "";
+  shown = true;
+  textOf = textOf;
+}
+
+// O valor do campo no estado do app, como no README (ver field-value-wrapper.ts): o que a pessoa digita não vai para o
+// HTML, nem a senha quando o campo volta à tela, e um reset volta ao valor inicial.
+export const FieldValue = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkInputComponent, ArkTextareaComponent],
+      template: `
+        <form>
+          <ark-input-wrapper label="Nome" name="nome" [value]="nome" (input)="nome = textOf($event)"></ark-input-wrapper>
+          <ark-textarea-wrapper label="Nota" name="nota" [value]="nota" (input)="nota = textOf($event)"></ark-textarea-wrapper>
+          @if (shown) {
+            <ark-input-wrapper label="Senha" name="senha" type="password" [value]="senha" (input)="senha = textOf($event)"></ark-input-wrapper>
+          }
+          <button type="button" data-step (click)="shown = !shown">Passo</button>
+          <output>{{ nome.length }}/{{ nota.length }}/{{ senha.length }}</output>
+        </form>`
+    })(FieldValueHost);
+
+    const { app, ref } = await mount(canvasElement, Host, errors);
+    await expectFieldValueWrapper(canvasElement);
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class FieldValueFromAppHost {
+  nome: string | undefined;
+  open = false;
+  textOf = textOf;
+}
+
+/** Mostra o conteúdo projetado só quando abre: até lá o Angular já o criou, fora da página. */
+class StepBoxHost {
+  open = false;
+}
+
+// O valor que o app troca vira o novo inicial do campo, também o que chega depois da montagem e o gravado num formulário
+// que acabou de voltar ao inicial. Gravar direto no componente do wrapper (uma ViewChild, um teste) vale como a ligação
+// do template. Um campo de senha que o Angular monta fora da página, num conteúdo projetado que ainda não aparece, não
+// perde o valor nem o põe no HTML.
+export const FieldValueFromTheApp = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const StepBox = Component({
+      selector: "step-box",
+      standalone: true,
+      inputs: ["open"],
+      template: "@if (open) { <ng-content></ng-content> }"
+    })(StepBoxHost);
+    const Host = Component({
+      standalone: true,
+      imports: [ArkInputComponent, ArkTextareaComponent, StepBox],
+      template: `
+        <form>
+          <ark-input-wrapper label="Nome" name="nome" [value]="nome" (input)="nome = textOf($event)"></ark-input-wrapper>
+          <ark-textarea-wrapper #nota label="Nota" name="nota"></ark-textarea-wrapper>
+          <button type="button" data-write (click)="nota.value = 'Ligar'">Gravar</button>
+          <step-box [open]="open">
+            <ark-input-wrapper label="Chave" name="chave" type="password" [value]="'Ch4ve'"></ark-input-wrapper>
+          </step-box>
+        </form>`
+    })(FieldValueFromAppHost);
+
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement;
+    await expect(field("nome")).toHaveValue("");
+    for (const nome of ["Ana", "Bia"]) {
+      host.nome = nome;
+      detect();
+      await expect(field("nome")).toHaveValue(nome);
+      await userEvent.type(field("nome"), " Lima");
+      await waitFor(() => expect(host.nome).toBe(`${nome} Lima`));
+      detect();
+      form.reset();
+      await waitFor(() => expect(field("nome")).toHaveValue(nome));
+    }
+    host.nome = undefined;
+    detect();
+    await expect(field("nome")).toHaveValue("");
+
+    await userEvent.click(canvasElement.querySelector("[data-write]") as HTMLElement);
+    await waitFor(() => expect(field("nota")).toHaveValue("Ligar"));
+
+    await expect(field("chave")).toBeNull();
+    host.open = true;
+    detect();
+    await expect(field("chave")).toHaveValue("Ch4ve");
+    await expect(form.outerHTML).not.toContain("Ch4ve");
     await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();

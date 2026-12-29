@@ -1,6 +1,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, Input, inject } from "@angular/core";
 import type { ArkIntent, ArkRounded, ArkSize, ArkTextareaResize, ArkTheme } from "@tooark/core";
 import { ArkTextarea as ArkTextareaElement } from "@tooark/web-components";
+import { FieldValue } from "./field-value";
 import { ensureTooarkElementsRegistered } from "./register";
 
 @Component({
@@ -12,7 +13,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.testid]="testid"
     [attr.label]="label"
     [attr.placeholder]="placeholder"
-    [attr.value]="value"
+    [attr.value]="field.initial"
     [attr.name]="name"
     [attr.rows]="rows"
     [attr.max-rows]="maxRows"
@@ -86,5 +87,11 @@ export class ArkTextareaComponent {
 
   get spellcheckAttr(): string | null {
     return this.spellcheck === undefined ? null : String(this.spellcheck);
+  }
+
+  protected readonly field = new FieldValue();
+
+  ngDoCheck(): void {
+    this.field.update(this.value, () => this.element);
   }
 }
