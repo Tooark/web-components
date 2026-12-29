@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { ArkChart } from "@tooark/chart";
 import { ArkCodeEditor } from "@tooark/code";
 import { ArkDiagram } from "@tooark/diagram";
@@ -8,7 +9,7 @@ import { ATTRS, EVENTS, PROPS, SHARED } from "./arg-docs-data";
 
 // A tabela de parâmetros da Docs vem de `arg-docs-data.ts`, escrito à mão: um atributo novo sem entrada lá apareceria
 // na tabela sem descrição. Esta story percorre todo elemento exportado e falha quando um atributo observado não tem
-// descrição, ou quando o arquivo documenta uma tag que não existe mais.
+// descrição, ou quando o arquivo documenta uma tag que não existe mais. A última cuida da barra lateral.
 const meta = {
   title: "Core/Docs",
   // Só teste (não há o que ver): roda na suíte, mas fica fora da barra lateral e da página de docs.
@@ -59,5 +60,22 @@ export const NoEntryForAMissingTag = {
       for (const tag of Object.keys(table)) if (!tags.has(tag)) unknown.push(`${name}: ${tag}`);
     }
     await expect(unknown).toEqual([]);
+  }
+};
+
+const pages = import.meta.glob<string>("./*.stories.ts", { query: "?raw", import: "default", eager: true });
+
+// A barra lateral é a lista dos componentes, cada um numa página `Pacote/ArkNome`. Uma página só de teste leva as duas
+// marcas que a tiram dali e da Docs.
+export const SidebarListsOnlyComponents = {
+  render: () => document.createElement("div"),
+  play: async () => {
+    await expect(Object.keys(pages).length).toBeGreaterThan(80);
+    const wrong = Object.entries(pages).filter(([, source]) => {
+      const meta = source.slice(0, source.indexOf("\nexport default"));
+      const component = /^ {2}title: "\w+\/Ark\w+",$/m.test(meta);
+      return component === meta.includes('\n  tags: ["!dev", "!autodocs"]');
+    });
+    await expect(wrong.map(([file]) => file)).toEqual([]);
   }
 };

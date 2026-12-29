@@ -1,15 +1,11 @@
 import { expect, waitFor } from "storybook/test";
 
+// Os popups da biblioteca abrem na top layer, acima de qualquer `z-index` do app. O que fica na página não passa de
+// `z-index: 1`: um cabeçalho fixo do app com 2 ou mais fica por cima do que rola embaixo dele.
 const meta = {
   title: "Core/Stacking",
-  parameters: {
-    docs: {
-      description: {
-        component:
-          "Os popups da biblioteca abrem na top layer, acima de qualquer `z-index` do app. O que fica na página não passa de `z-index: 1`: um cabeçalho fixo do app com 2 ou mais fica por cima do que rola embaixo dele."
-      }
-    }
-  }
+  // Só teste: roda na suíte, mas fica fora da barra lateral e da página de docs.
+  tags: ["!dev", "!autodocs"]
 };
 
 export default meta;
