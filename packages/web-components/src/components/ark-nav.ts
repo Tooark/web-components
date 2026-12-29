@@ -91,7 +91,7 @@ export class ArkNav extends HTMLElementBase {
   private readonly handleFocusIn = (event: FocusEvent): void => {
     if (this.variant === "sidebar") return;
     const item = (event.target as Element | null)?.closest?.("ark-nav-item, ark-nav-group");
-    if (item && this.contains(item)) item.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (item && this.contains(item)) item.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   };
 
   connectedCallback(): void {

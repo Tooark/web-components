@@ -402,7 +402,7 @@ export class ArkCommandPalette extends HTMLElementBase {
   private setActive(item: ArkCommandItem | null, scroll = false): void {
     this.activeId = item?.id ?? null;
     this.applyActive(this.items());
-    if (scroll && item) item.scrollIntoView({ block: "nearest" });
+    if (scroll && item) item.scrollIntoView?.({ block: "nearest" });
   }
 
   private moveActive(step: number, edge?: "start" | "end"): void {

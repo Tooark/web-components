@@ -165,7 +165,7 @@ export class ArkPopover extends HTMLElementBase {
     // tempo, de outro botão, o quer aberto ali. Para o app ele não fechou: nem `ark-close` nem outro `ark-open`.
     const dismissed = this.isOpen;
     try {
-      this.showPopover();
+      this.showPopover?.();
     } catch {
       return;
     }

@@ -264,7 +264,7 @@ export class ArkDrawer extends HTMLElementBase {
     } else {
       setFocusReturn(this, this.opener);
       // No fluxo o espaço já existe: um deslocamento curto (token) basta; a saída anterior fica preenchida.
-      for (const animation of this.getAnimations()) animation.cancel();
+      for (const animation of this.getAnimations?.() ?? []) animation.cancel();
       void arkEnter(this, this.preset(), { easing: "sheet" });
     }
 

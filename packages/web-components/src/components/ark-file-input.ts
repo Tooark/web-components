@@ -116,6 +116,8 @@ export class ArkFileInput extends HTMLElementBase {
   private rejected: Rejected = { accept: [], size: [] };
   /** Seleção publicada por último, para voltar a ela quando o seletor trouxe só arquivos recusados. */
   private lastFiles: File[] = [];
+  /** A seleção onde não existe `DataTransfer` (um DOM simulado de teste): sem ele o input não recebe uma lista pronta. */
+  private ownFiles: File[] | null = null;
   /** Formulário do input oculto enquanto o host está conectado: o `reset` dele esvazia a lista. */
   private resetForm: HTMLFormElement | null = null;
   /** O navegador acabou de recusar o campo; vale até o fim da tarefa, em que ele escolhe quem recebe o foco. */
@@ -176,7 +178,7 @@ export class ArkFileInput extends HTMLElementBase {
 
   /** Arquivos escolhidos. */
   get files(): File[] {
-    return Array.from(this.inputEl?.files ?? []);
+    return this.ownFiles?.slice() ?? Array.from(this.inputEl?.files ?? []);
   }
 
   /**
@@ -216,7 +218,7 @@ export class ArkFileInput extends HTMLElementBase {
   /** Limpa a seleção sem emitir `change`. */
   clear(): void {
     if (!this.inputEl) return;
-    this.inputEl.value = "";
+    this.empty();
     // Sem isso, um seletor que trouxesse só recusados devolveria a seleção que acabou de ser limpa.
     this.lastFiles = [];
     this.resetSelection();
@@ -241,19 +243,20 @@ export class ArkFileInput extends HTMLElementBase {
   // O change nativo do input oculto não sobe ao host: quem escuta no host recebe só o CustomEvent com detail.
   private readonly handleChange = (event: Event): void => {
     event.stopPropagation();
+    this.ownFiles = null;
     // O seletor já filtra pelo `accept` (a menos que a pessoa escolha "todos os arquivos"), mas não pelo tamanho.
     const picked = this.files;
     const { kept, rejected } = this.screen(picked);
     if (kept.length < picked.length && this.inputEl) {
       if (kept.length === 0) {
         // Só arquivos recusados: a seleção volta à anterior e não há `change`, como num drop sem nada aproveitável.
-        this.inputEl.files = ArkFileInput.toFileList(this.lastFiles);
+        this.fill(this.lastFiles);
         this.rejected = rejected;
         this.updateAppearance();
         announce(this.notices(this.getLocale()).join(". "));
         return;
       }
-      this.inputEl.files = ArkFileInput.toFileList(kept);
+      this.fill(kept);
     }
     this.resetSelection();
     this.rejected = rejected;
@@ -266,6 +269,7 @@ export class ArkFileInput extends HTMLElementBase {
   private readonly handleFormReset = (event: Event): void => {
     setTimeout(() => {
       if (event.defaultPrevented || !this.inputEl || this.inputEl.files?.length) return;
+      this.ownFiles = null;
       this.lastFiles = [];
       this.resetSelection();
       this.updateAppearance();
@@ -313,10 +317,22 @@ export class ArkFileInput extends HTMLElementBase {
     this.updateAppearance();
   };
 
-  private static toFileList(files: File[]): FileList {
+  // Põe uma lista no input, que só aceita a de um `DataTransfer`.
+  private fill(files: File[], transfer = ArkFileInput.transferOf(files)): void {
+    this.ownFiles = transfer ? null : files.slice();
+    if (transfer && this.inputEl) this.inputEl.files = transfer.files;
+  }
+
+  private static transferOf(files: File[]): DataTransfer | null {
+    if (typeof DataTransfer === "undefined") return null;
     const transfer = new DataTransfer();
     for (const file of files) transfer.items.add(file);
-    return transfer.files;
+    return transfer;
+  }
+
+  private empty(): void {
+    this.ownFiles = null;
+    if (this.inputEl) this.inputEl.value = "";
   }
 
   // Tamanho máximo em bytes (`max-size`); 0 sem limite.
@@ -408,7 +424,7 @@ export class ArkFileInput extends HTMLElementBase {
     // `transient`: o app cuida da lista (envio ao escolher); o campo entrega os arquivos e volta vazio, mantendo o
     // aviso dos recusados até a próxima seleção.
     if (this.hasAttribute("transient") && this.inputEl) {
-      this.inputEl.value = "";
+      this.empty();
       this.lastFiles = [];
     }
   }
@@ -495,15 +511,18 @@ export class ArkFileInput extends HTMLElementBase {
     for (const folder of folders) await ArkFileInput.readFolder(folder, `${folder.name}/`, found, valid);
     found.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
     // Encher o DataTransfer encarece a cada arquivo no Chromium: com milhares, numa tarefa só a aba travaria.
-    const transfer = new DataTransfer();
-    const complete = valid() && (await inSlices(found, (entry) => transfer.items.add(entry.file), valid));
+    const transfer = ArkFileInput.transferOf([]);
+    const complete = valid() && (await inSlices(found, (entry) => transfer?.items.add(entry.file), valid));
     if (!complete || !this.inputEl) {
       // Só a saída da página deixa o aviso de leitura para trás; uma seleção mais nova já cuidou dele.
       if (seq === this.selectionSeq) this.setReading(false);
       return;
     }
     this.resetSelection();
-    this.inputEl.files = transfer.files;
+    this.fill(
+      found.map((entry) => entry.file),
+      transfer
+    );
     this.droppedPaths = found.map((entry) => entry.path);
     this.publish();
   }
@@ -554,7 +573,7 @@ export class ArkFileInput extends HTMLElementBase {
     this.resetSelection();
     this.folderRejected = folders.length > 0;
     this.rejected = rejected;
-    this.inputEl.files = ArkFileInput.toFileList(this.multiple ? files : files.slice(0, 1));
+    this.fill(this.multiple ? files : files.slice(0, 1));
     this.publish();
   };
 

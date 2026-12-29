@@ -108,7 +108,7 @@ export class ArkSplitPane extends HTMLElementBase {
     followArkLocale(this);
     if (!this.observer) {
       this.observer = new MutationObserver(() => this.updateAppearance());
-      this.resize = new ResizeObserver(this.handleResize);
+      if (typeof ResizeObserver !== "undefined") this.resize = new ResizeObserver(this.handleResize);
       this.watch([]);
     }
     this.updateAppearance();
@@ -336,7 +336,7 @@ export class ArkSplitPane extends HTMLElementBase {
     this.removeAttribute("data-ark-dragging");
     const handle = event.currentTarget as HTMLDivElement;
     handle.removeAttribute("data-ark-active");
-    if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+    if (handle.hasPointerCapture?.(event.pointerId)) handle.releasePointerCapture(event.pointerId);
   };
 
   // Setas no eixo redimensionam (Shift acelera); Home/End levam o painel anterior ao mínimo/máximo.
