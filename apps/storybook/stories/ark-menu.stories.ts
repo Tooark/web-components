@@ -66,6 +66,9 @@ const USER_MENU: ItemSpec[] = [
   { value: "delete", label: "Excluir", intent: "danger", testid: "item-delete" }
 ];
 
+const ICON =
+  '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="10" r="7"></circle></svg>';
+
 let seq = 0;
 
 function createItem(spec: ItemSpec): HTMLElement {
@@ -390,8 +393,21 @@ export const ItemKinds = {
     await expect(share).toHaveAttribute("aria-disabled", "true");
     await expect(pinned).toHaveAttribute("role", "menuitemcheckbox");
     await expect(pinned).toHaveAttribute("aria-checked", "true");
-    expect(pinned.querySelector('[data-ark="menu-item-check"]')).not.toBeNull();
     expect(rename.querySelector('[slot="trailing"]')?.textContent).toBe("F2");
+
+    // O check tem o tamanho do ícone de cada size, sem perder largura para o recuo que o separa do texto.
+    menu.show();
+    for (const [size, width] of [
+      ["xs", "14px"],
+      ["md", "16px"],
+      ["xl", "20px"]
+    ]) {
+      menu.setAttribute("size", size);
+      const icon = pinned.querySelector('[data-ark="menu-item-check"] svg')!;
+      await expect(getComputedStyle(icon).width).toBe(width);
+    }
+    menu.removeAttribute("size");
+    menu.hide();
 
     pinned.setAttribute("checked", "false");
     await expect(pinned).toHaveAttribute("aria-checked", "false");
@@ -406,6 +422,28 @@ export const ItemKinds = {
     share.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(selected).toEqual([]);
     await expect(menu).toHaveAttribute("open");
+    menu.hide();
+  }
+};
+
+// Quando o texto quebra em mais de uma linha, o ícone do app ao lado dele não encolhe.
+export const LongTextKeepsTheIcon = {
+  render: () => {
+    const wrap = createScene({}, [
+      { value: "copy", label: "Copiar" },
+      { value: "duplicate", label: "Duplicar o registro com todos os anexos e o histórico de alterações" }
+    ]);
+    for (const item of wrap.querySelectorAll("ark-menu-item")) item.insertAdjacentHTML("afterbegin", ICON);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const menu = canvasElement.querySelector("ark-menu") as MenuEl;
+    const [short, long] = Array.from(menu.querySelectorAll("ark-menu-item"));
+    menu.show();
+    await expect(long.offsetHeight).toBeGreaterThan(short.offsetHeight);
+    for (const item of [short, long]) {
+      await expect(getComputedStyle(item.querySelector("svg")!).width).toBe("20px");
+    }
     menu.hide();
   }
 };

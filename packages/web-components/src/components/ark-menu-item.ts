@@ -115,16 +115,22 @@ export class ArkMenuItem extends HTMLElementBase {
 
   private getPalette(): string {
     const attr = this.getAttribute("intent");
-    if (!attr) return "ark:text-fg ark:hover:bg-surface-muted ark:focus:bg-surface-muted";
+    if (!attr) {
+      return "ark:text-fg ark:hover:bg-surface-muted ark:focus:bg-surface-muted ark:focus:outline-primary-ring";
+    }
 
     const palettes: Record<ArkIntent, string> = {
-      primary: "ark:text-primary ark:hover:bg-primary-soft ark:focus:bg-primary-soft",
-      secondary: "ark:text-secondary ark:hover:bg-secondary-soft ark:focus:bg-secondary-soft",
-      success: "ark:text-success ark:hover:bg-success-soft ark:focus:bg-success-soft",
-      warning: "ark:text-warning ark:hover:bg-warning-soft ark:focus:bg-warning-soft",
-      danger: "ark:text-danger ark:hover:bg-danger-soft ark:focus:bg-danger-soft",
-      info: "ark:text-info ark:hover:bg-info-soft ark:focus:bg-info-soft",
-      neutral: "ark:text-fg ark:hover:bg-neutral-soft ark:focus:bg-neutral-soft"
+      primary:
+        "ark:text-primary-soft-fg ark:hover:bg-primary-soft ark:focus:bg-primary-soft ark:focus:outline-primary-ring",
+      secondary:
+        "ark:text-secondary-soft-fg ark:hover:bg-secondary-soft ark:focus:bg-secondary-soft ark:focus:outline-secondary-ring",
+      success:
+        "ark:text-success-soft-fg ark:hover:bg-success-soft ark:focus:bg-success-soft ark:focus:outline-success-ring",
+      warning:
+        "ark:text-warning-soft-fg ark:hover:bg-warning-soft ark:focus:bg-warning-soft ark:focus:outline-warning-ring",
+      danger: "ark:text-danger-soft-fg ark:hover:bg-danger-soft ark:focus:bg-danger-soft ark:focus:outline-danger-ring",
+      info: "ark:text-info-soft-fg ark:hover:bg-info-soft ark:focus:bg-info-soft ark:focus:outline-info-ring",
+      neutral: "ark:text-fg ark:hover:bg-neutral-soft ark:focus:bg-neutral-soft ark:focus:outline-neutral-ring"
     };
     return palettes[normalizeIntent(attr, "neutral")];
   }
@@ -166,9 +172,10 @@ export class ArkMenuItem extends HTMLElementBase {
     } else if (kind === "static") {
       host = `ark:flex ark:w-full ark:shrink-0 ark:cursor-default ark:select-none ark:flex-col ark:justify-center ark:text-fg-muted ${size.static}`;
     } else {
-      // O foco (não só focus-visible) destaca o item: as setas movem o foco por script.
+      // O foco (não só focus-visible) destaca o item: as setas movem o foco por script. O fundo sozinho quase não
+      // difere do painel, e o ponteiro usa o mesmo: o contorno, só no foco, diz qual item o Enter aciona.
       host = [
-        "ark:flex ark:w-full ark:shrink-0 ark:cursor-pointer ark:select-none ark:items-center ark:gap-2 ark:rounded-md ark:text-left ark:[overflow-wrap:anywhere] ark:outline-none ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50 ark:aria-disabled:pointer-events-none",
+        "ark:flex ark:w-full ark:shrink-0 ark:cursor-pointer ark:select-none ark:items-center ark:gap-2 ark:rounded-md ark:text-left ark:[overflow-wrap:anywhere] ark:focus:outline-2 ark:focus:-outline-offset-2 ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50 ark:aria-disabled:pointer-events-none",
         size.item,
         this.getPalette()
       ].join(" ");
@@ -193,7 +200,8 @@ export class ArkMenuItem extends HTMLElementBase {
       this.appendChild(check);
       this.checkEl = check;
     }
-    this.checkEl.className = `ark:ml-auto ark:inline-flex ark:shrink-0 ark:items-center ark:justify-center ark:pl-3 ${sizeClasses}`;
+    // box-content: o recuo até o texto fica por fora da largura do ícone, que sem isso encolhe para 4 px.
+    this.checkEl.className = `ark:ml-auto ark:box-content ark:inline-flex ark:shrink-0 ark:items-center ark:justify-center ark:pl-3 ${sizeClasses}`;
   }
 
   private applyOwnClasses(next: string[]): void {

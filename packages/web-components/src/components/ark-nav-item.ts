@@ -192,29 +192,33 @@ export class ArkNavItem extends HTMLElementBase {
       primary: {
         ring: "ark:ring-primary-ring",
         soft: "ark:bg-primary-soft ark:text-primary-soft-fg",
-        text: "ark:text-primary"
+        text: "ark:text-primary-soft-fg"
       },
       secondary: {
         ring: "ark:ring-secondary-ring",
         soft: "ark:bg-secondary-soft ark:text-secondary-soft-fg",
-        text: "ark:text-secondary"
+        text: "ark:text-secondary-soft-fg"
       },
       success: {
         ring: "ark:ring-success-ring",
         soft: "ark:bg-success-soft ark:text-success-soft-fg",
-        text: "ark:text-success"
+        text: "ark:text-success-soft-fg"
       },
       warning: {
         ring: "ark:ring-warning-ring",
         soft: "ark:bg-warning-soft ark:text-warning-soft-fg",
-        text: "ark:text-warning"
+        text: "ark:text-warning-soft-fg"
       },
       danger: {
         ring: "ark:ring-danger-ring",
         soft: "ark:bg-danger-soft ark:text-danger-soft-fg",
-        text: "ark:text-danger"
+        text: "ark:text-danger-soft-fg"
       },
-      info: { ring: "ark:ring-info-ring", soft: "ark:bg-info-soft ark:text-info-soft-fg", text: "ark:text-info" },
+      info: {
+        ring: "ark:ring-info-ring",
+        soft: "ark:bg-info-soft ark:text-info-soft-fg",
+        text: "ark:text-info-soft-fg"
+      },
       neutral: {
         ring: "ark:ring-neutral-ring",
         soft: "ark:bg-neutral-soft ark:text-neutral-soft-fg",

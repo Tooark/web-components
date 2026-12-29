@@ -615,6 +615,12 @@
     }
   }
 
+  /* O ícone solto do app não encolhe quando o texto ao lado dele quebra em mais de uma linha. */
+  ark-menu-item > svg,
+  ark-command-item > svg {
+    flex-shrink: 0;
+  }
+
   /* Conteúdo à direita do item (atalho, badge): filho slot="trailing" do usuário. */
   ark-menu-item > [slot="trailing"] {
     margin-left: auto;
