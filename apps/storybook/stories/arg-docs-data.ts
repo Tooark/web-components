@@ -263,7 +263,8 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       type: "JSON"
     },
     placeholder: "Opção vazia, desabilitada e oculta, mostrada até algo ser escolhido.",
-    value: "Valor selecionado; o atributo é o padrão a que um `reset` do formulário volta."
+    value:
+      "Valor selecionado; o atributo é o padrão a que um `reset` do formulário volta. Sem opção na lista, espera por ela."
   },
   "ark-checkbox": {
     checked: "Marcado; com `name`, um `reset` do formulário volta ao `checked` do HTML.",

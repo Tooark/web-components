@@ -52,6 +52,7 @@ import {
   ArkRadio as ReactArkRadio,
   ArkRadioGroup as ReactArkRadioGroup,
   ArkScheduler as ReactArkScheduler,
+  ArkSelect as ReactArkSelect,
   ArkShapePicker as ReactArkShapePicker,
   ArkSlider as ReactArkSlider,
   ArkSplitPane as ReactArkSplitPane,
@@ -180,6 +181,7 @@ import {
   rowIntentLabelOf,
   rowIntentOf
 } from "./row-intent-wrapper";
+import { expectSelectFollowsState, type SelectState } from "./select-value-options";
 import { expectSliderWrapper, formatPercent } from "./slider-wrapper";
 import { expectStepperWrapper } from "./stepper-wrapper";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
@@ -2427,6 +2429,88 @@ export const VueUncontrolledValueSurvivesRender = {
     controlled.value = undefined;
     await nextTick();
     await expect(field.value).toBe("");
+    await expect(problems).toEqual([]);
+    app.unmount();
+  }
+};
+
+// O ArkSelect mostra e envia o valor do estado do app em qualquer ordem de chegada entre ele e a lista (ver
+// select-value-options.ts).
+export const ReactSelectFollowsState = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    let state: SelectState = { options: [] };
+    const update = (next: SelectState): void => {
+      state = { ...state, ...next };
+      render(
+        createElement(
+          "form",
+          null,
+          createElement(ReactArkSelect, {
+            name: "uf",
+            label: "Estado",
+            placeholder: "Escolha",
+            ...state,
+            onChange: (event) => update({ value: event.detail.value })
+          })
+        )
+      );
+    };
+    update({});
+    await expectSelectFollowsState(canvasElement, async (next) => update(next));
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueSelectFollowsState = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const state = ref<SelectState>({ options: [] });
+    const plan = ref<string | undefined>(undefined);
+    const app = createApp({
+      setup: () => () =>
+        h("form", null, [
+          h(VueArkSelect, {
+            name: "uf",
+            label: "Estado",
+            placeholder: "Escolha",
+            ...state.value,
+            onChange: (event: CustomEvent<{ value: string }>) => {
+              state.value = { ...state.value, value: event.detail.value };
+            }
+          }),
+          h(VueArkSelect, {
+            testid: "plano",
+            label: "Plano",
+            value: plan.value,
+            options: [
+              { value: "free", label: "Gratuito" },
+              { value: "pro", label: "Profissional" }
+            ]
+          })
+        ])
+    });
+    app.config.warnHandler = (warning) => problems.push(warning);
+    app.config.errorHandler = (error) => problems.push(String(error));
+    app.mount(mountPoint(canvasElement));
+    await nextTick();
+    await expectSelectFollowsState(canvasElement, async (next) => {
+      state.value = { ...state.value, ...next };
+      await nextTick();
+    });
+
+    // Sem placeholder, um valor que chegou depois da montagem e volta a `undefined` leva o campo de volta à primeira
+    // opção, como antes de haver valor. O Vue grava `""`, que não é opção nenhuma, e o campo ficava em branco.
+    const select = canvasElement.querySelector('[data-testid="plano"]') as HTMLSelectElement;
+    plan.value = "pro";
+    await nextTick();
+    await expect(select.value).toBe("pro");
+    plan.value = undefined;
+    await nextTick();
+    await expect(select.value).toBe("free");
     await expect(problems).toEqual([]);
     app.unmount();
   }
