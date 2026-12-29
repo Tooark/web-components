@@ -156,6 +156,14 @@ export interface ArkLocale {
   noEntries: string;
   /** Rótulo acessível do botão que remove uma linha. */
   deleteRow: string;
+  /** Nome de uma linha sem chave no editor chave/valor; `{row}` dá lugar à posição dela. */
+  rowNumber: string;
+  /** Nome do campo de chave sem `key-placeholder`, e o exemplo do modo em massa. */
+  entryKey: string;
+  /** Nome do campo de valor sem `value-placeholder`, e o exemplo do modo em massa. */
+  entryValue: string;
+  /** Nome do campo de descrição sem `description-placeholder`. */
+  entryDescription: string;
   /** Rótulo acessível do indicador de alterações não salvas. */
   unsaved: string;
   /** Dica do "x" que fecha uma aba. */
