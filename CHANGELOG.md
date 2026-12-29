@@ -9,6 +9,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-29
+
+### Security
+
+- `ark-wysiwyg-editor` and `createWysiwygEditor` without `uploadFile`: HTML prepared by another site could still bring an
+  image or a video of that site when pasted or dropped, and the browser of everyone who opened the text asked that site
+  for it. 1.12.1 had closed the other ways in. Pasted content now brings no media at all, however the HTML describes it.
+  No script could run, and with `uploadFile` nothing changes.
+
 ## [1.13.0] - 2026-12-28
 
 ### Added
@@ -1584,7 +1593,8 @@ First public release of the Tooark Web Components family.
   (`ark-code-editor` on CodeMirror 6 with completions, formatting, indentation and line-ending options),
   `@tooark/motion` (stagger, reveal, FLIP and swipe on the Motion library).
 
-[Unreleased]: https://github.com/Tooark/web-components/compare/v1.13.0...HEAD
+[Unreleased]: https://github.com/Tooark/web-components/compare/v1.13.1...HEAD
+[1.13.1]: https://github.com/Tooark/web-components/compare/v1.13.0...v1.13.1
 [1.13.0]: https://github.com/Tooark/web-components/compare/v1.12.1...v1.13.0
 [1.12.1]: https://github.com/Tooark/web-components/compare/v1.12.0...v1.12.1
 [1.12.0]: https://github.com/Tooark/web-components/compare/v1.11.0...v1.12.0

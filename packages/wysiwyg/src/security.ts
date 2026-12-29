@@ -122,6 +122,8 @@ type Attributes = Record<string, unknown>;
 
 type Context = {
   schema: Schema;
+  /** Tipos de nó que não entram, embora a tabela os conheça. */
+  refused?: readonly string[];
   /** Derruba também o tipo que o schema declara e a tabela não conhece (uma versão nova do Tiptap). */
   onlyKnown: boolean;
 };
@@ -153,7 +155,7 @@ function sanitizeNode(node: unknown, context: Context, depth: number): JSONConte
   if (!isObject(node) || typeof node.type !== "string") return null;
   const type = context.schema.nodes[node.type];
   const rule = NODES.get(node.type);
-  if (!type || (!rule && context.onlyKnown)) return null;
+  if (!type || (!rule && context.onlyKnown) || context.refused?.includes(node.type)) return null;
   if (type.isText && (typeof node.text !== "string" || !node.text)) return null;
 
   const attrs = sanitizeAttrs(node.attrs, rule);
@@ -180,9 +182,17 @@ function sanitizeNode(node: unknown, context: Context, depth: number): JSONConte
   return next;
 }
 
-/** Nós vindos de fora para o editor e o viewer do pacote, que só aceitam os tipos da tabela. `depth` é o nível deles. */
-export function sanitizeNodes(nodes: readonly unknown[], schema: Schema, depth: number): JSONContent[] {
-  const context: Context = { schema, onlyKnown: true };
+/**
+ * Nós vindos de fora para o editor e o viewer do pacote, que só aceitam os tipos da tabela, menos os de `refused`.
+ * `depth` é o nível deles.
+ */
+export function sanitizeNodes(
+  nodes: readonly unknown[],
+  schema: Schema,
+  depth: number,
+  refused?: readonly string[]
+): JSONContent[] {
+  const context: Context = { schema, refused, onlyKnown: true };
   return nodes.map((node) => sanitizeNode(node, context, depth)).filter((node): node is JSONContent => node !== null);
 }
 

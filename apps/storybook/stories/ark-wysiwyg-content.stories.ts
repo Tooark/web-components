@@ -439,6 +439,27 @@ export const NoMediaWithoutTheUploader = {
       expect(contentOf(editor).textContent, html).toContain("a");
     }
 
+    // O atributo com que o ProseMirror remonta os blocos do que se copia de um editor não passa pelas regras de leitura.
+    for (const [type, attrs] of [
+      ["image", { src: remote }],
+      ["image", { src: remote, width: "x" }],
+      ["video", { src: remote, poster: remote }],
+      ["video", { src: remote, title: 1 }]
+    ] as const) {
+      for (const context of [
+        [type, attrs],
+        ["blockquote", null, type, attrs],
+        [type, attrs, "paragraph", null]
+      ]) {
+        const html = document.createElement("div");
+        html.innerHTML = "<p>a</p>";
+        html.firstElementChild?.setAttribute("data-pm-slice", `0 0 ${JSON.stringify(context)}`);
+        editor.content = null;
+        pasteHtml(editor, html.innerHTML);
+        expect(media(), html.innerHTML).toBe(0);
+      }
+    }
+
     // Um comando com HTML em texto segue a regra da colagem.
     editor.content = null;
     editor.editor?.commands.insertContent(`<img src="${remote}">`);

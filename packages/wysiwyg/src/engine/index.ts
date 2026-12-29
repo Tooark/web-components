@@ -290,16 +290,21 @@ function filesOf(list: FileList | null | undefined): File[] {
 
 /**
  * O que é colado, ou arrastado de fora, passa pela mesma tabela do JSON. O ProseMirror remonta blocos por um atributo do
- * HTML (`data-pm-slice`), sem as regras de leitura, e por ali entraria qualquer valor.
+ * HTML (`data-pm-slice`), sem as regras de leitura, e por ali entraria qualquer valor, ou uma imagem num editor que não
+ * aceita mídia (`media`).
  */
-function sanitizePasted(slice: Slice, view: EditorView): Slice {
+function sanitizePasted(slice: Slice, view: EditorView, media: boolean): Slice {
   // O próprio trecho que se move dentro do editor não perde nada. Só ele: `dragging` fica preso quando o nó arrastado some
   // no meio do gesto, e a colagem seguinte passaria sem conferência.
   if (slice === view.dragging?.slice) return slice;
   try {
     const { schema, selection } = view.state;
     const nodes: JSONContent[] = slice.content.toJSON() ?? [];
-    const content = Fragment.fromJSON(schema, sanitizeNodes(nodes, schema, Math.max(1, selection.$from.depth)));
+    const refused = media ? [] : ["image", "video"];
+    const content = Fragment.fromJSON(
+      schema,
+      sanitizeNodes(nodes, schema, Math.max(1, selection.$from.depth), refused)
+    );
     if (content.eq(slice.content)) return slice;
     const { openStart, openEnd } = Slice.maxOpen(content);
     return new Slice(content, Math.min(slice.openStart, openStart), Math.min(slice.openEnd, openEnd));
@@ -357,7 +362,7 @@ function createInstance(element: HTMLElement, options: InternalOptions): ArkWysi
       const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
       return handleFiles(filesOf(event.dataTransfer?.files), at?.pos);
     },
-    transformPasted: sanitizePasted
+    transformPasted: (slice, view) => sanitizePasted(slice, view, Boolean(options.uploadFile))
   });
 
   const editor = new Editor({
