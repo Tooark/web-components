@@ -118,6 +118,7 @@ import { expectSelectFollowsState, type SelectState } from "./select-value-optio
 import { expectSliderWrapper, formatPercent } from "./slider-wrapper";
 import { expectStepperWrapper } from "./stepper-wrapper";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
+import { CELL_COLUMNS, CELL_ROWS, type CellRow, type CellScene, expectCellWrapper } from "./table-cell-wrapper";
 import { expectTimelineWrapper } from "./timeline-wrapper";
 import { expectTimerWrapper } from "./timer-wrapper";
 import { waitForElement } from "./wait-for-element";
@@ -305,6 +306,74 @@ export const DataViewTemplatesAndPagination = {
 
     ref.destroy();
     app.destroy();
+    await expect(errors).toEqual([]);
+  }
+};
+
+class CellControlsHost {
+  rows = CELL_ROWS;
+  columns = CELL_COLUMNS;
+  view: ArkDataViewLayout = "table";
+  body = false;
+  blurs = 0;
+  patch(id: number, change: Partial<CellRow>): void {
+    this.rows = this.rows.map((row) => (row.id === id ? { ...row, ...change } : row));
+  }
+  leave(): void {
+    this.blurs += 1;
+    this.rows = [...this.rows];
+  }
+}
+
+// Controles do app nas células e no corpo do card, em `ng-template`: a view da célula é a mesma a cada redesenho, com o
+// foco, o cursor e o texto dela; o `@if` acompanha o registro novo.
+export const DataViewCellControls = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const active = `
+      <button type="button" [attr.aria-label]="'Ativo: ' + row.name" [attr.aria-pressed]="row.active"
+        (click)="patch(row.id, { active: !row.active })">@if (row.active) {<b>Ativo</b>} @else {<s>Ativo</s>}</button>`;
+    const team = `
+      <input [attr.aria-label]="'Time de ' + row.name" [value]="row.team" (blur)="leave()"
+        (input)="patch(row.id, { team: $any($event.target).value })">`;
+    const draft = `<input [attr.aria-label]="'Rascunho de ' + row.name">`;
+    const Host = Component({
+      standalone: true,
+      imports: [ArkDataViewComponent, ArkDataViewCellDirective, ArkDataViewCardDirective],
+      template: `
+        <ark-data-view-wrapper [rows]="rows" [columns]="columns" [view]="view" label="Pessoas" lang="pt">
+          <ng-template arkDataViewCell="active" let-row>${active}</ng-template>
+          <ng-template arkDataViewCell="team" let-row>${team}</ng-template>
+          <ng-template arkDataViewCell="draft" let-row>${draft}</ng-template>
+          @if (body) {
+            <ng-template arkDataViewCard let-row>${active}${team}${draft}</ng-template>
+          }
+        </ark-data-view-wrapper>`
+    })(CellControlsHost);
+
+    for (const body of [false, true]) {
+      const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+      host.body = body;
+      host.view = body ? "cards" : "table";
+      detect();
+      const scene: CellScene = {
+        update: (change) => {
+          host.rows = change(host.rows);
+          detect();
+        },
+        show: (view) => {
+          host.view = view;
+          detect();
+        },
+        get blurs() {
+          return host.blurs;
+        }
+      };
+      await expectCellWrapper(canvasElement, scene, body);
+      ref.destroy();
+      app.destroy();
+    }
     await expect(errors).toEqual([]);
   }
 };

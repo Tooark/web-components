@@ -59,7 +59,7 @@ export class ArkPaginationComponent implements AfterViewInit, OnDestroy {
   @Input() total: number | undefined;
   /** Opções do seletor de itens por página; sem elas o seletor não aparece. */
   @Input() pageSizes: number[] | undefined;
-  /** Páginas vizinhas da atual, de cada lado. Padrão: 1. */
+  /** Páginas vizinhas da atual, de cada lado, até 5. Padrão: 1. */
   @Input() siblings: number | undefined;
   @Input() disabled = false;
   @Input() size: ArkSize = "md";

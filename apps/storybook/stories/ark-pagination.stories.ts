@@ -19,7 +19,7 @@ const meta = {
     pageSize: { control: "number" },
     total: { control: "number" },
     pageSizes: { control: "text", description: "Opções de itens por página, separadas por vírgula; vazio esconde" },
-    siblings: { control: "number", description: "Páginas vizinhas da atual, de cada lado" },
+    siblings: { control: "number", description: "Páginas vizinhas da atual, de cada lado (até 5)" },
     disabled: { control: "boolean" },
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
     intent: {
@@ -221,6 +221,21 @@ export const Navigation = {
     el.page = 7;
     el.siblings = 2;
     await expect(strip(el)).toEqual(["<", "1", "…", "5", "6", "7", "8", "9", "…", "14", ">"]);
+  }
+};
+
+// Um `siblings` enorme (um erro de digitação, um valor que veio do endereço) vale 5: sem o teto, cada vizinha seria um
+// botão refeito a cada troca de página, e a aba ficaria presa.
+export const SiblingsLimit = {
+  tags: ["!autodocs"],
+  render: () => createPagination({ page: 500, pageSize: 10, total: 10000, siblings: 5, lang: "pt" }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-pagination") as PaginationEl;
+    const widest = strip(el);
+    await expect(widest).toHaveLength(17);
+    el.siblings = 60;
+    await expect(el.siblings).toBe(5);
+    await expect(strip(el)).toEqual(widest);
   }
 };
 

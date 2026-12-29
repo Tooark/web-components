@@ -15,7 +15,7 @@ import type {
   ArkSize,
   ArkTheme
 } from "@tooark/core";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, spyOn, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
 import { textContrast } from "./contrast";
 
@@ -960,6 +960,106 @@ export const ClientQuery = {
   }
 };
 
+// Texto ordena sem olhar acento nem caixa, e um número dentro dele vale como número: `Item 2` vem antes de `Item 10`.
+export const TextOrder = {
+  tags: ["!autodocs"],
+  render: () => {
+    const names = ["Item 10", "Érica", "item 2", "Zeca", "ana", "Água", "Item 1", "eduardo", ""];
+    const rows = names.map((name, index) => ({ ...USERS[0], id: index + 1, name }));
+    return createDataView({ view: "table", sort: "name:asc", lang: "pt", label: "Ordem" }, rows, COLUMNS.slice(0, 1));
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    const names = () => Array.from(el.querySelectorAll("tbody td")).map((cell) => cell.textContent);
+    const order = ["Água", "ana", "eduardo", "Érica", "Item 1", "item 2", "Item 10", "Zeca"];
+    await expect(names()).toEqual([...order, ""]);
+    // O vazio fica no fim nos dois sentidos.
+    el.sort = { key: "name", direction: "desc" };
+    await expect(names()).toEqual([...order.reverse(), ""]);
+  }
+};
+
+// Buscar e ordenar milhares de registros custa caro: o resultado fica guardado, e trocar de página, ligar `loading` ou
+// mudar o rótulo só refaz a tela. Gravar `rows` de novo, mesmo com os mesmos objetos, refaz a conta.
+export const OrderKept = {
+  tags: ["!autodocs"],
+  render: () => createDataView({ view: "table", pageSize: 4, lang: "pt", label: "Usuários" }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    const work = { compared: 0, searched: 0 };
+    const count = async (run: () => void): Promise<typeof work> => {
+      work.compared = 0;
+      work.searched = 0;
+      run();
+      return { ...work };
+    };
+    // O time só aparece nos cards: na tabela, quem lê o campo é a busca, e por ser a primeira coluna ela o lê sempre.
+    const rows = USERS.map((user) => ({
+      ...user,
+      get team() {
+        work.searched += 1;
+        return user.team;
+      }
+    }));
+    el.columns = [
+      { key: "team", label: "Time", show: "cards" },
+      {
+        key: "name",
+        label: "Nome",
+        sortable: true,
+        compare: (a, b) => {
+          work.compared += 1;
+          return a.name < b.name ? -1 : 1;
+        }
+      }
+    ];
+    el.rows = rows;
+    el.search = "o";
+    const sorted = await count(() => {
+      el.sort = { key: "name", direction: "desc" };
+    });
+    await expect(sorted.compared).toBeGreaterThan(0);
+    await expect(sorted.searched).toBe(USERS.length);
+    const before = shown(el);
+
+    const idle = await count(() => {
+      el.page = 2;
+      el.loading = true;
+      el.loading = false;
+      el.setAttribute("label", "Pessoas");
+      el.setAttribute("theme", "light");
+      el.page = 1;
+    });
+    await expect(idle).toEqual({ compared: 0, searched: 0 });
+    await expect(shown(el)).toEqual(before);
+
+    // Um registro alterado no lugar aparece no próximo redesenho, mas só muda de posição com `rows` gravado de novo.
+    rows[0].name = "Zuleica Lopes";
+    el.setAttribute("label", "Usuários");
+    await expect(shown(el)).toEqual(before);
+    const again = await count(() => {
+      el.rows = rows;
+    });
+    await expect(again.compared).toBeGreaterThan(0);
+    await expect(shown(el)[0]).toBe("1");
+  }
+};
+
+// Uma ordenação de texto usa um comparador só: `localeCompare` com opções monta outro a cada par.
+export const TextOrderCost = {
+  tags: ["!autodocs"],
+  render: () => createDataView({ view: "table", pageSize: 5, lang: "pt", label: "Usuários" }, makeUsers(60)),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    const compared = spyOn(String.prototype, "localeCompare");
+    el.sort = { key: "email", direction: "asc" };
+    const calls = compared.mock.calls.length;
+    compared.mockRestore();
+    await expect(shown(el)[0]).toBe("1");
+    await expect(calls).toBe(0);
+  }
+};
+
 // `auto` segue a largura do PRÓPRIO componente; o seletor reescreve `view`; `no-view-selector` o esconde;
 // `show` da coluna escolhe em que apresentação o campo aparece; nos cards a ordenação vai para um seletor.
 export const ViewSwitch = {
@@ -1198,6 +1298,121 @@ export const Selection = {
   }
 };
 
+/** Roda `run` com a letra da raiz em `percent`, como quem aumenta o texto no navegador, e a devolve ao fim. */
+async function withRootText(percent: string, run: () => Promise<void>): Promise<void> {
+  const root = document.documentElement;
+  const before = root.style.fontSize;
+  root.style.fontSize = percent;
+  try {
+    await run();
+  } finally {
+    root.style.fontSize = before;
+  }
+}
+
+/** Caixa de cada peça à vista, na ordem do DOM (a do Tab), arredondada. */
+function chromeBoxes(el: HTMLElement): Record<string, DOMRect> {
+  const boxes: Record<string, DOMRect> = {};
+  for (const child of Array.from(el.children)) {
+    const box = child.getBoundingClientRect();
+    if (box.width > 0) boxes[child.getAttribute("data-ark-chrome") ?? `app:${child.slot}`] = box;
+  }
+  return boxes;
+}
+
+// No celular, uma barra do app com dois botões não espreme o campo de ordenar: ele guarda a largura do rótulo, e a barra
+// quebra em mais linhas. Sem coluna ordenável o campo não aparece, e a barra fica numa linha só. Com a letra a 200%,
+// cada peça ocupa uma linha.
+export const NarrowToolbar = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-6";
+    for (const [name, sortable] of [
+      ["ordenavel", true],
+      ["fixa", false]
+    ] as const) {
+      const el = createDataView(
+        { searchable: true, selectable: true, lang: "pt", label: name, width: "288px" },
+        USERS.slice(0, 1),
+        [{ key: "name", label: "Nome", sortable, cardRole: "title" }]
+      );
+      el.dataset.case = name;
+      el.append(toolbarActions(), bulkActions(el));
+      wrap.append(el);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const list = (name: string) =>
+      canvasElement.querySelector(`ark-data-view[data-case="${name}"]`) as unknown as DataViewEl;
+    const el = list("ordenavel");
+    const buttons = (host: HTMLElement) =>
+      new Set(
+        Array.from(host.querySelectorAll('[slot="toolbar"] > ark-button')).map(
+          (node) => node.getBoundingClientRect().top
+        )
+      ).size;
+
+    await expect(el).not.toHaveAttribute("data-ark-stacked");
+    const boxes = chromeBoxes(el);
+    await expect(boxes.sort.width).toBeGreaterThanOrEqual(144);
+    await expect(boxes.sort.right).toBeLessThanOrEqual(boxes["app:toolbar"].left);
+    await expect(boxes["app:toolbar"].right).toBeLessThanOrEqual(boxes.content.right + 1);
+    await expect(buttons(el)).toBe(2);
+    await expect(buttons(list("fixa"))).toBe(1);
+
+    el.selected = [1];
+    await withRootText("200%", async () => {
+      // A largura do host não muda; a altura, sim, e é ela que faz o componente medir de novo.
+      await waitFor(() => expect(el).toHaveAttribute("data-ark-stacked"));
+      const stacked = chromeBoxes(el);
+      await expect(Object.keys(stacked)).toEqual([
+        "search",
+        "sort",
+        "app:toolbar",
+        "views",
+        "selection",
+        "app:selection",
+        "content"
+      ]);
+      const rows = Object.values(stacked);
+      const overlaps = rows.filter((box, index) => index > 0 && box.top < rows[index - 1].bottom);
+      await expect(overlaps).toEqual([]);
+      await expect(stacked.search.width).toBe(288);
+      await expect(stacked.sort.width).toBe(288);
+      await expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+    });
+    await waitFor(() => expect(el).not.toHaveAttribute("data-ark-stacked"));
+  }
+};
+
+// Num celular com a letra grande, a contagem e "Limpar seleção" não cabem na mesma linha: a barra quebra, em vez de o
+// botão passar da borda e a página rolar de lado.
+export const SelectionBarWraps = {
+  tags: ["!autodocs"],
+  render: () =>
+    createDataView(
+      { view: "cards", selectable: true, lang: "es", label: "Usuarios", width: "288px" },
+      USERS.slice(0, 3)
+    ),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    el.selected = [1, 2];
+    // O componente mede a letra nova no quadro seguinte.
+    await withRootText("200%", () =>
+      waitFor(() => {
+        const bar = part(el, "selection").getBoundingClientRect();
+        const clear = part(el, "clear-selection").getBoundingClientRect();
+        const all = part(el, "selection").querySelector("ark-checkbox") as HTMLElement;
+        expect(clear.right).toBeLessThanOrEqual(bar.right + 1);
+        expect(clear.top).toBeGreaterThanOrEqual(all.getBoundingClientRect().bottom);
+        expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+      })
+    );
+  }
+};
+
 function pointer(type: string, target: Element, x: number, y: number): void {
   target.dispatchEvent(
     new PointerEvent(type, { pointerId: 1, isPrimary: true, clientX: x, clientY: y, button: 0, bubbles: true })
@@ -1358,6 +1573,43 @@ export const Reorder = {
   }
 };
 
+// Quem desiste de um arrasto com Esc ainda vai soltar o botão do mouse, e o `click` que o navegador manda nessa hora não
+// é um toque na alça: o menu de mover continua fechado. O toque seguinte o abre.
+export const ReorderCancelled = {
+  tags: ["!autodocs"],
+  render: () => createDataView({ view: "table", reorderable: true, lang: "pt" }, USERS.slice(0, 4)),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    const grip = canvas.getByRole("button", { name: "Reordenar Carla Dias" });
+    const box = grip.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const click = () => grip.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+
+    pointer("pointerdown", grip, x, y);
+    pointer("pointermove", grip, x, y - 40);
+    await expect(el).toHaveAttribute("data-ark-dragging");
+    grip.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await expect(el).not.toHaveAttribute("data-ark-dragging");
+    // Soltar sobre a alça: `pointerup` e `click` na mesma leva de eventos.
+    pointer("pointerup", grip, x, y);
+    click();
+    await expect(grip).toHaveAttribute("aria-expanded", "false");
+    await expect(part(el, "menu")).toBeNull();
+    await expect(shown(el)).toEqual(["1", "2", "3", "4"]);
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    pointer("pointerdown", grip, x, y);
+    pointer("pointerup", grip, x, y);
+    click();
+    await expect(grip).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() => expect(part(el, "menu").matches(":popover-open")).toBe(true));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(grip).toHaveFocus());
+  }
+};
+
 // Numa lista mais alta que a área de rolagem, arrastar até a borda rola a lista sob o ponteiro e o alvo acompanha;
 // soltar encerra a rolagem.
 export const ReorderAutoScroll = {
@@ -1437,6 +1689,46 @@ export const LateSlot = {
   }
 };
 
+// Com um filho do app que não é a barra de ferramentas (ações em massa, estado vazio), a ordem do DOM, que é a do Tab,
+// continua a da tela: busca e ordenação, seletor de visualização, seleção, conteúdo.
+export const SlotOrder = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-6";
+    for (const slots of [[], ["selection"], ["empty"], ["toolbar", "selection"]]) {
+      const el = createDataView(
+        { view: "cards", searchable: true, selectable: true, lang: "pt", label: slots.join(" e ") || "nenhum" },
+        USERS.slice(0, 1)
+      );
+      for (const slot of slots) {
+        const child = document.createElement("p");
+        child.setAttribute("slot", slot);
+        child.textContent = slot;
+        el.append(child);
+      }
+      wrap.append(el);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const order = Array.from(canvasElement.querySelectorAll("ark-data-view")).map((el) =>
+      Array.from(el.children).map((child) => child.getAttribute("data-ark-chrome") ?? `app:${child.slot}`)
+    );
+    await expect(order).toEqual([
+      ["search", "sort", "views", "selection", "content", "footer"],
+      ["search", "sort", "views", "selection", "app:selection", "content", "footer"],
+      ["search", "sort", "views", "selection", "app:empty", "content", "footer"],
+      ["search", "sort", "app:toolbar", "views", "selection", "app:selection", "content", "footer"]
+    ]);
+    // Antes da busca não há nada da própria lista: o Shift+Tab sai dela.
+    const lists = canvasElement.querySelectorAll<HTMLElement>("ark-data-view");
+    lists[1].querySelector<HTMLElement>('[data-ark="data-view-search"] input')?.focus();
+    await userEvent.tab({ shift: true });
+    await expect(lists[0].contains(document.activeElement)).toBe(true);
+  }
+};
+
 // Modo servidor: o componente mostra `rows` como chegou (sem ordenar, filtrar ou cortar), conta as páginas por
 // `total` e publica a consulta; `loading` marca o conteúdo ocupado e desliga a paginação.
 export const ServerQuery = {
@@ -1491,6 +1783,481 @@ export const ServerQuery = {
     await expect(part(el, "empty")).toBeNull();
     el.loading = false;
     await expect(part(el, "empty")).toHaveAttribute("heading", "Nenhum resultado");
+  }
+};
+
+const pause = (time: number) => new Promise<void>((resolve) => setTimeout(resolve, time));
+
+/** Confere tudo o que a região viva do core diz a partir de `run`: estas falas, nesta ordem, e nenhuma outra depois. */
+async function expectSpoken(expected: string[], run: () => void | Promise<void>): Promise<void> {
+  const spoken: string[] = [];
+  const observer = new MutationObserver((records) => {
+    for (const { target, addedNodes } of records) {
+      if (!(target instanceof Element) || !target.matches('[data-ark="announcer-polite"]')) continue;
+      for (const node of Array.from(addedNodes)) spoken.push(node.textContent ?? "");
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  try {
+    await run();
+    await waitFor(() => expect(spoken).toEqual(expected));
+    // Mais que a pausa de 400 ms do anúncio de uma busca: uma fala a mais já teria saído.
+    await pause(600);
+    await expect(spoken).toEqual(expected);
+  } finally {
+    observer.disconnect();
+  }
+}
+
+/** Uma busca de uma vez só, sem o tempo entre as teclas. */
+function searchFor(el: HTMLElement, text: string): void {
+  const input = part(el, "search").querySelector("input") as HTMLInputElement;
+  input.value = text;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+const sortButton = (el: HTMLElement) => part(el, "sort-button") as HTMLButtonElement;
+
+// O foco continua no campo de busca, então quem usa leitor de tela ouve quantos registros ficaram. Ordenar logo em
+// seguida fala só a ordenação. Marcar uma caixa não diz nada além dela; "selecionar tudo" e "limpar" dizem quantos
+// ficaram. O app que grava `search`, ou limpa a seleção por conta própria, fala por si.
+export const ResultsAnnounced = {
+  tags: ["!autodocs"],
+  render: () =>
+    createDataView({
+      view: "table",
+      searchable: true,
+      searchDebounce: 0,
+      selectable: true,
+      lang: "pt",
+      label: "Usuários"
+    }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+
+    await expectSpoken(["Resultados: 1"], () => searchFor(el, "ana"));
+    await expectSpoken(["Nenhum resultado"], () => searchFor(el, "zzz"));
+    await expectSpoken(["Resultados: 12"], () => {
+      searchFor(el, "zz");
+      searchFor(el, "");
+    });
+    await expectSpoken(["Ordenado por Nome, crescente"], () => {
+      searchFor(el, "a");
+      sortButton(el).click();
+    });
+    await expectSpoken([], async () => {
+      el.search = "";
+      await userEvent.click(canvas.getByRole("checkbox", { name: "Selecionar Ana Lima" }));
+      el.clearSelection();
+    });
+    await expectSpoken(["12 selecionado(s)"], () =>
+      userEvent.click(canvas.getByRole("checkbox", { name: "Selecionar tudo" }))
+    );
+    await expectSpoken(["0 selecionado(s)"], () =>
+      userEvent.click(canvas.getByRole("button", { name: "Limpar seleção" }))
+    );
+  }
+};
+
+// Modo servidor: a contagem é lida quando a resposta chega inteira (num framework, `rows` vem depois de `total` e de
+// `loading`). Só a busca que demora diz que está carregando; ordenar e trocar de página, não, porque isso calaria a
+// fala delas.
+export const ServerResultsAnnounced = {
+  tags: ["!autodocs"],
+  render: () =>
+    createDataView(
+      { view: "table", mode: "server", searchable: true, searchDebounce: 0, pageSize: 5, total: 42, lang: "pt" },
+      USERS.slice(0, 5)
+    ),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    let withLoading = true;
+    el.addEventListener("ark-query-change", () => {
+      el.loading = withLoading;
+    });
+    const answer = async (rows: User[], total: number) => {
+      el.total = total;
+      el.loading = false;
+      await pause(50);
+      el.rows = rows;
+    };
+
+    // Rápida: só a contagem. Demorada: a carga, uma vez, e depois a contagem.
+    await expectSpoken(["Resultados: 3"], () => {
+      searchFor(el, "a");
+      return answer(USERS.slice(0, 3), 3);
+    });
+    await expectSpoken(["Carregando", "Nenhum resultado"], async () => {
+      searchFor(el, "ab");
+      await pause(1200);
+      await answer([], 0);
+    });
+
+    // Sem `loading`: a contagem velha não é lida enquanto o app não responde.
+    withLoading = false;
+    await expectSpoken(["Resultados: 7"], async () => {
+      searchFor(el, "a");
+      await pause(900);
+      el.rows = USERS.slice(0, 5);
+      el.total = 7;
+    });
+
+    withLoading = true;
+    await expectSpoken(["Ordenado por Nome, crescente"], async () => {
+      sortButton(el).click();
+      await pause(900);
+      await answer(USERS.slice(0, 5), 7);
+    });
+    await expectSpoken(["Página 2 de 2"], async () => {
+      canvas.getByRole("button", { name: "Página 2" }).click();
+      await pause(900);
+      await answer(USERS.slice(5, 7), 7);
+    });
+
+    // Primeira carga: as linhas vazias que guardam o lugar não aparecem para o leitor de tela.
+    el.rows = [];
+    el.loading = true;
+    await expect(el.querySelector("ark-skeleton")).toBeVisible();
+    await expect(canvas.queryByRole("table")).toBeNull();
+    el.loading = false;
+  }
+};
+
+// Percorrer as páginas pelo teclado enquanto o app liga `loading` a cada consulta: a paginação fica bloqueada durante a
+// carga, e o foco volta ao mesmo botão com a resposta. Quem foi a outro lugar nesse meio-tempo fica onde está.
+export const FocusAfterLoading = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-4";
+    const after = document.createElement("button");
+    after.type = "button";
+    after.textContent = "Depois da lista";
+    wrap.append(
+      createDataView(
+        { view: "table", mode: "server", pageSize: 5, pageSizes: "5,10", total: USERS.length, lang: "pt" },
+        USERS.slice(0, 5)
+      ),
+      after
+    );
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    el.addEventListener("ark-query-change", () => {
+      el.loading = true;
+    });
+    const answer = async () => {
+      // O bastante para o navegador tirar o foco de um controle desabilitado.
+      await pause(100);
+      const { page, pageSize } = el.query;
+      el.rows = USERS.slice((page - 1) * pageSize, page * pageSize);
+      el.loading = false;
+    };
+    const next = () => canvas.getByRole("button", { name: "Próxima página" });
+
+    next().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(next()).toBeDisabled();
+    await answer();
+    await expect(next()).toHaveFocus();
+    // Na última página "próxima" fica desabilitado: o foco vai para o número dela.
+    await userEvent.keyboard("{Enter}");
+    await answer();
+    await expect(el.query.page).toBe(3);
+    await expect(canvas.getByRole("button", { name: "Página 3" })).toHaveFocus();
+
+    const size = canvas.getByRole("combobox", { name: "Por página" });
+    size.focus();
+    await userEvent.selectOptions(size, "10");
+    await expect(size).toBeDisabled();
+    await answer();
+    await expect(size).toHaveFocus();
+
+    canvas.getByRole("button", { name: "Página 1" }).focus();
+    await userEvent.keyboard("{Enter}");
+    const elsewhere = canvas.getByRole("button", { name: "Depois da lista" });
+    elsewhere.focus();
+    await answer();
+    await expect(elsewhere).toHaveFocus();
+  }
+};
+
+// "Limpar seleção" some ao ser acionado, e as ações em massa do app somem com ele: o foco vai para "selecionar tudo", no
+// cabeçalho da tabela ou na barra dos cards.
+export const FocusAfterClearing = {
+  tags: ["!autodocs"],
+  render: () => {
+    const el = createDataView({ view: "table", selectable: true, lang: "pt", label: "Usuários" }, USERS.slice(0, 4));
+    el.appendChild(bulkActions(el));
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    for (const view of ["table", "cards"] as const) {
+      el.view = view;
+      el.selected = [1, 2];
+      canvas.getByRole("button", { name: "Limpar seleção" }).focus();
+      await userEvent.keyboard("{Enter}");
+      await expect(el.selected).toEqual([]);
+      await expect(canvas.getByRole("checkbox", { name: "Selecionar tudo" })).toHaveFocus();
+      await userEvent.keyboard(" ");
+      await expect(el.selected).toEqual([1, 2, 3, 4]);
+      // Só a seleção que acaba leva o foco: com outra no lugar, ele fica no botão.
+      canvas.getByRole("button", { name: "Limpar seleção" }).focus();
+      el.selected = [1];
+      await expect(canvas.getByRole("button", { name: "Limpar seleção" })).toHaveFocus();
+    }
+
+    // Excluir os marcados: a barra some com eles.
+    canvas.getByRole("button", { name: "Excluir" }).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(shown(el)).toEqual(["2", "3", "4"]);
+    await expect(canvas.getByRole("checkbox", { name: "Selecionar tudo" })).toHaveFocus();
+  }
+};
+
+/** Controles do app para um registro: um botão que o liga e desliga e um campo com o time, que gravam uma lista nova. */
+function userControls(el: DataViewEl, user: User): { toggle: HTMLElement; team: HTMLElement } {
+  const change = (patch: Partial<User>) => {
+    el.rows = el.rows.map((row) => (row.id === user.id ? { ...row, ...patch } : row));
+  };
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.textContent = "Ativo";
+  toggle.setAttribute("aria-label", `Ativo: ${user.name}`);
+  toggle.setAttribute("aria-pressed", String(user.active));
+  toggle.addEventListener("click", () => change({ active: !user.active }));
+  const team = document.createElement("input");
+  team.value = user.team;
+  team.setAttribute("aria-label", `Time de ${user.name}`);
+  team.addEventListener("input", () => change({ team: team.value }));
+  return { toggle, team };
+}
+
+// Um controle do app que muda o próprio registro: o conteúdo é refeito e o `render` devolve outro nó, mas o foco fica
+// no controle da mesma célula, com o cursor do texto onde estava. A célula é achada pela coluna: nos cards o título vem
+// primeiro, e aqui ele é a segunda.
+export const CellFocus = {
+  tags: ["!autodocs"],
+  render: () => {
+    const el = createDataView({ view: "table", label: "Usuários" }, []);
+    el.columns = [
+      { key: "active", label: "Situação", render: ({ row }) => userControls(el, row).toggle },
+      { key: "name", label: "Nome", cardRole: "title" },
+      { key: "team", label: "Time", render: ({ row }) => userControls(el, row).team }
+    ];
+    el.rows = USERS.slice(0, 3);
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    const toggle = () => canvas.getByRole("button", { name: "Ativo: Bruno Reis" });
+    const team = () => canvas.getByRole("textbox", { name: "Time de Bruno Reis" }) as HTMLInputElement;
+
+    const tryControls = async () => {
+      const before = toggle();
+      before.focus();
+      await userEvent.keyboard(" ");
+      await expect(toggle() === before).toBe(false);
+      await expect(toggle()).toHaveAttribute("aria-pressed", "false");
+      await expect(toggle()).toHaveFocus();
+      await userEvent.keyboard(" ");
+      await expect(toggle()).toHaveAttribute("aria-pressed", "true");
+
+      team().focus();
+      team().setSelectionRange(0, 0);
+      await userEvent.keyboard("Novo ");
+      await expect(team()).toHaveValue("Novo Produto");
+      await expect(team()).toHaveFocus();
+      await expect(team().selectionStart).toBe(5);
+    };
+    await tryControls();
+
+    // O que não vem do controle também refaz o conteúdo: outra apresentação, a carga, a ordenação.
+    const changes = [
+      () => {
+        el.view = "cards";
+      },
+      () => {
+        el.loading = true;
+      },
+      () => {
+        el.loading = false;
+      },
+      () => {
+        el.sort = { key: "name", direction: "desc" };
+      }
+    ];
+    for (const change of changes) {
+      change();
+      await expect(team()).toHaveFocus();
+      await expect(team().selectionStart).toBe(5);
+    }
+
+    el.rows = USERS.slice(0, 3);
+    await tryControls();
+    // No corpo que o app desenha para o card, a célula é o corpo inteiro.
+    el.cardRender = ({ row }) => {
+      const body = document.createElement("div");
+      const { toggle, team } = userControls(el, row);
+      body.append(toggle, team);
+      return body;
+    };
+    el.rows = USERS.slice(0, 3);
+    await tryControls();
+
+    // O foco que não está numa célula fica onde está.
+    team().blur();
+    el.rows = USERS.slice(0, 3);
+    await expect(document.body).toHaveFocus();
+  }
+};
+
+// Um campo que grava ao perder o foco. No Chromium, tirá-lo da página já dispara o `blur` dele, no meio da troca do
+// conteúdo que outra linha pediu: a tela mostra o que ele gravou, o foco volta a ele e a lista continua respondendo.
+export const CellSavedOnLeave = {
+  tags: ["!autodocs"],
+  render: () => {
+    const el = createDataView({ view: "table", clickable: true, label: "Usuários" }, []);
+    el.columns = [
+      { key: "name", label: "Nome", cardRole: "title" },
+      {
+        key: "team",
+        label: "Time",
+        render: ({ row }) => {
+          const field = document.createElement("input");
+          field.value = row.team;
+          field.setAttribute("aria-label", `Time de ${row.name}`);
+          field.addEventListener("blur", () => {
+            el.rows = el.rows.map((user) => (user.id === row.id ? { ...user, team: field.value } : user));
+          });
+          return field;
+        }
+      }
+    ];
+    el.rows = USERS.slice(0, 3);
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    const team = () => canvas.getByRole("textbox", { name: "Time de Bruno Reis" }) as HTMLInputElement;
+    const clicked: ArkDataViewKey[] = [];
+    el.addEventListener("ark-row-click", (event) => {
+      clicked.push((event as CustomEvent<ArkDataViewRowClickDetail>).detail.key);
+    });
+
+    team().focus();
+    await userEvent.keyboard("!");
+    el.rows = el.rows.map((user) => (user.id === 3 ? { ...user, name: "Outro nome" } : user));
+    await expect(canvas.getByText("Outro nome")).toBeVisible();
+    await expect(team()).toHaveValue(el.rows[1].team);
+    await expect(team()).toHaveFocus();
+    canvas.getByText("Outro nome").click();
+    await expect(clicked).toEqual([3]);
+  }
+};
+
+// Um acento por tecla morta e uma palavra no teclado do celular chegam ao campo aos poucos. Tirá-lo da página no meio
+// disso a interromperia (sairia "´a", e não "á"): o conteúdo só é refeito quando ela termina.
+export const CellComposition = {
+  tags: ["!autodocs"],
+  render: () => {
+    const el = createDataView({ view: "table", label: "Usuários" }, []);
+    el.columns = [
+      { key: "name", label: "Nome", cardRole: "title" },
+      { key: "team", label: "Time", render: ({ row }) => userControls(el, row).team }
+    ];
+    el.rows = USERS.slice(0, 3);
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    const team = () => canvas.getByRole("textbox", { name: "Time de Bruno Reis" }) as HTMLInputElement;
+    const compose = async (text: string) => {
+      const field = team();
+      field.focus();
+      field.value = text;
+      field.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+      await expect(el.rows[1].team).toBe(text);
+      return field;
+    };
+    const redrawn = (field: HTMLElement) => waitFor(() => expect(team() === field).toBe(false));
+
+    const field = await compose("´");
+    await pause(50);
+    await expect((await compose("á")) === field).toBe(true);
+    field.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+    await redrawn(field);
+    await expect(team()).toHaveValue("á");
+    await expect(team()).toHaveFocus();
+
+    // Trocar o texto por código (uma máscara) encerra a composição sem evento nenhum, e sair do campo também a encerra:
+    // a lista não fica à espera.
+    const masked = await compose("ab");
+    masked.value = "AB";
+    await redrawn(masked);
+    const left = await compose("abc");
+    left.blur();
+    await redrawn(left);
+    await expect(team()).toHaveValue("abc");
+  }
+};
+
+// O app que devolve o mesmo nó para a mesma célula guarda o que a pessoa digitou num campo que ele não lê. O nó só muda
+// de lugar, e a página não ouve o foco sair nem voltar: um campo que grava ao perder o foco grava uma vez, na saída.
+export const CellNodeKept = {
+  tags: ["!autodocs"],
+  render: () => {
+    const fields = new Map<number, HTMLInputElement>();
+    return createDataView({ view: "table", label: "Usuários" }, USERS.slice(0, 3), [
+      {
+        key: "note",
+        label: "Nota",
+        render: ({ row }) => {
+          const field = fields.get(row.id) ?? document.createElement("input");
+          field.setAttribute("aria-label", `Nota de ${row.name}`);
+          fields.set(row.id, field);
+          return field;
+        }
+      },
+      { key: "name", label: "Nome", cardRole: "title" }
+    ]);
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    const field = within(canvasElement).getByRole("textbox", { name: "Nota de Bruno Reis" }) as HTMLInputElement;
+    const heard: string[] = [];
+    for (const type of ["focus", "focusin", "blur", "focusout"]) {
+      field.addEventListener(type, () => heard.push(type));
+    }
+    field.focus();
+    await userEvent.keyboard("abc");
+    field.setSelectionRange(1, 1);
+    await expect(heard).toEqual(["focus", "focusin"]);
+
+    const kept = async () => {
+      await expect(field.isConnected).toBe(true);
+      await expect(field).toHaveFocus();
+      await expect(field).toHaveValue("abc");
+      await expect(field.selectionStart).toBe(1);
+      await expect(heard).toEqual(["focus", "focusin"]);
+    };
+    el.rows = el.rows.map((user) => (user.id === 3 ? { ...user, name: "Outro nome" } : user));
+    await kept();
+    el.view = "cards";
+    await kept();
+
+    await userEvent.tab();
+    await expect(field).not.toHaveFocus();
+    await expect(heard).toEqual(["focus", "focusin", "blur", "focusout"]);
   }
 };
 

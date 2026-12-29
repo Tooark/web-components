@@ -518,7 +518,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     "page-size": { description: "Itens por página.", type: "number", default: "10" },
     total: { description: "Total de itens.", type: "number", default: "0" },
     "page-sizes": { description: "Opções do seletor de itens por página, separadas por vírgula.", type: "string" },
-    siblings: { description: "Páginas de cada lado da atual.", type: "number", default: "1" }
+    siblings: { description: "Páginas de cada lado da atual, até 5.", type: "number", default: "1" }
   },
   "ark-tabs": {
     value: {

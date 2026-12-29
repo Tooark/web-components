@@ -21,6 +21,7 @@ import {
   type ArkSize,
   announce,
   coerceBooleanAttr,
+  focusableElements,
   resolveLocale
 } from "@tooark/core";
 import type { ArkElementClass } from "../register-elements";
@@ -63,6 +64,8 @@ const SORT_SVG: Record<"none" | "asc" | "desc", string> = {
 const DEFAULT_BREAKPOINT = 640;
 /** Folga para sair do modo estreito: a barra de rolagem que aparece e some não faz a apresentação oscilar. */
 const NARROW_HYSTERESIS = 24;
+/** Largura do host, em letras da raiz, abaixo da qual cada ferramenta ocupa uma linha (celular com a letra a 200%). */
+const STACKED_WIDTH = 17;
 /** Distância em px que o ponteiro percorre antes de um toque na alça virar arrasto. */
 const DRAG_THRESHOLD = 4;
 /** Linhas de placeholder enquanto `loading` não tem nenhum registro para mostrar. */
@@ -74,6 +77,8 @@ const SCROLL_EDGE = 48;
 const SCROLL_SPEED = 16;
 /** Janela em ms em que o clique que fechou o menu da alça não o reabre. */
 const MENU_REOPEN_GUARD = 400;
+/** Pausa em ms antes de anunciar o resultado de uma busca, a mesma do ark-combobox. */
+const RESULT_PAUSE = 400;
 
 /** Dentro de uma linha clicável, o que tem comportamento próprio e não dispara `ark-row-click`. */
 const INTERACTIVE =
@@ -160,6 +165,9 @@ const ALIGNMENTS: Record<string, string> = {
 /** Um registro visível: o objeto do app, a chave (e a forma em texto dela, usada no DOM) e a posição em `rows`. */
 type Entry = { row: ArkDataViewRow; key: ArkDataViewKey; id: string; index: number };
 
+/** Registros que passaram na busca, em ordem, e o que decidiu isso: enquanto nada muda, o resultado vale de novo. */
+type Matched = { inputs: unknown[]; entries: Entry[] };
+
 /** Resultado da consulta: os registros da página, o total filtrado e a página efetiva. */
 type Computed = { entries: Entry[]; total: number; page: number; pageSize: number };
 
@@ -177,11 +185,31 @@ type Drag = {
   scroller: Element | null;
 };
 
+/** Célula ou corpo de card com um nó do app dentro: o registro e a coluna (`null` no corpo do card). */
+type AppCell = { el: HTMLElement; id: string; column: string | null };
+
+/** Trecho selecionado de um campo de texto, na forma em que `setSelectionRange` o recebe. */
+type TextRange = Parameters<HTMLInputElement["setSelectionRange"]>;
+
 /**
  * Foco a devolver depois de refazer o conteúdo: a parte e a chave do registro (ou da coluna, no cabeçalho). `index`
  * é a posição na tela que herda o foco quando o registro saiu da página (movido para o início ou o fim da lista).
+ * Num controle do app (`cell`), o próprio nó, que os wrappers reaproveitam, e o que acha o equivalente no nó novo que
+ * um `render` devolve: a coluna, a posição entre os focáveis dali e o trecho selecionado do texto.
  */
-type FocusToken = { part: "sort" | "handle" | "select" | "select-all" | "row"; id: string; index?: number };
+type FocusToken =
+  | { part: "sort" | "handle" | "select" | "select-all" | "row"; id: string; index?: number }
+  | {
+      part: "cell";
+      id: string;
+      column: string | null;
+      node: HTMLElement;
+      position: number;
+      text: TextRange | null;
+    };
+
+/** Busca cujo resultado o leitor de tela ainda não ouviu: a pausa em curso, se a resposta já chegou e se a demora foi dita. */
+type PendingResult = { timer: number | null; answered: boolean; saidLoading: boolean };
 
 /** O que cada passada de renderização precisa saber, calculado uma vez em updateAppearance. */
 // Faixa do destaque (`rowIntent`) no início lógico da linha ou do card: sombra interna, que não muda o tamanho (uma
@@ -253,12 +281,16 @@ function isEmpty(value: unknown): boolean {
   return value === null || value === undefined || value === "";
 }
 
+/** Comparador de texto da ordenação, um só para todos os pares: `localeCompare` com opções monta outro a cada chamada. */
+let textCollator: Intl.Collator | null = null;
+
 /** Comparação padrão da ordenação: números, datas e booleanos pelo valor, o resto como texto (números dentro dele). */
 function compareValues(a: unknown, b: unknown): number {
   if (typeof a === "number" && typeof b === "number") return a - b;
   if (a instanceof Date && b instanceof Date) return a.getTime() - b.getTime();
   if (typeof a === "boolean" && typeof b === "boolean") return Number(a) - Number(b);
-  return textOf(a).localeCompare(textOf(b), undefined, { numeric: true, sensitivity: "base" });
+  textCollator ??= new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+  return textCollator.compare(textOf(a), textOf(b));
 }
 
 /** "chave:asc" ou "chave:desc" → ordenação; sem chave não há ordenação. */
@@ -270,6 +302,29 @@ function parseSort(raw: string | null): ArkDataViewSort | null {
   if (!key) return null;
   const direction = colon >= 0 && value.slice(colon + 1).toLowerCase() === "desc" ? "desc" : "asc";
   return { key, direction };
+}
+
+/** O trecho selecionado de um campo de texto; `null` no que não é um e nos tipos que não o contam (`number`). */
+function textRange(el: HTMLElement): TextRange | null {
+  const { selectionStart, selectionEnd, selectionDirection } = el as HTMLInputElement;
+  return typeof selectionStart === "number" ? [selectionStart, selectionEnd, selectionDirection ?? undefined] : null;
+}
+
+/**
+ * Tira o nó em foco do documento, ou lhe devolve o foco, sem que a página ouça: para o app o foco nunca saiu dali, e um
+ * campo que salva ao perdê-lo salvaria a cada redesenho. Só o Chromium dispara `blur` ao tirar o nó; os três, ao focar.
+ */
+function quietly(node: Element, change: () => void): void {
+  const types = ["blur", "focusout", "focus", "focusin"];
+  const swallow = (event: Event): void => {
+    if (event.target === node) event.stopImmediatePropagation();
+  };
+  for (const type of types) window.addEventListener(type, swallow, true);
+  try {
+    change();
+  } finally {
+    for (const type of types) window.removeEventListener(type, swallow, true);
+  }
 }
 
 /** Ancestral que rola na vertical; `null` quando quem rola é a página. */
@@ -366,17 +421,24 @@ export class ArkDataView extends HTMLElementBase {
   /** Registros visíveis e os nós deles, na ordem da tela. */
   private visible: Entry[] = [];
   private rowOrder: HTMLElement[] = [];
+  /** Onde estão os nós do app no conteúdo à vista, para o foco num controle deles voltar quando ele é refeito. */
+  private appCells: AppCell[] = [];
   /** Consulta da última renderização, para `query` não refazer busca e ordenação. */
   private computed: Computed | null = null;
+  /** Busca e ordenação já feitas, para trocar de página, ligar `loading` ou mudar o `label` não as refazer. */
+  private matched: Matched | null = null;
   private ownClasses: string[] = [];
   private syncingClass = false;
   private slotObserver: MutationObserver | null = null;
   private resizeObserver: ResizeObserver | null = null;
   /** O host está mais estreito que `breakpoint`: `auto` vira cards e a barra de ferramentas empilha. */
   private narrow = false;
+  /** Letra da raiz, em px, com que as ferramentas ficaram uma por linha (`data-ark-stacked`); 0 fora desse estado. */
+  private stackedText = 0;
   /** Quadro agendado para reagir a uma mudança de largura. */
   private resizeFrame: number | null = null;
   private searchTimer: number | null = null;
+  private pendingResult: PendingResult | null = null;
   private drag: Drag | null = null;
   /** Quadro agendado da rolagem automática de um arrasto. */
   private scrollFrame: number | null = null;
@@ -391,6 +453,11 @@ export class ArkDataView extends HTMLElementBase {
   private pendingFocus: FocusToken | null = null;
   /** Várias gravações de atributo numa só mudança (ordenação e página) renderizam uma vez, ao fim. */
   private suspended = false;
+  /** O conteúdo está sendo trocado; `outdated`: algo mudou no meio disso, ou de uma composição, e falta uma passada. */
+  private swapping = false;
+  private outdated = false;
+  /** Campo do app em que a pessoa compõe um acento ou uma palavra, e o texto dele no último `input`. */
+  private composing: { field: HTMLInputElement; text: string } | null = null;
 
   static get observedAttributes(): string[] {
     return [
@@ -446,6 +513,7 @@ export class ArkDataView extends HTMLElementBase {
     }
     // Medido antes da primeira renderização, para `auto` já nascer na apresentação certa.
     this.narrow = this.measureNarrow();
+    this.syncStacked();
     if (!this.resizeObserver && typeof ResizeObserver !== "undefined") {
       // No quadro seguinte: trocar de apresentação dentro do próprio callback muda a altura do host, e o navegador
       // acusa um laço de ResizeObserver.
@@ -471,7 +539,10 @@ export class ArkDataView extends HTMLElementBase {
     this.resizeFrame = null;
     if (this.searchTimer !== null) window.clearTimeout(this.searchTimer);
     this.searchTimer = null;
+    this.dropResult();
     this.endDrag();
+    this.stopAwaitingRelease();
+    this.suppressHandleClick = false;
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
@@ -483,6 +554,7 @@ export class ArkDataView extends HTMLElementBase {
     // Atributos JSON: só o valor inicial; a propriedade é a fonte a partir daí.
     if (name === "rows") this.setRows(parseList(newValue));
     if (name === "columns") this.setColumns(parseList(newValue));
+    if (name === "total" || name === "loading") this.noteAnswer();
     if (!this.contentEl || !this.isConnected || this.suspended) return;
     this.updateAppearance();
   }
@@ -787,6 +859,7 @@ export class ArkDataView extends HTMLElementBase {
   private setRows(rows: ArkDataViewRow[]): void {
     const previous = this.rowsModel;
     this.rowsModel = rows.filter((row) => typeof row === "object" && row !== null);
+    if (this.mode === "server") this.noteAnswer();
     if (this.selection.size === 0 || this.mode === "server") return;
     const before = new Set(previous.map((row, index) => String(this.keyOf(row, index))));
     const after = new Set(this.rowsModel.map((row, index) => String(this.keyOf(row, index))));
@@ -805,21 +878,28 @@ export class ArkDataView extends HTMLElementBase {
   // Registros da página: no modo "server" são os que o app entregou; no "client" passam por busca, ordenação e
   // corte. A página é limitada ao total de páginas, sem reescrever o atributo.
   private compute(): Computed {
-    const all = this.rowsModel.map((row, index): Entry => {
+    const server = this.mode === "server";
+    let entries = this.matchEntries();
+    const total = (server ? this.total : null) ?? entries.length;
+    const pageSize = this.pageSize;
+    const page = pageSize > 0 ? Math.min(this.page, Math.max(1, Math.ceil(total / pageSize))) : 1;
+    if (!server && pageSize > 0) entries = entries.slice((page - 1) * pageSize, page * pageSize);
+    return { entries, total, page, pageSize };
+  }
+
+  // Os registros com a chave de cada um e, no modo "client", já buscados e ordenados. Um registro alterado no lugar só
+  // é buscado e ordenado pelos valores novos quando `rows` é gravado de novo.
+  private matchEntries(): Entry[] {
+    const client = this.mode === "client";
+    const inputs = [this.rowsModel, this.columnsModel, client, this.rowKey, this.search, this.getAttribute("sort")];
+    const last = this.matched;
+    if (last && inputs.every((input, index) => input === last.inputs[index])) return last.entries;
+
+    let entries = this.rowsModel.map((row, index): Entry => {
       const key = this.keyOf(row, index);
       return { row, key, id: String(key), index };
     });
-    const pageSize = this.pageSize;
-    const clamp = (total: number): number =>
-      pageSize > 0 ? Math.min(this.page, Math.max(1, Math.ceil(total / pageSize))) : 1;
-
-    if (this.mode === "server") {
-      const total = this.total ?? all.length;
-      return { entries: all, total, page: clamp(total), pageSize };
-    }
-
-    let entries = all;
-    const search = fold(this.search.trim());
+    const search = client ? fold(this.search.trim()) : "";
     if (search) {
       const columns = this.columnsModel.filter((column) => column.searchable !== false);
       entries = entries.filter((entry) =>
@@ -827,7 +907,7 @@ export class ArkDataView extends HTMLElementBase {
       );
     }
 
-    const sort = this.sort;
+    const sort = client ? this.sort : null;
     if (sort) {
       const column = this.columnsModel.find((item) => item.key === sort.key);
       const direction = sort.direction === "desc" ? -1 : 1;
@@ -846,10 +926,8 @@ export class ArkDataView extends HTMLElementBase {
       });
     }
 
-    const total = entries.length;
-    const page = clamp(total);
-    if (pageSize > 0) entries = entries.slice((page - 1) * pageSize, page * pageSize);
-    return { entries, total, page, pageSize };
+    this.matched = { inputs, entries };
+    return entries;
   }
 
   /** Texto principal de um registro (a coluna de título, ou a primeira), para os rótulos acessíveis. */
@@ -862,17 +940,62 @@ export class ArkDataView extends HTMLElementBase {
 
   // Aplica uma mudança de consulta (os atributos são a fonte), renderiza uma vez e publica a consulta inteira.
   private changeQuery(reason: ArkDataViewQueryChangeDetail["reason"], apply: () => void): void {
+    // Ordenar e trocar de página têm a própria fala: o resultado de uma busca anterior não pode tomar o lugar dela.
+    this.dropResult();
+    if (reason === "search") {
+      this.pendingResult = { timer: null, answered: this.mode === "client", saidLoading: false };
+    }
     this.suspended = true;
     apply();
     this.suspended = false;
     this.updateAppearance();
     const detail: ArkDataViewQueryChangeDetail = { ...this.query, reason };
     this.dispatchEvent(new CustomEvent("ark-query-change", { detail, bubbles: true, composed: true }));
+    this.awaitResult();
+  }
+
+  // Quem busca com leitor de tela continua com o foco no campo: o resultado é anunciado depois de uma pausa na
+  // digitação. No modo "server" ele só é lido com a resposta do app, que chega em partes (no React, `rows` depois de
+  // `total` e de `loading`): cada parte recomeça a pausa. A carga só é dita na busca que demora, e uma vez.
+  private awaitResult(): void {
+    const pending = this.pendingResult;
+    if (!pending) return;
+    if (pending.timer !== null) window.clearTimeout(pending.timer);
+    pending.timer = window.setTimeout(() => {
+      pending.timer = null;
+      const locale = this.getLocale();
+      if (this.loading) {
+        if (!pending.saidLoading) announce(locale.loading);
+        pending.saidLoading = true;
+      } else if (pending.answered) {
+        this.pendingResult = null;
+        const total = this.computed?.total ?? 0;
+        announce(total === 0 ? locale.noResults : locale.resultCount.replace("{count}", String(total)));
+      }
+    }, RESULT_PAUSE);
+  }
+
+  // O app mexeu no que responde a uma busca (os registros, o total, a carga).
+  private noteAnswer(): void {
+    if (!this.pendingResult) return;
+    this.pendingResult.answered = !this.loading;
+    this.awaitResult();
+  }
+
+  private dropResult(): void {
+    if (this.pendingResult?.timer) window.clearTimeout(this.pendingResult.timer);
+    this.pendingResult = null;
   }
 
   // Buscar, ordenar ou trocar os itens por página volta para a primeira página.
   private resetPage(): void {
     if (this.page !== 1) this.setAttribute("page", "1");
+  }
+
+  // Só "selecionar tudo" e "limpar" dizem quantos ficaram: a caixa de cada registro já fala o próprio estado. Antes do
+  // evento, para a mensagem de um app que já anunciava no handler dele continuar valendo.
+  private announceSelection(count: number): void {
+    announce(this.getLocale().selectedCount.replace("{count}", String(count)));
   }
 
   private emitSelection(): void {
@@ -997,6 +1120,7 @@ export class ArkDataView extends HTMLElementBase {
       else this.selection.delete(entry.id);
     }
     this.syncSelection(this.getLocale());
+    if (part === "select-all") this.announceSelection(this.selection.size);
     this.emitSelection();
   };
 
@@ -1007,7 +1131,21 @@ export class ArkDataView extends HTMLElementBase {
     return width < this.breakpoint + (this.narrow ? NARROW_HYSTERESIS : 0);
   }
 
+  // Só muda o lugar das ferramentas (components.css), então não refaz o conteúdo. A folga vale enquanto a letra é a
+  // mesma: diminuir a letra desfaz a pilha na hora.
+  private syncStacked(): void {
+    const width = this.getBoundingClientRect().width;
+    if (width === 0) return;
+    const text = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const slack = this.stackedText === text ? NARROW_HYSTERESIS : 0;
+    const stacked = width < STACKED_WIDTH * text + slack;
+    this.stackedText = stacked ? text : 0;
+    this.toggleAttribute("data-ark-stacked", stacked);
+  }
+
+  // Também roda quando só a letra da raiz muda: a altura do host muda com ela.
   private handleResize(): void {
+    this.syncStacked();
     const narrow = this.measureNarrow();
     if (narrow !== this.narrow) {
       this.narrow = narrow;
@@ -1207,6 +1345,10 @@ export class ArkDataView extends HTMLElementBase {
       event.preventDefault();
       if (handle.hasPointerCapture(this.drag.pointerId)) handle.releasePointerCapture(this.drag.pointerId);
       this.endDrag();
+      // O botão do mouse continua apertado: o `click` que vem ao soltar não é um toque na alça.
+      this.suppressHandleClick = true;
+      window.addEventListener("pointerup", this.handleCancelledRelease, true);
+      window.addEventListener("pointercancel", this.handleCancelledRelease, true);
       return;
     }
     const rowEl = handle.closest<HTMLElement>("[data-ark-row]");
@@ -1221,6 +1363,20 @@ export class ArkDataView extends HTMLElementBase {
     const to = from + step;
     if (to >= 0 && to < this.rowOrder.length) this.moveRow(from, to);
   };
+
+  // O botão do mouse que segurava um arrasto cancelado subiu. O `click` dele vem na mesma leva de eventos: a alça volta
+  // a responder logo depois.
+  private readonly handleCancelledRelease = (): void => {
+    this.stopAwaitingRelease();
+    window.setTimeout(() => {
+      this.suppressHandleClick = false;
+    }, 0);
+  };
+
+  private stopAwaitingRelease(): void {
+    window.removeEventListener("pointerup", this.handleCancelledRelease, true);
+    window.removeEventListener("pointercancel", this.handleCancelledRelease, true);
+  }
 
   private endDrag(): void {
     if (this.scrollFrame !== null) cancelAnimationFrame(this.scrollFrame);
@@ -1307,7 +1463,8 @@ export class ArkDataView extends HTMLElementBase {
     this.append(...tail);
     const afterToolbar = users[cut] ?? tail[0] ?? null;
     for (const node of middle) this.insertBefore(node, afterToolbar);
-    const first = users[0] ?? middle[0] ?? tail[0] ?? null;
+    // Sem `toolbar`, `middle` já está antes dos filhos do usuário, e a busca vai antes dele.
+    const first = (cut > 0 ? users[0] : middle[0]) ?? tail[0] ?? null;
     for (const node of head) this.insertBefore(node, first);
     if (this.contentEl) this.contentEl.scrollLeft = scrollLeft;
     if (focused && document.activeElement !== focused) focused.focus();
@@ -1380,7 +1537,10 @@ export class ArkDataView extends HTMLElementBase {
     const clear = document.createElement("ark-button") as ArkButton;
     clear.setAttribute("variant", "ghost");
     clear.setAttribute("intent", "neutral");
-    clear.addEventListener("click", () => this.clearSelection());
+    clear.addEventListener("click", () => {
+      this.announceSelection(0);
+      this.clearSelection();
+    });
     selection.append(selectionAll, selectionCount, clear);
     selection.addEventListener("change", this.handleSelectChange);
 
@@ -1389,6 +1549,10 @@ export class ArkDataView extends HTMLElementBase {
     content.addEventListener("click", this.handleContentClick);
     content.addEventListener("keydown", this.handleContentKeydown);
     content.addEventListener("change", this.handleSelectChange);
+    // Na captura, para saber da composição antes do app, que grava `rows` ao ouvir o campo.
+    content.addEventListener("input", this.handleComposition, true);
+    content.addEventListener("compositionend", this.handleComposed);
+    content.addEventListener("focusout", this.handleComposed);
 
     const footer = document.createElement("div");
     footer.setAttribute("data-ark-chrome", "footer");
@@ -1426,9 +1590,42 @@ export class ArkDataView extends HTMLElementBase {
       typeof column.render === "function"
         ? column.render({ row: entry.row, column, value, index: entry.index, view: layout })
         : undefined;
-    if (custom instanceof Node) target.appendChild(custom);
+    if (custom instanceof Node) this.placeNode(target, custom, entry, column.key);
     else target.textContent = custom === null || custom === undefined ? textOf(value) : String(custom);
     applyTestHooks(this, "data-view", target, "cell");
+  }
+
+  private readonly handleComposition = (event: Event): void => {
+    const field = event.target as HTMLInputElement;
+    this.composing = (event as InputEvent).isComposing ? { field, text: field.value } : null;
+  };
+
+  private readonly handleComposed = (): void => {
+    this.composing = null;
+    this.redrawLater();
+  };
+
+  // Um acento por tecla morta ou uma palavra no teclado do celular ainda pela metade: sair da página a interromperia, e
+  // o redesenho espera. Um texto trocado por código (a máscara do app) já a encerrou, sem evento nenhum.
+  private isComposing(): boolean {
+    if (!this.composing) return false;
+    const { field, text } = this.composing;
+    return field === document.activeElement && field.value === text;
+  }
+
+  // A passada que faltou. Numa tarefa à parte, depois do `input` com que o Firefox encerra uma composição.
+  private redrawLater(): void {
+    window.setTimeout(() => {
+      if (this.outdated && this.isConnected && !this.isComposing()) this.updateAppearance();
+    });
+  }
+
+  // Um nó que o app (ou o wrapper) devolve de novo só muda de lugar, com o foco que estiver dentro dele.
+  private placeNode(target: HTMLElement, node: Node, entry: Entry, column: string | null): void {
+    const active = document.activeElement;
+    if (active && node.contains(active)) quietly(active, () => target.appendChild(node));
+    else target.appendChild(node);
+    this.appCells.push({ el: target, id: entry.id, column });
   }
 
   private createHandle(entry: Entry, ctx: RenderContext): HTMLButtonElement {
@@ -1686,7 +1883,7 @@ export class ArkDataView extends HTMLElementBase {
       if (custom !== null && custom !== undefined) {
         const body = document.createElement("div");
         body.className = "ark:min-w-0";
-        if (custom instanceof Node) body.appendChild(custom);
+        if (custom instanceof Node) this.placeNode(body, custom, entry, null);
         else body.textContent = String(custom);
         applyTestHooks(this, "data-view", body, "card-body");
         card.appendChild(body);
@@ -1735,6 +1932,8 @@ export class ArkDataView extends HTMLElementBase {
 
     if (ctx.layout === "table") {
       const table = document.createElement("table");
+      // Linhas sem nada escrito: para o leitor de tela, só o `aria-busy` do conteúdo.
+      table.setAttribute("aria-hidden", "true");
       table.className = "ark:w-full ark:border-collapse";
       const body = document.createElement("tbody");
       const columns = Math.max(1, ctx.columns.length);
@@ -1767,14 +1966,35 @@ export class ArkDataView extends HTMLElementBase {
     return list;
   }
 
-  // Refaz o conteúdo (tabela, cards, placeholders ou vazio) e devolve o foco ao mesmo controle do mesmo registro.
-  private renderContent(ctx: RenderContext, loading: boolean): void {
-    if (!this.contentEl) return;
-    const content = this.contentEl;
+  // Refaz o conteúdo e devolve o foco ao mesmo controle do mesmo registro. Responde `false` quando outra passada já
+  // cuidou de tudo: o Chromium dispara `change` e `blur` no campo em foco que sai do documento, e o app que salva ali
+  // grava `rows` com o conteúdo pela metade.
+  private renderContent(ctx: RenderContext, loading: boolean): boolean {
     const focus = this.pendingFocus ?? this.captureFocus();
     this.pendingFocus = null;
+    this.outdated = false;
+    this.swapping = true;
+    try {
+      this.swapContent(ctx, loading);
+    } finally {
+      this.swapping = false;
+    }
+    if (this.outdated) {
+      this.pendingFocus = focus;
+      this.updateAppearance();
+      return false;
+    }
+    if (focus) this.restoreFocus(focus);
+    return true;
+  }
+
+  // Tabela, cards, placeholders ou vazio, no lugar do que estava.
+  private swapContent(ctx: RenderContext, loading: boolean): void {
+    if (!this.contentEl) return;
+    const content = this.contentEl;
     this.rowEls.clear();
     this.rowOrder = [];
+    this.appCells = [];
     this.visible = ctx.entries;
     this.headAllEl = null;
 
@@ -1807,13 +2027,17 @@ export class ArkDataView extends HTMLElementBase {
       content.className = ["ark:min-w-0", dimmed].join(" ").trim();
       content.replaceChildren(this.buildCards(ctx));
     }
-
-    if (focus) this.restoreFocus(focus);
   }
 
   private captureFocus(): FocusToken | null {
     const active = document.activeElement;
     if (!(active instanceof HTMLElement) || !this.contentEl?.contains(active)) return null;
+    // Primeiro as células do app: nelas pode haver outro data-view, com partes de mesmo nome.
+    const cell = this.appCells.find(({ el }) => el.contains(active));
+    if (cell) {
+      const position = focusableElements(cell.el).indexOf(active);
+      return { part: "cell", id: cell.id, column: cell.column, node: active, position, text: textRange(active) };
+    }
     const sort = active.closest<HTMLElement>("[data-ark-sort-key]");
     if (sort) return { part: "sort", id: sort.dataset.arkSortKey ?? "" };
     if (active.closest('[data-ark-chrome="select-all"]')) return { part: "select-all", id: "" };
@@ -1836,6 +2060,22 @@ export class ArkDataView extends HTMLElementBase {
       this.headAllEl?.focus();
       return;
     }
+    // Sem rolar até o controle do app: numa atualização periódica, a pessoa pode estar lendo outra parte da página.
+    if (token.part === "cell") {
+      // O app que ouviu o campo sair pode ter levado o foco a outro lugar.
+      if (document.activeElement !== document.body) return;
+      const { node, text } = token;
+      if (this.contentEl.contains(node)) {
+        quietly(node, () => node.focus({ preventScroll: true }));
+        return;
+      }
+      // Pela coluna, não pela ordem: nos cards o título vem primeiro.
+      const cell = this.appCells.find(({ id, column }) => id === token.id && column === token.column);
+      const control = cell && focusableElements(cell.el)[token.position];
+      control?.focus({ preventScroll: true });
+      if (control && text && textRange(control)) (control as HTMLInputElement).setSelectionRange(...text);
+      return;
+    }
     const fallback =
       token.index === undefined ? undefined : this.rowOrder[Math.min(token.index, this.rowOrder.length - 1)];
     const rowEl = this.rowEls.get(token.id) ?? fallback;
@@ -1850,6 +2090,8 @@ export class ArkDataView extends HTMLElementBase {
     const selectable = this.selectable;
     const cards = this.resolvedView === "cards";
     const count = selectable ? this.selection.size : 0;
+    const active = document.activeElement;
+    const actions = this.querySelector(':scope > [slot="selection"]');
     let marked = 0;
 
     for (const [index, rowEl] of this.rowOrder.entries()) {
@@ -1879,6 +2121,12 @@ export class ArkDataView extends HTMLElementBase {
     this.selectionCountEl.textContent = countText;
     this.clearEl.hidden = count === 0;
     if (this.clearEl.textContent !== locale.clearSelection) this.clearEl.textContent = locale.clearSelection;
+
+    // "Limpar seleção" e as ações em massa somem com a seleção: o foco que estava nelas vai para a caixa de selecionar
+    // tudo, a mais perto dali.
+    if (count === 0 && active && (this.clearEl.contains(active) || actions?.contains(active))) {
+      (cards ? this.selectionAllEl : this.headAllEl)?.focus();
+    }
   }
 
   // Tabela mais larga que o componente rola na horizontal: a área de rolagem vira uma região focável, para o
@@ -1929,6 +2177,12 @@ export class ArkDataView extends HTMLElementBase {
       !this.footerEl ||
       !this.paginationEl
     ) {
+      return;
+    }
+
+    if (this.swapping || this.isComposing()) {
+      this.outdated = true;
+      this.redrawLater();
       return;
     }
 
@@ -2003,9 +2257,11 @@ export class ArkDataView extends HTMLElementBase {
       applyTestHooks(this, "data-view", toggle, `view-${toggle.value}`);
     }
 
-    this.renderContent(ctx, loading);
+    if (!this.renderContent(ctx, loading)) return;
 
-    this.selectionEl.className = ["ark:flex ark:items-center ark:gap-2 ark:text-fg-soft", size.text].join(" ");
+    this.selectionEl.className = ["ark:flex ark:flex-wrap ark:items-center ark:gap-2 ark:text-fg-soft", size.text].join(
+      " "
+    );
     syncAttr(this.selectionAllEl, "size", size.check);
     syncAttr(this.clearEl, "size", size.control === "xl" ? "md" : size.control === "lg" ? "sm" : "xs");
     this.syncSelection(locale);

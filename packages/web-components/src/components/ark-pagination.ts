@@ -24,6 +24,8 @@ const NEXT_SVG =
 
 /** Itens por página quando `page-size` falta ou é inválido. */
 const DEFAULT_PAGE_SIZE = 10;
+/** Teto de `siblings`: cada vizinha é um botão refeito a cada troca de página, e um valor enorme prenderia a aba. */
+const MAX_SIBLINGS = 5;
 
 /** Um item da faixa de páginas: um número ou uma reticência. */
 type PageItem = number | "gap";
@@ -75,6 +77,8 @@ export class ArkPagination extends HTMLElementBase {
   private writtenLabel: string | null = null;
   /** Várias gravações de atributo numa só mudança (página e itens por página) renderizam uma vez, ao fim. */
   private suspended = false;
+  /** Quem estava em foco quando `disabled` ligou, para o foco voltar quando ele desligar: ver `focusedPart`. */
+  private heldFocus: string | null = null;
 
   static get observedAttributes(): string[] {
     return [
@@ -103,6 +107,7 @@ export class ArkPagination extends HTMLElementBase {
 
   disconnectedCallback(): void {
     unfollowArkLocale(this);
+    this.heldFocus = null;
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
@@ -154,9 +159,9 @@ export class ArkPagination extends HTMLElementBase {
     reflectAttr(this, "page-sizes", list || null);
   }
 
-  /** Páginas vizinhas da atual exibidas de cada lado. Padrão: 1. */
+  /** Páginas vizinhas da atual exibidas de cada lado, até 5. Padrão: 1. */
   get siblings(): number {
-    return intAttr(this, "siblings", 1, 0);
+    return Math.min(MAX_SIBLINGS, intAttr(this, "siblings", 1, 0));
   }
 
   set siblings(value: number | string | null | undefined) {
@@ -255,15 +260,46 @@ export class ArkPagination extends HTMLElementBase {
     return button;
   }
 
-  // A faixa é refeita a cada mudança; o foco que estava nela volta para o mesmo papel (anterior, próxima ou a
-  // página atual), para o teclado seguir de onde parou.
+  /** O que está em foco aqui dentro: o `data-ark-page` de um botão da faixa, "size" no seletor, ou `null`. */
+  private focusedPart(): string | null {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || !this.contains(active)) return null;
+    return this.sizeEl?.contains(active) ? "size" : (active.dataset.arkPage ?? null);
+  }
+
+  private focusPart(part: string, options?: FocusOptions): void {
+    if (part === "size") {
+      this.sizeEl?.focus(options);
+      return;
+    }
+    const edge = part === "previous" || part === "next" ? part : null;
+    const target =
+      (edge && this.listEl?.querySelector<HTMLButtonElement>(`button[data-ark-page="${edge}"]:not(:disabled)`)) ||
+      this.listEl?.querySelector<HTMLButtonElement>('button[aria-current="page"]');
+    target?.focus(options);
+  }
+
+  // A faixa é refeita a cada mudança; o foco que estava nela volta para o mesmo papel (anterior, próxima ou a página
+  // atual), para o teclado seguir de onde parou. Com `disabled` (uma lista que carrega a página pedida) ninguém aqui
+  // segura o foco: ele volta quando `disabled` desliga, se a pessoa não foi a outro lugar nesse meio-tempo, e sem
+  // rolar a página até ele.
+  private syncFocus(focused: string | null): void {
+    if (this.disabled) {
+      this.heldFocus = focused ?? this.heldFocus;
+      return;
+    }
+    const held = this.heldFocus;
+    this.heldFocus = null;
+    const active = document.activeElement;
+    if (focused) this.focusPart(focused);
+    else if (held && (!active || active === document.body)) this.focusPart(held, { preventScroll: true });
+  }
+
   private syncPages(locale: ArkLocale, size: ArkSize, intent: ArkIntent): void {
     if (!this.listEl) return;
     const page = this.page;
     const pageCount = this.pageCount;
     const disabled = this.disabled;
-    const active = document.activeElement;
-    const focused = active instanceof HTMLElement && this.listEl.contains(active) ? active.dataset.arkPage : undefined;
 
     // Altura e largura mínima pelo token --ark-size-*, como os outros controles: um número de um dígito fica quadrado.
     const sizes: Record<ArkSize, string> = {
@@ -356,13 +392,6 @@ export class ArkPagination extends HTMLElementBase {
     add(next, "next");
 
     this.listEl.replaceChildren(...items);
-
-    if (focused === undefined) return;
-    const edge = focused === "previous" || focused === "next" ? focused : null;
-    const target =
-      (edge && this.listEl.querySelector<HTMLButtonElement>(`button[data-ark-page="${edge}"]:not(:disabled)`)) ||
-      this.listEl.querySelector<HTMLButtonElement>('button[aria-current="page"]');
-    target?.focus();
   }
 
   private syncPageSize(locale: ArkLocale, size: ArkSize): void {
@@ -435,10 +464,12 @@ export class ArkPagination extends HTMLElementBase {
       .replace("{to}", String(Math.min(page * pageSize, total)))
       .replace("{total}", String(total));
 
+    const focused = this.focusedPart();
     this.syncPageSize(locale, size);
 
     this.listEl.className = "ark:flex ark:list-none ark:flex-wrap ark:items-center ark:gap-1";
     this.syncPages(locale, size, intent);
+    this.syncFocus(focused);
 
     applyTestHooks(this, "pagination", this);
     applyTestHooks(this, "pagination", this.summaryEl, "summary");
