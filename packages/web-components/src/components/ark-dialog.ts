@@ -14,6 +14,7 @@ import {
 } from "@tooark/core";
 import { autofocusTarget } from "./autofocus-target";
 import { headingTag, retagHeading } from "./heading-level";
+import { cssLength, setHostSize } from "./host-size";
 import { HTMLElementBase } from "./html-element-base";
 import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
@@ -31,13 +32,6 @@ const CLOSE_SVG = `
 
 /** Contador para o id do título, que o `aria-labelledby` do painel referência. */
 let dialogSeq = 0;
-
-/** Normaliza uma medida vinda de atributo: número sem unidade vira px; vazio vira null. */
-function cssLength(value: string | null): string | null {
-  const trimmed = (value || "").trim();
-  if (!trimmed) return null;
-  return /^\d+(\.\d+)?$/.test(trimmed) ? `${trimmed}px` : trimmed;
-}
 
 type ArkDialogState = "closed" | "open" | "closing";
 
@@ -309,12 +303,7 @@ export class ArkDialog extends HTMLElementBase {
   /** Medidas próprias em custom properties inline do host, lidas pelas classes `ark:w-(--ark-dialog-width)` etc. */
   private syncDimensions(): void {
     for (const axis of ["width", "height"] as const) {
-      const value = cssLength(this.getAttribute(axis));
-      if (value) {
-        this.style.setProperty(`--ark-dialog-${axis}`, value);
-      } else {
-        this.style.removeProperty(`--ark-dialog-${axis}`);
-      }
+      setHostSize(this, `--ark-dialog-${axis}`, cssLength(this.getAttribute(axis)));
     }
   }
 
@@ -372,7 +361,7 @@ export class ArkDialog extends HTMLElementBase {
       this.headerEl = header;
     }
     this.headerEl.className =
-      "ark:sticky ark:top-0 ark:z-10 ark:-mx-6 ark:flex ark:items-start ark:gap-4 ark:bg-surface ark:px-6 ark:pt-6 ark:pb-4";
+      "ark:sticky ark:top-(--ark-panel-stick) ark:z-10 ark:-mx-6 ark:flex ark:items-start ark:gap-4 ark:bg-surface ark:px-6 ark:pt-6 ark:pb-4";
 
     if (label) {
       const tag = headingTag(this, 2);

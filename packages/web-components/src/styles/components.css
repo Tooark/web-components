@@ -338,6 +338,18 @@
   }
 
   /*
+   * A que distância da borda do painel o cabeçalho e o rodapé ficam presos (dialog e drawer). Com 0 eles param nela. Numa
+   * janela baixa para o tamanho da letra, como a de um celular com a letra a 200%, os dois ocupavam o painel inteiro e
+   * nenhum campo aparecia: ali a distância é um número negativo enorme, que os solta, e eles rolam com o corpo. O mínimo é
+   * de 16rem de altura, mais o que falta para 26rem de largura, porque numa janela estreita o título quebra em mais linhas
+   * e os botões se empilham. O `rem` conta também a letra que o próprio app aumenta na raiz, o que uma media query não vê.
+   */
+  ark-dialog,
+  ark-drawer {
+    --ark-panel-stick: min(0px, (100dvh - 16rem - max(0rem, 26rem - 100vw)) * 999);
+  }
+
+  /*
    * Fechado, o host não aparece nem com um utilitário de display do app nele (`class="flex flex-col"` num diálogo é
    * comum): desde a subcamada das utilities o app vence a biblioteca, e o `display: none` comum deixava o painel
    * fechado solto na página. O mesmo vale para drawer, paleta, menu, popover e o balão do tooltip, abaixo.
@@ -380,7 +392,7 @@
   ark-dialog > [slot="footer"] {
     order: 1;
     position: sticky;
-    bottom: 0;
+    bottom: var(--ark-panel-stick);
     margin-top: auto;
     z-index: 1;
     display: flex;
@@ -439,11 +451,11 @@
 
   /* Ações do usuário (um container, como o rodapé) na linha do cabeçalho, entre o título e o fechar: vêm antes dele
      (order), na altura da linha do título (pt-6 do cabeçalho), e ele sobe por cima delas com -mt-12 posto pelo
-     componente. Presas com ele ao rolar, acima do fundo dele; o título reserva a largura delas, medida pelo componente. */
+     componente. Presas com ele ao rolar, acima do fundo dele, que guarda o lugar delas com a largura medida. */
   ark-drawer > [slot="actions"] {
     order: -1;
     position: sticky;
-    top: 1.5rem;
+    top: calc(1.5rem + var(--ark-panel-stick));
     z-index: 11;
     align-self: flex-end;
     display: inline-flex;
@@ -461,7 +473,7 @@
   ark-drawer > [slot="footer"] {
     order: 1;
     position: sticky;
-    bottom: 0;
+    bottom: var(--ark-panel-stick);
     margin-top: auto;
     z-index: 1;
     display: flex;

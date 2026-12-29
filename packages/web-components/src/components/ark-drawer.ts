@@ -20,6 +20,7 @@ import {
 } from "@tooark/core";
 import { autofocusTarget } from "./autofocus-target";
 import { headingTag, retagHeading } from "./heading-level";
+import { cssLength, setHostSize } from "./host-size";
 import { HTMLElementBase } from "./html-element-base";
 import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
@@ -37,13 +38,6 @@ const CLOSE_SVG = `
   </svg>`;
 
 let drawerSeq = 0;
-
-/** Normaliza uma medida vinda de atributo: número sem unidade vira px; vazio vira null. */
-function cssLength(value: string | null): string | null {
-  const trimmed = (value || "").trim();
-  if (!trimmed) return null;
-  return /^\d+(\.\d+)?$/.test(trimmed) ? `${trimmed}px` : trimmed;
-}
 
 type ArkDrawerState = "closed" | "open" | "closing";
 
@@ -370,21 +364,23 @@ export class ArkDrawer extends HTMLElementBase {
     return resolveLocale(this.getAttribute("lang"), this.getAttribute("locale-json") || undefined);
   }
 
-  // Tamanho no eixo da gaveta: preset ou comprimento CSS (número vira px) numa custom property inline.
+  // Tamanho no eixo da gaveta: preset ou comprimento CSS (número vira px) numa custom property inline. Um texto que não é
+  // nenhum dos dois (o `xl`, que só o ark-dialog tem) vale o padrão: o navegador o descartaria, e a gaveta ficaria do
+  // tamanho do conteúdo.
   private sizeClass(horizontal: boolean): string {
-    const raw = (this.getAttribute("size") || "md").trim().toLowerCase();
-    const presets: Record<"sm" | "md" | "lg", { w: string; h: string }> = {
+    const text = (this.getAttribute("size") || "").trim();
+    const name = text.toLowerCase();
+    const length = name === "sm" || name === "md" || name === "lg" ? null : cssLength(text);
+    setHostSize(this, "--ark-drawer-size", length);
+    if (length) return horizontal ? "ark:w-(--ark-drawer-size)" : "ark:h-(--ark-drawer-size)";
+
+    const presets = {
       sm: { w: "ark:w-72", h: "ark:h-64" },
       md: { w: "ark:w-96", h: "ark:h-80" },
       lg: { w: "ark:w-[32rem]", h: "ark:h-[28rem]" }
     };
-    const preset = presets[raw as "sm" | "md" | "lg"];
-    if (preset) {
-      this.style.removeProperty("--ark-drawer-size");
-      return horizontal ? preset.w : preset.h;
-    }
-    this.style.setProperty("--ark-drawer-size", cssLength(raw) ?? "24rem");
-    return horizontal ? "ark:w-(--ark-drawer-size)" : "ark:h-(--ark-drawer-size)";
+    const preset = presets[name === "sm" || name === "lg" ? name : "md"];
+    return horizontal ? preset.w : preset.h;
   }
 
   private computeClasses(): string[] {
@@ -431,10 +427,16 @@ export class ArkDrawer extends HTMLElementBase {
       this.headerEl = header;
     }
     // As ações vêm antes do cabeçalho (order) e ocupam 3rem até o fim da linha do título: ele sobe por cima desse
-    // espaço e guarda ao menos a altura dessa linha.
+    // espaço e guarda ao menos a altura dessa linha. A altura mínima tira a proteção do item flex, e um corpo que rola o
+    // encolhia até ela, com o título por cima dos primeiros campos: daí o shrink-0. O ::after guarda o lugar delas e o do
+    // fechar ao lado do título, e a linha quebra para cima: quando a palavra mais comprida do título não cabe ali, é ele
+    // que desce.
     this.headerEl.className = [
-      "ark:sticky ark:top-0 ark:z-10 ark:-mx-6 ark:flex ark:items-start ark:gap-4 ark:bg-surface ark:px-6 ark:pt-6 ark:pb-4",
-      withActions ? "ark:-mt-12 ark:min-h-16" : ""
+      "ark:sticky ark:top-(--ark-panel-stick) ark:z-10 ark:-mx-6 ark:flex ark:gap-4 ark:bg-surface ark:px-6 ark:pt-6 ark:pb-4",
+      withActions
+        ? "ark:-mt-12 ark:min-h-16 ark:shrink-0 ark:flex-wrap-reverse ark:items-end ark:gap-y-2 ark:after:h-6 ark:after:w-(--ark-drawer-actions-width)"
+        : "ark:items-start",
+      withActions && showClose ? "ark:after:me-10" : ""
     ]
       .join(" ")
       .trim();
@@ -449,10 +451,10 @@ export class ArkDrawer extends HTMLElementBase {
       }
       this.titleEl = retagHeading(this.titleEl, tag);
       this.titleEl.textContent = label;
-      // Com ações, o título deixa livre a largura medida delas mais o espaço entre as duas.
+      // Com ações, só divide a linha com o lugar delas se couber sem partir uma palavra.
       this.titleEl.className = [
         "ark:min-w-0 ark:flex-1 ark:text-base ark:leading-6 ark:font-semibold ark:break-words ark:text-fg",
-        withActions ? "ark:me-[calc(var(--ark-drawer-actions-width,0px)+1rem)]" : ""
+        withActions ? "ark:basis-[min-content]" : ""
       ]
         .join(" ")
         .trim();
@@ -471,8 +473,12 @@ export class ArkDrawer extends HTMLElementBase {
         this.closeEl = button;
       }
       const text = this.getLocale().close;
-      this.closeEl.className =
-        "ark:-my-1 ark:-mr-2 ark:ml-auto ark:inline-flex ark:h-8 ark:w-8 ark:shrink-0 ark:cursor-pointer ark:items-center ark:justify-center ark:rounded-md ark:text-fg-muted ark:transition ark:outline-none ark:hover:bg-surface-muted ark:hover:text-fg ark:focus-visible:ring-2 ark:focus-visible:ring-primary-ring";
+      this.closeEl.className = [
+        "ark:-my-1 ark:-mr-2 ark:ml-auto ark:inline-flex ark:h-8 ark:w-8 ark:shrink-0 ark:cursor-pointer ark:items-center ark:justify-center ark:rounded-md ark:text-fg-muted ark:transition ark:outline-none ark:hover:bg-surface-muted ark:hover:text-fg ark:focus-visible:ring-2 ark:focus-visible:ring-primary-ring",
+        withActions ? "ark:absolute ark:end-6 ark:top-6" : ""
+      ]
+        .join(" ")
+        .trim();
       this.closeEl.setAttribute("aria-label", text);
       this.closeEl.title = text;
     } else {
@@ -495,13 +501,13 @@ export class ArkDrawer extends HTMLElementBase {
     this.actionsObserver?.disconnect();
     this.observedActions = actions;
     if (!actions) {
-      this.style.removeProperty("--ark-drawer-actions-width");
+      setHostSize(this, "--ark-drawer-actions-width", null);
       return;
     }
     if (typeof ResizeObserver === "undefined") return;
     if (!this.actionsObserver) {
       this.actionsObserver = new ResizeObserver(() => {
-        this.style.setProperty("--ark-drawer-actions-width", `${this.observedActions?.offsetWidth ?? 0}px`);
+        setHostSize(this, "--ark-drawer-actions-width", `${this.observedActions?.offsetWidth ?? 0}px`);
       });
     }
     this.actionsObserver.observe(actions);

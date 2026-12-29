@@ -263,7 +263,7 @@ export const HeaderActions = {
     // Sem ações, o cabeçalho volta ao que era.
     actions.remove();
     await waitFor(() => expect(header.className).not.toContain("ark:-mt-12"));
-    await expect(title.className).not.toContain("--ark-drawer-actions-width");
+    await expect(header.className).not.toContain("--ark-drawer-actions-width");
     await expect(drawer.style.getPropertyValue("--ark-drawer-actions-width")).toBe("");
     await near(rect(header).top, rect(drawer).top);
     drawer.appendChild(actions);
@@ -281,6 +281,110 @@ export const HeaderActions = {
     await expect(details.ownerDocument.activeElement).toHaveAttribute("placeholder", "primeiro focável");
     details.close();
     await waitFor(() => expect(details.matches(":popover-open")).toBe(false));
+  }
+};
+
+// Título comprido, ações e um corpo que rola: a altura mínima que o cabeçalho ganha com as ações o deixava encolher até
+// ela, e o título era desenhado por cima dos primeiros campos. Com a letra a 200% não sobra lugar ao lado das ações: o
+// título desce para a linha de baixo, em vez de quebrar letra por letra e empurrar o fechar para fora da gaveta.
+export const LongTitleWithActions = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-wrap gap-2";
+    for (const side of ["right", "bottom"] as ArkDrawerSide[]) {
+      const drawer = createDrawer({
+        side,
+        size: "384",
+        label: "Pedido 45821 de Maria Aparecida dos Santos",
+        lang: "pt"
+      });
+      if (side === "bottom") drawer.style.maxWidth = "384px";
+      const body = drawer.firstElementChild as HTMLElement;
+      body.innerHTML = Array.from({ length: 40 }, (_, index) => `<p>Item ${index + 1} do pedido</p>`).join("");
+      const actions = document.createElement("div");
+      actions.setAttribute("slot", "actions");
+      for (const text of ["Editar", "Excluir"]) {
+        const button = document.createElement("ark-button");
+        button.setAttribute("variant", "outline");
+        button.setAttribute("size", "sm");
+        button.textContent = text;
+        actions.append(button);
+      }
+      drawer.append(actions);
+      wrap.append(createOpener(drawer, side), drawer);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const drawer of canvasElement.querySelectorAll<DrawerEl>("ark-drawer")) {
+      const bottom = (selector: string): number =>
+        (drawer.querySelector(selector) as HTMLElement).getBoundingClientRect().bottom;
+      const title = drawer.querySelector("h2") as HTMLElement;
+      drawer.show();
+      await settled(drawer);
+      await waitFor(() => expect(title.offsetHeight).toBeGreaterThan(60));
+      await expect(drawer.scrollHeight).toBeGreaterThan(drawer.clientHeight);
+      await expect(bottom("h2")).toBeLessThanOrEqual(bottom('[data-ark="drawer-header"]'));
+      const first = drawer.querySelector("p") as HTMLElement;
+      await expect(bottom("h2")).toBeLessThanOrEqual(first.getBoundingClientRect().top);
+
+      const actions = drawer.querySelector('[slot="actions"]') as HTMLElement;
+      await expect(title.getBoundingClientRect().top).toBeLessThan(actions.getBoundingClientRect().bottom);
+      document.documentElement.style.fontSize = "200%";
+      try {
+        await waitFor(() => expect(title.offsetWidth).toBeGreaterThan(128));
+        await expect(title.getBoundingClientRect().top).toBeGreaterThan(actions.getBoundingClientRect().bottom);
+        await expect(bottom("h2")).toBeLessThanOrEqual(first.getBoundingClientRect().top);
+        const close = drawer.querySelector('[data-ark="drawer-close"]') as HTMLElement;
+        await expect(close.getBoundingClientRect().right).toBeLessThan(drawer.getBoundingClientRect().right);
+      } finally {
+        document.documentElement.style.fontSize = "";
+      }
+      drawer.close();
+      await waitFor(() => expect(drawer.matches(":popover-open")).toBe(false));
+    }
+  }
+};
+
+// Um `size` que não é preset nem comprimento vale o padrão (o `xl` e o `full` só existem no ark-dialog): o navegador
+// descartava o texto, e a gaveta ficava do tamanho do conteúdo.
+export const UnknownSizeIsTheDefault = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    const drawer = createDrawer({ label: "Tamanhos", lang: "pt" });
+    wrap.append(createOpener(drawer, "Abrir"), drawer);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const drawer = canvasElement.querySelector("ark-drawer") as DrawerEl;
+    drawer.show();
+    const sizes = (side: ArkDrawerSide, values: string[]): number[] => {
+      drawer.setAttribute("side", side);
+      return values.map((size) => {
+        drawer.setAttribute("size", size);
+        return side === "right" ? drawer.offsetWidth : drawer.offsetHeight;
+      });
+    };
+    const unknown = ["", "xl", "full", "enorme", "constructor", "-40px"];
+    await expect(sizes("right", unknown)).toEqual(unknown.map(() => 384));
+    await expect(sizes("bottom", unknown)).toEqual(unknown.map(() => 320));
+
+    // Os presets e os comprimentos válidos continuam como eram.
+    const page = document.documentElement.clientWidth;
+    await expect(sizes("right", ["sm", "MD", "lg", "640", "40rem", "min(30rem, 90vw)", "100%"])).toEqual([
+      288,
+      384,
+      512,
+      640,
+      640,
+      480,
+      page
+    ]);
+    await expect(sizes("bottom", ["sm", "lg", "300", "calc(10rem + 20px)"])).toEqual([256, 448, 300, 180]);
+    drawer.close();
+    await waitFor(() => expect(drawer.matches(":popover-open")).toBe(false));
   }
 };
 
