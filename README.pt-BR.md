@@ -146,7 +146,7 @@ Os wrappers pedem o `@tooark/web-components` junto, e chart e code pedem as peer
 | `ark-timer`           | web-components | Temporizador (`role="timer"`): conta para trás a partir de `duration` ou até um `deadline` e para em zero com `ark-expire`, ou conta para cima; `running`, `warn-at` (cor), `announce-at` (marcos anunciados). Emite `ark-tick`.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `ark-toaster`         | web-components | Toasts no estilo Sonner: API programática, posições, rich colors, ações, entrada/saída animadas, botão de fechar localizado.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `ark-toggle`          | web-components | Botão de estado pressionado (`aria-pressed`), standalone (outline/tinted por intent) ou como item de grupo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `ark-toggle-group`    | web-components | Segmented control: seleção exclusiva (padrão) ou múltipla, `value` sincronizado, `orientation="vertical"`, propaga `size`/`intent`/`theme`/`disabled` aos itens.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `ark-toggle-group`    | web-components | Segmented control: seleção exclusiva (padrão) ou múltipla, `value` sincronizado, `orientation="vertical"`, propaga `size`/`intent`/`theme`/`disabled` aos itens (o `intent` só dá cor a eles com `variant="chip"`).                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `ark-tooltip`         | web-components | Tooltip sobre a Popover API: envolve o gatilho sem movê-lo, texto por `content` ou `slot="content"` rico, `side` com flip, `delay`, hover/foco/Esc, `aria-describedby` no gatilho.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `ark-tree`            | web-components | Árvore declarativa (`role="tree"`): os seus `ark-tree-item` aninhados ficam onde estão; `selection` none (padrão) / single / multiple, `checkboxes` com `propagate`, carga `lazy`, ícones próprios de pasta e arquivo (`icons`, `icon-color`), teclado WAI-ARIA e busca por digitação. Emite `ark-toggle`, `ark-selection-change`, `ark-activate`.                                                                                                                                                                                                                                                                                                                         |
 | `ark-tree-item`       | web-components | Nó da árvore: `label`, `slot="icon"` ou o `icon` próprio, `slot="trailing"`, subitens como filhos; `expanded`, `lazy`, `loading`, `selected`, `checked` (`mixed`), `disabled`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -377,7 +377,7 @@ Com essa regra o cabeçalho não responde ao mouse: o texto dele não pode ser s
 
 **`ark-toaster`** — `position` (`top-left` … `bottom-right`), `rich-colors` (o cartão inteiro na cor do tipo; sem ele, só o ícone tem a cor), `close-button` (`"false"` esconde), `max-visible` (padrão 4; o resto espera numa fila com o relógio parado e aparece conforme os outros saem), `duration` (ms, padrão 4000; `0` e `Infinity` mantêm o toast até ser fechado; um toast `loading` nunca se dispensa sozinho), `lang`, `theme`. Alimentado pelo serviço `toast` do `@tooark/core` (`toast(title, options)`, `toast.success(title, options)`, …) ou pelos métodos do próprio elemento, `toast({ title, ... })` (um único objeto de opções) e `dismiss(id?)`; emite `ark-toast-action` com `detail: { id, actionId }` ao clicar num botão de ação. Cada cartão leva o tipo em `data-toast-type`. A pilha é um `popover="manual"` do próprio componente: entra no top layer com o primeiro toast e sai quando esvazia, sem `z-index` para disputar, e reentra a cada toast novo, então um toast disparado com um diálogo, gaveta ou menu aberto aparece por cima do scrim deles (salvo com o foco do teclado dentro de um toast, que fica onde está). Quando os toasts não cabem na tela a pilha rola, com o mais novo à vista. Todo toast é anunciado ao leitor de tela, com título e descrição: `error` e `warning` interrompem a fala atual e começam pelo tipo em palavras, toasts disparados juntos são lidos numa mensagem só, e um `id` repetido só fala de novo quando o texto mudou. Não chame `announce()` para a mesma mensagem. O clique num botão do toast deixa o foco onde estava; fechado pelo teclado, o foco vai ao próximo toast ou, depois do último, volta para onde estava antes.
 
-**`announce()`** (serviço, `@tooark/core`) — `announce(text, politeness = "polite")` fala uma mensagem para leitores de tela por uma única live region oculta anexada ao `document.body` (`data-ark="announcer"`, com um filho `role="status"` para `polite` e um `role="alert"` para `assertive`). Os componentes o usam para anunciar um resultado no lugar (o `status` de um botão, "copiado", arquivos escolhidos) sem criar live regions dentro do host, onde o texto entraria no nome acessível do controle. Chamar de novo com o mesmo texto anuncia de novo; sem DOM é no-op. A última mensagem vale: o texto é escrito 50 ms depois da chamada, e outra chamada com a mesma urgência antes disso toma o lugar dele (`polite` e `assertive` são independentes), então junte várias mensagens num texto só. Um componente que anuncia por conta própria faz isso no mesmo passo do evento dele (`ark-page-change`, a ordenação no `ark-query-change`), e só uma das duas mensagens é falada quando o seu handler também chama `announce()`: espere mais de 50 ms para sair as duas, ou chame de um `setTimeout` de 0 para falar só a sua.
+**`announce()`** (serviço, `@tooark/core`, reexportado pelos wrappers React, Vue e Angular) — `announce(text, politeness = "polite")` fala uma mensagem para leitores de tela por uma única live region oculta anexada ao `document.body` (`data-ark="announcer"`, com um filho `role="status"` para `polite` e um `role="alert"` para `assertive`). Os componentes o usam para anunciar um resultado no lugar (o `status` de um botão, "copiado", arquivos escolhidos) sem criar live regions dentro do host, onde o texto entraria no nome acessível do controle. Chamar de novo com o mesmo texto anuncia de novo; sem DOM é no-op. A última mensagem vale: o texto é escrito 50 ms depois da chamada, e outra chamada com a mesma urgência antes disso toma o lugar dele (`polite` e `assertive` são independentes), então junte várias mensagens num texto só. Um componente que anuncia por conta própria faz isso no mesmo passo do evento dele (`ark-page-change`, a ordenação no `ark-query-change`), e só uma das duas mensagens é falada quando o seu handler também chama `announce()`: espere mais de 50 ms para sair as duas, ou chame de um `setTimeout` de 0 para falar só a sua.
 
 **`ark-code-editor`** (`@tooark/code`) — um editor CodeMirror 6 como Custom Element; os pacotes do CodeMirror são peer dependencies (`@codemirror/state`, `view`, `language`, `commands`, `search`, `autocomplete`, `lang-json`, `lang-javascript`, `lang-yaml`, `@lezer/highlight`), para a página ter uma única cópia de cada. O texto vai pela propriedade `value` (um atributo `value` dá o valor inicial) e volta em `change` com `detail: { value }` a cada edição do usuário (não em `value` programático). `language` (`json` / `javascript` / `yaml` / `text`, padrão), `readonly` (sem edição nem realce da linha ativa; o texto recebe o foco, então o teclado rola, seleciona, copia, busca e dobra), `placeholder`, `min-height` (comprimento CSS, padrão `8rem`; o editor cresce com o conteúdo), `max-height` (comprimento CSS, desligado por padrão, de preferência em `rem`, para crescer com a letra de quem lê; acima dele o conteúdo rola dentro do editor, com as calhas, como numa visão de arquivo; o `min-height` vence quando maior, como no CSS, e `single-line` o ignora), `line-numbers` e `fold` (ligados por padrão, `"false"` desliga), `wrap` (quebra de linha visual em vez de rolagem horizontal), `theme` (`auto`, padrão, segue o `color-scheme` da página e a troca em tempo de execução via `observeColorScheme`; `light`/`dark` forçam um lado), `testid`. **Recuo:** `indent-style` (`space`, padrão / `tab`) e `indent-size` (1 a 16: espaços por nível ou largura visual da tabulação, padrão 2) valem para Tab, Enter e o formatador de JSON; `tab-indent` vem ligado (Tab recua, Shift+Tab desfaz o recuo) e quem navega por teclado sai do editor com Esc e depois Tab (tab-focus mode do CodeMirror, também alternado por Ctrl+M, Shift+Alt+M no macOS; dentro de um painel que o Esc fecha, como o `ark-dialog`, o primeiro Esc só solta o Tab e o segundo fecha o painel), ou use `tab-indent="false"` para o Tab ser só navegação. Um campo que prende o Tab tem de dizer como se sai dele (WCAG 2.1.2): o leitor de tela lê a frase como descrição do campo, e `tab-hint`, desligado por padrão, a mostra também embaixo do editor (`data-ark="code-editor-tab-hint"`); ela segue o `setArkLocale()`, cujo JSON pode trocá-la (chave `tabHint`, em que `{key}` é o atalho). **Fim de linha:** `line-ending` (`auto`, padrão / `lf` / `crlf`) vale só na fronteira — por dentro o documento é LF, `value` (também antes de o editor entrar na página) e `change` saem com o fim de linha configurado, e `auto` mantém o do último valor atribuído (`resolvedLineEnding` diz qual). **Completions:** as da própria linguagem (palavras-chave, snippets e variáveis locais em JavaScript), `variableKeys` (oferecidas depois de `{{`, inserindo `{{chave}}` ou só a chave quando o `}}` já está lá), `completions` (palavras oferecidas em qualquer linguagem, no formato do CodeMirror `{ label, type?, detail?, info?, apply? }`), `completionSource` (uma fonte do CodeMirror com contexto); Ctrl+Espaço abre a lista a qualquer momento e `autocomplete="false"` desliga tudo. **Formatação:** `format()` (também Shift+Alt+F) reformata o documento — JSON funciona de fábrica com o recuo configurado e só os espaços mudam (números longos, `10.50`, chaves repetidas e escapes ficam como foram escritos), outras linguagens precisam da propriedade JS `formatter(value, language)` (Prettier, js-yaml… fica no app); JSON inválido ou formatador que lança emite `ark-format-error` com `detail: { error }` e resolve `false`; uma formatação bem-sucedida é uma edição de verdade (histórico, `change`), e `canFormat` diz se a linguagem atual tem como ser formatada. **Extras opcionais**, desligados até você usar: `variables` (`{ key, scope?, intent?, value? }[]`) pinta cada `{{chave}}` com as cores suaves do intent (também dentro de strings JSON), com um tooltip do escopo e do valor que depende do mouse (numa tela de toque o valor aparece na lista de completions), `mark-unknown-variables` marca em `danger` um `{{chave}}` fora de `variables`/`variableKeys`, e `single-line` vira um campo de uma linha na altura de controle de `size` (`xs`–`xl`, que também escala a fonte), em que Enter emite `ark-submit` com `detail: { value }`. A propriedade JS `extensions`, também desligada por padrão, soma extensões do CodeMirror suas depois das da biblioteca sem recriar o editor: uma gramática que ela não traz, como uma que o `@codemirror/language-data` carrega pelo nome do arquivo (deixe `language` em `text`; as cores de sintaxe continuam as da biblioteca), uma calha como a de blame (`Prec.high` a põe antes da numeração), decorações; mantenha a referência estável, porque uma nova reconfigura. `aria-label` nomeia o conteúdo editável (o `role="textbox"` do CodeMirror). JS: `value`, `variableKeys`, `variables`, `markUnknownVariables`, `singleLine`, `size`, `completions`, `completionSource`, `formatter`, `extensions`, `format()`, `canFormat`, `language`, `readonly`, `wrap`, `lineNumbers`, `fold`, `placeholder`, `minHeight`, `maxHeight`, `indentStyle`, `indentSize`, `lineEnding`, `resolvedLineEnding`, `tabIndent`, `tabHint`, `autocomplete`, `theme`, `resolvedTheme`, `view` (o `EditorView`), `focus()`. Teclas: Ctrl/Cmd+F busca, Ctrl/Cmd+Z desfaz, Ctrl+Y refaz (Cmd+Shift+Z no macOS), Ctrl+Espaço completions, Shift+Alt+F formatar. O celular não tem Ctrl nem Tab: para buscar, desfazer e recuar nele, ponha na página botões que chamam os comandos do CodeMirror (`openSearchPanel`, `undo`, `indentMore`…) com `editor.view`. O chrome (superfície, texto, bordas, seleção, calhas, tooltips) lê os tokens `--ark-color-*` com fallback, então acompanha o tema do app mesmo sem o CSS do `@tooark/web-components`; as cores de sintaxe são os tokens `--ark-syntax-*` (`keyword`, `string`, `number`, `property`, `comment`, `atom`, `punctuation`, `invalid`, cada um um par `light-dark()` resolvido pelo tema do próprio editor) com os mesmos valores embutidos como fallback, então sobrescrever um num ancestral tematiza o editor, e o seu próprio `<pre>` pode usá-los também. `createCodeEditor(parent, options)` do mesmo pacote dá o engine imperativo (`getValue`/`setValue`, todo `set*`, `format`, `resolvedTheme`, `focus`, `destroy`, `view`) sem o elemento, e `registerTooarkCode()` o define.
 
@@ -521,7 +521,7 @@ Um formulário com um campo, um select, um diálogo de confirmação e um toast 
     label="Papel"
     options='[{"value":"dev","label":"Desenvolvimento"},{"value":"ops","label":"Operações"}]'
   ></ark-select>
-  <ark-datepicker input mode="date" lang="pt" name="desde"></ark-datepicker>
+  <ark-datepicker input mode="date" lang="pt" name="desde" label="Membro desde"></ark-datepicker>
   <ark-button type="submit" intent="primary">Salvar</ark-button>
 </form>
 
@@ -588,12 +588,16 @@ view.columns = [
   { key: "role", label: "Perfil" }
 ];
 view.rows = users;
-view.addEventListener("ark-row-click", (event) => openUser(event.detail.row));
+view.clickable = true; // sem ele, o clique numa linha não faz nada
+view.addEventListener("ark-row-click", (event) => {
+  const { row } = (event as CustomEvent<ArkDataViewRowClickDetail<User>>).detail; // tipo do @tooark/core
+  openUser(row);
+});
 ```
 
 ### React
 
-O `@tooark/react` exporta um componente por elemento (`ArkButton`, `ArkInput`, `ArkDialog`, …) com props camelCase e tipadas, mais o serviço `toast` reexportado do `@tooark/core`. Props de lista (`events`, `options`, `colors`) são serializadas para você e `rows` é atribuída como propriedade JS, assim como `columns`, `selected`, `cardRender`, `rowIntent` e `rowIntentLabel` no `ArkDataView`, que é genérico no tipo do registro (`<ArkDataView<User> rows={users} … />` tipa o `render` da coluna e o `event.detail.row`) e desenha as células em JSX; `localeJson` recebe um objeto em `ArkCalendar` e `ArkDatepicker` e uma string JSON nos demais componentes. Os eventos customizados viram handlers que recebem o `CustomEvent` (`onChange`, `onClose`, `onSelect`, …), exceto em `ArkCalendar`, `ArkDatepicker`, `ArkClock`, `ArkCarousel` e `ArkScheduler`, cujos handlers (`onChange`, `onSlideChange`, `onEventClick`, …) recebem o `detail`. `ArkButtonProps` também aceita os atributos e handlers DOM tipados (`onClick`, `onFocus`, `id`, `style`, …). Importe a folha de estilo uma vez (no `main.tsx` ou no layout raiz) e use os componentes em qualquer lugar:
+O `@tooark/react` exporta um componente por elemento (`ArkButton`, `ArkInput`, `ArkDialog`, …) com props camelCase e tipadas, mais os serviços `toast` e `announce` reexportados do `@tooark/core`. Props de lista (`events`, `options`, `colors`) são serializadas para você e `rows` é atribuída como propriedade JS, assim como `columns`, `selected`, `cardRender`, `rowIntent` e `rowIntentLabel` no `ArkDataView`, que é genérico no tipo do registro (`<ArkDataView<User> rows={users} … />` tipa o `render` da coluna e o `event.detail.row`) e desenha as células em JSX; `localeJson` recebe um objeto em `ArkCalendar` e `ArkDatepicker` e uma string JSON nos demais componentes. Os eventos customizados viram handlers que recebem o `CustomEvent` (`onChange`, `onClose`, `onSelect`, …), exceto em `ArkCalendar`, `ArkDatepicker`, `ArkClock`, `ArkCarousel` e `ArkScheduler`, cujos handlers (`onChange`, `onSlideChange`, `onEventClick`, …) recebem o `detail`. `ArkButtonProps` também aceita os atributos e handlers DOM tipados (`onClick`, `onFocus`, `id`, `style`, …). Importe a folha de estilo uma vez (no `main.tsx` ou no layout raiz) e use os componentes em qualquer lugar:
 
 ```tsx
 // main.tsx
@@ -690,7 +694,7 @@ O `ArkDataView` desenha o `render` de uma coluna como JSX: ele devolve o que um 
 
 ### Vue 3
 
-O `@tooark/vue` exporta um componente por elemento com props tipadas, mais o serviço `toast` reexportado do `@tooark/core`; os eventos customizados mantêm o nome nativo (`@ark-change`, `@ark-close`, `@ark-select`, …) e entregam o `CustomEvent`, exceto o `@ark-change` de `ArkCalendar`, `ArkDatepicker` e `ArkClock`, o `@ark-slide-change` de `ArkCarousel` e os eventos de `ArkScheduler`, que entregam o `detail`. Importe a folha de estilo uma vez (no `main.ts`) e use os componentes em qualquer SFC:
+O `@tooark/vue` exporta um componente por elemento com props tipadas, mais os serviços `toast` e `announce` reexportados do `@tooark/core`; os eventos customizados mantêm o nome nativo (`@ark-change`, `@ark-close`, `@ark-select`, …) e entregam o `CustomEvent`, exceto o `@ark-change` de `ArkCalendar`, `ArkDatepicker` e `ArkClock`, o `@ark-slide-change` de `ArkCarousel` e os eventos de `ArkScheduler`, que entregam o `detail`. Importe a folha de estilo uma vez (no `main.ts`) e use os componentes em qualquer SFC:
 
 ```ts
 // main.ts
@@ -760,7 +764,7 @@ No `ArkDataView` o conteúdo de uma célula é um slot com escopo chamado `cell-
 
 ### Angular
 
-O `@tooark/angular` exporta um componente standalone por elemento (`ArkInputComponent`, `ArkDialogComponent`, …) com o seletor `<ark-*-wrapper>`, mais o serviço `toast` reexportado do `@tooark/core`: `@Input()` para os atributos e `@Output()` reemitindo os eventos customizados (`changed`, `arkChange`, `arkClose`, `arkSelect`, …) com o `CustomEvent`, exceto os outputs de calendar, clock, datepicker, carousel e scheduler, que emitem o `detail`. `localeJson` é uma string JSON, exceto no calendar e no datepicker, que recebem um objeto, e o `rows` e o `valueField` do kv-editor são atribuídos como propriedades JS, assim como `rows`, `columns`, `selected`, `cardRender`, `rowIntent` e `rowIntentLabel` do data-view, cujas células aceitam `ng-template`. Todo wrapper expõe o elemento `ark-*` que renderiza em `element`, tipado como a classe do elemento e `null` antes de a view existir, para os métodos e propriedades dele (`@ViewChild(ArkDialogComponent) dialog!: ArkDialogComponent;` e depois `this.dialog.element?.show()`). O wrapper é um elemento próprio em volta do `ark-*`, então só os inputs chegam ao elemento: um `id`, `class`, `style` ou `data-*` escrito na tag `<ark-*-wrapper>` fica no wrapper (use o `element` para esses), enquanto eventos nativos como `(click)` sobem até ele. Adicione a folha de estilo ao `angular.json` (o caminho existe porque o `@tooark/web-components` é dependência direta, ver [Instalação](#instalação)) e importe os componentes que usar:
+O `@tooark/angular` exporta um componente standalone por elemento (`ArkInputComponent`, `ArkDialogComponent`, …) com o seletor `<ark-*-wrapper>`, mais os serviços `toast` e `announce` reexportados do `@tooark/core`: `@Input()` para os atributos e `@Output()` reemitindo os eventos customizados (`changed`, `arkChange`, `arkClose`, `arkSelect`, …) com o `CustomEvent`, exceto os outputs de calendar, clock, datepicker, carousel e scheduler, que emitem o `detail`. `localeJson` é uma string JSON, exceto no calendar e no datepicker, que recebem um objeto, e o `rows` e o `valueField` do kv-editor são atribuídos como propriedades JS, assim como `rows`, `columns`, `selected`, `cardRender`, `rowIntent` e `rowIntentLabel` do data-view, cujas células aceitam `ng-template`. Todo wrapper expõe o elemento `ark-*` que renderiza em `element`, tipado como a classe do elemento e `null` antes de a view existir, para os métodos e propriedades dele (`@ViewChild(ArkDialogComponent) dialog!: ArkDialogComponent;` e depois `this.dialog.element?.show()`). O wrapper é um elemento próprio em volta do `ark-*`, então só os inputs chegam ao elemento: um `id`, `class`, `style` ou `data-*` escrito na tag `<ark-*-wrapper>` fica no wrapper (use o `element` para esses), enquanto eventos nativos como `(click)` sobem até ele. Adicione a folha de estilo ao `angular.json` (o caminho existe porque o `@tooark/web-components` é dependência direta, ver [Instalação](#instalação)) e importe os componentes que usar:
 
 ```json
 // angular.json → projects.<app>.architect.build.options
@@ -880,7 +884,9 @@ const editor = document.querySelector("ark-wysiwyg-editor")!;
 editor.setAttribute("toolbar", "style,marks,color,lists,link,media,history"); // grupos opt-in
 editor.uploadFile = async (file) => ({ src: await enviarParaMeuStorage(file) }); // liga imagem/vídeo; o JSON guarda só a URL
 editor.content = jsonSalvo; // JSON do Tiptap, sanitizado ao entrar
-editor.addEventListener("ark-wysiwyg-change", (event) => salvar(event.detail));
+editor.addEventListener("ark-wysiwyg-change", (event) => {
+  salvar((event as CustomEvent<JSONContent>).detail); // tipo do @tooark/wysiwyg
+});
 document.querySelector("ark-wysiwyg-viewer")!.content = jsonSalvo;
 ```
 
@@ -892,7 +898,7 @@ const editor = document.querySelector("ark-code-editor")!;
 editor.setAttribute("language", "json");
 editor.variableKeys = ["baseUrl", "token"]; // completions depois de {{
 editor.value = JSON.stringify(body, null, 2);
-editor.addEventListener("change", (event) => salvar(event.detail.value));
+editor.addEventListener("change", (event) => salvar((event as CustomEvent<{ value: string }>).detail.value));
 ```
 
 ```ts
@@ -943,9 +949,11 @@ toast.success("Salvo", { description: "Suas alterações foram publicadas." });
 
 ### Receitas
 
-Quatro coisas que são composições do que já existe, e não componentes próprios.
+Composições do que já existe, e não componentes próprios. A suíte de testes roda o código de cada uma como está nesta página. Em React, Vue e Angular, o `announce()` também vem do pacote do wrapper, ao lado do `toast`.
 
-**"Isto ajudou?"** — dois toggles num grupo exclusivo. Cada toggle é nomeado pelo próprio `aria-label`, o grupo pelo dele, e um segundo clique no que está pressionado limpa a resposta (`value` volta a `""`):
+#### Conteúdo
+
+**"Isto ajudou?"** — dois toggles num grupo exclusivo. Cada toggle é nomeado pelo próprio `aria-label`, o grupo pelo dele, e um segundo clique no que está pressionado limpa a resposta (`value` volta a `""`). O contorno marca a resposta, porque um emoji não acompanha a cor do texto de um toggle pressionado:
 
 ```html
 <ark-toggle-group id="ajudou" aria-label="Esta página ajudou?" size="sm">
@@ -954,27 +962,157 @@ Quatro coisas que são composições do que já existe, e não componentes próp
 </ark-toggle-group>
 ```
 
-```ts
-document.querySelector("#ajudou")!.addEventListener("change", (event) => {
-  const { value } = (event as CustomEvent<{ value: string }>).detail; // "sim", "nao" ou ""
-  enviarAvaliacao(value);
+```css
+#ajudou ark-toggle[pressed] {
+  outline: 2px solid var(--ark-color-primary-ring);
+  outline-offset: -2px;
+}
+```
+
+```js
+document.querySelector("#ajudou").addEventListener("change", (event) => {
+  sendFeedback(event.detail.value); // "sim", "nao" ou ""
 });
 ```
 
 **Um indicador (stat)** — um `ark-card` com o rótulo como título, o número como corpo e a variação num `ark-badge`, cujo texto diz a direção para a cor nunca ser a única pista. O `heading-level` põe o rótulo no nível certo da sua página:
 
 ```html
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem">
+<div class="stats">
   <ark-card heading="Requisições" heading-level="3" padding="sm">
-    <p style="font-size: 1.5rem; font-weight: 600">1.284</p>
+    <p class="stat-value">1.284</p>
     <ark-badge intent="success" variant="soft" size="sm">12% a mais que na semana passada</ark-badge>
   </ark-card>
   <ark-card heading="Falhas" heading-level="3" padding="sm">
-    <p style="font-size: 1.5rem; font-weight: 600">12</p>
+    <p class="stat-value">12</p>
     <ark-badge intent="danger" variant="soft" size="sm">3 a mais que na semana passada</ark-badge>
   </ark-card>
 </div>
 ```
+
+```css
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+}
+
+.stats ark-badge {
+  justify-self: start; /* o cartão é uma grade e o esticaria */
+  white-space: normal; /* um texto longo quebra em vez de sair de um cartão estreito */
+}
+
+.stat-value {
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+```
+
+Um número que muda sozinho não é falado: chame `announce()` quando ele importar.
+
+**Carregando, vazio, sem acesso e erro** — um `<template>` para cada tela de uma consulta. O leitor de tela fala o `ark-alert` quando ele aparece, mas não o `ark-empty`, então o `show()` anuncia o título dele. O "Tentar de novo" sai da página com o foco nele, então a região recebe o foco antes:
+
+```html
+<section id="orders" aria-label="Pedidos" tabindex="-1"></section>
+
+<template id="orders-loading">
+  <ark-spinner label="Carregando os pedidos"></ark-spinner>
+</template>
+<template id="orders-empty">
+  <ark-empty heading="Nenhum pedido ainda" description="Eles aparecem aqui depois da primeira venda."></ark-empty>
+</template>
+<template id="orders-denied">
+  <ark-empty heading="Você não pode ver os pedidos" description="Peça acesso a um administrador."></ark-empty>
+</template>
+<template id="orders-failed">
+  <ark-alert intent="danger" heading="Os pedidos não carregaram">
+    <ark-button slot="action" size="sm" data-retry>Tentar de novo</ark-button>
+    Confira a sua conexão.
+  </ark-alert>
+</template>
+```
+
+```js
+import { announce } from "@tooark/core";
+
+const orders = document.querySelector("#orders");
+
+function show(state) {
+  orders.replaceChildren(document.querySelector(`#orders-${state}`).content.cloneNode(true));
+  const empty = orders.querySelector("ark-empty");
+  if (empty) announce(empty.getAttribute("heading"));
+}
+
+async function load() {
+  show("loading");
+  try {
+    const response = await fetch("/api/orders");
+    if (response.status === 403) return show("denied");
+    if (!response.ok) throw new Error(response.statusText);
+    const list = await response.json();
+    if (list.length === 0) show("empty");
+    else orders.replaceChildren(drawOrders(list)); // o conteúdo é do seu app
+  } catch {
+    show("failed");
+  }
+}
+
+orders.addEventListener("click", (event) => {
+  if (!event.target.closest("[data-retry]")) return;
+  orders.focus();
+  load();
+});
+load();
+```
+
+O `ark-skeleton`, na forma do conteúdo, é a outra escolha para o carregamento. Uma lista de registros não precisa de nada disto: o `ark-data-view` tem `loading`, `slot="empty"` e os próprios textos de sem registros e sem resultado.
+
+**Reordenar uma lista de campos** — um `ark-data-view` com `reorderable` é a lista, e o `cardRender` põe um campo em cada card. O arrasto, as setas na alça, o menu dela e o anúncio da posição nova já vêm com ele, e o formulário envia os valores na ordem da tela:
+
+```html
+<form>
+  <ark-data-view id="steps" label="Passos" view="cards" no-view-selector reorderable lang="pt"></ark-data-view>
+</form>
+```
+
+```css
+#steps {
+  --ark-data-view-card-min: 100%; /* um card por linha */
+}
+```
+
+```js
+const steps = document.querySelector("#steps");
+const fields = new Map(); // um campo por passo: o card redesenhado recebe o mesmo, com o texto dele
+
+function createField(step) {
+  const field = document.createElement("ark-input");
+  field.setAttribute("name", "step");
+  field.value = step.text;
+  field.addEventListener("input", () => {
+    step.text = field.value; // no próprio registro: gravar `rows` a cada tecla redesenharia todos os cards
+  });
+  fields.set(step.id, field);
+  return field;
+}
+
+steps.columns = [{ key: "text", label: "Passo" }]; // dá nome a cada alça
+steps.cardRender = ({ row, index }) => {
+  const field = fields.get(row.id) ?? createField(row);
+  field.setAttribute("label", `Passo ${index + 1}`);
+  return field;
+};
+steps.rows = [
+  { id: "open", text: "Abrir a página" },
+  { id: "sign-in", text: "Preencher o login" }
+];
+steps.addEventListener("ark-reorder", (event) => save(event.detail.rows)); // na ordem nova, com os textos digitados
+```
+
+Para acrescentar ou tirar um passo, grave `rows` com a lista nova e depois escolha para onde o foco vai.
+
+#### Página e navegação
 
 **"Pular para o conteúdo"** — o layout da página é seu, então o `ark-nav` não desenha link de pular. Ponha um antes do nav, como o primeiro elemento focável da página, apontando para a região principal (`tabindex="-1"` deixa a região receber o foco em todo navegador); ele fica fora da vista até receber o foco:
 
@@ -987,6 +1125,7 @@ document.querySelector("#ajudou")!.addEventListener("change", (event) => {
 ```css
 .skip-link {
   position: absolute;
+  z-index: 2; /* acima do ark-nav, cujo cabeçalho usa 1 */
   inset-inline-start: 0.5rem;
   top: 0.5rem;
   padding: 0.5rem 0.75rem;
@@ -1002,12 +1141,235 @@ document.querySelector("#ajudou")!.addEventListener("change", (event) => {
 }
 ```
 
-**Envio assim que o arquivo é escolhido** — com `transient`, o `ark-file-input` entrega os arquivos e volta vazio, então a lista de envios, o progresso e o que o formulário envia são seus. Cada envio ganha um `ark-progress` e, quando termina, um campo oculto com o id que o seu servidor respondeu (`announce` vem de `@tooark/core`):
+**A casca de um app** — a navegação fica no lugar enquanto a página rola, o conteúdo fica ao lado dela, e o link de pular de cima vem primeiro. O componente não guarda se a navegação está recolhida, então isso fica com o seu app:
+
+```html
+<a class="skip-link" href="#main">Pular para o conteúdo</a>
+<div class="shell">
+  <ark-nav id="nav" label="Principal" collapsible lang="pt">…</ark-nav>
+  <main id="main" tabindex="-1">…</main>
+</div>
+```
+
+```css
+.shell {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr); /* com 1fr puro, uma tabela larga esticaria a página */
+  min-height: 100dvh;
+}
+
+.shell > ark-nav {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+```
+
+```js
+const nav = document.querySelector("#nav");
+nav.collapsed = localStorage.getItem("nav") === "collapsed";
+nav.addEventListener("ark-collapse", (event) => {
+  localStorage.setItem("nav", event.detail.collapsed ? "collapsed" : "open");
+});
+```
+
+No celular, a navegação aberta quase não deixa espaço para o conteúdo. Com poucos destinos, mostre-a ali como `variant="tabbar"`, fixa no pé da tela.
+
+**Um menu de conta na navegação** — um `ark-button` com um `ark-avatar` no rodapé do `ark-nav`, e um `ark-menu` que abre para cima a partir dele. O botão tem `aria-label` porque o nome sai da tela com a navegação recolhida, e o `title` vai no avatar, já que no botão o leitor de tela diria o nome duas vezes:
+
+```html
+<ark-nav label="Principal" collapsible lang="pt">
+  …
+  <div slot="footer">
+    <ark-button id="account" variant="ghost" full-width aria-label="Conta de Ana Silva">
+      <ark-avatar name="Ana Silva" title="Ana Silva" size="sm" aria-hidden="true"></ark-avatar>
+      <span class="account-name">Ana Silva</span>
+    </ark-button>
+    <ark-menu for="account" direction="up">
+      <ark-menu-item value="profile">Perfil</ark-menu-item>
+      <ark-menu-item divider></ark-menu-item>
+      <ark-menu-item value="sign-out" intent="danger">Sair</ark-menu-item>
+    </ark-menu>
+  </div>
+</ark-nav>
+```
+
+```css
+#account {
+  justify-content: flex-start; /* o avatar na coluna dos ícones */
+  padding-inline: 0.25rem;
+}
+
+.account-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+ark-nav[collapsed] #account {
+  justify-content: center;
+}
+
+ark-nav[collapsed] .account-name {
+  display: none;
+}
+```
+
+A escolha chega no `ark-select` do menu. Numa navbar, tire o `direction` e use `align="end"`. Com `collapsible="hidden"` o rodapé sai da tela junto com os itens, então dê à conta outro lugar também.
+
+**Um cabeçalho de página** — a trilha, o título com uma linha de contexto e as ações. Ele vai dentro do `<main>`, onde um `<header>` não é mais um banner da página. As ações ficam ao lado do título por mais longo que seja o texto dele, e vão para baixo numa tela estreita:
+
+```html
+<header class="page-header">
+  <ark-breadcrumb lang="pt">
+    <ark-breadcrumb-item href="/projects">Projetos</ark-breadcrumb-item>
+    <ark-breadcrumb-item>Ambientes</ark-breadcrumb-item>
+  </ark-breadcrumb>
+  <div class="page-header-row">
+    <div class="page-header-title">
+      <h1>Ambientes</h1>
+      <p>Onde os testes rodam.</p>
+    </div>
+    <div class="page-header-actions">
+      <ark-button variant="outline">Importar</ark-button>
+      <ark-button intent="primary">Novo ambiente</ark-button>
+    </div>
+  </div>
+</header>
+```
+
+```css
+.page-header {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.page-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.page-header-title {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ark-color-fg);
+  overflow-wrap: anywhere;
+}
+
+.page-header p {
+  margin: 0.25rem 0 0;
+  color: var(--ark-color-fg-muted);
+}
+
+/* um link de voltar no lugar da trilha: a grade o esticaria */
+.page-header > ark-button {
+  justify-self: start;
+}
+```
+
+Para um link de voltar, use `<ark-button variant="ghost" href="/projects">Voltar para Projetos</ark-button>`: o texto diz aonde ele leva.
+
+**Quando a rota muda** — um app de página única troca a tela sem carregar uma página: o leitor de tela não diz nada, e o foco fica no link ou cai no `<body>`. Leve-o ao título da tela nova, que então é lido, sem precisar de `announce()`. Chame `routeChanged()` depois que o seu roteador desenhar a tela:
+
+```html
+<main>
+  <h1 tabindex="-1">Pedidos</h1>
+  …
+</main>
+```
+
+```js
+let current = location.pathname;
+
+function routeChanged() {
+  if (location.pathname === current) return; // a primeira carga e uma busca nova na URL não movem nada
+  current = location.pathname;
+  // um instante depois: um diálogo que fecha junto com a rota devolve antes o foco a quem o abriu
+  setTimeout(() => document.querySelector("main h1").focus());
+}
+```
+
+Com abas que são rotas (a próxima receita), compare o caminho sem a aba, ou cada seta do teclado tira o foco da faixa. Feche um diálogo antes de a rota mudar ou no mesmo passo: um que fecha depois leva o foco de volta a quem o abriu.
+
+**Abas que são rotas** — um `ark-tab-panel` só basta, porque um roteador desenha uma rota por vez. Quem trata o `change` devolve a aba da rota atual antes de navegar, então o conteúdo fica na tela enquanto uma rota lenta carrega, e quando a navegação é recusada. `router` e `view(path)`, que devolve o conteúdo de uma rota, são do seu app:
+
+```html
+<ark-tabs id="sections" label="Administração">
+  <ark-tab value="users">Usuários</ark-tab>
+  <ark-tab value="groups">Grupos</ark-tab>
+</ark-tabs>
+<ark-tab-panel id="outlet"></ark-tab-panel>
+```
+
+```js
+const tabs = document.querySelector("#sections");
+const outlet = document.querySelector("#outlet");
+const section = () => router.pathname.split("/")[1]; // "/groups/42" ainda é a aba "groups"
+
+function render() {
+  outlet.replaceChildren(view(router.pathname)); // o conteúdo antes do value
+  tabs.value = section();
+  outlet.value = section();
+}
+
+tabs.addEventListener("change", (event) => {
+  tabs.value = section(); // a aba só muda quando a rota muda
+  router.navigate(`/${event.detail.value}`);
+});
+
+router.subscribe(render); // a cada mudança de rota
+render();
+```
+
+Numa rota que não é de nenhuma aba, tire a faixa da página e mostre o conteúdo fora do `ark-tab-panel`, que fica escondido sem uma aba. Cada seta do teclado navega: quando cada aba é uma página, um `<ark-nav variant="navbar">` com links é uma escolha melhor.
+
+**Lembrar a aba escolhida** — nenhum componente grava no armazenamento do navegador. `value` e `change` são tudo de que o seu app precisa para isso:
+
+```html
+<ark-tabs id="lesson-tabs" label="Aula">
+  <ark-tab value="summary">Resumo</ark-tab>
+  <ark-tab value="video">Vídeo</ark-tab>
+</ark-tabs>
+<ark-tab-panel value="summary">…</ark-tab-panel>
+<ark-tab-panel value="video">…</ark-tab-panel>
+```
+
+```js
+const tabs = document.querySelector("#lesson-tabs");
+const saved = localStorage.getItem("lesson-tab");
+// uma aba gravada que não existe mais deixaria a página sem painel
+if (saved && tabs.querySelector(`ark-tab[value="${CSS.escape(saved)}"]`)) tabs.value = saved;
+tabs.addEventListener("change", (event) => localStorage.setItem("lesson-tab", event.detail.value));
+```
+
+Gravar `value` não dispara `change`, então o mesmo tratamento pode manter várias faixas na mesma aba. Um navegador que bloqueia o armazenamento lança um erro no `localStorage`: ponha as chamadas num `try` quando isso importar.
+
+#### Formulários e exercícios
+
+**Envio assim que o arquivo é escolhido** — com `transient`, o `ark-file-input` entrega os arquivos e volta vazio, então a lista de envios, o progresso e o que o formulário envia são seus. Cada envio ganha um `ark-progress` e, quando termina, um campo oculto com o id que o seu servidor respondeu:
 
 ```html
 <ark-file-input
   id="picker"
   label="Evidências"
+  lang="pt"
   multiple
   transient
   accept=".png,.pdf"
@@ -1018,6 +1380,8 @@ document.querySelector("#ajudou")!.addEventListener("change", (event) => {
 ```
 
 ```js
+import { announce } from "@tooark/core";
+
 const picker = document.querySelector("#picker");
 const uploads = document.querySelector("#uploads");
 
@@ -1082,6 +1446,263 @@ function uploadFile(file, onProgress) {
 ```
 
 Deixe `name` e `required` fora deste campo: ele sempre volta vazio, então com `name` o formulário enviaria um arquivo vazio, e com `required` ele nunca seria válido. E segure o botão de salvar até todos os envios terminarem, porque só esses têm o campo oculto no formulário.
+
+**Imagens para escolher** — um `ark-radio-group` para uma resposta, ou um `role="group"` de `ark-checkbox` para várias. Cada opção é um cartão cujo conteúdo é uma imagem decorativa (`alt=""`), então o nome vem do `aria-label`:
+
+```html
+<ark-radio-group class="avatars" variant="card" aria-label="Avatar" name="avatar" value="fox">
+  <ark-radio value="fox" aria-label="Raposa"><img src="/avatars/fox.svg" alt="" width="64" height="64" /></ark-radio>
+  <ark-radio value="owl" aria-label="Coruja"><img src="/avatars/owl.svg" alt="" width="64" height="64" /></ark-radio>
+</ark-radio-group>
+
+<div class="avatars" role="group" aria-label="Avatares">
+  <ark-checkbox variant="card" name="avatars" value="fox" aria-label="Raposa" checked>
+    <img src="/avatars/fox.svg" alt="" width="64" height="64" />
+  </ark-checkbox>
+  <ark-checkbox variant="card" name="avatars" value="owl" aria-label="Coruja">
+    <img src="/avatars/owl.svg" alt="" width="64" height="64" />
+  </ark-checkbox>
+</div>
+```
+
+```css
+.avatars {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 1rem;
+  align-items: stretch; /* cartões da mesma linha com a mesma altura */
+}
+
+/* só com label, helper ou error-message no ark-radio-group */
+.avatars > :is([data-ark="radio-group-label"], [data-ark="radio-group-helper"], [data-ark="radio-group-error"]) {
+  grid-column: 1 / -1;
+}
+
+/* opcional: sem a caixa, o próprio cartão mostra a escolha */
+.avatars :is(ark-radio, ark-checkbox) {
+  position: relative;
+  justify-content: center;
+}
+
+.avatars :is([data-ark="radio"], [data-ark="checkbox"]) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.avatars :is(ark-radio, ark-checkbox)[checked] {
+  border-width: 3px;
+  padding: calc(0.75rem - 2px);
+}
+
+.avatars :is(ark-radio, ark-checkbox):has(:focus-visible) {
+  outline: 2px solid var(--ark-color-primary-ring);
+  outline-offset: 2px;
+}
+```
+
+As setas andam pelas opções uma a uma, como nos rádios nativos, e não por linha e coluna da grade. Um cartão não pode ser opção e link ao mesmo tempo.
+
+**Corrigir uma resposta e travar** — o gabarito fica no seu app. `correct` diz qual é a certa num `helper`, então a cor nunca é a única pista, e `lock` impede a mudança com as opções ainda focáveis e legíveis:
+
+```html
+<form class="quiz">
+  <ark-radio-group name="answer" label="O que torna uma subnet pública?" variant="card">
+    <ark-radio value="a">Marcar public ao criar a subnet</ark-radio>
+    <ark-radio value="b">Uma rota para o internet gateway na route table</ark-radio>
+    <ark-radio value="c">Um security group aberto</ark-radio>
+  </ark-radio-group>
+</form>
+```
+
+```css
+.quiz :is(ark-radio, ark-checkbox) {
+  width: 100%;
+}
+
+.quiz [data-result] {
+  cursor: default;
+}
+
+.quiz [data-result="right"] {
+  border-color: var(--ark-color-success);
+  background-color: var(--ark-color-success-soft);
+  --ark-color-fg-muted: var(--ark-color-success-soft-fg);
+  --ark-color-fg-soft: var(--ark-color-success-soft-fg);
+}
+
+.quiz [data-result="wrong"] {
+  border-color: var(--ark-color-danger);
+  background-color: var(--ark-color-danger-soft);
+  --ark-color-fg-muted: var(--ark-color-danger-soft-fg);
+  --ark-color-fg-soft: var(--ark-color-danger-soft-fg);
+}
+```
+
+```js
+import { announce } from "@tooark/core";
+
+const OPTIONS = "ark-radio, ark-checkbox";
+
+function correct(group, answers) {
+  for (const option of group.querySelectorAll(OPTIONS)) {
+    const right = answers.includes(option.value);
+    if (!right && !option.checked) continue;
+    option.dataset.result = right ? "right" : "wrong";
+    option.setAttribute("helper", right ? "Correta" : "Incorreta");
+  }
+}
+
+function lock(group) {
+  const options = [...group.querySelectorAll(OPTIONS)];
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+  const stop = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  // aria-readonly vale no radiogroup e em cada checkbox, não num fieldset
+  const targets = group.matches("ark-radio-group") ? [group] : group.querySelectorAll("[role=checkbox]");
+  for (const target of targets) target.setAttribute("aria-readonly", "true");
+  group.addEventListener("click", stop, true);
+  group.addEventListener(
+    "keydown",
+    (event) => {
+      const radio = event.target.closest("ark-radio");
+      if (!radio || !step[event.key]) return;
+      stop(event); // as setas só movem o foco
+      options[(options.indexOf(radio) + step[event.key] + options.length) % options.length].focus();
+    },
+    true
+  );
+}
+
+// ao conferir a resposta:
+const group = document.querySelector(".quiz ark-radio-group");
+correct(group, ["b"]);
+lock(group);
+announce("Incorreta. É a route table que decide.");
+```
+
+Com mais de uma resposta certa, o grupo é um `<fieldset>` de `ark-checkbox variant="card"` (a próxima receita) dentro do mesmo formulário, `answers` traz todos os valores certos, e as duas funções ficam como estão.
+
+**Um grupo de caixas** — um `<fieldset>` nativo é o grupo: a legenda dá o nome, e a dica e o erro descrevem. Este aceita no máximo duas respostas:
+
+```html
+<fieldset class="boxes" aria-describedby="right-hint right-error">
+  <legend>Respostas certas</legend>
+  <ark-checkbox name="right" value="a" label="Marcar public ao criar"></ark-checkbox>
+  <ark-checkbox name="right" value="b" label="Rota para o internet gateway"></ark-checkbox>
+  <ark-checkbox name="right" value="c" label="IP público automático"></ark-checkbox>
+  <p id="right-hint">Marque até duas.</p>
+  <p id="right-error" class="error"></p>
+</fieldset>
+```
+
+```css
+.boxes {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.boxes legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.boxes p {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--ark-color-fg-muted);
+}
+
+.boxes .error {
+  color: var(--ark-color-danger);
+}
+```
+
+```js
+import { announce } from "@tooark/core";
+
+const boxes = document.querySelector(".boxes");
+const error = boxes.querySelector(".error");
+
+boxes.addEventListener("change", (event) => {
+  const checked = [...boxes.querySelectorAll("ark-checkbox")].filter((box) => box.checked);
+  const over = checked.length > 2;
+  if (over) event.target.checked = false;
+  error.textContent = over ? "No máximo duas respostas." : "";
+  if (over) announce(error.textContent, "assertive");
+});
+```
+
+Deixe o parágrafo do erro vazio, e não `hidden`. Para exigir ao menos uma resposta, confira no `submit`, escreva e anuncie o erro e leve o foco à primeira caixa.
+
+**Completar o código** — um `ark-code-block` com uma marca numerada para cada lacuna, e um `ark-input` por lacuna abaixo dele. O que se digita entra no lugar da marca:
+
+```html
+<ark-code-block id="snippet" language="hcl" filename="vpc.tf" line-numbers wrap></ark-code-block>
+<form id="blanks">
+  <ark-input name="blank1" label="Lacuna 1 (linha 2)" size="sm"></ark-input>
+  <ark-input name="blank2" label="Lacuna 2 (linha 5)" size="sm"></ark-input>
+  <ark-button type="submit">Conferir</ark-button>
+</form>
+```
+
+```css
+#blanks {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+```
+
+```js
+import { announce } from "@tooark/core";
+
+const template = `resource "aws_subnet" "public" {
+  vpc_id                  = ___1
+  cidr_block              = "10.0.1.0/24"
+  availability_zone       = "us-east-1a"
+  map_public_ip_on_launch = ___2
+}`;
+const answers = ["aws_vpc.main.id", "true"];
+const block = document.querySelector("#snippet");
+const form = document.querySelector("#blanks");
+const fields = [...form.querySelectorAll("ark-input")];
+
+function draw() {
+  // uma função no replace(), porque "$&" ou "$$" numa resposta passada como texto seria lido como comando
+  block.code = template.replace(/___(\d+)/g, (mark, number) => fields[number - 1].value || mark);
+}
+
+block.highlight = (code) =>
+  [...code.matchAll(/___\d+/g)].map((mark) => ({
+    from: mark.index,
+    to: mark.index + mark[0].length,
+    type: "invalid"
+  }));
+draw();
+form.addEventListener("input", draw);
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const wrong = fields.filter((field, index) => field.value.trim() !== answers[index]);
+  for (const field of fields) {
+    if (wrong.includes(field)) field.setAttribute("error-message", "Não é esse o valor.");
+    else field.removeAttribute("error-message");
+  }
+  announce(`${fields.length - wrong.length} de ${fields.length} lacunas certas.`);
+  wrong[0]?.focus();
+});
+```
 
 ### Renderização no servidor
 
@@ -1225,7 +1846,7 @@ Se o seu app já tem as próprias variáveis de design (um tema gerado, outro de
    } /* ou [data-theme="dark"]; `light dark` segue o sistema */
    ```
 
-2. **Ponte de marca.** Aponte os tokens para as suas variáveis. `light-dark()` não é necessário quando as suas variáveis já trocam com o tema, e todo token que você não tocar mantém o padrão:
+2. **Ponte de marca.** Aponte os tokens para as suas variáveis. `light-dark()` não é necessário quando as suas variáveis já trocam com o tema da página. Quando um elemento força outro `theme`, escreva os dois lados, como em `light-dark(var(--brand-light), var(--brand-dark))`, ou ele fica com a cor de marca da página. Todo token que você não tocar mantém o padrão:
 
    ```css
    :root {
@@ -1515,7 +2136,7 @@ Na maioria dos componentes o hook principal fica no próprio host, já que o hos
 
 Prefira sempre seletores semânticos (`getByRole("switch", { name: "..." })`) quando possível — os hooks são a rede de segurança para instâncias repetidas e asserções visuais.
 
-**Atributos espelhados no host.** Os elementos são light DOM e os atributos são a API, então o que você escreve no host fica lá e é espelhado no controle nativo: `placeholder` (e `aria-label`, onde é repassado) está no `ark-input` e no `<input>` dele, e o mesmo vale para o `ark-textarea` e para o `ark-input` que o `ark-datepicker` e o `ark-command-palette` compõem. Uma consulta por esse atributo (`getByPlaceholderText` do Testing Library, ou `getByLabelText` com `aria-label`; `getByPlaceholder` do Playwright; um CSS `[placeholder="…"]`) acha os dois e falha por ambiguidade. Consulte o controle: por papel e nome (`getByRole("textbox", { name: "E-mail" })`, que precisa de `label` ou `aria-label`, já que o Testing Library não usa o placeholder como nome), pelo `<label for>` real que o `label` renderiza (`getByLabelText`), pelo `testid` (que vai para o controle nativo) ou dentro do host (`within(host).getByPlaceholderText("…")`).
+**Atributos espelhados no host.** Os elementos são light DOM e os atributos são a API, então o que você escreve no host fica lá e é espelhado no controle nativo: `placeholder` (e `aria-label`, onde é repassado) está no `ark-input` e no `<input>` dele, e o mesmo vale para o `ark-textarea` e para o `ark-input` que o `ark-datepicker` compõe. Uma consulta por esse atributo (`getByPlaceholderText` do Testing Library, ou `getByLabelText` com `aria-label`; `getByPlaceholder` do Playwright; um CSS `[placeholder="…"]`) acha os dois e falha por ambiguidade. Consulte o controle: por papel e nome (`getByRole("textbox", { name: "E-mail" })`, que precisa de `label` ou `aria-label`, já que o Testing Library não usa o placeholder como nome), pelo `<label for>` real que o `label` renderiza (`getByLabelText`), pelo `testid` (que vai para o controle nativo) ou dentro do host (`within(host).getByPlaceholderText("…")`, que no `ark-datepicker` ainda acha dois nós). O campo de busca do `ark-command-palette` é um `combobox` com o nome do `placeholder` ou, sem ele, do texto da língua: `getByRole("combobox", { name: "Buscar" })`. O rótulo e o `testid` da paleta ficam no painel.
 
 ---
 

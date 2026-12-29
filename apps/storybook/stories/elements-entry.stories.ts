@@ -2,6 +2,7 @@ import "@angular/compiler";
 import { createComponent, provideZonelessChangeDetection } from "@angular/core";
 import { createApplication } from "@angular/platform-browser";
 import { ArkMenuComponent } from "@tooark/angular/elements";
+import { announce, setArkLocale, toast } from "@tooark/core";
 import { ArkMenu as ReactMenu } from "@tooark/react/elements";
 import { ArkMenu as VueMenu } from "@tooark/vue/elements";
 import { createElement } from "react";
@@ -80,6 +81,24 @@ export const OnlyItsElements = {
       // As dependências antes do menu, e nada além delas.
       await expect([...tags].sort()).toEqual(MENU);
       await expect(tags.at(-1)).toBe("ark-menu");
+    }
+  }
+};
+
+// O que o app chama sem instalar o core: são as funções dele, e não cópias, para o toast, o anúncio e o idioma valerem
+// na página toda.
+export const ServicesOfTheCore = {
+  render: () => document.createElement("div"),
+  play: async () => {
+    const entries = {
+      react: await import("@tooark/react/elements"),
+      vue: await import("@tooark/vue/elements"),
+      angular: await import("@tooark/angular/elements")
+    };
+    for (const [framework, entry] of Object.entries(entries)) {
+      await expect(entry.announce === announce, `${framework}: announce`).toBe(true);
+      await expect(entry.setArkLocale === setArkLocale, `${framework}: setArkLocale`).toBe(true);
+      await expect(entry.toast === toast, `${framework}: toast`).toBe(true);
     }
   }
 };
