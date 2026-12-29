@@ -12,6 +12,7 @@ import { isComposingKey } from "./key-press";
 import { noteReturn } from "./return-focus";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { WrittenAttrs } from "./written-attrs";
 
 let popoverSeq = 0;
 
@@ -46,6 +47,7 @@ export class ArkPopover extends HTMLElementBase {
   private hoverTimer: ReturnType<typeof setTimeout> | null = null;
   /** Aberto pelo ponteiro (modo hover): o foco fica onde estava, e fechar não o leva ao gatilho. */
   private hoverOpened = false;
+  private readonly ownAttrs = new WrittenAttrs(this);
 
   static get observedAttributes(): string[] {
     // aria-label observado: um framework que o grava ou tira depois (o [attr.aria-label] do Angular) refaz o nome.
@@ -97,6 +99,7 @@ export class ArkPopover extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
+    if (this.ownAttrs.isOwnChange(name)) return;
     if (!this.isConnected) return;
     if (name === "for") {
       this.resolveTrigger();
@@ -402,8 +405,7 @@ export class ArkPopover extends HTMLElementBase {
 
   // Nome: `label`, senão o que o app deu (aria-label ou aria-labelledby), senão o gatilho.
   private syncName(): void {
-    const label = this.getAttribute("label");
-    if (label && this.getAttribute("aria-label") !== label) this.setAttribute("aria-label", label);
+    this.ownAttrs.set("aria-label", this.getAttribute("label") || null);
     nameByTrigger(this, this.triggerEl);
   }
 

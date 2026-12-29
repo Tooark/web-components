@@ -3,6 +3,8 @@ import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
+import { WrittenAttrs } from "./written-attrs";
 
 /** Mesmo SVG do ark-button: gira pelo preset `.ark-animate-spin` do core, isento de movimento reduzido. */
 const SPINNER_SVG = `
@@ -14,20 +16,22 @@ const SPINNER_SVG = `
 /**
  * Indicador de carregamento solto: o PRÓPRIO host é o `role="status"`, com o
  * mesmo SVG do ark-button girando pelo preset `.ark-animate-spin` (o único
- * spinner da lib) e um rótulo só para leitores de tela (`label`, padrão a
- * string `loading` do idioma). Gira sempre, inclusive sob movimento reduzido:
- * é o único sinal de progresso. Sem `intent` herda a cor do texto ao redor.
+ * spinner da lib) e um rótulo só para leitores de tela (`label`, senão o
+ * `aria-label` do app, senão a string `loading` do idioma). Gira sempre,
+ * inclusive sob movimento reduzido: é o único sinal de progresso. Sem `intent`
+ * herda a cor do texto ao redor.
  */
 export class ArkSpinner extends HTMLElementBase {
   static readonly tagName = "ark-spinner";
 
   private ownClasses: string[] = [];
   private syncingClass = false;
+  private readonly ownAttrs = new WrittenAttrs(this);
   private iconEl: HTMLSpanElement | null = null;
   private labelEl: HTMLSpanElement | null = null;
 
   static get observedAttributes(): string[] {
-    return ["size", "intent", "label", "lang", "locale-json", "theme", "class", "testid"];
+    return ["size", "intent", "label", "aria-label", "lang", "locale-json", "theme", "class", "testid"];
   }
 
   connectedCallback(): void {
@@ -46,6 +50,7 @@ export class ArkSpinner extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
+    if (this.ownAttrs.isOwnChange(name)) return;
     if (!this.iconEl || !this.isConnected) return;
     this.updateAppearance();
   }
@@ -55,7 +60,7 @@ export class ArkSpinner extends HTMLElementBase {
   }
 
   private getSizeClass(): string {
-    const size = (this.getAttribute("size") || "md").toLowerCase() as ArkSize;
+    const size = normalizeSize(this.getAttribute("size"));
     const sizes: Record<ArkSize, string> = {
       xs: "ark:h-3 ark:w-3",
       sm: "ark:h-4 ark:w-4",
@@ -63,7 +68,7 @@ export class ArkSpinner extends HTMLElementBase {
       lg: "ark:h-6 ark:w-6",
       xl: "ark:h-8 ark:w-8"
     };
-    return sizes[size] ?? sizes.md;
+    return sizes[size];
   }
 
   // Sem intent a cor é a do texto ao redor (currentColor), para o spinner caber em qualquer contexto.
@@ -78,7 +83,8 @@ export class ArkSpinner extends HTMLElementBase {
       info: "ark:text-info",
       neutral: "ark:text-neutral"
     };
-    return colors[intent] ?? "";
+    // Só as cores da tabela: `colors["constructor"]` acharia o que todo objeto traz.
+    return Object.keys(colors).includes(intent) ? colors[intent] : "";
   }
 
   private render(): void {
@@ -114,11 +120,14 @@ export class ArkSpinner extends HTMLElementBase {
     );
 
     this.iconEl.className = ["ark:inline-flex ark:shrink-0", this.getSizeClass()].join(" ");
-    // O texto oculto é o conteúdo da live region; o aria-label dá nome ao host (status não nomeia pelo conteúdo).
-    const label = this.getAttribute("label") || this.getLocale().loading;
+    // O aria-label dá nome ao host (status não nomeia pelo conteúdo): o `label`, que vence, senão o do app, senão a
+    // string do idioma. O texto oculto é o mesmo, porque é o conteúdo da live region.
+    const label = this.getAttribute("label");
+    if (label) this.ownAttrs.set("aria-label", label);
+    else this.ownAttrs.offer("aria-label", this.getLocale().loading);
+    const name = this.getAttribute("aria-label") || "";
     this.labelEl.className = "ark:sr-only";
-    this.labelEl.textContent = label;
-    this.setAttribute("aria-label", label);
+    if (this.labelEl.textContent !== name) this.labelEl.textContent = name;
 
     applyTestHooks(this, "spinner", this);
     applyTestHooks(this, "spinner", this.iconEl, "icon");

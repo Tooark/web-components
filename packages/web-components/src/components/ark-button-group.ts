@@ -6,6 +6,7 @@ import { HTMLElementBase } from "./html-element-base";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 /** Atributos do grupo gravados em cada botão enquanto o grupo os tem. */
 const PROPAGATED_ATTRS = ["variant", "intent", "size", "rounded", "theme"];
@@ -186,7 +187,7 @@ export class ArkButtonGroup extends HTMLElementBase {
       lg: "ark:gap-2.5",
       xl: "ark:gap-3"
     };
-    const gap = gaps[(this.getAttribute("size") || "md").toLowerCase()] ?? gaps.md;
+    const gap = gaps[normalizeSize(this.getAttribute("size"))];
     const fullWidth = this.hasAttribute("full-width");
 
     // isolate: os botões colados sobem no hover e no foco (z local) sem disputar com o que está fora do grupo.

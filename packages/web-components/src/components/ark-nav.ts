@@ -19,6 +19,7 @@ import { StickyBands } from "./sticky-bands";
 import { applyTestHooks } from "./test-hooks";
 import { TrackedChildren } from "./tracked-children";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 /** Atributos do nav propagados a cada item e grupo. */
 const PROPAGATED_ATTRS = ["variant", "size", "intent", "theme"];
@@ -288,7 +289,7 @@ export class ArkNav extends HTMLElementBase {
       lg: "ark:min-h-(--ark-size-lg) ark:gap-3 ark:px-3.5 ark:text-base",
       xl: "ark:min-h-(--ark-size-xl) ark:gap-3 ark:px-4 ark:text-lg"
     };
-    const size = sizes[(this.getAttribute("size") || "md").toLowerCase() as ArkSize] ?? sizes.md;
+    const size = sizes[normalizeSize(this.getAttribute("size"))];
 
     this.toggleEl.className = [
       "ark:flex ark:w-full ark:shrink-0 ark:cursor-pointer ark:items-center ark:rounded-md ark:font-medium ark:text-fg-muted ark:transition-colors ark:outline-none ark:ring-inset ark:hover:bg-surface-muted ark:hover:text-fg ark:focus-visible:ring-2",

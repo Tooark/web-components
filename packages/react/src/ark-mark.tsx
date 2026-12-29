@@ -8,7 +8,7 @@ import { useArkHost } from "./use-ark-host.js";
 
 export type ArkMarkProps = ArkDomProps<
   ArkMarkStyleOptions & {
-    /** Com rótulo a marca vira role="img" nomeado; sem ele é decorativa (aria-hidden). */
+    /** Nome da marca: vira o `aria-label` e vence o que o app pôs nele. Sem nome ela é decorativa (aria-hidden). */
     label?: string;
     className?: string;
   }

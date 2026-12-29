@@ -184,21 +184,35 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       type: "number | length",
       default: "16"
     },
-    label: { description: 'Com ele o símbolo vira `role="img"` com esse nome; sem ele é decorativo.', type: "string" }
+    label: {
+      description:
+        'Nome da marca: vira o `aria-label`, vence o que o app pôs nele, e o host passa a `role="img"`. Sem nenhum nome ela é decorativa (`aria-hidden`).',
+      type: "string"
+    },
+    "aria-label": { description: "Nome da marca quando não há `label`.", type: "string" }
   },
   "ark-status-dot": {
     intent: { description: "Cor do ponto.", type: INTENTS, default: "neutral" },
-    label: { description: 'Com ele o ponto vira `role="img"` com esse nome; sem ele é decorativo.', type: "string" },
+    label: {
+      description:
+        'Nome do ponto: vira o `aria-label`, vence o que o app pôs nele, e o host passa a `role="img"`. Sem nenhum nome ele é decorativo (`aria-hidden`).',
+      type: "string"
+    },
+    "aria-label": { description: "Nome do ponto quando não há `label`.", type: "string" },
     size: { description: "Diâmetro de 0,375 a 1 rem.", type: SIZES, default: "md" }
   },
   "ark-spinner": {
     size: { description: "Diâmetro de 0,75 a 2 rem.", type: SIZES, default: "md" },
     intent: { description: "Cor; sem ele herda a cor do texto em volta.", type: INTENTS },
-    label: { description: "Texto só para leitor de tela; padrão a string `loading`.", type: "string" }
+    label: {
+      description: "Texto só para leitor de tela; vence o `aria-label` do app. Padrão: a string `loading`.",
+      type: "string"
+    },
+    "aria-label": { description: "Texto só para leitor de tela quando não há `label`.", type: "string" }
   },
   "ark-skeleton": {
     rows: {
-      description: "Acima de 1, barras empilhadas no lugar do bloco (a última mais curta).",
+      description: "Acima de 1, barras empilhadas no lugar do bloco (a última mais curta), até 50.",
       type: "number",
       default: "1"
     },
@@ -483,7 +497,12 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     value: { description: "De 0 a `max`.", type: "number", default: "0" },
     max: { description: "Máximo.", type: "number", default: "100" },
     indeterminate: "Sem valor: um segmento varre a faixa em laço.",
-    label: "Nome acessível, desenhado ao lado.",
+    label: {
+      description:
+        "Nome acessível, que não aparece na tela: vira o `aria-label` e vence o que o app pôs nele. Sem nenhum nome, a string `progress` do idioma.",
+      type: "string"
+    },
+    title: { description: "Dica do navegador; também o nome acessível quando não há outro.", type: "string" },
     "show-value": "Mostra a porcentagem.",
     variant: {
       description: 'Barra ou anel com o valor (ou `slot="center"`) no centro.',
@@ -510,7 +529,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     variant: { description: "Estilo da faixa.", type: "underline | chips | editor", default: "underline" },
     rounded: { description: "Cantos das abas; o padrão depende da variante.", type: ROUNDED },
     fill: { description: "Pintura da aba ativa.", type: "none | soft | solid" },
-    label: "Nome da faixa (`aria-label`)."
+    label: "Nome da faixa: vira o `aria-label` e vence o que o app pôs nele."
   },
   "ark-tab": {
     value: { description: "Identificador da aba.", type: "string" },
@@ -665,7 +684,8 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       type: "click | hover",
       default: "click"
     },
-    label: 'Nome do painel (`role="dialog"`); sem ele, o gatilho.'
+    label:
+      'Nome do painel (`role="dialog"`): vira o `aria-label` e vence o que o app pôs nele. Sem nenhum dos dois, o gatilho.'
   },
   "ark-tooltip": {
     content: { description: 'Texto da dica; conteúdo rico vai num filho `slot="content"`.', type: "string" },
@@ -712,7 +732,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     },
     filter: "Filtra os itens aqui pelo `label` (sem ele só emite `ark-query`).",
     "query-delay": { description: "Debounce de `ark-query` em ms.", type: "number", default: "150" },
-    label: 'Nome do painel (`role="dialog"`).',
+    label: 'Nome do painel (`role="dialog"`): vira o `aria-label` e vence o que o app pôs nele.',
     hint: { description: "Mensagem com o campo vazio, no lugar de `noResults`.", type: "string" },
     busy: "Busca em andamento: mostra `searching` e `aria-busy`.",
     "no-scroll-lock": "A página continua rolando com a paleta aberta."
@@ -814,7 +834,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     colors: { description: "`{ name, value }[]` como JSON ou propriedade JS.", type: "JSON" },
     value: { description: "Cor selecionada (o `value` da amostra).", type: "string" },
     name: { description: "Nome com que a cor vai ao `FormData`; sem ele, fora do formulário.", type: "string" },
-    label: "Nome do grupo de rádios.",
+    label: "Nome do grupo de rádios: vira o `aria-label` e vence o que o app pôs nele.",
     size: { description: "Lado das amostras de 1 a 2,5 rem.", type: SIZES, default: "md" }
   },
   "ark-shape-picker": {
@@ -822,7 +842,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     name: { description: "Nome com que a forma vai ao `FormData`; sem ele, fora do formulário.", type: "string" },
     shapes: { description: "Formas oferecidas, separadas por vírgula, nessa ordem.", type: "string" },
     color: "Cor CSS em que as formas são desenhadas.",
-    label: "Nome do grupo de rádios.",
+    label: "Nome do grupo de rádios: vira o `aria-label` e vence o que o app pôs nele.",
     size: { description: "Tamanho das opções.", type: SIZES, default: "md" }
   },
   "ark-toggle": {
@@ -861,7 +881,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     checkboxes: "Com `multiple`, uma caixa por nó que marca em vez de selecionar.",
     propagate: "Marcar um pai marca os descendentes e o pai fica `mixed` quando só parte está marcada.",
     value: { description: "Valores selecionados ou marcados (um em `single`, JSON em `multiple`).", type: "string" },
-    label: "Nome da árvore.",
+    label: "Nome da árvore: vira o `aria-label` e vence o que o app pôs nele.",
     icons: { description: "Ícones embutidos de pasta e arquivo, ou nenhum.", type: "files | none" },
     "icon-color": { description: "Cor CSS dos ícones embutidos.", type: "color" },
     size: { description: "Altura das linhas.", type: SIZES, default: "md" }

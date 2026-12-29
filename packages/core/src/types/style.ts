@@ -1383,6 +1383,10 @@ export type ArkProgressStyleOptions = {
   variant?: ArkProgressVariant;
   /** Divide a barra em blocos (2 ou mais), para N de M etapas. Padrão: sem divisão. */
   segments?: number;
+  /** Idioma do nome padrão (string `progress`), para a barra sem `label`. Padrão: o de `setArkLocale()`, senão "en". */
+  lang?: ArkLang;
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
+  localeJson?: string;
 };
 
 // Exports types específicos do componente select
@@ -1694,7 +1698,7 @@ export type ArkPopoverStyleOptions = {
   side?: ArkPopoverSide;
   /** `hover` abre também com o ponteiro sobre o gatilho. Padrão: "click". */
   trigger?: ArkPopoverTrigger;
-  /** Nome do painel (`role="dialog"`). Padrão: o texto do gatilho. */
+  /** Nome do painel: vira o `aria-label` e vence o que o app pôs nele. Padrão: o texto do gatilho. */
   label?: string;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
   theme?: ArkTheme;

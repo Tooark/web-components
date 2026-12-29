@@ -1,4 +1,4 @@
-import type { ArkIntent, ArkProgressVariant, ArkSize, ArkTheme } from "@tooark/core";
+import type { ArkIntent, ArkLang, ArkProgressVariant, ArkSize, ArkTheme } from "@tooark/core";
 import { ArkProgress as ArkProgressElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
@@ -13,6 +13,7 @@ export const ArkProgress = defineComponent({
     value: { type: Number, default: undefined },
     max: { type: Number, default: undefined },
     indeterminate: { type: Boolean, default: false },
+    /** Nome acessível: vira o `aria-label` e vence o que o app pôs nele. Padrão: a string `progress` do idioma. */
     label: { type: String, default: undefined },
     showValue: { type: Boolean, default: false },
     intent: { type: String as PropType<ArkIntent>, default: "primary" },
@@ -21,7 +22,9 @@ export const ArkProgress = defineComponent({
     variant: { type: String as PropType<ArkProgressVariant>, default: undefined },
     /** Divide a barra em blocos (2 ou mais). */
     segments: { type: Number, default: undefined },
-    theme: { type: String as PropType<ArkTheme>, default: "auto" }
+    theme: { type: String as PropType<ArkTheme>, default: "auto" },
+    lang: { type: String as PropType<ArkLang>, default: undefined },
+    localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs }) {
     ensureTooarkElementsRegistered(ArkProgressElement);
@@ -38,7 +41,9 @@ export const ArkProgress = defineComponent({
         size: props.size,
         variant: props.variant,
         segments: props.segments,
-        theme: props.theme
+        theme: props.theme,
+        lang: props.lang,
+        "locale-json": props.localeJson
       });
   }
 });

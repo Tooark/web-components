@@ -19,6 +19,7 @@ export const ArkCommandPalette = defineComponent({
     noScrollLock: { type: Boolean, default: false },
     filter: { type: Boolean, default: false },
     queryDelay: { type: Number, default: undefined },
+    /** Nome acessível do diálogo: vira o `aria-label` e vence o que o app pôs nele. */
     label: { type: String, default: undefined },
     hint: { type: String, default: undefined },
     busy: { type: Boolean, default: false },

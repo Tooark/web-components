@@ -4,6 +4,7 @@ import { normalizeIntent } from "./intent-colors";
 import { OwnNodes } from "./own-nodes";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 const CHECK_SVG = `<svg class="ark:size-[60%]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"></path></svg>`;
 
@@ -164,8 +165,7 @@ export class ArkStep extends HTMLElementBase {
     const label = this.labelEl;
     if (!button || !indicator || !label) return;
 
-    const requested = (this.getAttribute("size") || "md").toLowerCase() as ArkSize;
-    const size: ArkSize = requested in INDICATOR ? requested : "md";
+    const size = normalizeSize(this.getAttribute("size"));
     const intent = normalizeIntent(this.getAttribute("intent"), "primary");
     const dots = this.getAttribute("data-ark-variant") === "dots";
     const current = this.hasAttribute("data-ark-current");

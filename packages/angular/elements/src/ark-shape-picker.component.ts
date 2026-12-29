@@ -50,7 +50,7 @@ export class ArkShapePickerComponent {
   @Input() shapes: ArkMarkShape[] | "all" | undefined;
   /** Cor CSS em que as formas são desenhadas. Padrão: a cor do texto ao redor. */
   @Input() color: string | undefined;
-  /** Nome acessível do radiogroup. */
+  /** Nome acessível do radiogroup: vira o `aria-label` e vence o que o app pôs nele. */
   @Input() label: string | undefined;
   @Input() disabled = false;
   @Input() size: ArkSize = "md";

@@ -7,6 +7,7 @@ import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { TrackedChildren } from "./tracked-children";
 import { upgradeProperties } from "./upgrade-properties";
+import { WrittenAttrs } from "./written-attrs";
 
 /** Atributos da árvore propagados a cada item. */
 const PROPAGATED_ATTRS = ["size", "theme"];
@@ -47,6 +48,7 @@ export class ArkTree extends HTMLElementBase {
   private typeaheadTimer: number | null = null;
   /** Cor que o `icon-color` gravou em `--ark-tree-icon-color` no host ("" quando não gravou nada). */
   private iconColorSet = "";
+  private readonly ownAttrs = new WrittenAttrs(this);
 
   static get observedAttributes(): string[] {
     return [
@@ -104,6 +106,7 @@ export class ArkTree extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
+    if (this.ownAttrs.isOwnChange(name)) return;
     // No upgrade os atributos chegam antes do connectedCallback, que lê todos com os itens prontos.
     if (!this.isConnected || !this.observer) return;
     if (name === "value") {
@@ -633,8 +636,8 @@ export class ArkTree extends HTMLElementBase {
     this.setAttribute("role", "tree");
     this.syncIconColor();
     setAttr(this, "aria-multiselectable", this.selection === "multiple" ? "true" : null);
-    const label = this.getAttribute("label");
-    if (label && !this.hasAttribute("aria-labelledby")) setAttr(this, "aria-label", label);
+    const label = this.hasAttribute("aria-labelledby") ? null : this.getAttribute("label");
+    this.ownAttrs.set("aria-label", label || null);
     this.applyOwnClasses("ark:flex ark:flex-col ark:gap-px ark:text-fg".split(" "));
     applyTestHooks(this, "tree", this);
   }

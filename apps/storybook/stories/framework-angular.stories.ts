@@ -1523,8 +1523,8 @@ export const MoreOptInAttributes = {
           Corpo
           <ark-button-wrapper slot="actions" href="#interno">Abrir</ark-button-wrapper>
         </ark-card-wrapper>
-        <ark-progress-wrapper variant="ring" [value]="40" [showValue]="true" label="Anel"></ark-progress-wrapper>
-        <ark-progress-wrapper [segments]="4" [value]="2" [max]="4" label="Etapas"></ark-progress-wrapper>
+        <ark-progress-wrapper variant="ring" [value]="40" [showValue]="true" lang="pt"></ark-progress-wrapper>
+        <ark-progress-wrapper [segments]="4" [value]="2" [max]="4" localeJson='{"progress":"Etapas"}'></ark-progress-wrapper>
         <ark-badge-wrapper [removable]="true" (arkRemove)="onRemove()">Tag</ark-badge-wrapper>
         <ark-breadcrumb-wrapper separator="slash">
           <ark-breadcrumb-item-wrapper href="#a">A</ark-breadcrumb-item-wrapper>

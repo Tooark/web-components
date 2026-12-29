@@ -7,6 +7,7 @@ import { reflectAttr } from "./reflect-attr";
 import { noteAttributeWrite, notePropertyWrite, trackInitialState, withoutNoting, writtenSince } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 type ArkRadioPalette = {
   ring: string;
@@ -398,7 +399,7 @@ export class ArkRadio extends HTMLElementBase {
 
   // Mesmas caixas do ark-checkbox, redondas, com o ponto a cerca de 40%.
   private getSizing(): ArkRadioSizing {
-    const size = (this.getAttribute("size") || "md").toLowerCase() as ArkSize;
+    const size = normalizeSize(this.getAttribute("size"));
     const sizes: Record<ArkSize, ArkRadioSizing> = {
       xs: { box: "ark:h-3.5 ark:w-3.5", dot: "ark:h-1.5 ark:w-1.5", label: "ark:text-xs", helper: "ark:text-2xs" },
       sm: { box: "ark:h-4 ark:w-4", dot: "ark:h-1.5 ark:w-1.5", label: "ark:text-sm", helper: "ark:text-xs" },
@@ -406,7 +407,7 @@ export class ArkRadio extends HTMLElementBase {
       lg: { box: "ark:h-6 ark:w-6", dot: "ark:h-2.5 ark:w-2.5", label: "ark:text-base", helper: "ark:text-sm" },
       xl: { box: "ark:h-7 ark:w-7", dot: "ark:h-3 ark:w-3", label: "ark:text-lg", helper: "ark:text-base" }
     };
-    return sizes[size] ?? sizes.md;
+    return sizes[size];
   }
 
   private render(): void {

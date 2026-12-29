@@ -59,7 +59,7 @@ export class ArkCommandPaletteComponent {
   @Input() filter = false;
   /** Debounce de ark-query em ms. Padrão: 150. */
   @Input() queryDelay: number | undefined;
-  /** Nome acessível do diálogo. */
+  /** Nome acessível do diálogo: vira o `aria-label` e vence o que o app pôs nele. */
   @Input() label: string | undefined;
   /** Mensagem sem opções enquanto o campo está vazio (no lugar de `noResults`). */
   @Input() hint: string | undefined;

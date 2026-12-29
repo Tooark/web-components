@@ -8,7 +8,7 @@ import { useArkHost } from "./use-ark-host.js";
 
 export type ArkSpinnerProps = ArkDomProps<
   ArkSpinnerStyleOptions & {
-    /** Rótulo só para leitores de tela. Padrão: a string `loading` do idioma. */
+    /** Rótulo só para leitores de tela; vence o `aria-label` do app. Padrão: a string `loading` do idioma. */
     label?: string;
     className?: string;
   }

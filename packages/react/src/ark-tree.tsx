@@ -25,7 +25,7 @@ export type ArkTreeProps = PropsWithChildren<
       propagate?: boolean;
       /** Valores selecionados: um em `single`, a lista em `multiple`. */
       value?: string | string[];
-      /** Nome da árvore (vira `aria-label`). */
+      /** Nome da árvore: vira o `aria-label` e vence o que o app pôs nele. */
       label?: string;
       className?: string;
       onToggle?: (event: CustomEvent<ArkTreeToggleDetail>) => void;

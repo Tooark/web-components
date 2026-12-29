@@ -14,6 +14,7 @@ import {
 } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 /** Atributos do grupo gravados em cada rádio enquanto o grupo os tem. */
 const PROPAGATED_ATTRS = ["name", "size", "intent", "theme", "variant"];
@@ -398,7 +399,7 @@ export class ArkRadioGroup extends HTMLElementBase {
       lg: { label: "ark:text-sm", gap: "ark:gap-x-5 ark:gap-y-2.5" },
       xl: { label: "ark:text-base", gap: "ark:gap-x-6 ark:gap-y-3" }
     };
-    const size = sizes[(this.getAttribute("size") || "md").toLowerCase() as ArkSize] ?? sizes.md;
+    const size = sizes[normalizeSize(this.getAttribute("size"))];
 
     // Coluna (vertical) ou fila que quebra (horizontal); a legenda e a mensagem ocupam a linha inteira nos dois.
     this.applyOwnClasses(

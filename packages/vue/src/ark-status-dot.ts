@@ -10,6 +10,7 @@ export const ArkStatusDot = defineComponent({
     /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
     testid: { type: String, default: undefined },
     intent: { type: String as PropType<ArkIntent>, default: "neutral" },
+    /** Nome do ponto: vira o `aria-label` e vence o que o app pôs nele. Sem nome ele é decorativo (aria-hidden). */
     label: { type: String, default: undefined },
     size: { type: String as PropType<ArkSize>, default: "md" },
     theme: { type: String as PropType<ArkTheme>, default: "auto" }

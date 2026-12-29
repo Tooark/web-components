@@ -17,7 +17,7 @@ export const ArkTree = defineComponent({
     propagate: { type: Boolean, default: false },
     /** Valores selecionados: um em `single`, a lista em `multiple`. */
     value: { type: [String, Array] as PropType<string | string[]>, default: undefined },
-    /** Nome da árvore (vira `aria-label`). */
+    /** Nome da árvore: vira o `aria-label` e vence o que o app pôs nele. */
     label: { type: String, default: undefined },
     /** `files` desenha o ícone próprio de pasta ou arquivo; `none` esconde todos. */
     icons: { type: String as PropType<ArkTreeIcons>, default: undefined },

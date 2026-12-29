@@ -31,7 +31,7 @@ export class ArkStatusDotComponent {
   @Input() testid: string | undefined;
   /** Cor do ponto. Padrão: "neutral". */
   @Input() intent: ArkIntent = "neutral";
-  /** Com rótulo o ponto vira role="img" nomeado; sem ele é decorativo (aria-hidden). */
+  /** Nome do ponto: vira o `aria-label` e vence o que o app pôs nele. Sem nome ele é decorativo (aria-hidden). */
   @Input() label: string | undefined;
   @Input() size: ArkSize = "md";
   @Input() theme: ArkTheme = "auto";

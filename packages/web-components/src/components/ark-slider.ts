@@ -15,6 +15,7 @@ import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { noteAttributeWrite, notePropertyWrite, trackInitialState, writtenSince } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 let sliderSeq = 0;
 
@@ -593,8 +594,7 @@ export class ArkSlider extends HTMLElementBase {
     const { labelEl, labelTextEl, outputEl, trackEl, fillEl } = this;
     if (!labelEl || !labelTextEl || !outputEl || !trackEl || !fillEl) return;
 
-    const size = ((this.getAttribute("size") || "md").toLowerCase() as ArkSize) || "md";
-    const sizing = SIZING[size] ?? SIZING.md;
+    const sizing = SIZING[normalizeSize(this.getAttribute("size"))];
     const palette = PALETTE[normalizeIntent(this.getAttribute("intent"), "primary")];
     const values = this.values;
     const locale = this.getLocale();

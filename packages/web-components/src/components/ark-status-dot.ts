@@ -3,21 +3,24 @@ import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
+import { WrittenAttrs } from "./written-attrs";
 
 /**
  * Ponto de status: o PRÓPRIO host é o círculo na cor do intent (padrão
- * neutral). Com `label` vira `role="img"` nomeado; sem ele é decorativo
- * (`aria-hidden`), para o texto ao lado ser o que conta. Estático por
- * design: nunca pulsa.
+ * neutral). Com `label` (ou um `aria-label`/`aria-labelledby` do app) vira
+ * `role="img"` nomeado; sem nome é decorativo (`aria-hidden`), para o texto ao
+ * lado ser o que conta. Estático por design: nunca pulsa.
  */
 export class ArkStatusDot extends HTMLElementBase {
   static readonly tagName = "ark-status-dot";
 
   private ownClasses: string[] = [];
   private syncingClass = false;
+  private readonly ownAttrs = new WrittenAttrs(this);
 
   static get observedAttributes(): string[] {
-    return ["intent", "label", "size", "theme", "class", "testid"];
+    return ["intent", "label", "aria-label", "aria-labelledby", "aria-hidden", "size", "theme", "class", "testid"];
   }
 
   connectedCallback(): void {
@@ -30,12 +33,13 @@ export class ArkStatusDot extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
+    if (this.ownAttrs.isOwnChange(name)) return;
     if (!this.isConnected) return;
     this.updateAppearance();
   }
 
   private getSizeClass(): string {
-    const size = (this.getAttribute("size") || "md").toLowerCase() as ArkSize;
+    const size = normalizeSize(this.getAttribute("size"));
     const sizes: Record<ArkSize, string> = {
       xs: "ark:h-1.5 ark:w-1.5",
       sm: "ark:h-2 ark:w-2",
@@ -43,7 +47,7 @@ export class ArkStatusDot extends HTMLElementBase {
       lg: "ark:h-3 ark:w-3",
       xl: "ark:h-4 ark:w-4"
     };
-    return sizes[size] ?? sizes.md;
+    return sizes[size];
   }
 
   private getColorClass(intent: ArkIntent): string {
@@ -83,16 +87,12 @@ export class ArkStatusDot extends HTMLElementBase {
         .split(" ")
     );
 
-    const label = this.getAttribute("label");
-    if (label) {
-      this.setAttribute("role", "img");
-      this.setAttribute("aria-label", label);
-      this.removeAttribute("aria-hidden");
-    } else {
-      this.removeAttribute("role");
-      this.removeAttribute("aria-label");
-      this.setAttribute("aria-hidden", "true");
-    }
+    // O nome é o `label`, que vence, ou o que o app pôs em `aria-label` ou `aria-labelledby`. Sem nenhum o ponto é
+    // decorativo. O `aria-hidden` do app fica nos dois casos: ao lado de um texto que já diz o mesmo, não é para ler.
+    this.ownAttrs.set("aria-label", this.getAttribute("label") || null);
+    const named = Boolean(this.getAttribute("aria-label") || this.getAttribute("aria-labelledby"));
+    this.ownAttrs.set("role", named ? "img" : null);
+    this.ownAttrs.offer("aria-hidden", named ? null : "true");
 
     applyTestHooks(this, "status-dot", this);
   }

@@ -3,6 +3,7 @@ import { HTMLElementBase } from "./html-element-base";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 /** Chevron do nó (chrome próprio, decorativo: o estado vai em aria-expanded). */
 const CHEVRON_SVG = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ark:h-full ark:w-full"><path d="M8 5l5 5-5 5"></path></svg>`;
@@ -315,7 +316,7 @@ export class ArkTreeItem extends HTMLElementBase {
       lg: { text: "ark:text-base", toggle: "ark:h-5 ark:w-5", check: "ark:h-4.5 ark:w-4.5" },
       xl: { text: "ark:text-lg", toggle: "ark:h-5 ark:w-5", check: "ark:h-5 ark:w-5" }
     };
-    return sizes[(this.getAttribute("size") || "md").toLowerCase() as ArkSize] ?? sizes.md;
+    return sizes[normalizeSize(this.getAttribute("size"))];
   }
 
   private updateAppearance(): void {

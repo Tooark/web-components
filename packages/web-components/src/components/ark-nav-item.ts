@@ -8,6 +8,7 @@ import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 /** Contador para o id do host, que o `aria-labelledby` do link referencia. */
 let navItemSeq = 0;
@@ -273,7 +274,7 @@ export class ArkNavItem extends HTMLElementBase {
       lg: { host: "ark:min-h-(--ark-size-lg) ark:gap-3 ark:px-3.5 ark:text-base", rail: "ark:min-w-(--ark-size-lg)" },
       xl: { host: "ark:min-h-(--ark-size-xl) ark:gap-3 ark:px-4 ark:text-lg", rail: "ark:min-w-(--ark-size-xl)" }
     };
-    const size = sizes[(this.getAttribute("size") || "md").toLowerCase() as ArkSize] ?? sizes.md;
+    const size = sizes[normalizeSize(this.getAttribute("size"))];
     const rail = this.isRail();
 
     return {

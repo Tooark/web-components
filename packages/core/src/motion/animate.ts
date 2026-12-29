@@ -69,7 +69,7 @@ function resolveDuration(
 /** Resolve a função de easing considerando valores CSS; o que não é token passa como veio. */
 function resolveEasing(element: HTMLElement, easing: ArkEasing | string): string {
   // Se a easing for uma chave de ArkEasing, tenta ler o valor da custom property CSS correspondente.
-  if (easing in ARK_EASING_CSS) {
+  if (Object.keys(ARK_EASING_CSS).includes(easing)) {
     return readToken(element, `--ark-ease-${easing}`) || ARK_EASING_CSS[easing as ArkEasing];
   }
 

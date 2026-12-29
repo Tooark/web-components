@@ -13,6 +13,7 @@ import { intlFormat } from "./intl-format";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 const TEXT: Record<ArkSize, string> = {
   xs: "ark:text-xs",
@@ -331,7 +332,7 @@ export class ArkTimer extends HTMLElementBase {
   }
 
   private applyStateClasses(warning: boolean, finished: boolean): void {
-    const size = (this.getAttribute("size") || "md").toLowerCase() as ArkSize;
+    const size = normalizeSize(this.getAttribute("size"));
     const tone = finished ? "ark:text-danger-soft-fg" : warning ? "ark:text-warning-soft-fg" : "ark:text-fg";
     this.applyOwnClasses([
       "ark:inline-flex",
@@ -339,7 +340,7 @@ export class ArkTimer extends HTMLElementBase {
       "ark:font-medium",
       "ark:tabular-nums",
       "ark:transition-colors",
-      TEXT[size] ?? TEXT.md,
+      TEXT[size],
       tone
     ]);
   }

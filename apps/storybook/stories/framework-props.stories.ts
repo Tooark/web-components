@@ -388,6 +388,69 @@ export const EveryPropertySetBeforeRegistration = {
   }
 };
 
+// O que o atributo precisa para ter efeito em quem não o usa vazio.
+const CONTENT: Record<string, { attrs?: Record<string, string>; html?: string }> = {
+  "ark-avatar": { attrs: { name: "Ana Silva" } },
+  "ark-button-group": { attrs: { spaced: "" }, html: "<ark-button>A</ark-button><ark-button>B</ark-button>" },
+  "ark-card": { attrs: { href: "#" }, html: "<p>Texto</p>" },
+  "ark-color-swatches": { attrs: { colors: SAMPLES.colors } },
+  "ark-menu-group": { attrs: { label: "Arquivo" } },
+  "ark-nav": { attrs: { collapsible: "" }, html: '<ark-nav-item label="Início"></ark-nav-item>' },
+  "ark-nav-group": { attrs: { label: "Conta" } },
+  "ark-radio-group": {
+    attrs: { label: "Plano", "error-message": "Escolha um" },
+    html: '<ark-radio value="a" label="A"></ark-radio>'
+  }
+};
+
+// Um valor fora da lista vale o mesmo que nenhum. `constructor` e `__proto__` existem em todo objeto do JavaScript:
+// lidos direto numa tabela de classes, achavam algo que não é classe, e o componente ficava sem estilo ou parava no
+// meio da montagem (o cartão sem link, o timer sem contar). Chegam aqui quando o app repassa um texto que veio de fora.
+export const UnknownValuesFallBack = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const host = canvasElement.firstElementChild as HTMLElement;
+    const problems: string[] = [];
+    let mounting = "";
+    const onError = (event: ErrorEvent): void => {
+      problems.push(`${mounting}: lança ${event.message}`);
+    };
+    window.addEventListener("error", onError);
+    const classes = (tag: string, attr: string, value: string): string => {
+      mounting = `${tag} ${attr}="${value}"`;
+      const el = document.createElement(tag);
+      const { attrs = {}, html = "" } = CONTENT[tag] ?? {};
+      for (const [name, text] of Object.entries(attrs)) el.setAttribute(name, text);
+      el.innerHTML = html;
+      el.setAttribute(attr, value);
+      host.append(el);
+      const nodes = [el, ...Array.from(el.querySelectorAll("*"))];
+      // Sem os nomes que o CodeMirror gera (`ͼ1a`), que são outros a cada editor.
+      const own = (node: Element): string => (node.getAttribute("class") ?? "").replace(/ͼ\w+/g, "");
+      const seen = nodes.map((node) => `${node.localName}: ${own(node)}`).join("\n");
+      el.remove();
+      return seen;
+    };
+    try {
+      for (const tag of TAGS) {
+        const ctor = customElements.get(tag) as CustomElementConstructor & { observedAttributes?: string[] };
+        for (const attr of ["size", "rounded", "intent", "variant"]) {
+          // O `size` da gaveta e o do ark-mark são medidas do CSS, não uma lista.
+          const isLength = attr === "size" && (tag === "ark-drawer" || tag === "ark-mark");
+          if (isLength || !ctor.observedAttributes?.includes(attr)) continue;
+          const unknown = classes(tag, attr, "zzz");
+          for (const value of ["constructor", "__proto__"]) {
+            if (classes(tag, attr, value) !== unknown) problems.push(`${mounting}: classes diferentes de "zzz"`);
+          }
+        }
+      }
+    } finally {
+      window.removeEventListener("error", onError);
+    }
+    await expect(problems).toEqual([]);
+  }
+};
+
 // Overlay aberto antes do registro, por propriedade ou pelo atributo do HTML (hidratação de SSR): quem abre é o
 // connectedCallback, com o ark-open num microtask, que chega a quem se inscreve logo depois de inserir o nó.
 export const OverlayOpenBeforeRegistration = {

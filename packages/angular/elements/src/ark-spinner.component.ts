@@ -34,7 +34,7 @@ export class ArkSpinnerComponent {
   @Input() size: ArkSize = "md";
   /** Cor pelo intent. Padrão: herda a cor do texto ao redor. */
   @Input() intent: ArkIntent | undefined;
-  /** Rótulo só para leitores de tela. Padrão: a string `loading` do idioma. */
+  /** Rótulo só para leitores de tela; vence o `aria-label` do app. Padrão: a string `loading` do idioma. */
   @Input() label: string | undefined;
   @Input() theme: ArkTheme = "auto";
   @Input() lang: ArkLang | undefined;

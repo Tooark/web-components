@@ -14,6 +14,7 @@ import { OwnNodes } from "./own-nodes";
 import { OwnStyle } from "./own-style";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeRounded } from "./valid-values";
 
 const REMOVE_SVG = `<svg class="ark:size-3" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8"></path></svg>`;
 
@@ -159,7 +160,7 @@ export class ArkBadge extends HTMLElementBase {
       xl: "ark:rounded-xl",
       full: "ark:rounded-full"
     };
-    const rounded = roundedMap[(this.getAttribute("rounded") || "full").toLowerCase() as ArkRounded] ?? roundedMap.full;
+    const rounded = roundedMap[normalizeRounded(this.getAttribute("rounded"), "full")];
 
     // Com `color` as cores vêm das variáveis inline calculadas em applyCustomColor.
     const colors = this.getAttribute("color")?.trim()

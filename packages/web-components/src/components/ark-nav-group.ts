@@ -3,6 +3,7 @@ import { HTMLElementBase } from "./html-element-base";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 /** Chevron do cabeçalho expansível (chrome próprio do componente); gira 180° quando o grupo está aberto. */
 const CHEVRON_SVG = `
@@ -137,7 +138,7 @@ export class ArkNavGroup extends HTMLElementBase {
       lg: "ark:text-xs",
       xl: "ark:text-xs"
     };
-    const size = sizes[(this.getAttribute("size") || "md").toLowerCase() as ArkSize] ?? sizes.md;
+    const size = sizes[normalizeSize(this.getAttribute("size"))];
     const text = `ark:font-semibold ark:tracking-wide ark:text-fg-muted ark:uppercase ark:select-none ${size}`;
 
     if (!visible) {

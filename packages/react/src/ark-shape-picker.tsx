@@ -13,7 +13,7 @@ export type ArkShapePickerProps = ArkDomProps<
     value?: ArkMarkShape;
     /** Formas oferecidas, na ordem (ou "all"). Padrão: as dez. */
     shapes?: ArkMarkShape[] | "all";
-    /** Nome acessível do radiogroup. */
+    /** Nome acessível do radiogroup: vira o `aria-label` e vence o que o app pôs nele. */
     label?: string;
     disabled?: boolean;
     className?: string;

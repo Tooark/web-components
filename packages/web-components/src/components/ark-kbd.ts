@@ -2,6 +2,7 @@ import type { ArkSize } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 /**
  * Tecla de atalho: o PRÓPRIO host é a tecla (mono, borda, fundo
@@ -34,7 +35,7 @@ export class ArkKbd extends HTMLElementBase {
   }
 
   private getSizeClass(): string {
-    const size = (this.getAttribute("size") || "md").toLowerCase() as ArkSize;
+    const size = normalizeSize(this.getAttribute("size"));
     const sizes: Record<ArkSize, string> = {
       xs: "ark:min-h-4 ark:min-w-4 ark:px-1 ark:text-2xs",
       sm: "ark:min-h-5 ark:min-w-5 ark:px-1 ark:text-xs",
@@ -42,7 +43,7 @@ export class ArkKbd extends HTMLElementBase {
       lg: "ark:min-h-7 ark:min-w-7 ark:px-2 ark:text-sm",
       xl: "ark:min-h-8 ark:min-w-8 ark:px-2 ark:text-base"
     };
-    return sizes[size] ?? sizes.md;
+    return sizes[size];
   }
 
   private applyOwnClasses(next: string[]): void {

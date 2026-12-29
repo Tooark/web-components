@@ -36,7 +36,7 @@ export class ArkMarkComponent {
   @Input() color: string | undefined;
   /** Lado do SVG: número em px ou comprimento CSS. Padrão: 16. */
   @Input() size: number | string | undefined;
-  /** Com rótulo a marca vira role="img" nomeado; sem ele é decorativa (aria-hidden). */
+  /** Nome da marca: vira o `aria-label` e vence o que o app pôs nele. Sem nome ela é decorativa (aria-hidden). */
   @Input() label: string | undefined;
   @Input() theme: ArkTheme = "auto";
 }

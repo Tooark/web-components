@@ -13,7 +13,7 @@ export type ArkColorSwatchesProps = ArkDomProps<
     value?: string;
     /** Amostras { name, value }[]; vai como JSON no atributo. */
     colors?: ArkColorSwatch[];
-    /** Nome acessível do radiogroup. */
+    /** Nome acessível do radiogroup: vira o `aria-label` e vence o que o app pôs nele. */
     label?: string;
     disabled?: boolean;
     className?: string;

@@ -45,7 +45,7 @@ export class ArkTreeComponent {
   @Input() propagate = false;
   /** Valores selecionados: um em `single`, a lista em `multiple`. */
   @Input() value: string | string[] | undefined;
-  /** Nome da árvore (vira `aria-label`). */
+  /** Nome da árvore: vira o `aria-label` e vence o que o app pôs nele. */
   @Input() label: string | undefined;
   @Input() ariaLabel: string | undefined;
   /** `files` desenha o ícone próprio de pasta ou arquivo; `none` esconde todos. */
