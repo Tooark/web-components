@@ -1,4 +1,4 @@
-export { dismissToast, getArkLocale, observeArkLocale, setArkLocale, showToast, toast } from "@tooark/core";
+export { announce, dismissToast, getArkLocale, observeArkLocale, setArkLocale, showToast, toast } from "@tooark/core";
 export type { ArkAccordionItemProps, ArkAccordionProps } from "./ark-accordion.js";
 export { ArkAccordion, ArkAccordionItem } from "./ark-accordion.js";
 export type { ArkAlertProps } from "./ark-alert.js";
