@@ -214,6 +214,129 @@ export const OptionsPropertyAndValue = {
   }
 };
 
+const [SP, RJ, MG]: ArkSelectOption[] = [
+  { value: "sp", label: "São Paulo" },
+  { value: "rj", label: "Rio de Janeiro" },
+  { value: "mg", label: "Minas Gerais" }
+];
+
+function createStateForm(args: Partial<StoryArgs> = {}): HTMLFormElement {
+  const form = document.createElement("form");
+  form.append(createSelect({ label: "Estado", placeholder: "Escolha", name: "uf", options: [SP, RJ], ...args }));
+  return form;
+}
+
+/** O campo de createStateForm: o que a pessoa vê e o que o formulário envia. */
+function stateField(canvasElement: HTMLElement) {
+  const form = canvasElement.querySelector("form") as HTMLFormElement;
+  const host = form.querySelector("ark-select") as HTMLElement & {
+    value: string | null | undefined;
+    options: ArkSelectOption[];
+  };
+  const select = host.querySelector("select") as HTMLSelectElement;
+  return {
+    form,
+    host,
+    select,
+    field: () => [select.selectedOptions[0]?.textContent, new FormData(form).get("uf")]
+  };
+}
+
+// A lista muda com o campo montado (uma opção a mais, rótulos traduzidos, outro placeholder): a escolha da pessoa fica
+// na tela e no envio. Se a opção dela sai da lista, a escolha sai junto e não volta sozinha depois.
+export const ChoiceSurvivesNewOptions = {
+  render: () => createStateForm(),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const { host, select, field } = stateField(canvasElement);
+    let changes = 0;
+    host.addEventListener("change", () => changes++);
+    await userEvent.selectOptions(select, "rj");
+    await expect(changes).toBe(1);
+
+    host.options = [SP, RJ, MG];
+    await expect(field()).toEqual(["Rio de Janeiro", "rj"]);
+    host.setAttribute("placeholder", "Choose");
+    await expect(field()).toEqual(["Rio de Janeiro", "rj"]);
+    host.options = [SP, { value: "rj", label: "Rio" }, MG];
+    await expect(field()).toEqual(["Rio", "rj"]);
+
+    host.options = [SP, MG];
+    await expect(field()).toEqual(["Choose", null]);
+    await expect(select).toHaveClass("ark:text-fg-placeholder");
+    host.options = [SP, RJ, MG];
+    await expect(field()).toEqual(["Choose", null]);
+    // Nada disso foi a pessoa que mudou.
+    await expect(changes).toBe(1);
+  }
+};
+
+// Um valor do app sem opção na lista espera por ela: até lá o campo mostra o placeholder, ou fica em branco sem ele, e
+// nada vai ao formulário no lugar dele. Outro valor, ou nenhum, encerra a espera.
+export const AppValueWaitsForItsOption = {
+  render: () => createStateForm({ value: "sp" }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const { form, host, field } = stateField(canvasElement);
+
+    host.value = "mg";
+    await expect(field()).toEqual(["Escolha", null]);
+    host.options = [SP, RJ, MG];
+    await expect(field()).toEqual(["Minas Gerais", "mg"]);
+    host.options = [SP, RJ];
+    await expect(field()).toEqual(["Escolha", null]);
+    host.value = "rj";
+    host.options = [SP, RJ, MG];
+    await expect(field()).toEqual(["Rio de Janeiro", "rj"]);
+
+    // O reset volta ao `value` do HTML, e a lista seguinte não desfaz o reset.
+    form.reset();
+    await expect(field()).toEqual(["São Paulo", "sp"]);
+    host.options = [SP, RJ];
+    await expect(field()).toEqual(["São Paulo", "sp"]);
+
+    host.value = undefined;
+    await expect(field()).toEqual(["Escolha", null]);
+    host.options = [SP, RJ, MG];
+    await expect(field()).toEqual(["Escolha", null]);
+
+    host.setAttribute("value", "df");
+    host.removeAttribute("placeholder");
+    await expect(field()).toEqual([undefined, null]);
+    host.options = [SP, { value: "df", label: "Distrito Federal" }];
+    await expect(field()).toEqual(["Distrito Federal", "df"]);
+  }
+};
+
+// Um e-mail no rótulo ou na mensagem quebra a linha: inteiro, ele alargava a página no celular com a letra grande.
+export const LongWordsFit = {
+  render: () => {
+    const email = "maria.fernanda.de.souza.albuquerque@exemplo.com.br";
+    const host = createSelect({ label: email, errorMessage: `Sem acesso: ${email}` });
+    host.style.width = "12rem";
+    return host;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const part of canvasElement.querySelectorAll('[data-ark="select-label"], [data-ark="select-error"]')) {
+      await expect(part.scrollWidth).toBeLessThanOrEqual(part.clientWidth);
+    }
+  }
+};
+
+// O plugin de formulários do Tailwind desenha uma seta de fundo em todo <select>, na camada base do app: junto com a do
+// componente, o campo mostrava duas.
+export const OneArrowWithFormsPlugin = {
+  render: () => createSelect({ label: "Idioma", value: "pt" }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const sheet = document.createElement("style");
+    sheet.textContent = '@layer base { select { background-image: url("data:image/svg+xml,%3csvg/%3e"); } }';
+    const plain = document.createElement("select");
+    canvasElement.append(sheet, plain);
+    await expect(getComputedStyle(plain).backgroundImage).toContain("svg");
+    plain.remove();
+    const select = canvasElement.querySelector('[data-ark="select"]') as HTMLSelectElement;
+    await expect(getComputedStyle(select).backgroundImage).toBe("none");
+  }
+};
+
 export const OptionLang = {
   render: () => createSelect({ label: "Language" }),
   // `lang` de uma opção vai ao <option>, para o leitor de tela ler o nome do idioma na pronúncia dele (WCAG 3.1.2);

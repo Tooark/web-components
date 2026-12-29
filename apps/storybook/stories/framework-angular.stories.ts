@@ -79,7 +79,8 @@ import type {
   ArkDataViewLayout,
   ArkDataViewQueryChangeDetail,
   ArkDataViewSelectionChangeDetail,
-  ArkPageChangeDetail
+  ArkPageChangeDetail,
+  ArkSelectOption
 } from "@tooark/core";
 import { resolveLocale, setArkLocale } from "@tooark/core";
 import type { ArkDataView as ArkDataViewElement } from "@tooark/web-components";
@@ -108,6 +109,7 @@ import {
   rowIntentLabelOf,
   rowIntentOf
 } from "./row-intent-wrapper";
+import { expectSelectFollowsState, type SelectState } from "./select-value-options";
 import { expectSliderWrapper, formatPercent } from "./slider-wrapper";
 import { expectStepperWrapper } from "./stepper-wrapper";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
@@ -703,6 +705,38 @@ export const RadioGroupValue = {
     await expectRadioGroupValue(canvasElement, async (props: RadioGroupProps) => {
       host.label = props.label;
       host.value = props.value;
+      detect();
+    });
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class SelectFollowsStateHost {
+  value: string | undefined = undefined;
+  options: ArkSelectOption[] = [];
+}
+
+// O campo mostra e envia o valor do estado do app em qualquer ordem de chegada entre ele e a lista (ver
+// select-value-options.ts).
+export const SelectFollowsState = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkSelectComponent],
+      template: `
+        <form>
+          <ark-select-wrapper name="uf" label="Estado" placeholder="Escolha" [value]="value" [options]="options"
+            (changed)="value = $event.detail.value"></ark-select-wrapper>
+        </form>`
+    })(SelectFollowsStateHost);
+
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    await expectSelectFollowsState(canvasElement, async (next: SelectState) => {
+      Object.assign(host, next);
       detect();
     });
     await expect(errors).toEqual([]);

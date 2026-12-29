@@ -32,6 +32,10 @@ export class ArkSelect extends HTMLElementBase {
   private optionsProp: ArkSelectOption[] | null = null;
   /** Assinatura das opções renderizadas; o <select> só é reconstruído quando ela muda. */
   private optionsKey: string | null = null;
+  /** Valor que o app pediu por último; `null`, nenhum. Fica guardado enquanto a opção dele não está na lista. */
+  private asked: string | null = null;
+  /** Valor à mostra depois desse pedido (`null`, campo em branco); `undefined` quando a pessoa já escolheu. */
+  private shown: string | null | undefined = null;
 
   static get observedAttributes(): string[] {
     return [
@@ -58,6 +62,7 @@ export class ArkSelect extends HTMLElementBase {
     upgradeProperties(this);
     if (!this.selectEl) {
       this.render();
+      this.asked = this.getAttribute("value");
     }
     this.updateAppearance();
   }
@@ -66,7 +71,8 @@ export class ArkSelect extends HTMLElementBase {
     if (oldValue === newValue || !this.selectEl) return;
 
     if (name === "value") {
-      this.applyValue();
+      this.markDefault();
+      this.ask(newValue);
     }
     this.updateAppearance();
   }
@@ -98,11 +104,7 @@ export class ArkSelect extends HTMLElementBase {
 
   set value(next: string | null | undefined) {
     if (this.selectEl) {
-      if (next === null || next === undefined) {
-        this.selectEmpty();
-      } else {
-        this.selectEl.value = next;
-      }
+      this.ask(next === null || next === undefined ? null : String(next));
       this.updateAppearance();
     } else {
       reflectAttr(this, "value", next);
@@ -155,6 +157,7 @@ export class ArkSelect extends HTMLElementBase {
   // O change nativo não sobe: o consumidor recebe um único `change`, com detail.
   private readonly handleChange = (event: Event): void => {
     event.stopPropagation();
+    this.shown = undefined;
     this.updateAppearance();
     this.dispatchEvent(
       new CustomEvent("change", {
@@ -165,16 +168,17 @@ export class ArkSelect extends HTMLElementBase {
     );
   };
 
-  /** Reconstrói os <option> quando placeholder ou opções mudaram; devolve true nesse caso. */
-  private syncOptions(): boolean {
-    if (!this.selectEl) return false;
+  /** Reconstrói os <option> quando placeholder ou opções mudaram, sem perder a escolha. */
+  private syncOptions(): void {
+    if (!this.selectEl) return;
 
     const options = this.options;
     const placeholder = this.getAttribute("placeholder") || "";
     const key = JSON.stringify([placeholder, options]);
-    if (key === this.optionsKey) return false;
+    if (key === this.optionsKey) return;
     this.optionsKey = key;
 
+    const current = this.current();
     this.selectEl.textContent = "";
 
     if (placeholder) {
@@ -210,41 +214,56 @@ export class ArkSelect extends HTMLElementBase {
       }
     }
 
-    return true;
+    this.markDefault();
+    // O que está à mostra só difere do último pedido do app quando a pessoa escolheu, ou um reset passou por ali.
+    if (current === this.shown) this.ask(this.asked);
+    else if (current !== null && this.optionOf(current)) this.selectEl.value = current;
+    else this.ask(this.getAttribute("value"));
   }
 
-  private applyValue(): void {
-    if (!this.selectEl) return;
+  /** Valor da opção à mostra; `null` com o campo em branco. */
+  private current(): string | null {
+    return this.selectEl && this.selectEl.selectedIndex >= 0 ? this.selectEl.value : null;
+  }
 
+  private optionOf(value: string): HTMLOptionElement | undefined {
+    return Array.from(this.selectEl?.options ?? []).find((option) => option.value === value);
+  }
+
+  /** O placeholder, ou a opção vazia do app. */
+  private emptyOption(): HTMLOptionElement | null {
+    return this.selectEl?.querySelector<HTMLOptionElement>(':scope > option[value=""]') ?? null;
+  }
+
+  // O atributo é o valor padrão do campo: a opção dele fica `defaultSelected` (o `selected` do HTML), e um reset do
+  // formulário volta a ela em vez de à primeira opção.
+  private markDefault(): void {
     const value = this.getAttribute("value");
-    // O atributo é o valor padrão do campo: a opção dele fica `defaultSelected` (o `selected` do HTML), e um reset
-    // do formulário volta a ela em vez de à primeira opção.
-    const options = Array.from(this.selectEl.options);
-    if (value !== null) {
-      for (const option of options) option.defaultSelected = option.value === value;
-      this.selectEl.value = value;
-      return;
+    const empty = this.emptyOption();
+    for (const option of Array.from(this.selectEl?.options ?? [])) {
+      option.defaultSelected = value === null ? option === empty : option.value === value;
     }
-
-    const placeholder = this.selectEl.querySelector<HTMLOptionElement>(':scope > option[value=""]');
-    for (const option of options) option.defaultSelected = option === placeholder;
-    this.selectEmpty();
   }
 
-  // Sem valor: o placeholder (ou a opção vazia do app); sem ele, a primeira opção habilitada, como num <select> novo.
-  // Tirar a marca de padrão não basta: a opção que a pessoa já escolheu continuava na tela e no envio do formulário.
-  private selectEmpty(): void {
+  /** Mostra o valor pedido pelo app e o guarda para quando a lista mudar. */
+  private ask(value: string | null): void {
     if (!this.selectEl) return;
-    const empty =
-      this.selectEl.querySelector<HTMLOptionElement>(':scope > option[value=""]') ??
-      Array.from(this.selectEl.options).find((option) => !option.disabled);
-    if (empty) empty.selected = true;
+    this.asked = value;
+    const option =
+      value === null
+        ? // Sem valor, como num <select> novo: o placeholder ou, sem ele, a primeira opção habilitada.
+          (this.emptyOption() ?? Array.from(this.selectEl.options).find((item) => !item.disabled))
+        : // Um valor sem opção na lista espera por ela em branco: qualquer outra opção iria ao formulário no lugar dele.
+          (this.optionOf(value) ?? this.emptyOption());
+    if (option) option.selected = true;
+    else this.selectEl.selectedIndex = -1;
+    this.shown = this.current();
   }
 
   private updateAppearance(): void {
     if (!this.selectEl || !this.labelEl || !this.chevronEl || !this.messageEl) return;
 
-    if (this.syncOptions()) this.applyValue();
+    this.syncOptions();
 
     const intent = normalizeIntent(this.getAttribute("intent"), "primary");
     const error = this.hasAttribute("error") || this.hasAttribute("error-message");
@@ -315,7 +334,7 @@ export class ArkSelect extends HTMLElementBase {
     const focusRing = error ? focusRings.danger : focusRings[intent];
 
     this.selectEl.className = [
-      "ark:w-full ark:min-w-0 ark:appearance-none ark:cursor-pointer ark:border ark:transition ark:focus:outline-none ark:focus:ring-2 ark:disabled:cursor-not-allowed ark:disabled:opacity-50",
+      "ark:w-full ark:min-w-0 ark:appearance-none ark:cursor-pointer ark:bg-none ark:border ark:transition ark:focus:outline-none ark:focus:ring-2 ark:disabled:cursor-not-allowed ark:disabled:opacity-50",
       rounded,
       size.field,
       "ark:border-border-strong ark:bg-surface",
@@ -333,7 +352,11 @@ export class ArkSelect extends HTMLElementBase {
     const labelText = this.getAttribute("label") || "";
     this.labelEl.textContent = labelText;
     this.labelEl.hidden = !labelText;
-    this.labelEl.className = ["ark:mb-1 ark:block ark:font-medium", size.label, "ark:text-fg-soft"].join(" ");
+    this.labelEl.className = [
+      "ark:mb-1 ark:block ark:font-medium ark:break-words",
+      size.label,
+      "ark:text-fg-soft"
+    ].join(" ");
 
     // Mensagem (erro tem precedência sobre helper)
     const errorMessage = this.getAttribute("error-message") || "";
@@ -342,7 +365,7 @@ export class ArkSelect extends HTMLElementBase {
     this.messageEl.textContent = message;
     this.messageEl.hidden = !message;
     this.messageEl.className = [
-      "ark:mt-1 ark:text-xs",
+      "ark:mt-1 ark:text-xs ark:break-words",
       errorMessage ? "ark:text-danger-soft-fg" : "ark:text-fg-muted"
     ].join(" ");
 

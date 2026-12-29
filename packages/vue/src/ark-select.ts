@@ -1,6 +1,6 @@
 import type { ArkIntent, ArkRounded, ArkSelectOption, ArkSize, ArkTheme } from "@tooark/core";
 import { ArkSelect as ArkSelectElement } from "@tooark/web-components";
-import { defineComponent, h, type PropType } from "vue";
+import { defineComponent, h, type PropType, ref, watch } from "vue";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { valueProp } from "./value-prop.js";
 
@@ -28,11 +28,24 @@ export const ArkSelect = defineComponent({
   },
   setup(props, { attrs, slots, emit }) {
     ensureTooarkElementsRegistered(ArkSelectElement);
+    const elRef = ref<ArkSelectElement | null>(null);
+
+    // Uma prop `value` que some vira `el.value = ""` no Vue. Sem placeholder não há opção vazia, e o campo ficava em
+    // branco e fora do envio, em vez de voltar à primeira opção, como antes de haver valor.
+    watch(
+      () => props.value,
+      (value) => {
+        if (value === undefined && elRef.value) elRef.value.value = undefined;
+      },
+      { flush: "post" }
+    );
+
     return () =>
       h(
         "ark-select",
         {
           ...attrs,
+          ref: elRef,
           testid: props.testid,
           label: props.label,
           placeholder: props.placeholder,
