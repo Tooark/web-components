@@ -229,6 +229,108 @@ export const LongContent = {
   }
 };
 
+// Celular com a letra a 200%: um título em quatro linhas e três botões empilhados, presos nas bordas, ocupavam o painel
+// inteiro, e nenhum campo aparecia. Numa janela pequena para a letra os dois rolam com o corpo; com a letra normal, na
+// mesma janela, continuam presos.
+export const LargeTextOnAPhone = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  globals: { viewport: { value: "phone" } },
+  parameters: {
+    viewport: { options: { phone: { name: "390 × 664", styles: { width: "390px", height: "664px" } } } }
+  },
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-wrap items-center gap-3";
+    for (const tag of ["ark-dialog", "ark-drawer"]) {
+      const panel = document.createElement(tag) as DialogEl;
+      panel.setAttribute("label", "Editar cadastro do cliente");
+      panel.setAttribute("lang", "pt");
+      const body = document.createElement("div");
+      body.className = "flex flex-col gap-3";
+      body.append(...Array.from({ length: 10 }, (_, index) => createField(`Campo ${index + 1}`)));
+      const footer = document.createElement("div");
+      footer.setAttribute("slot", "footer");
+      footer.append(
+        ...["Excluir", "Cancelar", "Salvar"].map((text) => {
+          const button = document.createElement("ark-button");
+          button.textContent = text;
+          return button;
+        })
+      );
+      panel.append(body, footer);
+      wrap.append(createOpener(panel, tag), panel);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const root = document.documentElement;
+    const near = async (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(1.5);
+    for (const panel of canvasElement.querySelectorAll<DialogEl>("ark-dialog, ark-drawer")) {
+      const header = panel.querySelector('[data-ark-chrome="header"]') as HTMLElement;
+      const footer = panel.querySelector('[slot="footer"]') as HTMLElement;
+      const box = (el: Element = panel): DOMRect => el.getBoundingClientRect();
+      panel.show();
+      await settled(panel);
+
+      panel.scrollTop = 60;
+      await expect(panel.scrollTop).toBe(60);
+      await near(box(header).top, box().top);
+      await near(box(footer).bottom, box().bottom);
+
+      root.style.fontSize = "200%";
+      try {
+        for (const input of panel.querySelectorAll("input")) {
+          input.focus();
+          // O WebKit só rola até o campo depois do focus().
+          await waitFor(() => {
+            const { left, top, width, height } = box(input);
+            const middle = document.elementFromPoint(left + width / 2, top + height / 2);
+            expect(input.closest("ark-input")).toContainElement(middle as HTMLElement);
+          });
+        }
+        // Os botões e o título continuam ao alcance, no fim e no começo da rolagem.
+        panel.scrollTop = panel.scrollHeight;
+        await near(box(footer).bottom, box().bottom);
+        panel.scrollTop = 0;
+        await near(box(header).top, box().top);
+      } finally {
+        root.style.fontSize = "";
+      }
+      panel.close();
+      await closed(panel);
+    }
+  }
+};
+
+// O `style` do host também é do app: uma variável `--ark-*` que ele pôs ali não some a cada desenho. O atributo vence
+// enquanto existe, e o valor do app volta quando ele sai.
+export const AppVariablesStay = {
+  tags: ["!autodocs"],
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const [tag, attr, name] of [
+      ["ark-dialog", "width", "--ark-dialog-width"],
+      ["ark-dialog", "height", "--ark-dialog-height"],
+      ["ark-drawer", "size", "--ark-drawer-size"]
+    ]) {
+      const panel = document.createElement(tag);
+      const value = (): string => panel.style.getPropertyValue(name);
+      panel.setAttribute("label", "Painel");
+      panel.style.setProperty(name, "33rem");
+      canvasElement.append(panel);
+      await expect(value()).toBe("33rem");
+      panel.setAttribute("label", "Outro título");
+      await expect(value()).toBe("33rem");
+      panel.setAttribute(attr, "480");
+      await expect(value()).toBe("480px");
+      panel.removeAttribute(attr);
+      await expect(value()).toBe("33rem");
+      panel.remove();
+    }
+  }
+};
+
 export const DarkTheme = {
   render: () => {
     const wrap = document.createElement("div");

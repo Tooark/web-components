@@ -717,7 +717,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       type: "overlay | inline",
       default: "overlay"
     },
-    size: { description: "Largura (ou altura) do painel.", type: "sm | md | lg | xl | full", default: "md" },
+    size: { description: "Largura (ou altura) do painel.", type: "sm | md | lg | comprimento CSS", default: "md" },
     label: "Título do cabeçalho e nome acessível.",
     "no-close-button": "Sem o botão de fechar.",
     persistent: "Esc e o clique no fundo não fecham.",
