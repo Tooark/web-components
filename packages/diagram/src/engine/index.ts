@@ -94,6 +94,8 @@ type Model = {
   zoneById: Map<string, ZoneModel>;
   nodeById: Map<string, NodeModel>;
   edgeById: Map<string, EdgeModel>;
+  /** As arestas de cada nó, na ordem do `spec`: a descrição de um nó não percorre a lista inteira. */
+  edgesByNode: Map<string, EdgeModel[]>;
 };
 
 /** Um nó ou uma aresta: o que se seleciona, foca e passa o ponteiro. */
@@ -218,6 +220,15 @@ function normalize(spec: ArkDiagramSpec | null | undefined): Model | null {
       selectable: typeof raw.selectable === "boolean" ? raw.selectable : null
     });
   }
+  const edgesByNode = new Map<string, EdgeModel[]>();
+  for (const edge of edgeById.values()) {
+    // O `Set` conta uma vez só a aresta de um nó para ele mesmo.
+    for (const id of new Set([edge.from, edge.to])) {
+      const own = edgesByNode.get(id);
+      if (own) own.push(edge);
+      else edgesByNode.set(id, [edge]);
+    }
+  }
 
   return {
     width,
@@ -227,7 +238,8 @@ function normalize(spec: ArkDiagramSpec | null | undefined): Model | null {
     edges: [...edgeById.values()],
     zoneById,
     nodeById,
-    edgeById
+    edgeById,
+    edgesByNode
   };
 }
 
@@ -297,8 +309,8 @@ function parseDuration(value: string, fallback: number): number {
 /**
  * Desenha um diagrama SVG dentro de `container` (zonas aninhadas, nós e arestas do `spec`), com o destaque do
  * `highlight`, a seleção e a interação por mouse e teclado. O contêiner não recebe papel nem nome: quem usa o engine
- * sem o elemento dá ao contêiner `role="img"`, um nome e `aria-describedby={instance.descriptionId}` sem
- * `interactive`, ou `role="group"` e um nome com ele.
+ * sem o elemento dá ao contêiner um nome, `aria-describedby={instance.descriptionId}` e `role="img"`, ou
+ * `role="group"` com `interactive`.
  */
 export function createDiagram(container: HTMLElement, options: ArkDiagramOptions = {}): ArkDiagramInstance {
   ensureDiagramStyles();
@@ -324,8 +336,12 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
   const description = document.createElement("div");
   description.id = `${uid}-description`;
   description.hidden = true;
-  container.append(root, description);
+  // Os textos dos botões (com `interactive`) ficam à parte: a descrição do contêiner não os inclui.
+  const itemDescriptions = document.createElement("div");
+  itemDescriptions.hidden = true;
+  container.append(root, description, itemDescriptions);
   hooks(description, "description");
+  hooks(itemDescriptions, "item-descriptions");
 
   const nodeViews = new Map<string, NodeView>();
   const edgeViews = new Map<string, EdgeView>();
@@ -342,6 +358,8 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
   let lastHover: ItemRef | null = null;
   /** Falta medir os textos com o SVG à vista. */
   let unmeasured = true;
+  /** O foco está voltando ao mesmo item depois de um redesenho: a página não rola. */
+  let restoringFocus = false;
 
   const motion =
     typeof window !== "undefined" && typeof window.matchMedia === "function"
@@ -424,6 +442,7 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
       root.removeAttribute("viewBox");
       root.setAttribute("aria-hidden", "true");
       description.replaceChildren();
+      itemDescriptions.replaceChildren();
       return;
     }
     root.setAttribute("viewBox", `0 0 ${model.width} ${model.height}`);
@@ -579,7 +598,11 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
     root.append(zonesLayer, edgesLayer, labelsLayer, flowLayer, nodesLayer);
     measure();
     applyState();
-    if (focused && interactive) viewOf(focused)?.focus({ preventScroll: true });
+    if (focused && interactive) {
+      restoringFocus = true;
+      viewOf(focused)?.focus({ preventScroll: true });
+      restoringFocus = false;
+    }
   }
 
   // Corta com reticências o que não cabe (o nome acessível e o `<title>` ficam com o texto inteiro) e ajusta o fundo
@@ -775,6 +798,8 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
     const current = model;
     const stateOf = (failed: boolean, active: boolean): string =>
       failed ? labels.failed : active ? labels.active : "";
+    const edgeState = (edge: EdgeModel): string =>
+      stateOf(state.failedEdges.has(edge.id), state.activeEdges.has(edge.id));
     const blocks: HTMLElement[] = [];
     const block = (title: string, items: string[]): void => {
       if (!items.length) return;
@@ -783,10 +808,15 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
       blocks.push(p);
     };
 
+    // Com `interactive` os nós e as arestas se descrevem nos botões, e o nome de cada nó já traz as zonas dele: sobram
+    // as zonas com estado ou texto extra, que nenhum botão conta.
+    const zones = interactive
+      ? current.zones.filter((zone) => state.activeZones.has(zone.id) || zone.description)
+      : current.zones;
     block(
       labels.zones,
-      current.zones.map((zone) => {
-        const parent = zonePath(zone.parent);
+      zones.map((zone) => {
+        const parent = interactive ? [] : zonePath(zone.parent);
         const parts = [zone.label || zone.id];
         if (parent.length) parts.push(format(labels.inside, { zone: parent.join(", ") }));
         const s = stateOf(false, state.activeZones.has(zone.id));
@@ -808,57 +838,66 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
           return parts.join(", ");
         })
       );
+      block(
+        labels.connections,
+        current.edges.map((edge) => {
+          const parts = [edgeName(edge)];
+          const s = edgeState(edge);
+          if (s) parts.push(s);
+          if (sameItem(selected, { kind: "edge", id: edge.id })) parts.push(labels.selected);
+          if (edge.description) parts.push(edge.description);
+          return parts.join(", ");
+        })
+      );
     }
-    block(
-      labels.connections,
-      current.edges.map((edge) => {
-        const parts = [edgeName(edge)];
-        const s = stateOf(state.failedEdges.has(edge.id), state.activeEdges.has(edge.id));
-        if (s) parts.push(s);
-        if (!interactive && sameItem(selected, { kind: "edge", id: edge.id })) parts.push(labels.selected);
-        if (!interactive && edge.description) parts.push(edge.description);
-        return parts.join(", ");
-      })
-    );
+    description.replaceChildren(...blocks);
+    hooks(description, "description");
 
-    // Com `interactive`, cada nó e cada aresta clicável tem a própria descrição: estado, texto extra e, no nó, com quem
-    // se liga.
+    // Com `interactive`, cada nó e cada aresta clicável tem a própria descrição: estado, texto extra e, no nó, para quem
+    // envia, de quem recebe e a quem se liga sem seta.
+    const items: HTMLElement[] = [];
+    const describeItem = (id: string, parts: string[]): void => {
+      const span = document.createElement("span");
+      span.id = id;
+      span.textContent = parts.filter(Boolean).join(". ");
+      items.push(span);
+    };
+    const list = (template: string, names: string[]): string =>
+      names.length ? format(template, { list: names.join(", ") }) : "";
     if (interactive) {
       for (const node of current.nodes) {
         const view = nodeViews.get(node.id);
         if (!view?.descriptionId) continue;
-        const neighbors = current.edges
-          .filter((edge) => edge.from === node.id || edge.to === node.id)
-          .map((edge) => {
-            const other = current.nodeById.get(edge.from === node.id ? edge.to : edge.from);
-            return (other?.label ?? "") + (edge.label ? ` (${edge.label})` : "");
-          })
-          .filter(Boolean);
-        const parts = [
+        const sends: string[] = [];
+        const receives: string[] = [];
+        const connects: string[] = [];
+        for (const edge of current.edgesByNode.get(node.id) ?? []) {
+          const leaves = edge.from === node.id;
+          const other = leaves ? edge.to : edge.from;
+          // O texto extra de uma aresta clicável está no botão dela.
+          const extra = edgeViews.get(edge.id)?.button ? null : edge.description;
+          const details = [edge.label, edgeState(edge), extra].filter(Boolean).join(", ");
+          const entry = (current.nodeById.get(other)?.label || other) + (details ? ` (${details})` : "");
+          if (edge.direction === "none") connects.push(entry);
+          else {
+            if (leaves || edge.direction === "both") sends.push(entry);
+            if (!leaves || edge.direction === "both") receives.push(entry);
+          }
+        }
+        describeItem(view.descriptionId, [
           stateOf(state.failedNodes.has(node.id), state.activeNodes.has(node.id)),
           node.description ?? "",
-          neighbors.length ? format(labels.connectsTo, { list: neighbors.join(", ") }) : ""
-        ].filter(Boolean);
-        const span = document.createElement("span");
-        span.id = view.descriptionId;
-        span.textContent = parts.join(". ");
-        blocks.push(span);
+          list(labels.sendsTo, sends),
+          list(labels.receivesFrom, receives),
+          list(labels.connectsTo, connects)
+        ]);
       }
       for (const edge of current.edges) {
         const view = edgeViews.get(edge.id);
-        if (!view?.descriptionId) continue;
-        const parts = [
-          stateOf(state.failedEdges.has(edge.id), state.activeEdges.has(edge.id)),
-          edge.description ?? ""
-        ].filter(Boolean);
-        const span = document.createElement("span");
-        span.id = view.descriptionId;
-        span.textContent = parts.join(". ");
-        blocks.push(span);
+        if (view?.descriptionId) describeItem(view.descriptionId, [edgeState(edge), edge.description ?? ""]);
       }
     }
-    description.replaceChildren(...blocks);
-    hooks(description, "description");
+    itemDescriptions.replaceChildren(...items);
   }
 
   // --- Interação ---
@@ -892,11 +931,20 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
       options.onSelect?.(item ? { id: item.id, kind: item.kind } : { id: null, kind: previous?.kind ?? null });
   }
 
+  // Ao focar um elemento de dentro do SVG, o Firefox não rola, e os outros deixam cortado, na horizontal, um item que já
+  // aparece em parte. Até a marca de foco dele, uma forma com caixa própria, os três rolam; com ela à vista nada se move.
+  function reveal(item: ItemRef): void {
+    viewOf(item)
+      ?.querySelector(".ark-diagram__ring--focus, .ark-diagram__edge-halo--focus")
+      ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }
+
   function moveFocus(item: ItemRef | null): void {
     if (!item) return;
     tabStop = item;
     applyInteraction();
     viewOf(item)?.focus();
+    reveal(item);
   }
 
   function emitHover(): void {
@@ -986,6 +1034,8 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
       tabStop = item;
       applyInteraction();
     }
+    // O Tab não passa por moveFocus. No clique (sem `:focus-visible`) não se rola: o item sairia de baixo do ponteiro.
+    if (item && !restoringFocus && (event.target as Element).matches(":focus-visible")) reveal(item);
     focusHover = item;
     emitHover();
   };
@@ -1000,8 +1050,9 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
   root.addEventListener("keydown", onKeyDown);
   root.addEventListener("pointerover", onPointerOver);
   root.addEventListener("pointerout", onPointerOut);
-  root.addEventListener("focusin", onFocusIn);
-  root.addEventListener("focusout", onFocusOut);
+  // No contêiner: o Chromium põe no Tab um `<svg>` que ouve `focusin` ou `focusout`, mesmo sem `tabindex`.
+  container.addEventListener("focusin", onFocusIn);
+  container.addEventListener("focusout", onFocusOut);
 
   const resizeObserver =
     typeof ResizeObserver === "function"
@@ -1081,6 +1132,7 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
       });
       hooks(root);
       hooks(description, "description");
+      hooks(itemDescriptions, "item-descriptions");
     },
     resolvedTheme(): ArkThemeSelected {
       return theme === "auto" ? resolveColorScheme(root) : theme;
@@ -1105,10 +1157,11 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
       root.removeEventListener("keydown", onKeyDown);
       root.removeEventListener("pointerover", onPointerOver);
       root.removeEventListener("pointerout", onPointerOut);
-      root.removeEventListener("focusin", onFocusIn);
-      root.removeEventListener("focusout", onFocusOut);
+      container.removeEventListener("focusin", onFocusIn);
+      container.removeEventListener("focusout", onFocusOut);
       root.remove();
       description.remove();
+      itemDescriptions.remove();
     }
   };
 }

@@ -895,7 +895,15 @@ diagram.spec = {
   edges: [{ id: "e1", from: "lb", to: "app", label: ":8080" }]
 };
 diagram.highlight = { nodes: ["lb", "app"], edges: ["e1"] }; // one step: the rest fades
-diagram.addEventListener("ark-select", (event) => showDetails(event.detail.id)); // with `interactive`
+const pause = document.querySelector("#pause")!; // the dot on a lit edge never stops by itself: offer a pause button
+pause.addEventListener("click", () => {
+  diagram.noFlow = !diagram.noFlow;
+  pause.setAttribute("aria-pressed", String(diagram.noFlow));
+});
+diagram.addEventListener("ark-select", (event) => {
+  // with `interactive`; type from @tooark/diagram
+  showDetails((event as CustomEvent<ArkDiagramSelectDetail>).detail.id);
+});
 ```
 
 ```tsx
@@ -1347,7 +1355,7 @@ Hooks per component:
 | `ark-wysiwyg-editor`  | `wysiwyg-editor`           | `wysiwyg-editor-toolbar` (when the toolbar is shown), `wysiwyg-editor-content` (the editable `role="textbox"`, where tests type)                                                                                                                                                                                                                                                                                |
 | `ark-wysiwyg-viewer`  | `wysiwyg-viewer`           | `wysiwyg-viewer-content`                                                                                                                                                                                                                                                                                                                                                                                        |
 | `ark-code-editor`     | `code-editor`              | the CodeMirror root (`.cm-editor`) carries `data-ark="code-editor"` and the testid                                                                                                                                                                                                                                                                                                                              |
-| `ark-diagram`         | `diagram`                  | the `<svg>` carries `data-ark="diagram"` and the testid; `diagram-zone`, `diagram-node`, `diagram-edge`, `diagram-edge-label`, `diagram-flow` (each with the `spec` id in `data-id`; nodes and edges with the highlight in `data-state`), `diagram-description`                                                                                                                                                 |
+| `ark-diagram`         | `diagram`                  | the `<svg>` carries `data-ark="diagram"` and the testid; `diagram-zone`, `diagram-node`, `diagram-edge`, `diagram-edge-label`, `diagram-flow` (each with the `spec` id in `data-id`; zones, nodes and edges with the highlight in `data-state` and the category in `data-category`; the selected one with `data-selected`), `diagram-description`, `diagram-item-descriptions`                                  |
 
 For most components the main hook sits on the host element itself, since the host is the control or container. It sits on an internal node for `ark-input`, `ark-textarea` and `ark-select` (the native field), `ark-checkbox`, `ark-radio` and `ark-switch` (the drawn `<button>`), `ark-file-input` (the hidden native input), `ark-calendar`, `ark-clock` and `ark-scheduler` (their root container) and `ark-toaster` (the stack). `input-prefix`/`input-suffix` are applied to your own `slot="prefix"`/`slot="suffix"` elements and `carousel-slide-{i}` to your own slides.
 

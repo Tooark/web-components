@@ -212,17 +212,26 @@ export function midpoint(points: Point[]): Point {
 /** Direção de uma seta do teclado. */
 export type Direction = "left" | "right" | "up" | "down";
 
+/** Distância abaixo da qual dois centros contam como o mesmo ponto. */
+const SAME_POINT = 0.5;
+
 /**
- * O índice do nó mais próximo na direção pedida, a partir do centro de `from`, ou `-1`. Só conta quem está à frente
- * (no semiplano da direção); o desvio para o lado pesa o dobro da distância à frente.
+ * O índice do item para onde a seta leva a partir de `fromIndex`, ou `-1`. Itens no mesmo ponto (arestas que se cruzam
+ * no meio, a volta em cima da ida) andam um a um, na ordem da lista: direita e abaixo vão ao próximo, esquerda e acima
+ * ao anterior. Na ponta deles vale o mais próximo na direção pedida, de centro a centro: só conta quem está à frente (no
+ * semiplano da direção), e o desvio para o lado pesa o dobro da distância à frente.
  */
 export function nearestInDirection(boxes: Box[], fromIndex: number, direction: Direction): number {
-  const origin = center(boxes[fromIndex]);
+  const centers = boxes.map(center);
+  const origin = centers[fromIndex];
+  const isHere = (c: Point): boolean => Math.hypot(c.x - origin.x, c.y - origin.y) < SAME_POINT;
+  const here = centers.flatMap((c, index) => (isHere(c) ? [index] : []));
+  const sibling = here[here.indexOf(fromIndex) + (direction === "right" || direction === "down" ? 1 : -1)];
+  if (sibling !== undefined) return sibling;
   let best = -1;
   let bestScore = Number.POSITIVE_INFINITY;
-  boxes.forEach((box, index) => {
-    if (index === fromIndex) return;
-    const c = center(box);
+  centers.forEach((c, index) => {
+    if (isHere(c)) return;
     const dx = c.x - origin.x;
     const dy = c.y - origin.y;
     const ahead = direction === "right" ? dx : direction === "left" ? -dx : direction === "down" ? dy : -dy;
