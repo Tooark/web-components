@@ -6,8 +6,8 @@ export const WYSIWYG_STYLE_ID = "ark-wysiwyg-styles";
  */
 export const wysiwygCss = `
 /* O host nasce inline, e num inline width/max-width nao valem: como bloco, a largura do host passa a valer. */
-ark-wysiwyg-editor,
-ark-wysiwyg-viewer {
+ark-wysiwyg-editor:where(:not([hidden]), [hidden="until-found"]),
+ark-wysiwyg-viewer:where(:not([hidden]), [hidden="until-found"]) {
   display: block;
 }
 /* Item de flex ou de grade nao encolhe abaixo da maior palavra, e um link comprido faria a pagina rolar de lado. Numa

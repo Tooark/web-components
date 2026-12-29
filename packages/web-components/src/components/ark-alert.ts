@@ -39,6 +39,7 @@ type ArkAlertPalette = {
  * por padrão pelo intent (warning e danger são assertive), ou off. Dispensar
  * anima a saída (slide-down, quick), emite `ark-dismiss` e esconde o host com
  * `hidden`; remover é do app, que também pode tirar o `hidden` para reexibir.
+ * O foco que estava no alerta volta para onde a pessoa estava antes dele.
  */
 export class ArkAlert extends HTMLElementBase {
   static readonly tagName = "ark-alert";
@@ -52,6 +53,8 @@ export class ArkAlert extends HTMLElementBase {
   private actionObserver: ResizeObserver | null = null;
   private actionFrame = 0;
   private dismissing = false;
+  /** Quem tinha o foco antes de ele entrar no alerta. */
+  private focusedBefore: HTMLElement | null = null;
   /** Título e botão de dispensar voltam ao lugar quando um texto trocado pelo framework os apaga. */
   private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.headingEl], end: [this.dismissEl] }));
 
@@ -75,6 +78,7 @@ export class ArkAlert extends HTMLElementBase {
     upgradeProperties(this);
     followArkLocale(this);
     this.ownNodes.connect();
+    this.addEventListener("focusin", this.handleFocusIn);
     if (!this.observer) {
       // Ícone ou ação que chegam depois (frameworks) recebem o hook.
       this.observer = new MutationObserver(() => this.syncSlots());
@@ -85,6 +89,7 @@ export class ArkAlert extends HTMLElementBase {
 
   disconnectedCallback(): void {
     this.ownNodes.disconnect();
+    this.removeEventListener("focusin", this.handleFocusIn);
     unfollowArkLocale(this);
     this.observer?.disconnect();
     this.observer = null;
@@ -118,11 +123,27 @@ export class ArkAlert extends HTMLElementBase {
     if (this.dismissing || this.hidden) return;
     this.dismissing = true;
     arkExit(this, "slide-down", { duration: "quick" }).then(() => {
+      const hadFocus = this.matches(":focus-within");
       this.hidden = true;
       this.dismissing = false;
+      // Antes do evento: o app que levar o foco a outro lugar no `ark-dismiss` fica com a escolha dele.
+      if (hadFocus) this.focusedBefore?.focus();
       this.dispatchEvent(new CustomEvent("ark-dismiss", { bubbles: true, composed: true }));
     });
   }
+
+  // O foco que vem do botão de outro alerta, já escondido, não conta: não há como voltar para ele.
+  private readonly handleFocusIn = (event: FocusEvent): void => {
+    const from = event.relatedTarget;
+    if (!(from instanceof HTMLElement) || this.contains(from) || from.getClientRects().length === 0) return;
+    this.focusedBefore = from;
+  };
+
+  // O clique não tira o foco do campo em que a pessoa estava: o botão some logo depois, e o foco sairia com ele. Sem
+  // ninguém focado o botão fica com ele, para o Tab seguinte continuar dali e não do começo da página.
+  private readonly handleMouseDown = (event: MouseEvent): void => {
+    if (document.activeElement !== document.body) event.preventDefault();
+  };
 
   private getVariant(): ArkAlertVariant {
     return (this.getAttribute("variant") || "").toLowerCase() === "banner" ? "banner" : "box";
@@ -203,6 +224,7 @@ export class ArkAlert extends HTMLElementBase {
       button.type = "button";
       button.setAttribute("data-ark-chrome", "dismiss");
       button.innerHTML = CLOSE_SVG;
+      button.addEventListener("mousedown", this.handleMouseDown);
       button.addEventListener("click", () => this.dismiss());
       this.appendChild(button);
       this.dismissEl = button;
@@ -230,8 +252,8 @@ export class ArkAlert extends HTMLElementBase {
 
   // A ação flutua na primeira linha, deslocada para cima para centrar um botão mais alto que a linha. Quando ela
   // vem depois de um parágrafo ou de um texto que quebrou, ou não cabe ao lado dele, o float desce, e o mesmo
-  // deslocamento a fazia cobrir a linha de cima: o host mede onde ela ficou e components.css zera a margem
-  // (data-ark-action-below).
+  // deslocamento a fazia cobrir a linha de cima. O mesmo vale para o título que chega até em cima dela. O host mede onde
+  // ela ficou e components.css zera a margem (data-ark-action-below).
   private watchAction(): void {
     if (!this.actionObserver && typeof ResizeObserver !== "undefined") {
       // A reação espera o próximo frame: trocar a margem dentro do callback muda a altura do host, e o Chromium
@@ -265,13 +287,24 @@ export class ArkAlert extends HTMLElementBase {
     // Topo da ação sem a margem (que muda com o próprio estado), contra o início da primeira linha da mensagem:
     // o fim do título próprio quando ele existe, senão o início da área de conteúdo do host.
     const style = getComputedStyle(this);
-    const top = action.getBoundingClientRect().top - (Number.parseFloat(getComputedStyle(action).marginTop) || 0);
+    const box = action.getBoundingClientRect();
+    const top = box.top - (Number.parseFloat(getComputedStyle(action).marginTop) || 0);
     const firstLine = this.headingEl
       ? this.headingEl.getBoundingClientRect().bottom
       : this.getBoundingClientRect().top +
         (Number.parseFloat(style.borderTopWidth) || 0) +
         (Number.parseFloat(style.paddingTop) || 0);
-    this.toggleAttribute("data-ark-action-below", top - firstLine > 2);
+    this.toggleAttribute("data-ark-action-below", top - firstLine > 2 || this.isBelowHeading(box));
+  }
+
+  /** A última linha do título passa por cima da ação, e não ao lado: num celular ele ocupa a largura quase toda. */
+  private isBelowHeading(action: DOMRect): boolean {
+    if (!this.headingEl) return false;
+    const range = document.createRange();
+    range.selectNodeContents(this.headingEl);
+    const lines = Array.from(range.getClientRects());
+    const last = Math.max(...lines.map((line) => line.bottom));
+    return lines.some((line) => last - line.bottom < 1 && line.left < action.right && line.right > action.left);
   }
 
   private applyOwnClasses(next: string[]): void {

@@ -16,7 +16,7 @@ const ring = "var(--ark-diagram-selected, var(--ark-color-ring, #62748e))";
 
 /** CSS base do diagrama. */
 export const diagramCss = `
-:where(ark-diagram) { display: block; }
+:where(ark-diagram:not([hidden]), ark-diagram[hidden="until-found"]) { display: block; }
 :where(.ark-diagram) {
   display: block;
   width: 100%;

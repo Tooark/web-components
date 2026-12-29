@@ -724,7 +724,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       type: "top-left | top-center | top-right | bottom-left | bottom-center | bottom-right",
       default: "bottom-right"
     },
-    "rich-colors": "Borda e fundo na cor do tipo do toast.",
+    "rich-colors": "Borda e fundo na cor do tipo do toast; sem ele, só o ícone tem a cor.",
     "close-button": {
       description: 'Botão de fechar em cada toast (`"false"` esconde).',
       type: "boolean",

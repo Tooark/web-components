@@ -26,11 +26,32 @@ type ArkToasterPalette = {
   closeButton: string;
   actionButton: string;
   cancelButton: string;
-  icon: string;
+};
+
+type ArkToastIcon = {
+  svg: string;
+  tone: string;
 };
 
 /** Janela em ms em que o `announce()` ainda troca o texto pendente pelo da chamada seguinte. */
 const ANNOUNCE_WINDOW = 50;
+
+const glyph = (path: string): string =>
+  `<svg class="ark:h-full ark:w-full" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"></path></svg>`;
+
+/** Desenho e cor de cada tipo: o desenho também muda, para quem não distingue as cores. */
+const TYPE_ICONS: Record<ArkToastType, ArkToastIcon> = {
+  default: { svg: glyph("M9.25 10a.75.75 0 101.5 0 .75.75 0 10-1.5 0z"), tone: "ark:text-fg-soft" },
+  success: { svg: glyph("M6 10.5l2.75 2.75L14 7.5"), tone: "ark:text-success-soft-fg" },
+  info: { svg: glyph("M10 9.5v4.25M10 6.25h.01"), tone: "ark:text-info-soft-fg" },
+  warning: { svg: glyph("M10 6v4.75M10 13.75h.01"), tone: "ark:text-warning-soft-fg" },
+  error: { svg: glyph("M7 7l6 6M13 7l-6 6"), tone: "ark:text-danger-soft-fg" },
+  // O SVG do ark-spinner.
+  loading: {
+    svg: `<svg class="ark:h-full ark:w-full ark-animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="ark:opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="ark:opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>`,
+    tone: "ark:text-info-soft-fg"
+  }
+};
 
 /**
  * Pilha de toasts da página. Não é chamado diretamente: escuta `ark-toast` e
@@ -344,8 +365,7 @@ export class ArkToaster extends HTMLElementBase {
       actionButton:
         "ark:rounded-md ark:px-2 ark:py-1 ark:text-xs ark:font-medium ark:text-primary-fg ark:bg-primary ark:transition ark:hover:bg-primary-hover",
       cancelButton:
-        "ark:rounded-md ark:px-2 ark:py-1 ark:text-xs ark:font-medium ark:transition ark:hover:bg-surface-muted",
-      icon: "ark:text-sm"
+        "ark:rounded-md ark:px-2 ark:py-1 ark:text-xs ark:font-medium ark:transition ark:hover:bg-surface-muted"
     };
   }
 
@@ -389,15 +409,6 @@ export class ArkToaster extends HTMLElementBase {
     }
 
     return "";
-  }
-
-  private getToastIcon(type: ArkToastType): string {
-    if (type === "success") return "✓";
-    if (type === "info") return "i";
-    if (type === "warning") return "!";
-    if (type === "error") return "x";
-    if (type === "loading") return "...";
-    return "•";
   }
 
   private build(): void {
@@ -469,6 +480,7 @@ export class ArkToaster extends HTMLElementBase {
     const card = document.createElement("section");
     card.setAttribute("part", "toast");
     card.dataset.toastId = toast.id;
+    card.dataset.toastType = toast.type;
     // Cada card compartilha o hook "toaster-toast"; desambigue via data-toast-id.
     applyTestHooks(this, "toaster", card, "toast");
     // A borda do tipo ou a neutra, nunca as duas: juntas no mesmo nó, vence a que vem depois na folha, não a do tipo.
@@ -482,10 +494,13 @@ export class ArkToaster extends HTMLElementBase {
     const row = document.createElement("div");
     row.className = "ark:flex ark:items-start ark:gap-3 ark:@max-[14rem]:flex-wrap";
 
+    const { svg, tone } = TYPE_ICONS[toast.type] ?? TYPE_ICONS.default;
     const icon = document.createElement("span");
     icon.setAttribute("aria-hidden", "true");
-    icon.className = `${palette.icon} ark:mt-0.5 ark:inline-flex ark:h-5 ark:w-5 ark:items-center ark:justify-center ark:rounded-full ark:border ark:border-current/20`;
-    icon.textContent = this.getToastIcon(toast.type);
+    icon.className = `ark:mt-0.5 ark:inline-flex ark:h-5 ark:w-5 ark:shrink-0 ${tone}`;
+    // O spinner já é um anel e dispensa o contorno.
+    if (toast.type !== "loading") icon.classList.add("ark:rounded-full", "ark:border", "ark:border-current/20");
+    icon.innerHTML = svg;
 
     // O tipo em palavras, para quem volta ao toast pelo leitor de tela. Fora do título, que segue só com o texto do app.
     const typeText = document.createElement("span");
