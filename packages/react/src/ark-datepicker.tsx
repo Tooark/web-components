@@ -1,4 +1,4 @@
-import type { ArkDatepickerLang, ArkDatepickerStyleOptions, ArkLocale } from "@tooark/core";
+import type { ArkDatepickerInvalidDetail, ArkDatepickerLang, ArkDatepickerStyleOptions, ArkLocale } from "@tooark/core";
 import { ArkDatepicker as ArkDatepickerElement } from "@tooark/web-components";
 import type React from "react";
 import { forwardRef, useCallback, useEffect } from "react";
@@ -15,6 +15,8 @@ export type ArkDatepickerProps = ArkDomProps<
     min?: string;
     max?: string;
     onChange?: (detail: { value: string | null; date: Date | null }) => void;
+    /** Um texto digitado não virou valor: não é uma data no formato do campo, ou passa de `min` ou `max`. */
+    onInvalid?: (detail: ArkDatepickerInvalidDetail) => void;
     className?: string;
   }
 >;
@@ -31,6 +33,7 @@ export const ArkDatepicker = forwardRef<ArkDatepickerElement, ArkDatepickerProps
       min,
       max,
       onChange,
+      onInvalid,
       className,
       testid,
       mode,
@@ -49,6 +52,7 @@ export const ArkDatepicker = forwardRef<ArkDatepickerElement, ArkDatepickerProps
       required,
       readonly,
       fullWidth,
+      keepInvalid,
       ...rest
     } = props;
     const [ref, setRef] = useForwardedRef<ArkDatepickerElement>(forwardedRef);
@@ -73,6 +77,14 @@ export const ArkDatepicker = forwardRef<ArkDatepickerElement, ArkDatepickerProps
       el.addEventListener("ark-change", handleChange);
       return () => el.removeEventListener("ark-change", handleChange);
     }, [ref, handleChange]);
+
+    useEffect(() => {
+      const el = ref.current;
+      if (!el || !onInvalid) return;
+      const handler = (event: Event) => onInvalid((event as CustomEvent<ArkDatepickerInvalidDetail>).detail);
+      el.addEventListener("ark-invalid", handler);
+      return () => el.removeEventListener("ark-invalid", handler);
+    }, [ref, onInvalid]);
 
     // O rest leva ao elemento o que o wrapper não mapeia (id, style, data-*, aria-*).
     const attrs: Record<string, unknown> = {
@@ -103,7 +115,8 @@ export const ArkDatepicker = forwardRef<ArkDatepickerElement, ArkDatepickerProps
       "error-message": errorMessage,
       required: required ? "" : undefined,
       readonly: readonly ? "" : undefined,
-      "full-width": fullWidth ? "" : undefined
+      "full-width": fullWidth ? "" : undefined,
+      "keep-invalid": keepInvalid ? "" : undefined
     };
 
     return useArkHost("ark-datepicker", { ...attrs, ref: setRef });

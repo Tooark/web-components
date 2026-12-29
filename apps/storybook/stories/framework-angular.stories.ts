@@ -91,6 +91,7 @@ import { CHART_CORE_OPTION, expectChartCoreWrapper } from "./chart-core-wrapper"
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { CODE_BLOCK_SOURCE, codeBlockHighlight, expectCodeBlockWrapper } from "./code-block-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
+import { expectDatepickerRefusedWrapper, REFUSED_PROPS, type RefusedLog } from "./datepicker-refused-wrapper";
 import { SAMPLE_SPEC, SAMPLE_STEPS } from "./diagram-sample";
 import { expectDiagramWrapper } from "./diagram-wrapper";
 import { expectOwnFieldEvents } from "./field-events";
@@ -1324,6 +1325,33 @@ export const OptInAttributes = {
     const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectOptInAttributes(canvasElement, host.rejects);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class DatepickerRefusedHost {
+  scene = REFUSED_PROPS;
+  refused: RefusedLog = [];
+}
+
+// O texto recusado do campo de data chega ao output do wrapper e, com `keepInvalid`, fica no campo (conferência comum em
+// datepicker-refused-wrapper.ts).
+export const DatepickerRefusedText = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkDatepickerComponent],
+      template: `
+        <ark-datepicker-wrapper [input]="scene.input" [mode]="scene.mode" [lang]="scene.lang" [label]="scene.label"
+          [max]="scene.max" [keepInvalid]="scene.keepInvalid" (arkInvalid)="refused.push($event)"></ark-datepicker-wrapper>`
+    })(DatepickerRefusedHost);
+
+    const { app, ref, host } = await mount(canvasElement, Host, errors);
+    await expectDatepickerRefusedWrapper(canvasElement, host.refused);
+    await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();
   }

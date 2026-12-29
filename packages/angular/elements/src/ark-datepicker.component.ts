@@ -10,7 +10,15 @@ import {
   Output,
   ViewChild
 } from "@angular/core";
-import type { ArkCalendarEvent, ArkDatepickerLang, ArkIntent, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
+import type {
+  ArkCalendarEvent,
+  ArkDatepickerInvalidDetail,
+  ArkDatepickerLang,
+  ArkIntent,
+  ArkRounded,
+  ArkSize,
+  ArkTheme
+} from "@tooark/core";
 import { ArkDatepicker as ArkDatepickerElement } from "@tooark/web-components";
 import { ensureTooarkElementsRegistered } from "./register";
 
@@ -51,6 +59,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.rounded]="rounded"
     [attr.autocomplete]="autocomplete"
     [attr.full-width]="fullWidth ? '' : null"
+    [attr.keep-invalid]="keepInvalid ? '' : null"
     [attr.aria-label]="ariaLabel">
   </ark-datepicker>`
 })
@@ -98,14 +107,19 @@ export class ArkDatepickerComponent implements AfterViewInit, OnDestroy {
   @Input() rounded: ArkRounded | undefined;
   @Input() autocomplete: string | undefined;
   @Input() fullWidth = false;
+  /** Um texto recusado fica no campo, em erro, até ser corrigido. */
+  @Input() keepInvalid = false;
   /** Nome acessível do campo sem rótulo visível, repassado ao elemento (no wrapper ficaria no host errado). */
   @Input() ariaLabel: string | undefined;
 
   @Output() arkChange = new EventEmitter<{ value: string | null; date: Date | null }>();
+  /** Um texto digitado não virou valor: não é uma data no formato do campo, ou passa de `min` ou `max`. */
+  @Output() arkInvalid = new EventEmitter<ArkDatepickerInvalidDetail>();
 
   @ViewChild("picker", { static: false }) pickerRef!: ElementRef<HTMLElement>;
 
   private handler = (e: Event) => this.arkChange.emit((e as CustomEvent).detail);
+  private invalidHandler = (e: Event) => this.arkInvalid.emit((e as CustomEvent<ArkDatepickerInvalidDetail>).detail);
 
   get eventsStr(): string | undefined {
     return this.events ? JSON.stringify(this.events) : undefined;
@@ -117,9 +131,11 @@ export class ArkDatepickerComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.pickerRef?.nativeElement?.addEventListener("ark-change", this.handler);
+    this.pickerRef?.nativeElement?.addEventListener("ark-invalid", this.invalidHandler);
   }
 
   ngOnDestroy(): void {
     this.pickerRef?.nativeElement?.removeEventListener("ark-change", this.handler);
+    this.pickerRef?.nativeElement?.removeEventListener("ark-invalid", this.invalidHandler);
   }
 }

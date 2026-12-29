@@ -349,6 +349,7 @@ interface ArkIntrinsicElements {
     rounded?: ArkRounded;
     autocomplete?: string;
     "full-width"?: boolean;
+    "keep-invalid"?: boolean;
   };
   "ark-dialog": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;

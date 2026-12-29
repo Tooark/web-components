@@ -279,6 +279,69 @@ export const HostWidth = {
   }
 };
 
+// Uma data que não existe (31 de fevereiro, a data zero do MySQL) não marca dia nenhum, e um limite impossível não limita,
+// como no campo nativo: o calendário marcava 3 de março, um dia que ninguém escolheu.
+export const ImpossibleDateSelectsNothing = {
+  render: () => createCalendar({ lang: "pt", value: "2026-02-31" }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const calendar = canvasElement.querySelector("ark-calendar") as HTMLElement;
+    const chosen = (): string[] =>
+      Array.from(calendar.querySelectorAll<HTMLElement>('[aria-pressed="true"]'), (day) => day.dataset.date ?? "");
+    for (const value of ["2026-02-31", "2026-13-45", "0000-00-00", "2027-02-29"]) {
+      calendar.setAttribute("value", value);
+      await expect(chosen(), value).toEqual([]);
+    }
+    calendar.setAttribute("value", "2028-02-29");
+    await expect(chosen()).toEqual(["2028-02-29"]);
+
+    calendar.setAttribute("value", "2026-03-15");
+    for (const limit of ["min", "max"]) {
+      calendar.setAttribute(limit, "2026-02-31");
+      await expect(calendar.querySelectorAll('[data-ark="calendar-day"]:disabled'), limit).toHaveLength(0);
+      calendar.removeAttribute(limit);
+    }
+  }
+};
+
+// Com a letra a 200% o botão do dia para na largura da coluna. Ele mantinha os 2.25rem, cobria o vizinho da esquerda, e
+// tocar na metade direita do 24 escolhia o 25.
+export const LargeTextKeepsTheDays = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const box = document.createElement("div");
+    box.style.width = "288px";
+    box.append(createCalendar({ lang: "pt", value: "2026-12-10" }));
+    return box;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const root = document.documentElement;
+    const days = (): HTMLElement[] =>
+      Array.from(canvasElement.querySelectorAll<HTMLElement>('[data-ark="calendar-day"]'));
+    /** Dias que o toque a três quartos do número não escolhe. */
+    const missed = (): string[] => {
+      const lost: string[] = [];
+      for (const day of days()) {
+        const number = document.createRange();
+        number.selectNodeContents(day);
+        const { left, top, width, height } = number.getBoundingClientRect();
+        const hit = document.elementFromPoint(left + width * 0.75, top + height / 2);
+        if (!day.contains(hit)) lost.push(day.dataset.date ?? "");
+      }
+      return lost;
+    };
+    await expect(Math.round(days()[0].getBoundingClientRect().width)).toBe(36);
+    try {
+      root.style.fontSize = "200%";
+      await expect(missed()).toEqual([]);
+      const column = (days()[0].parentElement as HTMLElement).getBoundingClientRect().width / 7;
+      await expect(days()[0].getBoundingClientRect().width).toBeLessThanOrEqual(column + 0.5);
+    } finally {
+      root.style.fontSize = "";
+    }
+  }
+};
+
 /** Data local em ISO, a `days` dias de hoje. */
 function isoFromToday(days: number): string {
   const now = new Date();

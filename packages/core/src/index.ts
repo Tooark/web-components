@@ -93,6 +93,7 @@ export type {
   ArkDataViewStyleOptions,
   ArkDataViewView,
   ArkDataViewViewChangeDetail,
+  ArkDatepickerInvalidDetail,
   ArkDatepickerLang,
   ArkDatepickerMode,
   ArkDatepickerStyleOptions,

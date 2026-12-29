@@ -162,6 +162,25 @@ function toolbar(id: string, inputStyle = ""): HTMLElement {
   return line;
 }
 
+/** Um `ark-input` e um `ark-datepicker` com os mesmos atributos, lado a lado; `tall` põe ao lado um botão maior. */
+function dateRow(id: string, attrs: Record<string, string>, tall = false): HTMLElement {
+  const line = document.createElement("div");
+  line.dataset.row = id;
+  line.style.display = "flex";
+  line.style.gap = "8px";
+  line.append(
+    makeField({ id, tag: "ark-input", attrs }),
+    makeField({ id, tag: "ark-datepicker", attrs: { ...attrs, input: "", mode: "date", lang: "pt" } })
+  );
+  if (tall) {
+    const go = document.createElement("ark-button");
+    go.setAttribute("size", "xl");
+    go.textContent = "Filtrar";
+    line.append(go);
+  }
+  return line;
+}
+
 export const StretchedRow = {
   parameters: {
     docs: {
@@ -187,6 +206,13 @@ export const StretchedRow = {
     fixed.dataset.row = "fixed-height";
     wrap.appendChild(fixed);
     wrap.append(toolbar("toolbar"), toolbar("toolbar-before", BEFORE_FIX));
+    for (const size of ["xs", "sm", "md", "lg"]) {
+      wrap.append(
+        dateRow(`date-${size}`, { size, label: "Prazo", helper: "Dia útil" }),
+        dateRow(`date-full-${size}`, { size, label: "Prazo", "full-width": "" })
+      );
+    }
+    wrap.append(dateRow("date-toolbar", { "aria-label": "Prazo" }, true));
     return wrap;
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
@@ -235,6 +261,17 @@ export const StretchedRow = {
     const inputBefore = host("toolbar-before").querySelector("input") as HTMLElement;
     const button = canvasElement.querySelector('[data-row="toolbar"] ark-button') as HTMLElement;
     await expect(Math.abs(center(input) - center(button))).toBeLessThan(1);
+
+    // O campo de data fica na altura do ark-input ao lado. A comparação é com ele, e não com o próprio campo de data
+    // solto, que descia igual: o campo entrava como uma palavra numa linha de texto, com a altura dela em cima.
+    for (const line of canvasElement.querySelectorAll<HTMLElement>('[data-row^="date-"]')) {
+      const [text, date] = Array.from(line.children, (field) =>
+        Array.from(field.querySelectorAll('[data-ark="input-label"], [data-ark="input"], [data-ark="input-helper"]'))
+          .filter((part) => part.getClientRects().length > 0)
+          .map((part) => Math.round(part.getBoundingClientRect().top - line.getBoundingClientRect().top))
+      );
+      await expect(date, line.dataset.row).toEqual(text);
+    }
     await expect(Math.round(center(input) - host("toolbar").getBoundingClientRect().top)).toBe(
       Math.round(center(inputBefore) - host("toolbar-before").getBoundingClientRect().top)
     );

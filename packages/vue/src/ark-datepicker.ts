@@ -1,4 +1,12 @@
-import type { ArkCalendarEvent, ArkDatepickerLang, ArkIntent, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
+import type {
+  ArkCalendarEvent,
+  ArkDatepickerInvalidDetail,
+  ArkDatepickerLang,
+  ArkIntent,
+  ArkRounded,
+  ArkSize,
+  ArkTheme
+} from "@tooark/core";
 import { ArkDatepicker as ArkDatepickerElement } from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref } from "vue";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
@@ -40,9 +48,11 @@ export const ArkDatepicker = defineComponent({
     size: { type: String as PropType<ArkSize>, default: undefined },
     rounded: { type: String as PropType<ArkRounded>, default: undefined },
     autocomplete: { type: String, default: undefined },
-    fullWidth: { type: Boolean, default: false }
+    fullWidth: { type: Boolean, default: false },
+    /** Um texto recusado fica no campo, em erro, até ser corrigido. */
+    keepInvalid: { type: Boolean, default: false }
   },
-  emits: ["ark-change"],
+  emits: ["ark-change", "ark-invalid"],
   setup(props, { attrs, emit }) {
     ensureTooarkElementsRegistered(ArkDatepickerElement);
     const elRef = ref<HTMLElement | null>(null);
@@ -50,9 +60,18 @@ export const ArkDatepicker = defineComponent({
     const handler = (e: Event) => {
       emit("ark-change", (e as CustomEvent).detail);
     };
+    const invalidHandler = (e: Event) => {
+      emit("ark-invalid", (e as CustomEvent<ArkDatepickerInvalidDetail>).detail);
+    };
 
-    onMounted(() => elRef.value?.addEventListener("ark-change", handler));
-    onBeforeUnmount(() => elRef.value?.removeEventListener("ark-change", handler));
+    onMounted(() => {
+      elRef.value?.addEventListener("ark-change", handler);
+      elRef.value?.addEventListener("ark-invalid", invalidHandler);
+    });
+    onBeforeUnmount(() => {
+      elRef.value?.removeEventListener("ark-change", handler);
+      elRef.value?.removeEventListener("ark-invalid", invalidHandler);
+    });
 
     return () => {
       const localeAttr = props.localeJson
@@ -93,7 +112,8 @@ export const ArkDatepicker = defineComponent({
         size: props.size,
         rounded: props.rounded,
         autocomplete: props.autocomplete,
-        "full-width": props.fullWidth ? "" : undefined
+        "full-width": props.fullWidth ? "" : undefined,
+        "keep-invalid": props.keepInvalid ? "" : undefined
       });
     };
   }

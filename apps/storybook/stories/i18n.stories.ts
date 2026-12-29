@@ -322,6 +322,16 @@ export const DefaultLocaleRules = {
       setArkLocale("pt-BR");
       await expect(seen.length).toBe(1);
 
+      // `navigator.language` num navegador dos Estados Unidos: o campo segue em mês/dia, também com sublinhado na tag.
+      for (const [lang, order] of [
+        ["en-US", "mm/dd/yyyy"],
+        ["en_US", "mm/dd/yyyy"],
+        ["en-GB", "dd/mm/yyyy"]
+      ]) {
+        setArkLocale(lang);
+        await expect({ lang, order: field.getAttribute("placeholder") }).toEqual({ lang, order });
+      }
+
       // Fora do DOM durante a troca: redesenha ao voltar.
       const plain = canvasElement.querySelector('ark-spinner[data-role="plain"]') as HTMLElement;
       const parent = plain.parentElement as HTMLElement;
