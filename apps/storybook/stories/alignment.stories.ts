@@ -88,6 +88,67 @@ export const SameSizeControls = {
   }
 };
 
+const LABELS = ["Salvar", "Confirmar a entrega e avisar o cliente"];
+
+/** As linhas do rótulo de um controle, um retângulo para cada uma. */
+function labelLines(label: Node): DOMRect[] {
+  const range = document.createRange();
+  range.selectNodeContents(label);
+  return Array.from(range.getClientRects());
+}
+
+// Um rótulo que quebra fica com todas as linhas no centro, como no <button> do navegador. Alinhar o texto não muda o
+// tamanho do controle nem o lugar de um rótulo de uma linha, e o `text-align: start` do app o devolve à esquerda.
+export const WrappedLabels = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col items-start gap-3";
+    wrap.style.width = "15rem";
+    for (const [tag, attrs] of [
+      ["button", { type: "button" }],
+      ["ark-button", {}],
+      ["ark-button", { "full-width": "" }],
+      ["ark-button", { href: "#entrega" }],
+      ["ark-copy-button", { value: "1234" }],
+      ["ark-toggle", {}],
+      ["ark-toggle", { variant: "chip" }]
+    ] as [string, Record<string, string>][]) {
+      for (const label of LABELS) {
+        const control = document.createElement(tag);
+        for (const [name, value] of Object.entries(attrs)) control.setAttribute(name, value);
+        control.textContent = label;
+        wrap.appendChild(control);
+      }
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const spread = (values: number[]): number => Math.max(...values) - Math.min(...values);
+    const wrong: string[] = [];
+    for (const control of Array.from(canvasElement.firstElementChild!.children) as HTMLElement[]) {
+      // O ark-copy-button também tem o ícone: o rótulo é o texto que a story pôs.
+      const label = Array.from(control.childNodes).find((node) => LABELS.includes(node.textContent ?? ""))!;
+      const wraps = label.textContent !== LABELS[0];
+      const describe = `${control.localName}${control.hasAttribute("href") ? "[href]" : ""} "${label.textContent}"`;
+      const centered = labelLines(label);
+      const { width, height } = control.getBoundingClientRect();
+      if (centered.length > 1 !== wraps) wrong.push(`${describe}: ${centered.length} linhas`);
+      // O espaço da quebra pode contar na largura da linha: dois pixels de folga no meio dela.
+      const off = spread(centered.map((line) => (line.left + line.right) / 2));
+      if (off > 2) wrong.push(`${describe}: ${off.toFixed(1)} px fora do centro`);
+
+      control.style.textAlign = "start";
+      const started = labelLines(label);
+      if (spread(started.map((line) => line.left)) > 1) wrong.push(`${describe}: não voltou à esquerda`);
+      if (!wraps && Math.abs(started[0].left - centered[0].left) > 0.5) wrong.push(`${describe}: saiu do lugar`);
+      const after = control.getBoundingClientRect();
+      if (after.width !== width || after.height !== height) wrong.push(`${describe}: mudou de tamanho`);
+      control.style.textAlign = "";
+    }
+    await expect(wrong).toEqual([]);
+  }
+};
+
 // --- Linha alta ---
 
 type FieldSpec = { id: string; tag: string; attrs: Record<string, string> };

@@ -283,6 +283,52 @@ export const FullWidth = {
   }
 };
 
+// Empilhado com largura total, o arranjo do celular: cada botão cresce com o próprio rótulo. Repartir a coluna como se
+// reparte a linha deixava todos na altura mínima, e com a letra a 200% um rótulo caía por cima do outro.
+export const VerticalFullWidth = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-4";
+    wrap.style.width = "160px";
+    const args: Partial<StoryArgs> = { orientation: "vertical", fullWidth: true, variant: "outline" };
+    const fixed = createGroup({ ...args, label: "Altura fixa" }, ["Confirmar", "Salvar", "Cancelar"]);
+    fixed.style.height = "240px";
+    wrap.append(
+      createGroup({ ...args, label: "Rótulos compridos" }, [
+        "Confirmar o pedido e pagar na entrega",
+        "Salvar como rascunho e continuar depois",
+        "Voltar para a lista"
+      ]),
+      createGroup({ ...args, label: "Rótulos curtos" }, ["Confirmar", "Salvar", "Cancelar"]),
+      fixed
+    );
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const groups = Array.from(canvasElement.querySelectorAll<ArkButtonGroup>("ark-button-group"));
+    const heights = (group: Element): number[] =>
+      buttonsOf(group).map((button) => Math.round(button.getBoundingClientRect().height));
+    const long = buttonsOf(groups[0]);
+    for (const button of long) {
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      const text = range.getBoundingClientRect();
+      const box = button.getBoundingClientRect();
+      await expect([button.textContent, text.top > box.top, text.bottom < box.bottom, box.width]).toEqual([
+        button.textContent,
+        true,
+        true,
+        160
+      ]);
+    }
+    await expect(heights(groups[0])[0]).toBeGreaterThan(heights(groups[0])[2]);
+
+    // Com uma linha a altura é a do `size`; um grupo mais alto que os botões ainda reparte a sobra por igual.
+    await expect(heights(groups[1])).toEqual([36, 36, 36]);
+    await expect(heights(groups[2])).toEqual([81, 81, 81]);
+  }
+};
+
 export const Rounded = {
   render: () => {
     const wrap = document.createElement("div");

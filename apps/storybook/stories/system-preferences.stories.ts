@@ -214,11 +214,11 @@ export const FocusInForcedColors = {
     await expect(missing).toEqual([]);
     await expect(checked).toBeGreaterThan(80);
 
-    // Fora do modo o foco segue sendo só o anel.
-    const button = wrap.querySelector<HTMLElement>("ark-button")!;
-    button.focus({ preventScroll: true });
-    await expect(getComputedStyle(button).outlineStyle).toBe("none");
-    button.blur();
+    // Fora do modo o foco segue sendo só o anel (o botão pintado é a exceção: ver FocusOnSolidButtons no ark-button).
+    const toggle = wrap.querySelector<HTMLElement>("ark-toggle")!;
+    toggle.focus({ preventScroll: true });
+    await expect(getComputedStyle(toggle).outlineStyle).toBe("none");
+    toggle.blur();
   }
 };
 

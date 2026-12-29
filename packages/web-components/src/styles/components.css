@@ -1555,6 +1555,13 @@
     display: inline-block;
   }
 
+  /* ---------- ark-toggle-group: item com um ark-tooltip em volta ---------- */
+
+  /* Na coluna quem estica é o tooltip: o item ocupa a largura dele. */
+  ark-toggle-group ark-tooltip > ark-toggle {
+    flex: 1 1 auto;
+  }
+
   /* ---------- ark-toggle: dentro de um <fieldset disabled> ---------- */
 
   /* O host é form-associated: casa :disabled dentro de um <fieldset disabled> (o primeiro <legend> fica fora, como no
@@ -1570,13 +1577,19 @@
   ark-button-group[full-width] :is(ark-button, ark-copy-button) {
     flex: 1 1 0;
   }
+  /* Na coluna o flex vale para a altura: cada botão parte da altura do próprio rótulo, que pode ter várias linhas. */
+  ark-button-group[full-width][orientation="vertical" i] :is(ark-button, ark-copy-button) {
+    flex: 1 0 auto;
+  }
 
   /*
    * O wrapper Angular fica entre o grupo e o botão: sem caixa própria, o botão volta a ser o item do flex (estica na
-   * coluna, reparte a largura). Só dentro do grupo: fora dele o wrapper continua como sempre foi.
+   * coluna, reparte a largura). Só o filho direto do grupo: fora dele o wrapper continua como sempre foi, e dentro de um
+   * ark-tooltip ele é o gatilho, que precisa de caixa para o balão se posicionar.
    */
   ark-button-group > :is(ark-button-wrapper, ark-copy-button-wrapper),
-  ark-radio-group > ark-radio-wrapper {
+  ark-radio-group > ark-radio-wrapper,
+  ark-toggle-group > ark-toggle-wrapper {
     display: contents;
   }
 

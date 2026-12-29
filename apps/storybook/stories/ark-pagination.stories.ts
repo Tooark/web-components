@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkPageChangeDetail, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { colorContrast } from "./contrast";
 
 const meta = {
   title: "Core/ArkPagination",
@@ -122,6 +123,46 @@ export const Sizes = {
 
 export const Disabled = {
   render: () => createPagination({ page: 2, pageSize: 10, total: 134, pageSizes: "10,25", disabled: true, lang: "pt" })
+};
+
+// A página atual é pintada com o tom do anel, que no tema escuro tem a mesma cor em quatro intents: nela o foco é um
+// contorno afastado, com o fundo da página no vão. As outras seguem com o anel.
+export const FocusOnCurrentPage = {
+  render: () => {
+    const wrap = document.createElement("div");
+    for (const theme of ["light", "dark"] as ArkTheme[]) {
+      const box = document.createElement("div");
+      box.style.colorScheme = theme;
+      box.style.background = "var(--ark-color-surface)";
+      box.className = "flex flex-col gap-4 p-4";
+      for (const intent of ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] as ArkIntent[]) {
+        const el = createPagination({ page: 2, pageSize: 10, total: 42, theme, intent, lang: "pt" });
+        el.setAttribute("aria-label", `${intent} ${theme}`);
+        box.appendChild(el);
+      }
+      wrap.appendChild(box);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    // Um Tab de verdade liga a modalidade de teclado, que o `:focus-visible` pede.
+    await userEvent.tab();
+    const wrong: string[] = [];
+    for (const el of Array.from(canvasElement.querySelectorAll("ark-pagination"))) {
+      for (const page of Array.from(el.querySelectorAll<HTMLElement>('[data-ark="pagination-page"]')).slice(1, 3)) {
+        page.style.transition = "none";
+        page.focus();
+        const style = getComputedStyle(page);
+        const drawn = `${style.outlineStyle} ${style.outlineWidth} ${style.outlineOffset}`;
+        const ratio = colorContrast(style.outlineColor, el);
+        const ok = page.hasAttribute("aria-current")
+          ? drawn === "solid 2px 2px" && ratio >= 3
+          : style.outlineStyle === "none" && style.boxShadow.includes("0px 0px 0px 2px");
+        if (!ok) wrong.push(`${el.getAttribute("aria-label")}, ${page.textContent}: ${drawn}, ${ratio.toFixed(2)}`);
+      }
+    }
+    await expect(wrong).toEqual([]);
+  }
 };
 
 // Faixa de tamanho constante com reticências; clique, anterior e próxima reescrevem `page`, emitem

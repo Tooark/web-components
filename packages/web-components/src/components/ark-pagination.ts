@@ -274,21 +274,45 @@ export class ArkPagination extends HTMLElementBase {
       xl: "ark:min-h-(--ark-size-xl) ark:min-w-(--ark-size-xl) ark:px-3 ark:text-lg"
     };
     const palettes: Record<ArkIntent, { ring: string; current: string }> = {
-      primary: { ring: "ark:focus-visible:ring-primary-ring", current: "ark:bg-primary ark:text-primary-fg" },
-      secondary: { ring: "ark:focus-visible:ring-secondary-ring", current: "ark:bg-secondary ark:text-secondary-fg" },
-      success: { ring: "ark:focus-visible:ring-success-ring", current: "ark:bg-success ark:text-success-fg" },
-      warning: { ring: "ark:focus-visible:ring-warning-ring", current: "ark:bg-warning ark:text-warning-fg" },
-      danger: { ring: "ark:focus-visible:ring-danger-ring", current: "ark:bg-danger ark:text-danger-fg" },
-      info: { ring: "ark:focus-visible:ring-info-ring", current: "ark:bg-info ark:text-info-fg" },
-      neutral: { ring: "ark:focus-visible:ring-neutral-ring", current: "ark:bg-neutral ark:text-neutral-fg" }
+      primary: {
+        ring: "ark:focus-visible:ring-primary-ring",
+        current: "ark:bg-primary ark:text-primary-fg ark:outline-primary-ring"
+      },
+      secondary: {
+        ring: "ark:focus-visible:ring-secondary-ring",
+        current: "ark:bg-secondary ark:text-secondary-fg ark:outline-secondary-ring"
+      },
+      success: {
+        ring: "ark:focus-visible:ring-success-ring",
+        current: "ark:bg-success ark:text-success-fg ark:outline-success-ring"
+      },
+      warning: {
+        ring: "ark:focus-visible:ring-warning-ring",
+        current: "ark:bg-warning ark:text-warning-fg ark:outline-warning-ring"
+      },
+      danger: {
+        ring: "ark:focus-visible:ring-danger-ring",
+        current: "ark:bg-danger ark:text-danger-fg ark:outline-danger-ring"
+      },
+      info: { ring: "ark:focus-visible:ring-info-ring", current: "ark:bg-info ark:text-info-fg ark:outline-info-ring" },
+      neutral: {
+        ring: "ark:focus-visible:ring-neutral-ring",
+        current: "ark:bg-neutral ark:text-neutral-fg ark:outline-neutral-ring"
+      }
     };
     const palette = palettes[intent];
     const base = [
-      "ark:inline-flex ark:cursor-pointer ark:items-center ark:justify-center ark:rounded-md ark:font-medium ark:tabular-nums ark:outline-none ark:transition-colors ark:duration-(--ark-duration-quick) ark:ease-(--ark-ease-out) ark:focus-visible:ring-2 ark:disabled:cursor-not-allowed ark:disabled:opacity-50",
+      "ark:inline-flex ark:cursor-pointer ark:items-center ark:justify-center ark:rounded-md ark:font-medium ark:tabular-nums ark:outline-none ark:transition-colors ark:duration-(--ark-duration-quick) ark:ease-(--ark-ease-out) ark:disabled:cursor-not-allowed ark:disabled:opacity-50",
       palette.ring,
       sizes[size]
     ].join(" ");
-    const idle = "ark:text-fg-soft ark:hover:bg-surface-muted ark:disabled:hover:bg-transparent";
+    const idle =
+      "ark:text-fg-soft ark:hover:bg-surface-muted ark:focus-visible:ring-2 ark:disabled:hover:bg-transparent";
+    // A página atual é pintada com o tom do anel: ali o foco é um contorno afastado, como no ark-button sólido.
+    const currentPage = [
+      palette.current,
+      "ark:focus-visible:ring-0 ark:focus-visible:outline-2 ark:focus-visible:outline-offset-2 ark:focus-visible:outline-solid"
+    ].join(" ");
 
     const items: HTMLLIElement[] = [];
     const add = (child: HTMLElement, part: string): void => {
@@ -318,7 +342,7 @@ export class ArkPagination extends HTMLElementBase {
       const button = this.createButton(
         String(entry),
         locale.pageNumber.replace("{page}", String(entry)),
-        [base, current ? palette.current : idle].join(" ")
+        [base, current ? currentPage : idle].join(" ")
       );
       button.textContent = String(entry);
       button.disabled = disabled;

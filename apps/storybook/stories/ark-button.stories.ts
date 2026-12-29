@@ -1,7 +1,8 @@
-import type { ArkButtonStyleOptions, ArkButtonType, ArkRounded, ArkSize } from "@tooark/core";
+import type { ArkButtonStyleOptions, ArkButtonType, ArkIntent, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
 import type { ArkButton } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { colorContrast } from "./contrast";
 
 const meta = {
   title: "Core/ArkButton",
@@ -417,6 +418,86 @@ export const CustomColors = {
   render: Playground.render
 };
 
+// O `style` do host é do app: o botão só escreve ali as cores dos próprios `color` e `text-color`, que vencem enquanto
+// existem. Limpar as três a cada desenho apagava as do app, e o React e o Vue não as escrevem de novo.
+export const InlineColorsStay = {
+  render: () => {
+    const el = document.createElement("ark-button");
+    el.style.cssText = "background-color: rgb(88, 28, 135); border-color: rgb(250, 204, 21); color: rgb(254, 249, 195)";
+    el.textContent = "Cores do app";
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const host = canvasElement.querySelector<HTMLElement>("ark-button")!;
+    const colors = (): string[] =>
+      ["background-color", "border-color", "color"].map((name) => host.style.getPropertyValue(name));
+    const fromApp = ["rgb(88, 28, 135)", "rgb(250, 204, 21)", "rgb(254, 249, 195)"];
+    await expect(colors()).toEqual(fromApp);
+    host.setAttribute("size", "lg");
+    host.setAttribute("loading", "");
+    host.removeAttribute("loading");
+    await expect(colors()).toEqual(fromApp);
+
+    host.setAttribute("color", "#7c3aed");
+    await expect(colors()).toEqual(["rgb(124, 58, 237)", "rgb(124, 58, 237)", "rgb(255, 255, 255)"]);
+    host.removeAttribute("color");
+    await expect(colors()).toEqual(fromApp);
+
+    // O app troca a própria cor com o atributo presente: é a nova que fica quando o atributo sai.
+    host.setAttribute("color", "#7c3aed");
+    host.style.backgroundColor = "rgb(6, 78, 59)";
+    host.removeAttribute("color");
+    await expect(colors()).toEqual(["rgb(6, 78, 59)", ...fromApp.slice(1)]);
+  }
+};
+
+// No botão pintado o foco é um contorno afastado, com o fundo da página no vão: colado, o anel tem no tema escuro a cor
+// do próprio botão em quatro intents, e não se notava. O `secondary` sólido é a superfície com borda, e segue com o anel.
+export const FocusOnSolidButtons = {
+  render: () => {
+    const wrap = document.createElement("div");
+    for (const theme of ["light", "dark"] as ArkTheme[]) {
+      const box = document.createElement("div");
+      box.style.colorScheme = theme;
+      box.style.background = "var(--ark-color-surface)";
+      box.className = "flex flex-wrap gap-4 p-4";
+      for (const intent of ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] as ArkIntent[]) {
+        for (const href of ["", "#pedido"]) {
+          const el = document.createElement("ark-button");
+          el.setAttribute("theme", theme);
+          el.setAttribute("intent", intent);
+          if (href) el.setAttribute("href", href);
+          el.textContent = href ? "Abrir" : "Salvar";
+          box.appendChild(el);
+        }
+      }
+      wrap.appendChild(box);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    // Um Tab de verdade liga a modalidade de teclado, que o `:focus-visible` pede.
+    await userEvent.tab();
+    const wrong: string[] = [];
+    for (const host of Array.from(canvasElement.querySelectorAll<HTMLElement>("ark-button"))) {
+      host.style.transition = "none";
+      (host.querySelector("a") ?? host).focus();
+      const style = getComputedStyle(host);
+      const drawn = `${style.outlineStyle} ${style.outlineWidth} ${style.outlineOffset}`;
+      const ratio = colorContrast(style.outlineColor, host.parentElement!);
+      const ok =
+        host.getAttribute("intent") === "secondary"
+          ? style.outlineStyle === "none" && style.boxShadow.includes("0px 0px 0px 2px")
+          : drawn === "solid 2px 2px" && ratio >= 3;
+      if (!ok) {
+        const of = (name: string): string | null => host.getAttribute(name);
+        wrong.push(`${of("theme")} ${of("intent")} ${of("href") ?? "botão"}: ${drawn}, ${ratio.toFixed(2)}`);
+      }
+    }
+    await expect(wrong).toEqual([]);
+  }
+};
+
 export const HostIsTheControl = {
   render: () => {
     const el = document.createElement("ark-button");
@@ -441,6 +522,40 @@ export const HostIsTheControl = {
     await userEvent.keyboard("{Enter}");
     await userEvent.keyboard(" ");
     await expect(clicks).toBe(3);
+  }
+};
+
+// Quem descreve um botão grava a descrição no host, como o `ark-tooltip` em volta dele. Com `href` o foco é do link de
+// dentro, e é nele que o leitor de tela a procura.
+export const LinkDescription = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col items-start gap-3";
+    const link = (text: string): HTMLElement => {
+      const el = document.createElement("ark-button");
+      el.setAttribute("href", "#relatorio");
+      el.textContent = text;
+      return el;
+    };
+    const tooltip = document.createElement("ark-tooltip");
+    tooltip.setAttribute("content", "Com os dados de junho");
+    tooltip.appendChild(link("Abrir relatório"));
+    const note = document.createElement("p");
+    note.id = "botao-link-nota";
+    note.textContent = "Um PDF de 2 MB.";
+    const described = link("Baixar relatório");
+    described.setAttribute("aria-describedby", note.id);
+    wrap.append(tooltip, described, note);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const open = canvas.getByRole("link", { name: "Abrir relatório" });
+    await waitFor(() => expect(open).toHaveAccessibleDescription("Com os dados de junho"));
+    const download = canvas.getByRole("link", { name: "Baixar relatório" });
+    await expect(download).toHaveAccessibleDescription("Um PDF de 2 MB.");
+    download.closest("ark-button")!.removeAttribute("aria-describedby");
+    await expect(download).not.toHaveAttribute("aria-describedby");
   }
 };
 
@@ -827,6 +942,42 @@ export const Status = {
       wrap.appendChild(el);
     }
     return wrap;
+  }
+};
+
+// Um botão que já nasce com `status` não é anunciado: nada acabou de acontecer. Os atributos iniciais também chegam com
+// ele já na página, lidos do `innerHTML` ou gravados logo depois de inserir, como faz o Angular.
+export const StatusAtMountIsSilent = {
+  tags: ["!autodocs"],
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const box = canvasElement.firstElementChild as HTMLElement;
+    const announced = (): Array<string | null> =>
+      Array.from(document.querySelectorAll('[data-ark^="announcer-"]'), (region) => region.textContent);
+    // O texto de um anúncio chega à região 50 ms depois.
+    const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 150));
+
+    box.innerHTML = '<ark-button status="success" status-label="Pedido salvo">Salvar</ark-button>';
+    await settle();
+    await expect(announced()).not.toContain("Pedido salvo");
+
+    const inserted = document.createElement("ark-button");
+    inserted.textContent = "Enviar";
+    box.appendChild(inserted);
+    inserted.setAttribute("status", "success");
+    inserted.setAttribute("status-label", "Pedido enviado");
+    await settle();
+    await expect(announced()).not.toContain("Pedido enviado");
+
+    // A troca feita depois é um resultado novo, nos dois.
+    for (const [button, label] of [
+      [box.firstElementChild as HTMLElement, "Falha ao salvar o pedido"],
+      [inserted, "Falha ao enviar o pedido"]
+    ] as [HTMLElement, string][]) {
+      button.setAttribute("status", "error");
+      button.setAttribute("status-label", label);
+      await waitFor(() => expect(announced()).toContain(label));
+    }
   }
 };
 

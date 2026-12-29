@@ -155,6 +155,49 @@ export const PropertyAssignmentMatchesAttribute = {
   }
 };
 
+const INLINE_STYLE: Record<string, string> = {
+  color: "rgb(1, 2, 3)",
+  "background-color": "rgb(250, 251, 252)",
+  "border-color": "rgb(4, 5, 6)",
+  "border-radius": "3px",
+  "aspect-ratio": "4 / 3",
+  "animation-delay": "10ms"
+};
+
+// O `style` do host é do app, e o React e o Vue só o escrevem de novo quando ele muda: o que um componente apaga ali, ao
+// se montar ou ao se desenhar outra vez, não volta. Quem precisa gravar uma dessas propriedades usa o own-style.ts.
+export const InlineStyleStays = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const host = canvasElement.firstElementChild as HTMLElement;
+    const lost: string[] = [];
+    for (const tag of TAGS) {
+      const el = document.createElement(tag);
+      const read = (): string[] =>
+        Object.keys(INLINE_STYLE).map((name) => `${name}: ${el.style.getPropertyValue(name)}`);
+      for (const [name, value] of Object.entries(INLINE_STYLE)) el.style.setProperty(name, value);
+      const before = read();
+      const check = (when: string): void => {
+        read().forEach((now, index) => {
+          if (now !== before[index]) lost.push(`${tag}, ${when}: "${before[index]}" virou "${now}"`);
+        });
+      };
+      host.append(el);
+      check("ao montar");
+      for (const [name, value] of [
+        ["size", "lg"],
+        ["disabled", ""],
+        ["testid", "alvo"]
+      ]) {
+        el.setAttribute(name, value);
+      }
+      check("ao trocar um atributo");
+      el.remove();
+    }
+    await expect(lost).toEqual([]);
+  }
+};
+
 // Overlay que já nasce aberto: o ark-open precisa chegar a quem se inscreve logo depois de inserir o nó (o
 // layout effect dos wrappers React, a view dos wrappers Angular, inclusive na hidratação de SSR), e não sair antes
 // de alguém escutar.

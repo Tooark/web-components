@@ -82,6 +82,40 @@ function row(...items: HTMLElement[]): HTMLElement {
   return wrap;
 }
 
+/**
+ * Troca a área de transferência, que o runner não deixa usar, e devolve a função que põe a do navegador de volta: sem
+ * isso, os botões de copiar das stories vistas em seguida diriam "Copiado" sem copiar.
+ */
+function stubClipboard(clipboard: { writeText: (text: string) => Promise<void> } | undefined): () => void {
+  const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: clipboard });
+  return () => {
+    if (original) Object.defineProperty(navigator, "clipboard", original);
+    else delete (navigator as { clipboard?: unknown }).clipboard;
+  };
+}
+
+/** Tira a Clipboard API, como numa página em http, e anota o que o comando de cópia do navegador copiaria. */
+function stubCopyCommand(): { copied: string[]; restore: () => void } {
+  const restoreClipboard = stubClipboard(undefined);
+  const execCommand = document.execCommand;
+  const copied: string[] = [];
+  document.execCommand = () => {
+    const field = document.activeElement;
+    const selected =
+      field instanceof HTMLTextAreaElement && field.value.slice(field.selectionStart, field.selectionEnd);
+    copied.push(selected || "nada");
+    return true;
+  };
+  return {
+    copied,
+    restore: () => {
+      document.execCommand = execCommand;
+      restoreClipboard();
+    }
+  };
+}
+
 export const Playground = {
   render: (args: StoryArgs) => createCopyButton(args)
 };
@@ -181,52 +215,198 @@ export const CopiesAndGivesFeedback = {
     );
     // Sem permissão de clipboard no runner: registra o que seria escrito.
     const written: string[] = [];
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: {
-        writeText: (text: string) => {
-          written.push(text);
-          return Promise.resolve();
-        }
+    const browserClipboard = navigator.clipboard;
+    const restoreClipboard = stubClipboard({
+      writeText: (text) => {
+        written.push(text);
+        return Promise.resolve();
       }
     });
 
-    await expect(plain).toHaveAttribute("data-ark", "copy-button");
-    await expect(plain).toHaveAttribute("role", "button");
-    await expect(plain.textContent?.trim()).toBe("Copiar");
-    await expect(plain.title).toBe("Copiar");
+    try {
+      await expect(plain).toHaveAttribute("data-ark", "copy-button");
+      await expect(plain).toHaveAttribute("role", "button");
+      await expect(plain.textContent?.trim()).toBe("Copiar");
+      await expect(plain.title).toBe("Copiar");
 
-    await userEvent.click(plain);
-    await waitFor(() => expect(plain).toHaveAttribute("data-ark-copied"));
-    await expect(plain.textContent?.trim()).toBe("Copiado");
-    await expect(plain.title).toBe("Copiado");
-    await expect(written).toEqual(["texto copiado"]);
-    await expect(copies).toEqual(["texto copiado"]);
-    await waitFor(() => expect(document.querySelector('[data-ark="announcer"]')?.textContent).toContain("Copiado"));
-    await waitFor(() => expect(plain).not.toHaveAttribute("data-ark-copied"));
-    await expect(plain.textContent?.trim()).toBe("Copiar");
+      await userEvent.click(plain);
+      await waitFor(() => expect(plain).toHaveAttribute("data-ark-copied"));
+      await expect(plain.textContent?.trim()).toBe("Copiado");
+      await expect(plain.title).toBe("Copiado");
+      await expect(written).toEqual(["texto copiado"]);
+      await expect(copies).toEqual(["texto copiado"]);
+      await waitFor(() => expect(document.querySelector('[data-ark="announcer"]')?.textContent).toContain("Copiado"));
+      await waitFor(() => expect(plain).not.toHaveAttribute("data-ark-copied"));
+      await expect(plain.textContent?.trim()).toBe("Copiar");
 
-    // Filhos do usuário: rótulo intacto, só ícone e title mudam.
-    await expect(labelled.querySelector('[data-ark="copy-button-text"]')).toBeNull();
-    await userEvent.click(labelled);
-    await waitFor(() => expect(labelled).toHaveAttribute("data-ark-copied"));
-    await expect(labelled.textContent?.trim()).toBe("Copiar URL");
-    await expect(labelled.title).toBe("Copiado");
+      // Filhos do usuário: rótulo intacto, só ícone e title mudam.
+      await expect(labelled.querySelector('[data-ark="copy-button-text"]')).toBeNull();
+      await userEvent.click(labelled);
+      await waitFor(() => expect(labelled).toHaveAttribute("data-ark-copied"));
+      await expect(labelled.textContent?.trim()).toBe("Copiar URL");
+      await expect(labelled.title).toBe("Copiado");
 
-    // icon-only: nome pelo aria-label.
-    await expect(iconOnly).toHaveAccessibleName("Copiar");
-    await expect(canvas.getAllByRole("button", { name: "Copiar" })).toContain(iconOnly);
-    await userEvent.click(iconOnly);
-    await waitFor(() => expect(iconOnly).toHaveAttribute("aria-label", "Copiado"));
+      // icon-only: nome pelo aria-label.
+      await expect(iconOnly).toHaveAccessibleName("Copiar");
+      await expect(canvas.getAllByRole("button", { name: "Copiar" })).toContain(iconOnly);
+      await userEvent.click(iconOnly);
+      await waitFor(() => expect(iconOnly).toHaveAttribute("aria-label", "Copiado"));
 
-    // `for`: texto do elemento; a propriedade value também devolve.
-    await expect(fromEl.value).toBe("texto da fonte");
-    await expect(await fromEl.copy()).toBe(true);
-    await expect(written.at(-1)).toBe("texto da fonte");
+      // `for`: texto do elemento; a propriedade value também devolve.
+      await expect(fromEl.value).toBe("texto da fonte");
+      await expect(await fromEl.copy()).toBe(true);
+      await expect(written.at(-1)).toBe("texto da fonte");
 
-    // Desabilitado não copia.
-    plain.setAttribute("disabled", "");
-    await expect(await plain.copy()).toBe(false);
+      // Desabilitado não copia.
+      plain.setAttribute("disabled", "");
+      await expect(await plain.copy()).toBe(false);
+    } finally {
+      restoreClipboard();
+    }
+    await expect(navigator.clipboard === browserClipboard).toBe(true);
+  }
+};
+
+// Mover o botão na página (uma lista reordenada por chave, um <KeepAlive>) é sair e entrar: enquanto mostrava "Copiado"
+// ele ficava preso nesse texto, e no nome acessível com `icon-only`.
+export const MovedWhileCopied = {
+  render: () => {
+    const wrap = row(
+      createCopyButton({ value: "a", feedbackMs: 300, lang: "pt", variant: "outline" }),
+      createCopyButton({ value: "b", feedbackMs: 300, lang: "pt", variant: "outline", iconOnly: true })
+    );
+    const target = row();
+    target.dataset.target = "";
+    const both = document.createElement("div");
+    both.append(wrap, target);
+    return both;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [plain, iconOnly] = Array.from(canvasElement.querySelectorAll("ark-copy-button")) as CopyButtonEl[];
+    const target = canvasElement.querySelector("[data-target]") as HTMLElement;
+    const restoreClipboard = stubClipboard({ writeText: () => Promise.resolve() });
+    try {
+      for (const button of [plain, iconOnly]) {
+        await expect(await button.copy()).toBe(true);
+        await expect(button).toHaveAttribute("data-ark-copied");
+        target.appendChild(button);
+        await waitFor(() => expect(button).not.toHaveAttribute("data-ark-copied"));
+        await expect(button).toHaveAccessibleName("Copiar");
+        await expect(button.title).toBe("Copiar");
+
+        // Copiar de novo no lugar novo continua avisando e voltando.
+        await expect(await button.copy()).toBe(true);
+        await expect(button).toHaveAttribute("data-ark-copied");
+        await waitFor(() => expect(button).not.toHaveAttribute("data-ark-copied"));
+      }
+    } finally {
+      restoreClipboard();
+    }
+  }
+};
+
+// Sem a Clipboard API (página em http) ou sem a permissão, a cópia passa por um campo temporário, que toma o foco. Ele sai
+// logo em seguida, e o foco volta para o botão: no body, o Tab seguinte recomeçava no topo da página.
+export const FallbackKeepsTheFocus = {
+  render: () => {
+    const tooltip = document.createElement("ark-tooltip");
+    tooltip.setAttribute("content", "O número do pedido");
+    tooltip.appendChild(createCopyButton({ value: "primeiro", feedbackMs: 300, lang: "pt", variant: "outline" }));
+    return row(
+      tooltip,
+      createCopyButton({ value: "segundo", feedbackMs: 300, lang: "pt", variant: "outline", iconOnly: true })
+    );
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [first, second] = Array.from(canvasElement.querySelectorAll("ark-copy-button")) as CopyButtonEl[];
+    const command = stubCopyCommand();
+    try {
+      await userEvent.click(first);
+      await waitFor(() => expect(first).toHaveAttribute("data-ark-copied"));
+      await expect(command.copied).toEqual(["primeiro"]);
+      await expect(document.activeElement).toBe(first);
+      await expect(document.querySelector("textarea")).toBeNull();
+      // O clique dispensou a dica, e a volta do foco não a reabre.
+      await expect(first.closest("ark-tooltip")).not.toHaveAttribute("open");
+
+      await userEvent.tab();
+      await expect(document.activeElement).toBe(second);
+      await userEvent.keyboard("{Enter}");
+      await expect(command.copied).toEqual(["primeiro", "segundo"]);
+      await expect(document.activeElement).toBe(second);
+    } finally {
+      command.restore();
+    }
+  }
+};
+
+// Num diálogo, a contenção de foco do ark-dialog (ou o `inert` que o <dialog> nativo dá ao resto da página) tirava o foco
+// do campo temporário antes da cópia: nada era copiado, e o botão dizia "Copiado". Sem o foco no campo a cópia conta como
+// falha.
+export const FallbackInsideDialogs = {
+  // Os diálogos só abrem durante o teste.
+  tags: ["!autodocs"],
+  render: () => {
+    const copy = (value: string) => createCopyButton({ value, feedbackMs: 300, lang: "pt", variant: "outline" });
+    const dialog = document.createElement("ark-dialog");
+    dialog.setAttribute("label", "Chave de API");
+    dialog.appendChild(copy("no ark-dialog"));
+    const native = document.createElement("dialog");
+    native.setAttribute("aria-label", "Chave de API");
+    native.appendChild(copy("no dialog nativo"));
+    return row(copy("na página"), dialog, native);
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [onPage, inDialog, inNative] = Array.from(
+      canvasElement.querySelectorAll("ark-copy-button")
+    ) as CopyButtonEl[];
+    const dialog = canvasElement.querySelector("ark-dialog") as HTMLElement & { show(): void; close(): void };
+    const native = canvasElement.querySelector("dialog") as HTMLDialogElement;
+    const events: string[] = [];
+    canvasElement.addEventListener("ark-copy", (event) =>
+      events.push((event as CustomEvent<{ value: string }>).detail.value)
+    );
+    const command = stubCopyCommand();
+    try {
+      dialog.show();
+      await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+      await userEvent.click(inDialog);
+      await waitFor(() => expect(events).toEqual(["no ark-dialog"]));
+      await expect(command.copied).toEqual(["no ark-dialog"]);
+      await expect(document.activeElement).toBe(inDialog);
+      dialog.close();
+      await waitFor(() => expect(dialog.matches(":popover-open")).toBe(false));
+
+      native.showModal();
+      await userEvent.click(inNative);
+      await waitFor(() => expect(events).toEqual(["no ark-dialog", "no dialog nativo"]));
+      await expect(command.copied).toEqual(["no ark-dialog", "no dialog nativo"]);
+      await expect(document.activeElement).toBe(inNative);
+      native.close();
+
+      // A contenção de foco de um diálogo do app não chega a ver a ida e a volta. Uma que escute antes de todos leva o
+      // foco embora: nada foi copiado, e o botão não diz que foi.
+      const hold = () => onPage.focus();
+      document.addEventListener("focusin", hold);
+      try {
+        await expect(await onPage.copy()).toBe(true);
+        await waitFor(() => expect(onPage).not.toHaveAttribute("data-ark-copied"));
+      } finally {
+        document.removeEventListener("focusin", hold);
+      }
+      window.addEventListener("focusin", hold, true);
+      try {
+        await expect(await onPage.copy()).toBe(false);
+      } finally {
+        window.removeEventListener("focusin", hold, true);
+      }
+      await expect(onPage).not.toHaveAttribute("data-ark-copied");
+      await expect(events).toEqual(["no ark-dialog", "no dialog nativo", "na página"]);
+    } finally {
+      command.restore();
+      dialog.close();
+      native.close();
+    }
   }
 };
 
@@ -267,15 +447,11 @@ export const PropertiesAndFallbacks = {
     const [el, fromInput, missing] = Array.from(canvasElement.querySelectorAll("ark-copy-button")) as CopyButtonEl[];
     const written: string[] = [];
     let denied = false;
-    const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: {
-        writeText: (text: string) => {
-          if (denied) return Promise.reject(new Error("denied"));
-          written.push(text);
-          return Promise.resolve();
-        }
+    const restoreClipboard = stubClipboard({
+      writeText: (text) => {
+        if (denied) return Promise.reject(new Error("denied"));
+        written.push(text);
+        return Promise.resolve();
       }
     });
     const execCommand = document.execCommand;
@@ -349,8 +525,7 @@ export const PropertiesAndFallbacks = {
       expect(el.contains(badge)).toBe(true);
     } finally {
       document.execCommand = execCommand;
-      if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
-      else delete (navigator as { clipboard?: unknown }).clipboard;
+      restoreClipboard();
     }
   }
 };
@@ -368,14 +543,10 @@ export const WithHref = {
     const el = canvasElement.querySelector("ark-copy-button") as CopyButtonEl;
     const written: string[] = [];
     const events: string[] = [];
-    const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: {
-        writeText: (text: string) => {
-          written.push(text);
-          return Promise.resolve();
-        }
+    const restoreClipboard = stubClipboard({
+      writeText: (text) => {
+        written.push(text);
+        return Promise.resolve();
       }
     });
     const onNavigate = (event: Event) => {
@@ -391,8 +562,7 @@ export const WithHref = {
       await waitFor(() => expect(events).toEqual(["ark-navigate #destino", "ark-copy"]));
     } finally {
       el.removeEventListener("ark-navigate", onNavigate);
-      if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
-      else delete (navigator as { clipboard?: unknown }).clipboard;
+      restoreClipboard();
     }
   }
 };

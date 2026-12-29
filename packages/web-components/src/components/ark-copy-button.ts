@@ -18,6 +18,13 @@ const CHECK_SVG = `
     <path d="M4 10.5l4 4 8-9"></path>
   </svg>`;
 
+/** O elemento com o foco, também dentro de um shadow root. */
+function focusedElement(): Element | null {
+  let active = document.activeElement;
+  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  return active;
+}
+
 /**
  * Botão de copiar: herda do ark-button (o host é o próprio botão, com
  * variantes, tamanhos, `icon-only`, formulário e teclado) e acrescenta o
@@ -65,8 +72,10 @@ export class ArkCopyButton extends ArkButton {
     unfollowArkLocale(this);
     this.childObserver?.disconnect();
     this.childObserver = null;
+    // Mover o botão na página é sair e entrar: sem o temporizador, nada mais desfaria o "copiado".
     if (this.feedbackTimer !== null) window.clearTimeout(this.feedbackTimer);
     this.feedbackTimer = null;
+    this.copied = false;
   }
 
   /** Texto a copiar: `value`, ou o `value`/`textContent` do elemento apontado por `for`. */
@@ -100,7 +109,7 @@ export class ArkCopyButton extends ArkButton {
   async copy(): Promise<boolean> {
     if (this.isDisabled()) return false;
     const text = this.value;
-    const ok = await ArkCopyButton.writeClipboard(text);
+    const ok = await this.writeClipboard(text);
     if (!ok) return false;
 
     this.copied = true;
@@ -118,7 +127,7 @@ export class ArkCopyButton extends ArkButton {
   }
 
   // Clipboard API primeiro; em contexto inseguro (http) cai no execCommand com um textarea temporário.
-  private static async writeClipboard(text: string): Promise<boolean> {
+  private async writeClipboard(text: string): Promise<boolean> {
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
       try {
         await navigator.clipboard.writeText(text);
@@ -134,15 +143,31 @@ export class ArkCopyButton extends ArkButton {
     area.style.position = "fixed";
     area.style.opacity = "0";
     area.style.pointerEvents = "none";
-    document.body.appendChild(area);
-    area.select();
+    const focused = focusedElement();
+    // O foco vai ao campo e volta no mesmo instante, sem os eventos: com eles, a contenção de foco de um diálogo o
+    // tiraria do campo antes da cópia, e um ark-tooltip em volta do botão reabriria depois do clique.
+    const quiet = new AbortController();
+    for (const type of ["focus", "focusin", "blur", "focusout"]) {
+      window.addEventListener(type, (event) => event.stopImmediatePropagation(), {
+        capture: true,
+        signal: quiet.signal
+      });
+    }
     let ok = false;
     try {
-      ok = document.execCommand("copy");
+      // Com um <dialog> modal aberto o resto da página é inerte: o campo entra nele.
+      (this.closest("dialog[open]") ?? document.body).appendChild(area);
+      area.focus({ preventScroll: true });
+      area.select();
+      // Sem o foco no campo nada é copiado, e mesmo assim o Chromium responde que copiou.
+      ok = focusedElement() === area && document.execCommand("copy");
     } catch {
       ok = false;
+    } finally {
+      area.remove();
+      if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+      quiet.abort();
     }
-    area.remove();
     return ok;
   }
 

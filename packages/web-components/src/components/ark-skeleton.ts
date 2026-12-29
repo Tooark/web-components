@@ -1,5 +1,6 @@
 import { type ArkRounded, coerceBooleanAttr } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { OwnStyle } from "./own-style";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -35,6 +36,7 @@ export class ArkSkeleton extends HTMLElementBase {
   private ownClasses: string[] = [];
   private syncingClass = false;
   private rowEls: HTMLDivElement[] = [];
+  private readonly ownStyle = new OwnStyle(this);
   /** Fase do brilho deste elemento, sorteada uma vez: skeletons vizinhos não varrem em sincronia. */
   private readonly phase = Math.random();
 
@@ -157,18 +159,18 @@ export class ArkSkeleton extends HTMLElementBase {
 
     // Proporção só no bloco único: aspect-ratio inline e a altura padrão sai (data-ark-ratio no CSS).
     const ratio = rows > 1 ? null : this.getRatio();
-    this.style.aspectRatio = ratio ?? "";
+    this.ownStyle.set("aspect-ratio", ratio ?? "");
     this.toggleAttribute("data-ark-ratio", ratio !== null);
 
     if (rows > 1) {
       this.setAttribute("data-ark-rows", String(rows));
-      this.style.borderRadius = "";
-      this.style.animationDelay = "";
+      this.ownStyle.set("border-radius", "");
+      this.ownStyle.set("animation-delay", "");
       this.applyOwnClasses(["ark:flex", "ark:flex-col", "ark:gap-2"]);
     } else {
       this.removeAttribute("data-ark-rows");
-      this.style.borderRadius = radius ?? "";
-      this.style.animationDelay = this.shimmerDelay(0);
+      this.ownStyle.set("border-radius", radius ?? "");
+      this.ownStyle.set("animation-delay", this.shimmerDelay(0));
       this.applyOwnClasses(["ark:block", ...this.skeletonClasses()]);
     }
     this.syncRows(rows, radius);
