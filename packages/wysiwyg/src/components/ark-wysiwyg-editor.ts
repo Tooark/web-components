@@ -324,6 +324,15 @@ export class ArkWysiwygEditor extends HTMLElementBase {
     }
   }
 
+  /** Foca o texto, com o cursor onde estava. A página rola até ele, salvo com `{ preventScroll: true }`. */
+  focus(options?: FocusOptions): void {
+    const view = this.instance?.editor.view;
+    view?.dom.focus(options);
+    // O foco do navegador põe o cursor no começo, e o ProseMirror só o devolveria ao lugar 20 ms depois: uma letra
+    // digitada antes disso entraria no lugar errado.
+    view?.focus();
+  }
+
   /** Envia um arquivo pelo gancho e insere a mídia na seleção; `false` se recusado (o evento diz por quê). */
   insertFile(file: File): Promise<boolean> {
     return this.instance ? this.instance.insertFile(file) : Promise.resolve(false);
@@ -772,7 +781,8 @@ export class ArkWysiwygEditor extends HTMLElementBase {
       popover.hidePopover();
       this.syncToolbar();
     });
-    popover.addEventListener("toggle", (event) => {
+    // Antes de abrir: a posição sai da largura do painel, e um "Remover" que aparecesse depois ficaria fora da tela.
+    popover.addEventListener("beforetoggle", (event) => {
       if ((event as ToggleEvent).newState !== "open" || !this.instance) return;
       const href = this.instance.editor.getAttributes("link").href;
       input.value = typeof href === "string" ? href : "";
@@ -780,6 +790,9 @@ export class ArkWysiwygEditor extends HTMLElementBase {
       input.removeAttribute("aria-invalid");
       input.removeAttribute("aria-describedby");
       removeBtn.hidden = !this.instance.editor.isActive("link");
+    });
+    popover.addEventListener("toggle", (event) => {
+      if ((event as ToggleEvent).newState !== "open") return;
       input.focus();
       input.select();
     });
@@ -830,21 +843,41 @@ export class ArkWysiwygEditor extends HTMLElementBase {
     popover.id = `ark-wysiwyg-popover-${++popoverSeq}`;
     popover.className = "ark-wysiwyg__popover";
     popover.setAttribute("popover", "auto");
+    // Aberto, o painel acompanha o botão quando a tela gira ou rola. Refazer a barra o tira da página sem o `toggle`
+    // de fechamento, e por isso os ouvintes saem aqui, e não só lá.
+    const place = (): void => {
+      if (popover.matches(":popover-open")) {
+        this.placePopover(popover);
+        return;
+      }
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
     popover.addEventListener("toggle", (event) => {
-      if ((event as ToggleEvent).newState !== "open") return;
-      const anchor = this.toolbarEl?.querySelector<HTMLElement>(`[popovertarget="${popover.id}"]`);
-      if (!anchor) return;
-      const rect = anchor.getBoundingClientRect();
-      const width = popover.offsetWidth;
-      const height = popover.offsetHeight;
-      const maxLeft = Math.max(8, document.documentElement.clientWidth - width - 8);
-      const below = rect.bottom + 4;
-      const top =
-        below + height > document.documentElement.clientHeight - 8 ? Math.max(8, rect.top - height - 4) : below;
-      popover.style.left = `${Math.round(Math.min(Math.max(8, rect.left), maxLeft))}px`;
-      popover.style.top = `${Math.round(top)}px`;
+      if ((event as ToggleEvent).newState === "open") {
+        window.addEventListener("resize", place);
+        window.addEventListener("scroll", place, { capture: true, passive: true });
+      }
+      place();
     });
     return popover;
+  }
+
+  // Embaixo do botão, ou em cima quando não cabe, sempre inteiro na tela: um botão que rolou para fora deixa o painel
+  // na borda, com o endereço já digitado.
+  private placePopover(popover: HTMLElement): void {
+    const anchor = this.toolbarEl?.querySelector<HTMLElement>(`[popovertarget="${popover.id}"]`);
+    if (!anchor) return;
+    // A posição anterior limitaria a largura que se mede.
+    popover.style.left = "8px";
+    const rect = anchor.getBoundingClientRect();
+    const { clientWidth, clientHeight } = document.documentElement;
+    const maxLeft = clientWidth - popover.offsetWidth - 8;
+    const maxTop = clientHeight - popover.offsetHeight - 8;
+    const below = rect.bottom + 4;
+    const top = below > maxTop ? Math.min(rect.top - popover.offsetHeight - 4, maxTop) : below;
+    popover.style.left = `${Math.round(Math.max(8, Math.min(rect.left, maxLeft)))}px`;
+    popover.style.top = `${Math.round(Math.max(8, top))}px`;
   }
 
   // Um tab stop por toolbar: setas movem entre os controles habilitados, Home/End vão às pontas.

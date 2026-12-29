@@ -1,12 +1,12 @@
 import type { Attributes, EditorOptions, Extensions, JSONContent, Mark } from "@tiptap/core";
-import { Editor, Extension, InputRule, mergeAttributes, Node } from "@tiptap/core";
+import { Editor, Extension, InputRule, isiOS, isMacOS, mergeAttributes, Node } from "@tiptap/core";
 import { Highlight } from "@tiptap/extension-highlight";
 import { Image } from "@tiptap/extension-image";
 import { Placeholder } from "@tiptap/extension-placeholder";
 import { TextAlign } from "@tiptap/extension-text-align";
 import { Color, TextStyle } from "@tiptap/extension-text-style";
 import { Fragment, Slice } from "@tiptap/pm/model";
-import { NodeSelection, Plugin, PluginKey, TextSelection, type Transaction } from "@tiptap/pm/state";
+import { AllSelection, NodeSelection, Plugin, PluginKey, TextSelection, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 // Pelo nome, e não pelo export padrão: no build CommonJS o padrão vira o módulo inteiro, sem `extend` nem `configure`.
 import { StarterKit } from "@tiptap/starter-kit";
@@ -263,9 +263,63 @@ const PastedMediaCursor = Extension.create({
   }
 });
 
+/** Seleção da tela, também com o editor dentro de um shadow DOM: o ProseMirror garante o método na raiz dele. */
+function screenSelection(view: EditorView): Selection | null {
+  return (view.root as Document).getSelection();
+}
+
+/** Se a tecla é a de selecionar tudo: Cmd+A nos aparelhos da Apple, onde Ctrl+A é outra coisa, e Ctrl+A nos demais. */
+function isSelectAll(event: KeyboardEvent): boolean {
+  if (event.key.toLowerCase() !== "a" || event.shiftKey || event.altKey) return false;
+  return isMacOS() || isiOS() ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+}
+
+/**
+ * Conteúdo só de leitura. Nesse modo o ProseMirror não ouve o teclado, e a seleção que ele guarda para a cópia só
+ * acompanha a da tela enquanto as duas pontas estão no texto. `field` é o editor com `editable="false"`, que continua
+ * um campo; sem ele, é o viewer, um trecho da página. No modo editável nada disto age.
+ */
+function readOnlyContent(field: boolean): Extension {
+  return Extension.create({
+    name: "arkReadOnlyContent",
+    addProseMirrorPlugins() {
+      return [
+        new Plugin({
+          key: new PluginKey("arkReadOnlyContent"),
+          props: {
+            // O modo muda com o editor no lugar: os atributos são lidos a cada vez. Só o editor recebe o Tab.
+            attributes: (): Record<string, string> =>
+              field && !this.editor.isEditable ? { "aria-readonly": "true", tabindex: "0" } : {},
+            handleDOMEvents: {
+              // `true` deixa a cópia com o navegador, que leva o que está na tela.
+              copy: (view) => {
+                const selection = screenSelection(view);
+                const inside = (node: globalThis.Node | null | undefined): boolean => view.dom.contains(node ?? null);
+                return !view.editable && !(inside(selection?.anchorNode) && inside(selection?.focusNode));
+              },
+              // Sem edição o navegador selecionaria a página inteira, e a cópia levaria o que está fora do campo.
+              keydown: (view, event) => {
+                if (!field || view.editable || !isSelectAll(event)) return false;
+                event.preventDefault();
+                // Primeiro a da tela: com ela fora do texto, o ProseMirror não mexe nela. A do ProseMirror vai por
+                // cima, porque a lida da tela para na primeira e na última letra e deixaria a mídia das pontas de fora.
+                screenSelection(view)?.selectAllChildren(view.dom);
+                view.dispatch(view.state.tr.setSelection(new AllSelection(view.state.doc)));
+                return true;
+              }
+            }
+          }
+        })
+      ];
+    }
+  });
+}
+
 // --- Instância ---
 
 type InternalOptions = {
+  /** Um campo de edição, mesmo quando só de leitura (o editor), e não um trecho da página (o viewer). */
+  field: boolean;
   content?: JSONContent | null;
   theme?: ArkWysiwygTheme;
   placeholder?: string;
@@ -385,7 +439,8 @@ function createInstance(element: HTMLElement, options: InternalOptions): ArkWysi
         media: () => Boolean(options.uploadFile)
       }),
       livePlaceholder(() => options.placeholder),
-      PastedMediaCursor
+      PastedMediaCursor,
+      readOnlyContent(options.field)
     ],
     content: EMPTY_DOC,
     editorProps: editorProps()
@@ -553,6 +608,7 @@ function createInstance(element: HTMLElement, options: InternalOptions): ArkWysi
 /** Cria um editor WYSIWYG (editável) dentro de `element`. */
 export function createWysiwygEditor(element: HTMLElement, options: ArkWysiwygEditorOptions = {}): ArkWysiwygInstance {
   return createInstance(element, {
+    field: true,
     content: options.content,
     theme: options.theme,
     placeholder: options.placeholder,
@@ -569,6 +625,7 @@ export function createWysiwygEditor(element: HTMLElement, options: ArkWysiwygEdi
 /** Cria um viewer (somente leitura) que renderiza o mesmo JSON do editor. */
 export function createWysiwygViewer(element: HTMLElement, options: ArkWysiwygViewerOptions = {}): ArkWysiwygInstance {
   const instance = createInstance(element, {
+    field: false,
     content: options.content,
     theme: options.theme,
     editable: false

@@ -137,8 +137,8 @@ export type ArkCodeEditorInstance = {
   canFormat(): boolean;
   /** Tema efetivamente aplicado (após resolver "auto"). */
   resolvedTheme(): ArkThemeSelected;
-  /** Foca o editor. */
-  focus(): void;
+  /** Foca o editor, com o cursor onde estava. A página rola até ele, salvo com `{ preventScroll: true }`. */
+  focus(options?: FocusOptions): void;
   /** Libera o editor e remove o DOM dele. */
   destroy(): void;
 };
@@ -1059,7 +1059,12 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
     format,
     canFormat: () => formatter !== undefined || currentLanguage === "json",
     resolvedTheme: () => resolved,
-    focus: () => view.focus(),
+    focus: (how) => {
+      // O `focus()` do CodeMirror nunca rola a página, e deixaria o foco num editor fora da tela. Ele vem depois para
+      // devolver o cursor, que o foco do navegador põe no começo.
+      view.contentDOM.focus(how);
+      view.focus();
+    },
     destroy: () => view.destroy()
   };
 }

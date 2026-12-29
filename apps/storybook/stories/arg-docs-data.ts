@@ -956,7 +956,12 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       type: "string",
       default: "style,marks,lists,link,blocks,clear,history"
     },
-    editable: { description: '`"false"` deixa só leitura.', type: "boolean", default: "true" },
+    editable: {
+      description:
+        '`"false"` deixa só leitura: o Tab chega ao texto e o leitor de tela diz que ele não pode ser mudado.',
+      type: "boolean",
+      default: "true"
+    },
     colors: { description: "JSON de cores CSS para o texto.", type: "JSON" },
     highlights: { description: "JSON de cores CSS para o realce.", type: "JSON" },
     "max-file-size": {
@@ -1240,7 +1245,8 @@ export const PROPS: Record<string, Record<string, Doc>> = {
     content: "JSON do Tiptap, sanitizado.",
     uploadFile: "Hook de envio de arquivos; pode ser uma função nova a cada render.",
     editor: "A instância do Tiptap.",
-    "insertFile(file)": "Insere um arquivo."
+    "insertFile(file)": "Insere um arquivo.",
+    "focus()": "Foca o texto, com o cursor onde estava."
   },
   "ark-wysiwyg-viewer": { content: "JSON do Tiptap, sanitizado." },
   "ark-switch": {
