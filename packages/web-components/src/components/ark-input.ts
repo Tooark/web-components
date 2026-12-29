@@ -8,6 +8,7 @@ import {
 } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -82,6 +83,10 @@ export class ArkInput extends HTMLElementBase {
   private labelEl: HTMLLabelElement | null = null;
   private messageEl: HTMLParagraphElement | null = null;
   private revealEl: HTMLButtonElement | null = null;
+  /** Rótulo, campo, mensagem e botão de revelar voltam ao fim quando o app troca o prefixo e o sufixo de uma vez. */
+  private readonly ownNodes = new OwnNodes(this, () => ({
+    end: [this.labelEl, this.inputEl, this.messageEl, this.revealEl]
+  }));
   private observer: MutationObserver | null = null;
   /** Senha visível no momento (só com `reveal`). */
   private revealed = false;
@@ -121,6 +126,7 @@ export class ArkInput extends HTMLElementBase {
   connectedCallback(): void {
     upgradeProperties(this);
     followArkLocale(this);
+    this.ownNodes.connect();
     if (!this.inputEl) {
       this.render();
       this.hideEarlySecret();
@@ -136,6 +142,7 @@ export class ArkInput extends HTMLElementBase {
   }
 
   disconnectedCallback(): void {
+    this.ownNodes.disconnect();
     unfollowArkLocale(this);
     this.observer?.disconnect();
     this.observer = null;

@@ -1,5 +1,6 @@
 import { type ArkNavVariant, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -31,6 +32,8 @@ export class ArkNavGroup extends HTMLElementBase {
   private syncingClass = false;
   /** Cabeçalho próprio: `div` (título) ou `button` (expansível). */
   private headingEl: HTMLElement | null = null;
+  /** O cabeçalho volta ao início quando o app troca os itens do grupo de uma vez. */
+  private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.headingEl] }));
   private readonly headingId = `ark-nav-group-${++navGroupSeq}-heading`;
   /** `aria-labelledby` que o próprio componente escreveu, para não apagar um do usuário. */
   private appliedLabelledBy: string | null = null;
@@ -41,7 +44,12 @@ export class ArkNavGroup extends HTMLElementBase {
 
   connectedCallback(): void {
     upgradeProperties(this);
+    this.ownNodes.connect();
     this.updateAppearance();
+  }
+
+  disconnectedCallback(): void {
+    this.ownNodes.disconnect();
   }
 
   attributeChangedCallback(name: string): void {

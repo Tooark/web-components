@@ -1,5 +1,6 @@
 import type { ArkCarouselSnap, ArkIntent } from "@tooark/core";
 import { prefersReducedMotion } from "@tooark/core";
+import { OwnNodes } from "../components/own-nodes";
 import { HTMLElementBase } from "./html-element-base";
 import { onReducedMotion } from "./reduced-motion";
 import { applyTestHooks } from "./test-hooks";
@@ -39,6 +40,8 @@ export class ArkCarousel extends HTMLElementBase {
   static readonly tagName = "ark-carousel";
 
   private overlayEl: HTMLDivElement | null = null;
+  /** As setas e os pontos voltam ao início quando o app troca os slides de uma vez. */
+  private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.overlayEl] }));
   private dotsEl: HTMLDivElement | null = null;
   private arrowPrevEl: HTMLButtonElement | null = null;
   private arrowNextEl: HTMLButtonElement | null = null;
@@ -122,6 +125,7 @@ export class ArkCarousel extends HTMLElementBase {
   connectedCallback(): void {
     upgradeProperties(this);
     this.listen();
+    this.ownNodes.connect();
     this.build();
 
     if (!this.observer) {
@@ -159,6 +163,7 @@ export class ArkCarousel extends HTMLElementBase {
   }
 
   disconnectedCallback(): void {
+    this.ownNodes.disconnect();
     if (this.mountFrame !== null) {
       cancelAnimationFrame(this.mountFrame);
       this.mountFrame = null;

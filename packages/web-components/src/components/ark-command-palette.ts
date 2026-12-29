@@ -10,6 +10,7 @@ import {
   trapFocus,
   unlockScroll
 } from "@tooark/core";
+import { OwnNodes } from "../components/own-nodes";
 import type { ArkElementClass } from "../register-elements";
 import { ArkCommandItem } from "./ark-command-item";
 import { ArkInput } from "./ark-input";
@@ -66,6 +67,11 @@ export class ArkCommandPalette extends HTMLElementBase {
   private listEl: HTMLDivElement | null = null;
   private emptyEl: HTMLParagraphElement | null = null;
   private groupEls: HTMLDivElement[] = [];
+  /** O campo e o resto do painel voltam ao lugar quando o app troca os itens de uma vez, a cada busca. */
+  private readonly ownNodes = new OwnNodes(this, () => ({
+    start: [this.inputEl, this.closeEl],
+    end: [this.listEl, this.emptyEl, ...this.groupEls]
+  }));
   private observer: MutationObserver | null = null;
   private ownClasses: string[] = [];
   private syncingClass = false;
@@ -124,6 +130,7 @@ export class ArkCommandPalette extends HTMLElementBase {
   connectedCallback(): void {
     upgradeProperties(this);
     followArkLocale(this);
+    this.ownNodes.connect();
     if (!this.inputEl) this.render();
     if (!this.observer) {
       // Itens que entram ou saem (busca assíncrona, frameworks) reordenam a lista.
@@ -137,6 +144,7 @@ export class ArkCommandPalette extends HTMLElementBase {
   }
 
   disconnectedCallback(): void {
+    this.ownNodes.disconnect();
     unfollowArkLocale(this);
     this.observer?.disconnect();
     this.observer = null;

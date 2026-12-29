@@ -1,9 +1,10 @@
 // Os nós do componente convivem no host com o conteúdo do usuário, e um `textContent =` apaga todos os filhos de uma
 // vez. É o que o React faz com um filho único de texto que muda (quando o elemento tem outros filhos, ele não troca o
 // texto no lugar) e o Vue com uma interpolação única numa tag crua: um rótulo trocado levava junto o controle, o link,
-// o título ou o botão de fechar. Este observer devolve ao lugar os nós próprios que saíram do host sem o componente
-// pedir. Ele só insere o que está fora, então não reentra quando nada saiu, e é criado antes do observer do próprio
-// componente, que roda depois e já encontra os nós no lugar.
+// o título ou o botão de fechar. `replaceChildren` e `innerHTML` fazem o mesmo com o conteúdo que são outros elementos:
+// as opções de uma busca, os passos, o prefixo de um campo. Este observer devolve ao lugar os nós próprios que saíram do
+// host sem o componente pedir. Ele só insere o que está fora, então não reentra quando nada saiu, e é criado antes do
+// observer do próprio componente, que roda depois e já encontra os nós no lugar.
 
 /** Nó próprio que pode não existir (o spinner só existe com `loading`). */
 type OwnNode = Node | null | undefined;
@@ -30,7 +31,10 @@ export class OwnNodes {
 
   /** Começa a observar os filhos do host (chamar no `connectedCallback`, antes de criar o observer do componente). */
   connect(): void {
-    if (!this.observer) {
+    if (this.observer) {
+      // Trocados com o elemento fora da página, ou no mesmo passo em que ele mudou de lugar: ninguém observava.
+      this.restore();
+    } else {
       this.observer = new MutationObserver(() => this.restore());
       this.host.addEventListener("focusin", this.handleFocusIn);
       this.host.addEventListener("focusout", this.handleFocusOut);
@@ -38,9 +42,10 @@ export class OwnNodes {
     this.observer.observe(this.host, { childList: true });
   }
 
-  /** Para de observar (chamar no `disconnectedCallback`). */
+  /** Para de observar (chamar no `disconnectedCallback`). O foco que saiu da página com o elemento não volta com ele. */
   disconnect(): void {
     this.observer?.disconnect();
+    this.focused = null;
   }
 
   /** Recoloca os nós próprios que estão fora do host e devolve se algum voltou. */
@@ -76,24 +81,30 @@ export class OwnNodes {
     return restored;
   }
 
-  // Um nó focado que sai da página leva o foco para o <body>. Se ele voltou e nada mais pegou o foco, o foco volta
-  // para ele: o rótulo de um switch trocado no clique que o focou não tira a pessoa do lugar.
+  // Um nó focado que sai da página leva o foco para o <body>, ou para o painel com focus trap em volta (que pode ser o
+  // próprio host). Se ele voltou e nada mais pegou o foco, o foco volta para ele: o rótulo de um switch trocado no clique
+  // que o focou não tira a pessoa do lugar.
   private refocus(): void {
     const target = this.focused;
     if (!(target instanceof HTMLElement) || !target.isConnected || !this.host.contains(target)) return;
     const active = document.activeElement;
-    if (active && active !== document.body) return;
+    if (active && active !== document.body && !active.contains(this.host)) return;
     target.focus({ preventScroll: true });
   }
 
+  // Num host que é o painel, o focus trap pode pôr o foco nele antes de o observer rodar: o foco continua sendo do nó que
+  // saiu.
   private readonly handleFocusIn = (event: FocusEvent): void => {
+    if (event.target === this.host && this.focused && !this.focused.isConnected) return;
     this.focused = event.target instanceof Element ? event.target : null;
   };
 
   // O foco que foi para outro elemento, ou que saiu com o nó ainda na página (um clique fora), deixa de contar. Fica só
   // o caso do nó removido, que é o que `restore()` devolve. O Chromium dispara o focusout de um nó removido antes de
-  // tirá-lo (ainda conectado, sem relatedTarget), então a decisão espera um microtask, que roda antes do observer: o
-  // nó já saiu (fica) ou continua na página (deixa de contar). Firefox e WebKit não disparam nada na remoção.
+  // tirá-lo (ainda conectado, sem relatedTarget), então a decisão espera um microtask: o nó já saiu (fica), já voltou
+  // com o foco (fica, para a próxima troca) ou continua na página sem ele (deixa de contar). O segundo caso é o do host
+  // com algum observer de `subtree`, o do componente ou o do focus trap: nele o Chromium roda os observers antes deste
+  // microtask. Firefox e WebKit não disparam nada na remoção.
   private readonly handleFocusOut = (event: FocusEvent): void => {
     if (event.relatedTarget) {
       this.focused = null;
@@ -101,7 +112,8 @@ export class OwnNodes {
     }
     const target = event.target;
     queueMicrotask(() => {
-      if (target instanceof Element && target.isConnected && this.focused === target) this.focused = null;
+      if (!(target instanceof Element) || !target.isConnected || target === document.activeElement) return;
+      if (this.focused === target) this.focused = null;
     });
   };
 }

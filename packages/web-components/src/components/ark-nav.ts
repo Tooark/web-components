@@ -14,6 +14,7 @@ import { ArkNavItem } from "./ark-nav-item";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { StickyBands } from "./sticky-bands";
 import { applyTestHooks } from "./test-hooks";
@@ -52,6 +53,8 @@ export class ArkNav extends HTMLElementBase {
   static readonly dependencies: readonly ArkElementClass[] = [ArkNavItem, ArkNavGroup];
 
   private observer: MutationObserver | null = null;
+  /** O botão de recolher volta ao fim quando o app troca os itens de uma vez. */
+  private readonly ownNodes = new OwnNodes(this, () => ({ end: [this.toggleEl] }));
   private toggleEl: HTMLButtonElement | null = null;
   private toggleLabelEl: HTMLSpanElement | null = null;
   private ownClasses: string[] = [];
@@ -97,6 +100,7 @@ export class ArkNav extends HTMLElementBase {
   connectedCallback(): void {
     upgradeProperties(this);
     followArkLocale(this);
+    this.ownNodes.connect();
     if (!this.observer) {
       // Itens, grupos e slots que chegam depois (frameworks) ganham os atributos propagados e os hooks.
       this.observer = new MutationObserver(() => this.syncChildren());
@@ -107,6 +111,7 @@ export class ArkNav extends HTMLElementBase {
   }
 
   disconnectedCallback(): void {
+    this.ownNodes.disconnect();
     unfollowArkLocale(this);
     this.observer?.disconnect();
     this.observer = null;
