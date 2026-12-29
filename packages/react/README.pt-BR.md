@@ -57,7 +57,7 @@ Importe a folha de estilo uma vez, no `main.tsx` ou no layout raiz; nada mais a 
 import "@tooark/web-components/styles.css";
 ```
 
-**Bundles menores: `@tooark/react/elements`.** A entrada principal registra todos os elementos no primeiro wrapper, também os que você escreve como tag `ark-*` crua, e o bundle leva todos eles: cerca de 535 kB minificado e antes da compressão, sem contar o React e o `@tooark/core`. O `@tooark/react/elements` exporta os mesmos wrappers e tipos, e cada um registra só o próprio elemento e o que ele cria por dentro ou coordena (os itens de um menu, o input e o calendário de um datepicker): cerca de 24 kB para o `ArkButton`, 42 kB para `ArkButton`, `ArkDialog` e `ArkInput`. Importe todos os wrappers dela: um import do `@tooark/react` em qualquer lugar do app, seu ou de uma dependência, traz de volta o registro de todos os elementos. Uma tag `ark-*` crua que você escreve sem o wrapper fica, então, por sua conta, com o `registerTooarkElements` do `@tooark/web-components`.
+**Bundles menores: `@tooark/react/elements`.** A entrada principal registra todos os elementos no primeiro wrapper, também os que você escreve como tag `ark-*` crua, e o bundle leva todos eles: cerca de 570 kB minificado e antes da compressão, sem contar o React e o `@tooark/core`. O `@tooark/react/elements` exporta os mesmos wrappers e tipos, e cada um registra só o próprio elemento e o que ele cria por dentro ou coordena (os itens de um menu, o input e o calendário de um datepicker): cerca de 26 kB para o `ArkButton`, 49 kB para `ArkButton`, `ArkDialog` e `ArkInput`. Importe todos os wrappers dela: um import do `@tooark/react` em qualquer lugar do app, seu ou de uma dependência, traz de volta o registro de todos os elementos. Uma tag `ark-*` crua que você escreve sem o wrapper fica, então, por sua conta, com o `registerTooarkElements` do `@tooark/web-components`.
 
 ```tsx
 import { ArkButton, ArkDialog } from "@tooark/react/elements";
@@ -401,8 +401,8 @@ Instaladas automaticamente, salvo as marcadas como peer, que ficam por sua conta
 
 | Pacote                                                                           | Versão                   | Descrição                                                            |
 | -------------------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------- |
-| [`@tooark/core`](https://www.npmjs.com/package/@tooark/core)                     | ^1.13.1                  | Tipos, i18n, serviços de toast/announce, motion e helpers de overlay |
-| [`@tooark/web-components`](https://www.npmjs.com/package/@tooark/web-components) | ^1.13.1                  | Os Custom Elements `ark-*` e a folha de estilo deles                 |
+| [`@tooark/core`](https://www.npmjs.com/package/@tooark/core)                     | ^1.14.0                  | Tipos, i18n, serviços de toast/announce, motion e helpers de overlay |
+| [`@tooark/web-components`](https://www.npmjs.com/package/@tooark/web-components) | ^1.14.0                  | Os Custom Elements `ark-*` e a folha de estilo deles                 |
 | [`react`](https://www.npmjs.com/package/react)                                   | >=18 (peer)              | React 18 ou 19                                                       |
 | [`react-dom`](https://www.npmjs.com/package/react-dom)                           | >=18 (peer)              | Renderizador React DOM                                               |
 | [`@tooark/chart`](https://www.npmjs.com/package/@tooark/chart)                   | >=1.0.0 (peer opcional)  | ark-chart, para as subpaths `/chart` e `/chart-core`                 |

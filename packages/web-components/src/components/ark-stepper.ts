@@ -7,12 +7,12 @@ import {
   prefersReducedMotion,
   resolveLocale
 } from "@tooark/core";
-import { OwnNodes } from "../components/own-nodes";
 import type { ArkElementClass } from "../register-elements";
 import { ArkStep } from "./ark-step";
 import { releaseGroupAttrs, stampGroupAttr } from "./group-attrs";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { OwnNodes } from "./own-nodes";
 import { onReducedMotion } from "./reduced-motion";
 import { applyTestHooks } from "./test-hooks";
 import { timerDelay } from "./timer-delay";

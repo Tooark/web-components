@@ -32,7 +32,7 @@ The `@tooark/chart` package provides:
 - `ark-chart-click` (`bubbles`, `composed`) with the native ECharts params as `detail`;
 - `createChart(container, options)` engine: `setOption`, `setTheme`, `setPalette`, `resize`, `resolvedTheme`, `resolvedPalette`, `destroy` and the raw `chart` instance;
 - `table` (`sr-only` | `visible`, opt-in): a data table read from the `option`, for assistive technology or on screen, with its headers in the element's language;
-- ECharts is a peer dependency: you pick the version. The main entry imports the whole `echarts` package, which is not tree-shaken; `@tooark/chart/core` takes the ECharts you assemble from `echarts/core` with only the charts and components you use (an app with one bar chart, made of `BarChart`, `GridComponent`, `TooltipComponent` and `CanvasRenderer`, went from 1,157 kB to 526 kB minified, 388 kB to 179 kB gzipped).
+- ECharts is a peer dependency: you pick the version. The main entry imports the whole `echarts` package, which is not tree-shaken; `@tooark/chart/core` takes the ECharts you assemble from `echarts/core` with only the charts and components you use (an app with one bar chart, made of `BarChart`, `GridComponent`, `TooltipComponent` and `CanvasRenderer`, went from 1,160 kB to 529 kB minified, 389 kB to 180 kB gzipped).
 
 ---
 
@@ -299,7 +299,7 @@ Installed automatically unless marked as peer; peer dependencies are yours to in
 
 | Package                                                          | Version    | Description                                               |
 | ---------------------------------------------------------------- | ---------- | --------------------------------------------------------- |
-| [`@tooark/tokens`](https://www.npmjs.com/package/@tooark/tokens) | ^1.13.1    | Design tokens (colors, sizes, motion) and primitive types |
+| [`@tooark/tokens`](https://www.npmjs.com/package/@tooark/tokens) | ^1.14.0    | Design tokens (colors, sizes, motion) and primitive types |
 | [`tslib`](https://www.npmjs.com/package/tslib)                   | ^2.9.1     | TypeScript runtime helpers                                |
 | [`echarts`](https://www.npmjs.com/package/echarts)               | >=5 (peer) | Chart engine                                              |
 

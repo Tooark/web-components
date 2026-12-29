@@ -67,7 +67,7 @@ registerTooarkComponents(); // idempotent
 
 A JS property assigned to a raw tag before this call is applied when the element upgrades, so in plain JavaScript and in Angular (`[options]`) the order does not matter. React and Vue write text on a tag that is not registered yet, and a list, an object or a function is lost: there, call it before the app mounts. The READMEs of [`@tooark/react`](https://www.npmjs.com/package/@tooark/react) and [`@tooark/vue`](https://www.npmjs.com/package/@tooark/vue) have the way out for a server-rendered page, where the registration waits for the hydration.
 
-**Smaller bundles: `registerTooarkElements`.** `registerTooarkComponents()` registers every element, so the bundle carries all of them, used or not: about 530 kB minified and before compression (121 kB gzip), `@tooark/core` not counted. `registerTooarkElements` registers only the classes you pass, and what each one creates inside or coordinates (the items of a menu, the input and calendar of a datepicker): about 18 kB for `ArkButton`, 27 kB for `ArkButton` and `ArkDialog`.
+**Smaller bundles: `registerTooarkElements`.** `registerTooarkComponents()` registers every element, so the bundle carries all of them, used or not: about 565 kB minified and before compression (133 kB gzip), `@tooark/core` not counted. `registerTooarkElements` registers only the classes you pass, and what each one creates inside or coordinates (the items of a menu, the input and calendar of a datepicker): about 20 kB for `ArkButton`, 31 kB for `ArkButton` and `ArkDialog`.
 
 ```ts
 import { ArkButton, ArkDialog, registerTooarkElements } from "@tooark/web-components";
@@ -76,7 +76,7 @@ import "@tooark/web-components/styles.css";
 registerTooarkElements(ArkButton, ArkDialog); // the ones your page writes
 ```
 
-The stylesheet does not shrink with it: it is one file for every component, about 115 kB minified (17 kB gzip).
+The stylesheet does not shrink with it: it is one file for every component, about 128 kB minified (19 kB gzip).
 
 Declare the page's `color-scheme` to pick the theme (`light`, `dark` or `light dark` to follow the system); set `theme="light|dark"` on an element to force one side, and `lang="en|pt|es"` on the elements that show text; a tag with a region (`pt-BR`, `es-419`) uses its base language. `locale-json` replaces strings key by key over the language of `lang` (`lang="pt" locale-json='{"close":"Sair"}'`), and `lang="custom"` starts from English. To set the language once for the app, call `setArkLocale("pt-BR")` from `@tooark/core`: every element without its own `lang` follows it, mounted ones included.
 
@@ -226,8 +226,8 @@ Installed automatically unless marked as peer; peer dependencies are yours to in
 
 | Package                                                          | Version | Description                                                      |
 | ---------------------------------------------------------------- | ------- | ---------------------------------------------------------------- |
-| [`@tooark/core`](https://www.npmjs.com/package/@tooark/core)     | ^1.13.1 | Types, i18n, toast/announce services, motion and overlay helpers |
-| [`@tooark/tokens`](https://www.npmjs.com/package/@tooark/tokens) | ^1.13.1 | Design tokens (colors, sizes, motion) and primitive types        |
+| [`@tooark/core`](https://www.npmjs.com/package/@tooark/core)     | ^1.14.0 | Types, i18n, toast/announce services, motion and overlay helpers |
+| [`@tooark/tokens`](https://www.npmjs.com/package/@tooark/tokens) | ^1.14.0 | Design tokens (colors, sizes, motion) and primitive types        |
 | [`tslib`](https://www.npmjs.com/package/tslib)                   | ^2.9.1  | TypeScript runtime helpers                                       |
 
 ---

@@ -57,7 +57,7 @@ Import the stylesheet once, in `main.tsx` or your root layout; nothing else to c
 import "@tooark/web-components/styles.css";
 ```
 
-**Smaller bundles: `@tooark/react/elements`.** The main entry registers every element on the first wrapper, the ones you write as raw `ark-*` tags too, and the bundle carries all of them: about 535 kB minified and before compression, React and `@tooark/core` not counted. `@tooark/react/elements` exports the same wrappers and types, and each one registers only its own element and what it creates inside or coordinates (the items of a menu, the input and calendar of a datepicker): about 24 kB for `ArkButton`, 42 kB for `ArkButton`, `ArkDialog` and `ArkInput`. Import every wrapper from it: one import from `@tooark/react` anywhere in the app, yours or a dependency's, brings back the registration of every element. A raw `ark-*` tag you write without its wrapper is then yours to define, with `registerTooarkElements` from `@tooark/web-components`.
+**Smaller bundles: `@tooark/react/elements`.** The main entry registers every element on the first wrapper, the ones you write as raw `ark-*` tags too, and the bundle carries all of them: about 570 kB minified and before compression, React and `@tooark/core` not counted. `@tooark/react/elements` exports the same wrappers and types, and each one registers only its own element and what it creates inside or coordinates (the items of a menu, the input and calendar of a datepicker): about 26 kB for `ArkButton`, 49 kB for `ArkButton`, `ArkDialog` and `ArkInput`. Import every wrapper from it: one import from `@tooark/react` anywhere in the app, yours or a dependency's, brings back the registration of every element. A raw `ark-*` tag you write without its wrapper is then yours to define, with `registerTooarkElements` from `@tooark/web-components`.
 
 ```tsx
 import { ArkButton, ArkDialog } from "@tooark/react/elements";
@@ -401,8 +401,8 @@ Installed automatically unless marked as peer; peer dependencies are yours to in
 
 | Package                                                                          | Version                  | Description                                                      |
 | -------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------- |
-| [`@tooark/core`](https://www.npmjs.com/package/@tooark/core)                     | ^1.13.1                  | Types, i18n, toast/announce services, motion and overlay helpers |
-| [`@tooark/web-components`](https://www.npmjs.com/package/@tooark/web-components) | ^1.13.1                  | The `ark-*` Custom Elements and their stylesheet                 |
+| [`@tooark/core`](https://www.npmjs.com/package/@tooark/core)                     | ^1.14.0                  | Types, i18n, toast/announce services, motion and overlay helpers |
+| [`@tooark/web-components`](https://www.npmjs.com/package/@tooark/web-components) | ^1.14.0                  | The `ark-*` Custom Elements and their stylesheet                 |
 | [`react`](https://www.npmjs.com/package/react)                                   | >=18 (peer)              | React 18 or 19                                                   |
 | [`react-dom`](https://www.npmjs.com/package/react-dom)                           | >=18 (peer)              | React DOM renderer                                               |
 | [`@tooark/chart`](https://www.npmjs.com/package/@tooark/chart)                   | >=1.0.0 (optional peer)  | ark-chart, for the `/chart` and `/chart-core` subpaths           |

@@ -68,7 +68,7 @@ export default {
 
 With `eslint-plugin-vue`, turn off `vue/no-deprecated-slot-attribute` in the files that use the wrappers. A child says where it goes with the `slot` attribute (`<div slot="footer">` inside `ArkDialog`), and the rule takes it for the old slot syntax of Vue 2. Its automatic fix, `<template v-slot:footer>`, makes the content disappear with no error, because the wrappers read no named slot (only `ArkDataView` has some: `#card` and `#cell-<key>`).
 
-**Smaller bundles: `@tooark/vue/elements`.** The main entry registers every element on the first wrapper, the ones you write as raw `ark-*` tags too, and the bundle carries all of them: about 535 kB minified and before compression, Vue and `@tooark/core` not counted. `@tooark/vue/elements` exports the same wrappers and types, and each one registers only its own element and what it creates inside or coordinates (the items of a menu, the input and calendar of a datepicker): about 24 kB for `ArkButton`, 44 kB for `ArkButton`, `ArkDialog` and `ArkInput`. Import every wrapper from it: one import from `@tooark/vue` anywhere in the app, yours or a dependency's, brings back the registration of every element. A raw `ark-*` tag you write without its wrapper is then yours to define, with `registerTooarkElements` from `@tooark/web-components`.
+**Smaller bundles: `@tooark/vue/elements`.** The main entry registers every element on the first wrapper, the ones you write as raw `ark-*` tags too, and the bundle carries all of them: about 570 kB minified and before compression, Vue and `@tooark/core` not counted. `@tooark/vue/elements` exports the same wrappers and types, and each one registers only its own element and what it creates inside or coordinates (the items of a menu, the input and calendar of a datepicker): about 26 kB for `ArkButton`, 50 kB for `ArkButton`, `ArkDialog` and `ArkInput`. Import every wrapper from it: one import from `@tooark/vue` anywhere in the app, yours or a dependency's, brings back the registration of every element. A raw `ark-*` tag you write without its wrapper is then yours to define, with `registerTooarkElements` from `@tooark/web-components`.
 
 ```ts
 import { ArkButton, ArkDialog } from "@tooark/vue/elements";
@@ -337,8 +337,8 @@ Installed automatically unless marked as peer; peer dependencies are yours to in
 
 | Package                                                                          | Version                  | Description                                                      |
 | -------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------- |
-| [`@tooark/core`](https://www.npmjs.com/package/@tooark/core)                     | ^1.13.1                  | Types, i18n, toast/announce services, motion and overlay helpers |
-| [`@tooark/web-components`](https://www.npmjs.com/package/@tooark/web-components) | ^1.13.1                  | The `ark-*` Custom Elements and their stylesheet                 |
+| [`@tooark/core`](https://www.npmjs.com/package/@tooark/core)                     | ^1.14.0                  | Types, i18n, toast/announce services, motion and overlay helpers |
+| [`@tooark/web-components`](https://www.npmjs.com/package/@tooark/web-components) | ^1.14.0                  | The `ark-*` Custom Elements and their stylesheet                 |
 | [`vue`](https://www.npmjs.com/package/vue)                                       | >=3.2 (peer)             | Vue 3                                                            |
 | [`@tooark/chart`](https://www.npmjs.com/package/@tooark/chart)                   | >=1.0.0 (optional peer)  | ark-chart, for the `/chart` and `/chart-core` subpaths           |
 | [`@tooark/code`](https://www.npmjs.com/package/@tooark/code)                     | >=1.6.0 (optional peer)  | ark-code-editor, for the `/code` subpath                         |
