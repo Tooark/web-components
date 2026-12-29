@@ -961,6 +961,19 @@ export type ArkSchedulerStyleOptions = {
   views?: string;
 };
 
+/** Tipos de campo do ark-input; qualquer outro vira "text". */
+export type ArkInputType =
+  | "text"
+  | "password"
+  | "email"
+  | "number"
+  | "tel"
+  | "url"
+  | "search"
+  | "date"
+  | "time"
+  | "datetime-local";
+
 /** Props de estilo do ark-input. */
 export type ArkInputStyleOptions = {
   /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */

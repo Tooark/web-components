@@ -705,7 +705,7 @@ export class ArkCombobox extends HTMLElementBase {
     const size = SIZES[(this.getAttribute("size") || "md").toLowerCase() as ArkSize] ?? SIZES.md;
     const rounded = ROUNDED[(this.getAttribute("rounded") || "lg").toLowerCase() as ArkRounded] ?? ROUNDED.lg;
     const intent = normalizeIntent(this.getAttribute("intent"));
-    const error = this.hasAttribute("error") || this.hasAttribute("error-message");
+    const error = this.hasAttribute("error") || Boolean(this.getAttribute("error-message"));
     const disabled = this.hasAttribute("disabled");
 
     input.disabled = disabled;
@@ -725,6 +725,12 @@ export class ArkCombobox extends HTMLElementBase {
       this.listEl.setAttribute("aria-label", labelText || ariaLabel || "");
     } else {
       this.listEl.removeAttribute("aria-label");
+    }
+    // Um rótulo ligado e vazio vale como nome para o Chromium, que para nele e não chega ao `placeholder`.
+    if (labelText) {
+      this.labelEl.htmlFor = input.id;
+    } else {
+      this.labelEl.removeAttribute("for");
     }
 
     input.className = [

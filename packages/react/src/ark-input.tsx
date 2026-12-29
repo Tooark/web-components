@@ -1,4 +1,4 @@
-import type { ArkInputStyleOptions, ArkLang } from "@tooark/core";
+import type { ArkInputStyleOptions, ArkInputType, ArkLang } from "@tooark/core";
 import { ArkInput as ArkInputElement } from "@tooark/web-components";
 import React, { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
@@ -9,7 +9,8 @@ import { useForwardedRef } from "./use-forwarded-ref.js";
 export type ArkInputProps = PropsWithChildren<
   ArkDomProps<
     ArkInputStyleOptions & {
-      type?: string;
+      /** Tipo do campo; um fora da lista vira "text". Padrão: "text". */
+      type?: ArkInputType | (string & {});
       label?: string;
       placeholder?: string;
       value?: string;

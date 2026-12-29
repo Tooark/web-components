@@ -113,6 +113,7 @@ export type {
   ArkFileRejectDetail,
   ArkHeadingLevel,
   ArkInputStyleOptions,
+  ArkInputType,
   ArkIntent,
   ArkKbdStyleOptions,
   ArkKvBulkFormat,

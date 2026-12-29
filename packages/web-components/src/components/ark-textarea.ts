@@ -114,8 +114,6 @@ export class ArkTextarea extends HTMLElementBase {
       : `ark-textarea-${++arkTextareaIdCounter}`;
 
     const label = document.createElement("label");
-    label.htmlFor = id;
-
     const textarea = document.createElement("textarea");
     textarea.id = id;
     textarea.defaultValue = this.getAttribute("value") ?? "";
@@ -157,7 +155,9 @@ export class ArkTextarea extends HTMLElementBase {
     if (!this.textareaEl || !this.labelEl || !this.messageEl) return;
 
     const intent = normalizeIntent(this.getAttribute("intent"), "primary");
-    const error = this.hasAttribute("error") || this.hasAttribute("error-message");
+    // Decide pelo texto: um app que guarda a mensagem no estado grava "" enquanto não há erro.
+    const errorMessage = this.getAttribute("error-message") || "";
+    const error = this.hasAttribute("error") || errorMessage !== "";
     const autosize = this.hasAttribute("autosize");
 
     this.textareaEl.placeholder = this.getAttribute("placeholder") || "";
@@ -275,20 +275,28 @@ export class ArkTextarea extends HTMLElementBase {
       .trim()
       .replace(/\s+/g, " ");
 
-    // Label
+    // Label, ligado ao campo só com texto (vazio e ligado, o Chromium não chega ao `placeholder`: ver ark-input).
     const labelText = this.getAttribute("label") || "";
+    if (labelText) {
+      this.labelEl.htmlFor = this.textareaEl.id;
+    } else {
+      this.labelEl.removeAttribute("for");
+    }
     this.labelEl.textContent = labelText;
     this.labelEl.hidden = !labelText;
-    this.labelEl.className = ["ark:mb-1 ark:block ark:font-medium", size.label, "ark:text-fg-soft"].join(" ");
+    this.labelEl.className = [
+      "ark:mb-1 ark:block ark:font-medium ark:break-words",
+      size.label,
+      "ark:text-fg-soft"
+    ].join(" ");
 
     // Mensagem (erro tem precedência sobre helper)
-    const errorMessage = this.getAttribute("error-message") || "";
     const helper = this.getAttribute("helper") || "";
     const message = errorMessage || helper;
     this.messageEl.textContent = message;
     this.messageEl.hidden = !message;
     this.messageEl.className = [
-      "ark:mt-1 ark:text-xs",
+      "ark:mt-1 ark:text-xs ark:break-words",
       errorMessage ? "ark:text-danger-soft-fg" : "ark:text-fg-muted"
     ].join(" ");
 

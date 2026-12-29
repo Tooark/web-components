@@ -152,4 +152,36 @@
       display: none !important;
     }
   }
+
+  /*
+   * As peças internas de um campo de data ou hora têm espaço próprio no WebKit: sem zerá-lo, o campo fica 2 px mais
+   * alto que o de texto do mesmo tamanho numa página sem reset. Fora da lista de hosts: só o ark-input desenha esse
+   * campo, e o CSS compilado separa estas regras uma a uma, cada uma com a lista inteira.
+   */
+  :where(ark-input) {
+    & input::-webkit-date-and-time-value {
+      min-height: 1lh;
+      text-align: inherit;
+    }
+
+    & input::-webkit-datetime-edit {
+      display: inline-flex;
+    }
+
+    & input::-webkit-datetime-edit-fields-wrapper {
+      padding: 0;
+    }
+
+    & input::-webkit-datetime-edit,
+    & input::-webkit-datetime-edit-year-field,
+    & input::-webkit-datetime-edit-month-field,
+    & input::-webkit-datetime-edit-day-field,
+    & input::-webkit-datetime-edit-hour-field,
+    & input::-webkit-datetime-edit-minute-field,
+    & input::-webkit-datetime-edit-second-field,
+    & input::-webkit-datetime-edit-millisecond-field,
+    & input::-webkit-datetime-edit-meridiem-field {
+      padding-block: 0;
+    }
+  }
 }

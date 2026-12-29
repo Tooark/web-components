@@ -228,12 +228,14 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   },
   "ark-input": {
     type: {
-      description: "Tipo do `<input>` nativo.",
+      description:
+        "Tipo do `<input>` nativo. Qualquer outro vira `text`: para faixa use `ark-slider`; para arquivo, `ark-file-input`; para cor de uma paleta, `ark-color-swatches`; para data ou hora com calendário, `ark-datepicker`. `month` e `week` não têm equivalente.",
       type: "text | password | email | number | tel | url | search | date | time | datetime-local",
       default: "text"
     },
     label: "Rótulo: vira um `<label for>` próprio.",
-    reveal: 'Em `type="password"`, botão de mostrar/ocultar a senha.',
+    reveal:
+      'Em `type="password"`, botão de mostrar/ocultar a senha. O envio ou o `reset` do formulário a esconde de novo.',
     autocomplete: { description: "Espelhado no `<input>`.", type: "string" },
     autofocus: "Espelhado no `<input>` (só no parse inicial da página).",
     inputmode: { description: "Espelhado no `<input>`.", type: "string" },

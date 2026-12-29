@@ -266,7 +266,7 @@ export class ArkSelect extends HTMLElementBase {
     this.syncOptions();
 
     const intent = normalizeIntent(this.getAttribute("intent"), "primary");
-    const error = this.hasAttribute("error") || this.hasAttribute("error-message");
+    const error = this.hasAttribute("error") || Boolean(this.getAttribute("error-message"));
     const hasPlaceholder = Boolean(this.getAttribute("placeholder"));
     const showingPlaceholder = hasPlaceholder && this.selectEl.value === "";
 

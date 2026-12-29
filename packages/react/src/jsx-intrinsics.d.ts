@@ -21,6 +21,7 @@ import type {
   ArkDrawerMode,
   ArkDrawerSide,
   ArkHeadingLevel,
+  ArkInputType,
   ArkIntent,
   ArkLang,
   ArkMarkShape,
@@ -704,7 +705,7 @@ interface ArkIntrinsicElements {
   };
   "ark-input": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
-    type?: string;
+    type?: ArkInputType | (string & {});
     label?: string;
     placeholder?: string;
     value?: string;

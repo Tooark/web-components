@@ -818,7 +818,7 @@ export class ArkFileInput extends HTMLElementBase {
     const directory = this.directory;
     const required = this.hasAttribute("required");
     if (!required || disabled) this.missing = false;
-    const error = this.hasAttribute("error") || this.hasAttribute("error-message") || this.missing;
+    const error = this.hasAttribute("error") || Boolean(this.getAttribute("error-message")) || this.missing;
     const dragover = this.hasAttribute("data-ark-dragover");
 
     this.inputEl.name = this.getAttribute("name") || "";

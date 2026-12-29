@@ -1,11 +1,29 @@
-import { type ArkIntent, type ArkLocale, type ArkRounded, type ArkSize, resolveLocale } from "@tooark/core";
+import {
+  type ArkInputType,
+  type ArkIntent,
+  type ArkLocale,
+  type ArkRounded,
+  type ArkSize,
+  resolveLocale
+} from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
-const INPUT_TYPES = ["text", "password", "email", "number", "tel", "url", "search", "date", "time", "datetime-local"];
+const INPUT_TYPES: ArkInputType[] = [
+  "text",
+  "password",
+  "email",
+  "number",
+  "tel",
+  "url",
+  "search",
+  "date",
+  "time",
+  "datetime-local"
+];
 
 /** Atributos do host espelhados no <input> nativo sem interpretação. */
 const PASS_THROUGH_ATTRS = [
@@ -48,9 +66,11 @@ let arkInputIdCounter = 0;
  * Layout em grid no PRÓPRIO host (ver components.css): label, campo e mensagem
  * são criados pelo componente; os filhos `slot="prefix"` e `slot="suffix"` do
  * usuário ficam onde estão e são posicionados por CSS sobre as pontas do
- * campo — nada é movido. Com `reveal` num campo de senha, o componente cria
- * um botão de mostrar/ocultar na ponta direita. Atributos nativos como
- * `maxlength` ou `inputmode` são espelhados no <input> sem interpretação.
+ * campo — nada é movido, e o recuo do texto segue a largura deles. Com
+ * `reveal` num campo de senha, o componente cria um botão de mostrar/ocultar
+ * na ponta direita; enviar ou limpar o formulário esconde a senha de novo.
+ * Atributos nativos como `maxlength` ou `inputmode` são espelhados no <input>
+ * sem interpretação.
  */
 export class ArkInput extends HTMLElementBase {
   static readonly tagName = "ark-input";
@@ -62,6 +82,13 @@ export class ArkInput extends HTMLElementBase {
   private observer: MutationObserver | null = null;
   /** Senha visível no momento (só com `reveal`). */
   private revealed = false;
+  /** Formulário ouvido enquanto a senha está à mostra. */
+  private watchedForm: HTMLFormElement | null = null;
+  /** O que o app tinha no <input> e a senha à mostra substitui; `null` com ela escondida. */
+  private hiddenAttrs: Record<string, string | null> | null = null;
+  /** Prefixo e sufixo que o `affixObserver` mede. */
+  private affixes: Record<"prefix" | "suffix", Element | null> = { prefix: null, suffix: null };
+  private affixObserver: ResizeObserver | null = null;
 
   static get observedAttributes(): string[] {
     return [
@@ -108,6 +135,8 @@ export class ArkInput extends HTMLElementBase {
     unfollowArkLocale(this);
     this.observer?.disconnect();
     this.observer = null;
+    this.measureAffixes(null, null);
+    this.watchForm(null);
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
@@ -179,8 +208,6 @@ export class ArkInput extends HTMLElementBase {
     const id = this.getAttribute("id") ? `${this.getAttribute("id")}-input` : `ark-input-${++arkInputIdCounter}`;
 
     const label = document.createElement("label");
-    label.htmlFor = id;
-
     const input = document.createElement("input");
     input.id = id;
     input.defaultValue = this.getAttribute("value") ?? "";
@@ -223,26 +250,85 @@ export class ArkInput extends HTMLElementBase {
     const loc = this.getLocale();
     const label = this.revealed ? loc.hidePassword : loc.showPassword;
     this.revealEl.className = [
-      "ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:items-center ark:justify-center ark:rounded-md ark:p-0.5 ark:text-fg-muted ark:transition ark:hover:text-fg ark:focus:outline-none ark:focus-visible:ring-2 ark:focus-visible:ring-ring ark:disabled:cursor-not-allowed ark:disabled:opacity-50",
+      "ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:items-center ark:justify-center ark:rounded-md ark:text-fg-muted ark:transition ark:hover:text-fg ark:focus:outline-none ark:focus-visible:ring-2 ark:focus-visible:ring-ring ark:disabled:cursor-not-allowed ark:disabled:opacity-50",
       boxClasses
     ].join(" ");
     this.revealEl.disabled = this.hasAttribute("disabled");
-    this.revealEl.setAttribute("aria-pressed", this.revealed ? "true" : "false");
+    // O nome já diz a ação: um `aria-pressed` junto dele se lê como "Ocultar senha, pressionado", o contrário.
     this.revealEl.setAttribute("aria-label", label);
     this.revealEl.title = label;
     this.revealEl.innerHTML = this.revealed ? EYE_OFF_SVG : EYE_SVG;
+  }
+
+  private readonly hidePassword = (): void => {
+    this.revealed = false;
+    this.updateAppearance();
+  };
+
+  // Enviar ou limpar o formulário esconde a senha: num app de página única ela ficava legível na tela, e depois de um
+  // `reset` a próxima já aparecia enquanto era digitada. Na captura, para valer também quando o app para o evento.
+  private watchForm(form: HTMLFormElement | null): void {
+    if (form === this.watchedForm) return;
+    for (const type of ["submit", "reset"]) {
+      this.watchedForm?.removeEventListener(type, this.hidePassword, true);
+      form?.addEventListener(type, this.hidePassword, true);
+    }
+    this.watchedForm = form;
+  }
+
+  // À mostra, a senha está num campo de texto comum: a correção automática do navegador passaria a mexer nela. Ao
+  // esconder volta o que o app tinha no <input> (o `spellcheck` do host volta pelo espelho dos atributos).
+  private syncRevealed(input: HTMLInputElement): void {
+    if (this.revealed) {
+      this.hiddenAttrs ??= {
+        autocorrect: input.getAttribute("autocorrect"),
+        autocapitalize: input.getAttribute("autocapitalize")
+      };
+      input.setAttribute("autocorrect", "off");
+      input.setAttribute("autocapitalize", "off");
+      input.setAttribute("spellcheck", "false");
+    } else if (this.hiddenAttrs) {
+      for (const [name, value] of Object.entries(this.hiddenAttrs)) reflectAttr(input, name, value);
+      this.hiddenAttrs = null;
+    }
+    this.watchForm(this.revealed ? input.form : null);
+  }
+
+  // A largura de um prefixo ou sufixo de texto muda com o idioma e com o tamanho da letra: medida a cada mudança, vai
+  // para o cálculo do recuo (ver updateAppearance). Sem ResizeObserver (jsdom) fica o recuo mínimo.
+  private measureAffixes(prefix: Element | null, suffix: Element | null): void {
+    if (prefix === this.affixes.prefix && suffix === this.affixes.suffix) return;
+    this.affixes = { prefix, suffix };
+    this.affixObserver?.disconnect();
+    if (typeof ResizeObserver === "undefined") return;
+    this.affixObserver ??= new ResizeObserver((entries) => {
+      for (const { target } of entries) {
+        const width = target instanceof HTMLElement ? target.offsetWidth : target.getBoundingClientRect().width;
+        const name = target === this.affixes.prefix ? "prefix" : "suffix";
+        this.inputEl?.style.setProperty(`--ark-input-${name}`, `${width}px`);
+      }
+    });
+    for (const [name, affix] of Object.entries(this.affixes)) {
+      if (affix) {
+        this.affixObserver.observe(affix, { box: "border-box" });
+      } else {
+        this.inputEl?.style.removeProperty(`--ark-input-${name}`);
+      }
+    }
   }
 
   private updateAppearance(): void {
     if (!this.inputEl || !this.labelEl || !this.messageEl) return;
 
     const intent = this.getIntent();
-    const error = this.hasAttribute("error") || this.hasAttribute("error-message");
+    // Decide pelo texto: um app que guarda a mensagem no estado grava "" enquanto não há erro.
+    const errorMessage = this.getAttribute("error-message") || "";
+    const error = this.hasAttribute("error") || errorMessage !== "";
     const prefixEl = this.getSlotEl("prefix");
     const suffixEl = this.getSlotEl("suffix");
 
     const rawType = (this.getAttribute("type") || "text").toLowerCase();
-    const type = INPUT_TYPES.includes(rawType) ? rawType : "text";
+    const type = INPUT_TYPES.find((known) => known === rawType) ?? "text";
     const reveal = this.hasAttribute("reveal") && type === "password";
     if (!reveal) this.revealed = false;
     this.inputEl.type = reveal && this.revealed ? "text" : type;
@@ -260,17 +346,18 @@ export class ArkInput extends HTMLElementBase {
         this.inputEl.setAttribute(name, value);
       }
     }
+    this.syncRevealed(this.inputEl);
 
-    // Altura do campo pelo token --ark-size-* (min-height), igual ao ark-button. Os paddings extras
-    // reservam espaço para prefixo, sufixo e botão de revelar; `revealOffset` afasta um sufixo do botão.
+    // Altura do campo pelo token --ark-size-* (min-height), igual ao ark-button. `pad` é o recuo mínimo do texto numa
+    // ponta, em passos da escala de espaçamento: vazia, com um ícone no prefixo ou no sufixo, com o botão de revelar e com
+    // sufixo e botão. `gap` separa o texto de um prefixo ou sufixo mais largo; `revealOffset` afasta o sufixo do botão.
     const sizes: Record<
       ArkSize,
       {
         input: string;
         label: string;
-        prefixPad: string;
-        suffixPad: string;
-        bothPad: string;
+        pad: { text: number; affix: number; reveal: number; both: number };
+        gap: string;
         reveal: string;
         revealOffset: string;
       }
@@ -278,46 +365,41 @@ export class ArkInput extends HTMLElementBase {
       xs: {
         input: "ark:min-h-(--ark-size-xs) ark:px-2 ark:py-0.5 ark:text-xs",
         label: "ark:text-2xs",
-        prefixPad: "ark:pl-7",
-        suffixPad: "ark:pr-7",
-        bothPad: "ark:pr-12",
-        reveal: "ark:h-5 ark:w-5",
+        pad: { text: 2, affix: 7, reveal: 8, both: 12 },
+        gap: "0.25rem",
+        reveal: "ark:size-6 ark:p-1",
         revealOffset: "2rem"
       },
       sm: {
         input: "ark:min-h-(--ark-size-sm) ark:px-2.5 ark:py-1 ark:text-xs",
         label: "ark:text-2xs",
-        prefixPad: "ark:pl-8",
-        suffixPad: "ark:pr-8",
-        bothPad: "ark:pr-14",
-        reveal: "ark:h-5 ark:w-5",
+        pad: { text: 2.5, affix: 8, reveal: 8, both: 14 },
+        gap: "0.25rem",
+        reveal: "ark:size-6 ark:p-1",
         revealOffset: "2rem"
       },
       md: {
         input: "ark:min-h-(--ark-size-md) ark:px-3 ark:py-1.5 ark:text-sm",
         label: "ark:text-xs",
-        prefixPad: "ark:pl-9",
-        suffixPad: "ark:pr-9",
-        bothPad: "ark:pr-16",
-        reveal: "ark:h-6 ark:w-6",
+        pad: { text: 3, affix: 9, reveal: 9, both: 16 },
+        gap: "0.5rem",
+        reveal: "ark:size-6 ark:p-0.5",
         revealOffset: "2.25rem"
       },
       lg: {
         input: "ark:min-h-(--ark-size-lg) ark:px-4 ark:py-2 ark:text-base",
         label: "ark:text-sm",
-        prefixPad: "ark:pl-10",
-        suffixPad: "ark:pr-10",
-        bothPad: "ark:pr-20",
-        reveal: "ark:h-6 ark:w-6",
+        pad: { text: 4, affix: 10, reveal: 10, both: 20 },
+        gap: "0.5rem",
+        reveal: "ark:size-6 ark:p-0.5",
         revealOffset: "2.25rem"
       },
       xl: {
         input: "ark:min-h-(--ark-size-xl) ark:px-5 ark:py-2.5 ark:text-lg",
         label: "ark:text-base",
-        prefixPad: "ark:pl-12",
-        suffixPad: "ark:pr-12",
-        bothPad: "ark:pr-24",
-        reveal: "ark:h-7 ark:w-7",
+        pad: { text: 5, affix: 12, reveal: 12, both: 24 },
+        gap: "0.5rem",
+        reveal: "ark:size-7 ark:p-0.5",
         revealOffset: "2.5rem"
       }
     };
@@ -329,6 +411,26 @@ export class ArkInput extends HTMLElementBase {
     } else {
       this.style.removeProperty("--ark-input-reveal-offset");
     }
+
+    // Recuo do texto em cada ponta: o mínimo do `size` ou, com um prefixo ou sufixo mais largo que um ícone, a largura
+    // dele, a margem (components.css) e a folga. Num campo estreito demais para isso o texto ainda fica com 2rem. Vai por
+    // variável, e não por `padding` inline, para uma regra do app sobre o <input> continuar valendo.
+    this.measureAffixes(prefixEl, suffixEl);
+    const steps = (count: number): string => `calc(var(--ark-spacing, 0.25rem) * ${count})`;
+    const left = steps(prefixEl ? size.pad.affix : size.pad.text);
+    const right = steps(
+      suffixEl && reveal ? size.pad.both : suffixEl ? size.pad.affix : reveal ? size.pad.reveal : size.pad.text
+    );
+    const prefixRoom = prefixEl ? `(var(--ark-input-prefix, 0px) + 0.5rem + ${size.gap})` : "0px";
+    const suffixMargin = reveal ? size.revealOffset : "0.5rem";
+    const suffixRoom = suffixEl ? `(var(--ark-input-suffix, 0px) + ${suffixMargin} + ${size.gap})` : "0px";
+    const setPad = (side: "left" | "right", value: string): void =>
+      this.inputEl?.style.setProperty(`--ark-input-pad-${side}`, value);
+    setPad("left", prefixEl ? `clamp(${left}, ${prefixRoom}, 100% - ${right} - 2rem)` : "");
+    setPad(
+      "right",
+      suffixEl || reveal ? `clamp(${right}, ${suffixRoom}, 100% - max(${left}, ${prefixRoom}) - 2rem)` : ""
+    );
 
     const roundedMap: Record<ArkRounded, string> = {
       none: "ark:rounded-none",
@@ -354,14 +456,13 @@ export class ArkInput extends HTMLElementBase {
 
     const surface = "ark:border-border-strong ark:bg-surface ark:text-fg ark:placeholder:text-fg-placeholder";
     const border = error ? "ark:border-danger" : "";
-    const rightPad = suffixEl && reveal ? size.bothPad : suffixEl || reveal ? size.suffixPad : "";
 
     this.inputEl.className = [
       "ark:w-full ark:min-w-0 ark:border ark:transition ark:focus:outline-none ark:focus:ring-2 ark:disabled:cursor-not-allowed ark:disabled:opacity-50",
       rounded,
       size.input,
-      prefixEl ? size.prefixPad : "",
-      rightPad,
+      prefixEl ? "ark:pl-(--ark-input-pad-left)" : "",
+      suffixEl || reveal ? "ark:pr-(--ark-input-pad-right)" : "",
       surface,
       border,
       focusRing
@@ -370,20 +471,29 @@ export class ArkInput extends HTMLElementBase {
       .trim()
       .replace(/\s+/g, " ");
 
-    // Label
+    // Label. Só é ligado ao campo com texto: um rótulo ligado e vazio vale como nome para o Chromium, que para nele e não
+    // chega ao `placeholder`.
     const labelText = this.getAttribute("label") || "";
+    if (labelText) {
+      this.labelEl.htmlFor = this.inputEl.id;
+    } else {
+      this.labelEl.removeAttribute("for");
+    }
     this.labelEl.textContent = labelText;
     this.labelEl.hidden = !labelText;
-    this.labelEl.className = ["ark:mb-1 ark:block ark:font-medium", size.label, "ark:text-fg-soft"].join(" ");
+    this.labelEl.className = [
+      "ark:mb-1 ark:block ark:font-medium ark:break-words",
+      size.label,
+      "ark:text-fg-soft"
+    ].join(" ");
 
     // Mensagem (erro tem precedência sobre helper)
-    const errorMessage = this.getAttribute("error-message") || "";
     const helper = this.getAttribute("helper") || "";
     const message = errorMessage || helper;
     this.messageEl.textContent = message;
     this.messageEl.hidden = !message;
     this.messageEl.className = [
-      "ark:mt-1 ark:text-xs",
+      "ark:mt-1 ark:text-xs ark:break-words",
       errorMessage ? "ark:text-danger-soft-fg" : "ark:text-fg-muted"
     ].join(" ");
 

@@ -153,3 +153,84 @@ export const GlobalResetInBaseApp = {
     await expect(own.paddingTop).toBe("16px");
   }
 };
+
+// Uma regra de foco do app em `base`, como `:focus-visible { @apply ring-2 ring-offset-2 }`, grava as mesmas variáveis --tw-*
+// que desenham o anel da biblioteca. O dos campos, das abas e da alça do slider saía afastado da borda, com uma faixa a mais,
+// e o do botão não: agora cada controle fica com o próprio anel. O `<a>` do botão com `href` não ganha um segundo.
+export const FocusRuleInBase = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-4 p-4";
+    // Na primeira aba, as classes do app vêm antes das `ark:` e em várias linhas: o `classList`, com que a biblioteca grava
+    // as dela, junta todas com um espaço.
+    wrap.innerHTML = `
+      <ark-input label="Nome"></ark-input>
+      <ark-textarea label="Notas"></ark-textarea>
+      <ark-select label="Estado" options='[{"value":"sp","label":"São Paulo"}]'></ark-select>
+      <ark-checkbox label="Aceito"></ark-checkbox>
+      <ark-slider label="Volume" value="40"></ark-slider>
+      <ark-tabs label="Abas" value="a">
+        <ark-tab value="a" class="
+          mt-1
+          font-bold
+        ">Um</ark-tab>
+        <ark-tab value="b">Dois</ark-tab>
+      </ark-tabs>
+      <ark-clock value="09:30"></ark-clock>
+      <ark-button variant="outline">Salvar</ark-button>
+      <ark-button href="#abrir" variant="outline">Abrir</ark-button>
+      <button type="button" class="rounded-md border p-1 dark:border-white" data-case="do-app">Do app</button>`;
+    // O anel entra com uma transição: sem ela o estilo lido logo depois do foco já é o final.
+    wrap.style.setProperty("--ark-duration-quick", "0ms");
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const wrap = canvasElement.firstElementChild as HTMLElement;
+    const own = wrap.querySelector<HTMLElement>("[data-case='do-app']")!;
+    /** Os anéis de um nó: as sombras sem deslocamento nem desfoque que têm largura. */
+    const rings = (node: Element): string[] =>
+      getComputedStyle(node)
+        .boxShadow.split(/,(?![^(]*\))/)
+        .filter((shadow) => Number.parseFloat(shadow.match(/0px 0px 0px (\S+)px/)?.[1] ?? "0") > 0)
+        .map((shadow) => shadow.trim());
+    /** O que se vê com o foco em cada controle da biblioteca. */
+    const look = (): string[] => {
+      const seen: string[] = [];
+      for (const control of wrap.querySelectorAll<HTMLElement>("input, textarea, select, button, a, [tabindex='0']")) {
+        if (control === own || control.tabIndex < 0) continue;
+        control.focus({ preventScroll: true });
+        if (document.activeElement !== control) continue;
+        for (const node of wrap.querySelectorAll("*")) {
+          for (const ring of rings(node)) seen.push(`${control.localName} > ${node.localName}: ${ring}`);
+        }
+      }
+      return seen;
+    };
+    await waitFor(() => expect(wrap.querySelector("ark-clock button")).not.toBeNull());
+    const before = look();
+    for (const name of ["input", "textarea", "select", "ark-button", "ark-tab"]) {
+      await expect(
+        before.some((line) => line.includes(`> ${name}:`)),
+        name
+      ).toBe(true);
+    }
+
+    // O que o Tailwind v4 gera para o @apply acima.
+    const sheet = document.createElement("style");
+    sheet.textContent = `@layer base {
+      :focus-visible {
+        --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
+        --tw-ring-offset-width: 2px;
+        --tw-ring-offset-shadow: var(--tw-ring-inset,) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+        --tw-ring-color: rgb(59, 130, 246);
+        box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+      }
+    }`;
+    canvasElement.append(sheet);
+    await expect(look()).toEqual(before);
+    // O botão do app fica com o afastamento que o app escolheu, também com uma classe `dark:`, que contém `ark:`.
+    own.focus({ preventScroll: true });
+    await expect(rings(own)).toHaveLength(2);
+    own.blur();
+  }
+};
