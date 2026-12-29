@@ -235,6 +235,22 @@ export const Resizing = {
   }
 };
 
+// No toque, a alça só fica com o gesto do eixo dela: com os painéis lado a lado, o dedo que sobe ou desce a partir dela
+// rola a página.
+export const TouchScrolls = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col gap-4";
+    wrap.append(createSplitPane({ sizes: "40,60", lang: "pt" }));
+    wrap.append(createSplitPane({ sizes: "40,60", direction: "vertical", lang: "pt" }));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const handles = Array.from(canvasElement.querySelectorAll('[data-ark="split-pane-handle"]'));
+    await expect(handles.map((handle) => getComputedStyle(handle).touchAction)).toEqual(["pan-y", "none"]);
+  }
+};
+
 export const TestHooks = {
   render: () => createSplitPane({ sizes: "50,50", lang: "pt", testid: "paineis" }),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {

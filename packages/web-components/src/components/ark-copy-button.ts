@@ -97,8 +97,8 @@ export class ArkCopyButton extends ArkButton {
 
   /** Duração do feedback "copiado" em ms. Padrão: 1500. */
   get feedbackMs(): number {
-    const raw = Number(this.getAttribute("feedback-ms"));
-    return Number.isFinite(raw) && raw >= 0 && this.hasAttribute("feedback-ms") ? raw : 1500;
+    const raw = Number(this.getAttribute("feedback-ms") || "1500");
+    return Number.isFinite(raw) && raw >= 0 ? raw : 1500;
   }
 
   set feedbackMs(value: number | null | undefined) {

@@ -219,8 +219,8 @@ export class ArkCommandPalette extends HTMLElementBase {
 
   /** Debounce de `ark-query` em ms. Padrão: 150. */
   get queryDelay(): number {
-    const raw = Number(this.getAttribute("query-delay"));
-    return this.hasAttribute("query-delay") && Number.isFinite(raw) && raw >= 0 ? raw : 150;
+    const raw = Number(this.getAttribute("query-delay") || "150");
+    return Number.isFinite(raw) && raw >= 0 ? raw : 150;
   }
 
   set queryDelay(value: number | string | null | undefined) {
