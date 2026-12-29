@@ -199,7 +199,8 @@ export class ArkTreeItem extends HTMLElementBase {
 
   /** Tem subitens ou é `lazy`: mostra o chevron e leva `aria-expanded`. */
   get isBranch(): boolean {
-    return this.lazy || this.childItems.length > 0;
+    // Basta achar um, em qualquer nível: a lista dos filhos diretos custa uma busca por descendente.
+    return this.lazy || this.querySelector("ark-tree-item") !== null;
   }
 
   /** A linha própria: o treeitem (foco, aria-*) e a faixa de fundo. */
