@@ -1,5 +1,6 @@
 import type { ArkCalendarEvent, ArkCalendarEventDisplay, ArkIntent } from "@tooark/core";
 import { type ArkLocale, announce, arkEnter, resolveLocale } from "@tooark/core";
+import { parseLocalDate } from "./date-utils";
 import { HTMLElementBase } from "./html-element-base";
 import { intentColors } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
@@ -67,7 +68,7 @@ export class ArkCalendar extends HTMLElementBase {
     upgradeProperties(this);
     followArkLocale(this);
     this.locale = this.getLocale();
-    const parsed = this.parseDate(this.getAttribute("value"));
+    const parsed = parseLocalDate(this.getAttribute("value"));
     if (parsed) {
       this.selectedDate = parsed;
       this.viewDate = new Date(parsed);
@@ -90,7 +91,7 @@ export class ArkCalendar extends HTMLElementBase {
       this.locale = this.getLocale();
     }
     if (name === "value") {
-      const parsed = this.parseDate(newValue);
+      const parsed = parseLocalDate(newValue);
       if (parsed) {
         this.selectedDate = parsed;
         this.viewDate = new Date(parsed);
@@ -148,18 +149,6 @@ export class ArkCalendar extends HTMLElementBase {
 
   private eventColors(event: ArkCalendarEvent): { bg: string; fg: string } {
     return intentColors(event.intent, event.color);
-  }
-
-  /**
-   * Parse seguro de datas: strings "YYYY-MM-DD" são interpretadas no fuso LOCAL.
-   * `new Date("YYYY-MM-DD")` usa meia-noite UTC, o que desloca a data em um dia
-   * em fusos negativos (ex.: UTC-3).
-   */
-  private parseDate(value: string | null | undefined): Date | null {
-    if (!value) return null;
-    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
-    const parsed = match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : new Date(value);
-    return Number.isNaN(parsed.getTime()) ? null : parsed;
   }
 
   private startOfDay(d: Date): Date {
@@ -247,7 +236,7 @@ export class ArkCalendar extends HTMLElementBase {
       headerText: "ark:text-sm ark:font-semibold ark:text-fg",
       navButton: `ark:rounded ark:p-1 ark:text-fg-soft ark:hover:bg-surface-muted ark:focus:outline-none ark:focus:ring-2 ${focusRing}`,
       weekdayText: "ark:py-1 ark:text-center ark:text-xs ark:font-medium ark:text-fg-muted",
-      dayBase: `ark:h-9 ark:w-9 ark:rounded-md ark:text-sm ark:transition ark:focus:outline-none ark:focus:ring-2 ${focusRing}`,
+      dayBase: `ark:h-9 ark:w-9 ark:max-w-full ark:rounded-md ark:text-sm ark:transition ark:focus:outline-none ark:focus:ring-2 ${focusRing}`,
       dayDisabled: "ark:cursor-not-allowed ark:text-fg-faint",
       dayDefault: "ark:text-fg-soft ark:hover:bg-surface-muted",
       dayToday: intentStyles.today,
@@ -259,11 +248,11 @@ export class ArkCalendar extends HTMLElementBase {
   }
 
   private getMinDate(): Date | null {
-    return this.parseDate(this.getAttribute("min"));
+    return parseLocalDate(this.getAttribute("min"));
   }
 
   private getMaxDate(): Date | null {
-    return this.parseDate(this.getAttribute("max"));
+    return parseLocalDate(this.getAttribute("max"));
   }
 
   private isDateDisabled(date: Date): boolean {
@@ -425,7 +414,7 @@ export class ArkCalendar extends HTMLElementBase {
   /** Navegação por teclado no grid (padrão WAI-ARIA de grade de datas). */
   private readonly handleGridKeydown = (event: KeyboardEvent): void => {
     const target = event.target as HTMLElement | null;
-    const current = this.parseDate(target?.getAttribute("data-date"));
+    const current = parseLocalDate(target?.getAttribute("data-date"));
     if (!current) return;
 
     const move = (days: number): Date => new Date(current.getFullYear(), current.getMonth(), current.getDate() + days);
@@ -704,7 +693,7 @@ export class ArkCalendar extends HTMLElementBase {
 
         if (dayIndex < 1 || dayIndex > lastOfMonth.getDate()) {
           const filler = document.createElement("div");
-          filler.className = eventDisplay === "list" ? "ark:min-h-16 ark:w-full" : "ark:h-9 ark:w-9";
+          filler.className = eventDisplay === "list" ? "ark:min-h-16 ark:w-full" : "ark:h-9 ark:w-9 ark:max-w-full";
           filler.setAttribute("aria-hidden", "true");
           grid.appendChild(filler);
           continue;

@@ -378,13 +378,18 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       type: "string"
     },
     format: {
-      description: "Formato de exibição com `YYYY`/`MM`/`DD`/`HH`/`mm`/`ss`; o padrão segue `mode` e `lang`.",
+      description:
+        "Formato de exibição com `YYYY`/`MM`/`DD`/`HH`/`mm`/`ss`; o padrão segue `mode` e `lang` (mês/dia em `en` e `en-US`).",
       type: "string"
     },
+    min: { description: "Primeiro dia aceito (`YYYY-MM-DD`), no calendário e na digitação.", type: "string" },
+    max: { description: "Último dia aceito (`YYYY-MM-DD`), no calendário e na digitação.", type: "string" },
     seconds: "Coluna de segundos no relógio e no formato padrão.",
     "step-minutes": { description: "Passo dos minutos no relógio.", type: "number", default: "1" },
     "hours-format": { description: "24 h, ou 12 h com coluna AM/PM.", type: "24 | 12", default: "24" },
     "full-width": "Com `input`, o campo ocupa a largura do contêiner.",
+    "keep-invalid":
+      "Com `input`, um texto recusado fica no campo, em erro e com a mensagem, até ser corrigido; o envio do formulário espera.",
     name: "Nome do input oculto com o valor ISO.",
     autocomplete: { description: "Com `input`, espelhado no campo de texto.", type: "string" },
     placeholder: "Texto do campo vazio; padrão o formato em minúsculas."
@@ -978,7 +983,10 @@ export const EVENTS: Record<string, Record<string, Doc>> = {
     change: "Escolha nova (`detail: { value, option }`).",
     "ark-query": "A cada tecla (`detail: { query }`)."
   },
-  "ark-datepicker": { "ark-change": "Valor novo (`detail: { value, date }`)." },
+  "ark-datepicker": {
+    "ark-change": "Valor novo (`detail: { value, date }`).",
+    "ark-invalid": "Texto digitado que não virou valor (`detail: { text, reason, message }`)."
+  },
   "ark-calendar": { "ark-change": "Dia escolhido ou limpo (`detail: { value, date, events }`)." },
   "ark-clock": { "ark-change": "Hora escolhida (`detail: { value }`, `HH:mm:ss`)." },
   "ark-scheduler": {

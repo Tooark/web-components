@@ -32,8 +32,28 @@ export interface ArkLocale {
   previousYears: string;
   /** Rótulo acessível da seta que avança doze anos, na lista de anos do calendário. */
   nextYears: string;
-  /** Rótulo acessível do botão que abre o calendário e do popup do datepicker. */
+  /** Rótulo acessível do botão que abre o calendário do datepicker. */
   openCalendar: string;
+  /** Rótulo acessível do mesmo botão num datepicker só de hora. */
+  openClock: string;
+  /** Nome do popup do datepicker só de data. */
+  chooseDate: string;
+  /** Nome do popup do datepicker só de hora. */
+  chooseTime: string;
+  /** Nome do popup do datepicker de data e hora. */
+  chooseDateTime: string;
+  /** Descrição do campo do datepicker sem dica própria; `{format}` dá lugar ao formato esperado. */
+  expectedFormat: string;
+  /** O texto digitado no datepicker não é uma data; `{format}` dá lugar ao formato esperado. */
+  invalidDate: string;
+  /** O mesmo num datepicker só de hora. */
+  invalidTime: string;
+  /** A data digitada vem antes do `min`, sem `max`; `{min}` dá lugar à primeira data aceita. */
+  dateFrom: string;
+  /** A data digitada passa do `max`, sem `min`; `{max}` dá lugar à última data aceita. */
+  dateUntil: string;
+  /** A data digitada fica fora de `min` e `max`, que dão lugar a `{min}` e `{max}`. */
+  dateBetween: string;
   /** Título da coluna de horas. */
   hours: string;
   /** Título da coluna que escolhe entre antes e depois do meio-dia, no formato de 12 horas. */

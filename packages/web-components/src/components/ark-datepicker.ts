@@ -1,9 +1,19 @@
-import type { ArkDatepickerMode } from "@tooark/core";
-import { type ArkLocale, closePopover, getArkLocale, openPopover, positionAnchored, resolveLocale } from "@tooark/core";
+import type { ArkDatepickerInvalidDetail, ArkDatepickerMode } from "@tooark/core";
+import {
+  type ArkLocale,
+  announce,
+  closePopover,
+  coerceBooleanAttr,
+  getArkLocale,
+  openPopover,
+  positionAnchored,
+  resolveLocale
+} from "@tooark/core";
 import type { ArkElementClass } from "../register-elements";
 import { ArkCalendar } from "./ark-calendar";
 import { ArkClock } from "./ark-clock";
 import { ArkInput } from "./ark-input";
+import { formatISODate, parseLocalDate, parseLocalDateTime } from "./date-utils";
 import { HTMLElementBase } from "./html-element-base";
 import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
@@ -55,7 +65,9 @@ let arkDatepickerSeq = 0;
  * - Sem o atributo `input`, renderiza o(s) painel(is) inline.
  * - Com `input`, renderiza um ark-input com botão no sufixo e popup com o
  *   painel; suporta digitação com parse (`format` com tokens YYYY MM DD HH mm ss,
- *   sensível a maiúsculas), Esc/clique fora e formulário via input hidden. O
+ *   sensível a maiúsculas; um texto que não vira valor sai por `ark-invalid`
+ *   e volta ao último valor, ou fica no campo em erro com `keep-invalid`),
+ *   Esc/clique fora/Tab e formulário via input hidden. O
  *   popup é um `popover="manual"` próprio (top layer: nenhum `overflow` do
  *   app o corta, sem z-index), ancorado no campo por `positionAnchored` de
  *   core (abre abaixo, vira para cima sem espaço) e animado com `scale` a
@@ -85,6 +97,8 @@ export class ArkDatepicker extends HTMLElementBase {
   private popupOpen = false;
   /** Último texto que o componente escreveu no campo: só um diferente dele troca o que está sendo digitado. */
   private writtenText = "";
+  /** Texto recusado que `keep-invalid` deixou no campo, e por quê. */
+  private rejected: Omit<ArkDatepickerInvalidDetail, "message"> | null = null;
   private syncingValue = false;
   private syncingChild = false;
   /** `value` do HTML ao conectar pela primeira vez (`undefined` antes disso): a que um `reset` do formulário volta. */
@@ -111,6 +125,7 @@ export class ArkDatepicker extends HTMLElementBase {
       "step-minutes",
       "hours-format",
       "full-width",
+      "keep-invalid",
       ...FIELD_ATTRS
     ];
   }
@@ -130,7 +145,9 @@ export class ArkDatepicker extends HTMLElementBase {
 
   disconnectedCallback(): void {
     unfollowArkLocale(this);
-    document.removeEventListener("pointerdown", this.handleOutsidePointer, true);
+    // Fecha de verdade, embora o navegador já tenha tirado o popup da tela: o posicionador ficava com `scroll` e
+    // `resize` no window, prendendo o elemento, e o primeiro clique no campo de volta à página não abria nada.
+    this.closePopup();
     this.resetForm?.removeEventListener("reset", this.handleFormReset);
     this.resetForm = null;
   }
@@ -192,6 +209,15 @@ export class ArkDatepicker extends HTMLElementBase {
     reflectAttr(this, "value", value);
   }
 
+  /** Um texto recusado fica no campo, em erro e com a mensagem à vista, até ser corrigido. */
+  get keepInvalid(): boolean {
+    return this.hasAttribute("keep-invalid");
+  }
+
+  set keepInvalid(value: boolean | string | null | undefined) {
+    this.toggleAttribute("keep-invalid", coerceBooleanAttr(value));
+  }
+
   private hasRendered(): boolean {
     return this.calendarEl !== null || this.clockEl !== null;
   }
@@ -246,7 +272,9 @@ export class ArkDatepicker extends HTMLElementBase {
     }
 
     const match = /^(\d{4}-\d{2}-\d{2})(?:[T ](.+))?$/.exec(value);
-    if (!match) return;
+    // Um dia ou uma hora que não existem (31 de fevereiro, 25:61) valem como campo vazio: o campo mostrava o texto como
+    // veio, o calendário marcava 3 de março e o formulário enviava a data impossível.
+    if (!match || !(mode === "date" ? parseLocalDate(value) : parseLocalDateTime(value))) return;
     this.dateISO = match[1];
     if (mode === "datetime") {
       this.timeISO = this.normalizeTime(match[2]) || null;
@@ -296,9 +324,10 @@ export class ArkDatepicker extends HTMLElementBase {
     const custom = this.getAttribute("format");
     if (custom) return custom;
 
-    // O lang próprio, senão o de setArkLocale(): MM/DD só para "en" exato.
-    const lang = (this.getAttribute("lang") || getArkLocale().lang).toLowerCase();
-    const datePart = lang === "en" ? "MM/DD/YYYY" : "DD/MM/YYYY";
+    // O lang próprio, senão o de setArkLocale(): MM/DD só para "en" e "en-US" (que um app passa também como "en_US").
+    // Pelo idioma base, en-GB, en-AU e en-IN virariam mês/dia.
+    const lang = (this.getAttribute("lang") || getArkLocale().lang).toLowerCase().replace("_", "-");
+    const datePart = lang === "en" || lang === "en-us" ? "MM/DD/YYYY" : "DD/MM/YYYY";
     const timePart = this.hasAttribute("seconds") ? "HH:mm:ss" : "HH:mm";
 
     const mode = this.getMode();
@@ -307,14 +336,20 @@ export class ArkDatepicker extends HTMLElementBase {
     return `${datePart} ${timePart}`;
   }
 
+  /** O formato como o campo vazio o mostra: no placeholder, na descrição e na mensagem de texto recusado. */
+  private formatHint(): string {
+    return this.getFormat().toLowerCase();
+  }
+
   private formatDisplay(): string {
-    const value = this.composeValue();
-    if (!value) return "";
+    return this.composeValue() ? this.fillFormat(this.getFormat(), this.dateISO, this.timeISO) : "";
+  }
 
-    const date = this.dateISO ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.dateISO) : null;
-    const time = this.timeISO ? /^(\d{2}):(\d{2}):(\d{2})$/.exec(this.timeISO) : null;
+  private fillFormat(format: string, dateISO: string | null, timeISO: string | null): string {
+    const date = dateISO ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateISO) : null;
+    const time = timeISO ? /^(\d{2}):(\d{2}):(\d{2})$/.exec(timeISO) : null;
 
-    return this.getFormat()
+    return format
       .replace("YYYY", date ? date[1] : "")
       .replace("MM", date ? date[2] : "")
       .replace("DD", date ? date[3] : "")
@@ -356,7 +391,8 @@ export class ArkDatepicker extends HTMLElementBase {
         candidate.getMonth() === (parts.MM || 1) - 1 &&
         candidate.getDate() === (parts.DD || 1);
       if (!valid) return null;
-      dateISO = `${parts.YYYY}-${pad(parts.MM || 1)}-${pad(parts.DD || 1)}`;
+      // O ano com quatro algarismos: `226-12-25`, de um "0226" digitado por engano, não é uma data ISO e escapava do `min`.
+      dateISO = `${String(parts.YYYY).padStart(4, "0")}-${pad(parts.MM || 1)}-${pad(parts.DD || 1)}`;
     }
 
     if (tokens.includes("HH")) {
@@ -387,6 +423,7 @@ export class ArkDatepicker extends HTMLElementBase {
     this.panelEl = null;
     this.hiddenInputEl = null;
     this.writtenText = "";
+    this.rejected = null;
   }
 
   private forwardAttr(target: HTMLElement, name: string): void {
@@ -444,10 +481,12 @@ export class ArkDatepicker extends HTMLElementBase {
     }
 
     const wrapper = document.createElement("div");
-    wrapper.className = "ark:relative ark:inline-block";
     wrapper.addEventListener("keydown", this.handleKeydown);
+    wrapper.addEventListener("focusout", this.handleFocusOut);
 
+    // A quebra vale por herança no rótulo, na dica e na mensagem: um e-mail, com a letra a 200%, passava da tela.
     const inputComp = document.createElement("ark-input") as ArkInput;
+    inputComp.className = "ark:break-words";
 
     const toggle = document.createElement("button");
     toggle.type = "button";
@@ -484,6 +523,11 @@ export class ArkDatepicker extends HTMLElementBase {
         // Enter confirma o texto digitado. Com o popup fechado e o texto aceito, segue para o formulário (submissão
         // implícita), como num <input type="date">; texto inválido volta ao último valor e não submete.
         if (!this.commitTyped() || this.popupOpen) event.preventDefault();
+      } else if (event.key === "Tab" && this.popupEl) {
+        // Do campo o Tab segue para o próximo controle da página, sem atravessar o calendário, que vem logo depois no DOM
+        // (nele se entra com a seta para baixo). `inert` porque o popup ainda aceitaria o foco enquanto a saída anima.
+        this.popupEl.inert = true;
+        this.closePopup();
       } else if (event.key === "ArrowDown") {
         event.preventDefault();
         this.openPopup();
@@ -492,11 +536,19 @@ export class ArkDatepicker extends HTMLElementBase {
     });
 
     // Redefine o que o UA dá a [popover] (inset, margin, border, padding, overflow, cores); left/top vêm inline do
-    // posicionamento e o display, fechado, do components.css.
+    // posicionamento e o display, fechado, do components.css. A largura é a dos cartões lado a lado (`w-max`: sem ele o
+    // Firefox e o WebKit os espremiam num campo encostado na direita), e o que não cabe na janela rola por dentro. Os 4 px
+    // de folga, devolvidos na margem, são para a rolagem não cortar a sombra dos cartões.
     const popup = document.createElement("div");
     popup.id = this.popupId;
     popup.className =
-      "ark:fixed ark:inset-auto ark:m-0 ark:border-0 ark:bg-transparent ark:p-0 ark:text-inherit ark:overflow-visible";
+      "ark:fixed ark:inset-auto ark:-m-1 ark:max-h-[calc(100%-1rem)] ark:w-max ark:max-w-[calc(100%-1rem)] ark:overflow-y-auto ark:border-0 ark:bg-transparent ark:p-1 ark:text-inherit";
+    panel.classList.add("ark:*:*:pointer-events-auto");
+    // O toque ao lado dos cartões, quando ele é do popup (ver syncScroll), só fecha. No click, e não no pointerdown,
+    // para um arrasto que começa ali ainda rolar.
+    popup.addEventListener("click", (event) => {
+      if (event.target === popup || event.target === panel) this.closePopup();
+    });
     popup.setAttribute("popover", "manual");
     popup.setAttribute("role", "dialog");
     popup.appendChild(panel);
@@ -574,7 +626,7 @@ export class ArkDatepicker extends HTMLElementBase {
     // (inline eles estão à vista; no modo input o campo e o botão também ficam desabilitados abaixo).
     if (this.hiddenInputEl) {
       this.hiddenInputEl.name = this.getAttribute("name") || "";
-      this.hiddenInputEl.value = this.getAttribute("value") || "";
+      this.hiddenInputEl.value = this.composeValue() ? this.value : "";
       this.hiddenInputEl.disabled = disabled;
     }
     if (this.panelEl) {
@@ -587,8 +639,9 @@ export class ArkDatepicker extends HTMLElementBase {
     const loc = this.getLocale();
 
     this.forwardAttr(this.inputComp, "theme");
-    for (const name of FIELD_ATTRS) this.forwardAttr(this.inputComp, name);
-    this.inputComp.setAttribute("placeholder", this.getAttribute("placeholder") || this.getFormat().toLowerCase());
+    for (const name of FIELD_ATTRS) if (name !== "error-message") this.forwardAttr(this.inputComp, name);
+    this.syncErrorMessage();
+    this.inputComp.setAttribute("placeholder", this.getAttribute("placeholder") || this.formatHint());
     if (disabled) {
       this.inputComp.setAttribute("disabled", "");
     } else {
@@ -596,10 +649,15 @@ export class ArkDatepicker extends HTMLElementBase {
     }
 
     // `full-width`: o campo acompanha a largura do contêiner (o host vira bloco pelo components.css). Sem ele, a
-    // caixa de sempre, do tamanho do campo.
+    // caixa do tamanho do campo. Uma grade da altura da linha, para o campo ficar como os vizinhos numa barra: em
+    // `inline-block` ele era uma palavra numa linha de texto, com a altura dela sobrando em cima. O `align-top` só com
+    // rótulo, para um campo sem ele seguir alinhado pela linha de base do texto ao lado.
     const fullWidth = this.hasAttribute("full-width");
     if (this.wrapperEl) {
-      this.wrapperEl.className = fullWidth ? "ark:relative ark:block ark:w-full" : "ark:relative ark:inline-block";
+      this.wrapperEl.className = fullWidth
+        ? "ark:relative ark:grid ark:h-full ark:w-full ark:grid-cols-1"
+        : "ark:relative ark:inline-grid ark:h-full ark:max-w-full ark:grid-cols-1";
+      this.wrapperEl.classList.toggle("ark:align-top", !fullWidth && Boolean(this.getAttribute("label")));
     }
     this.inputComp.classList.toggle("ark:w-full", fullWidth);
 
@@ -607,17 +665,28 @@ export class ArkDatepicker extends HTMLElementBase {
     const readonly = this.hasAttribute("readonly");
     if (readonly && this.popupOpen) this.closePopup();
     this.toggleEl.disabled = disabled || readonly;
-    this.toggleEl.setAttribute("aria-label", loc.openCalendar);
+    const mode = this.getMode();
+    this.toggleEl.setAttribute("aria-label", mode === "time" ? loc.openClock : loc.openCalendar);
     this.toggleEl.className =
       "ark:rounded ark:p-0.5 ark:text-fg-muted ark:transition ark:hover:text-fg-soft ark:disabled:cursor-not-allowed ark:disabled:opacity-50";
 
-    this.popupEl.setAttribute("aria-label", loc.openCalendar);
-    this.inputComp.inputElement?.setAttribute("aria-haspopup", "dialog");
+    this.popupEl.setAttribute(
+      "aria-label",
+      mode === "date" ? loc.chooseDate : mode === "time" ? loc.chooseTime : loc.chooseDateTime
+    );
+    const field = this.inputComp.inputElement;
+    field?.setAttribute("aria-haspopup", "dialog");
+    // O placeholder some na primeira tecla, e só ele dizia o formato. Com dica ou mensagem do app (`aria-describedby`), a
+    // descrição é a delas.
+    field?.setAttribute(
+      "aria-description",
+      loc.expectedFormat.replace("{format}", () => this.formatHint())
+    );
     this.syncExpanded();
 
     // Um atributo trocado no meio da digitação (a mensagem de erro limpa na primeira tecla, um `min` novo) não apaga o
     // texto ainda não confirmado: ele só cede a um valor ou formato novo.
-    if (this.formatDisplay() !== this.writtenText) this.updateInputDisplay();
+    if (this.formatDisplay() !== this.writtenText || (this.rejected && !this.keepInvalid)) this.updateInputDisplay();
   }
 
   /** Escreve o valor no campo, por cima do que estiver digitado. */
@@ -625,6 +694,27 @@ export class ArkDatepicker extends HTMLElementBase {
     if (!this.inputComp) return;
     this.writtenText = this.formatDisplay();
     this.inputComp.value = this.writtenText;
+    this.setRejected(null);
+  }
+
+  // A validação nativa segura o envio: com o texto recusado à vista, o formulário mandaria a data antiga, e num campo
+  // `required` vazio esse texto passaria por preenchimento. Sem texto recusado ela não é tocada, porque pode ser do app.
+  private setRejected(rejected: ArkDatepicker["rejected"]): void {
+    if (this.rejected === rejected) return;
+    this.rejected = rejected;
+    this.inputComp?.inputElement?.setCustomValidity(rejected ? this.refusalMessage(rejected.reason) : "");
+    this.syncErrorMessage();
+  }
+
+  // A mensagem do app vence a do texto recusado.
+  private syncErrorMessage(): void {
+    const own = this.getAttribute("error-message");
+    const message = own || !this.rejected ? own : this.refusalMessage(this.rejected.reason);
+    if (message === null) {
+      this.inputComp?.removeAttribute("error-message");
+    } else {
+      this.inputComp?.setAttribute("error-message", message);
+    }
   }
 
   private emitChange(): void {
@@ -657,7 +747,11 @@ export class ArkDatepicker extends HTMLElementBase {
 
     const detail = (event as CustomEvent<{ value: string | null }>).detail;
     this.dateISO = detail.value;
-    if (this.getMode() === "datetime" && this.dateISO && !this.timeISO) {
+    if (!detail.value) {
+      // Limpar esvazia também a hora, como apagar o texto: a antiga ficava no relógio e voltava com a próxima data.
+      this.timeISO = null;
+      this.pushValueToChildren();
+    } else if (this.getMode() === "datetime" && !this.timeISO) {
       this.timeISO = "00:00:00";
       this.pushValueToChildren();
     }
@@ -684,16 +778,62 @@ export class ArkDatepicker extends HTMLElementBase {
     this.emitChange();
   };
 
-  /** Aplica o texto digitado no campo; `false` quando ele era inválido e o campo voltou ao último valor válido. */
+  /** De que lado a data digitada sai de `min` e `max`, como os dias desabilitados do calendário; `null` dentro deles. */
+  private outOfRange(dateISO: string): "min" | "max" | null {
+    const min = parseLocalDate(this.getAttribute("min"));
+    const max = parseLocalDate(this.getAttribute("max"));
+    if (min && dateISO < formatISODate(min)) return "min";
+    return max && dateISO > formatISODate(max) ? "max" : null;
+  }
+
+  /** `min` ou `max` como o campo escreve as datas, sem a hora do formato; "" sem o limite. */
+  private limitText(name: "min" | "max"): string {
+    const day = parseLocalDate(this.getAttribute(name));
+    const format = this.getFormat();
+    const datePart = /(?:YYYY|MM|DD).*(?:YYYY|MM|DD)/.exec(format)?.[0] ?? format;
+    return day ? this.fillFormat(datePart, formatISODate(day), null) : "";
+  }
+
+  private refusalMessage(reason: ArkDatepickerInvalidDetail["reason"]): string {
+    const loc = this.getLocale();
+    if (reason === "format") {
+      return (this.getMode() === "time" ? loc.invalidTime : loc.invalidDate).replace("{format}", () =>
+        this.formatHint()
+      );
+    }
+    const min = this.limitText("min");
+    const max = this.limitText("max");
+    return (min && max ? loc.dateBetween : min ? loc.dateFrom : loc.dateUntil)
+      .replace("{min}", () => min)
+      .replace("{max}", () => max);
+  }
+
+  // O texto não vira valor, e o campo volta ao último: sem dizer isso, a pessoa enviava a data antiga achando que era a
+  // que digitou, e o app não ficava sabendo.
+  private refuse(text: string, reason: ArkDatepickerInvalidDetail["reason"]): false {
+    const detail: ArkDatepickerInvalidDetail = { text, reason, message: this.refusalMessage(reason) };
+    if (this.keepInvalid) {
+      // O texto continua no campo, e o `focusout` o lê de novo depois do `change`: avisa uma vez só.
+      if (this.rejected?.text === text && this.rejected.reason === reason) return false;
+      this.setRejected({ text, reason });
+    } else {
+      this.updateInputDisplay();
+    }
+    announce(detail.message);
+    this.dispatchEvent(new CustomEvent("ark-invalid", { detail, bubbles: true, composed: true }));
+    return false;
+  }
+
+  /** Aplica o texto digitado no campo; `false` quando ele foi recusado. */
   private commitTyped(): boolean {
     const input = this.inputComp?.inputElement;
     if (!input) return true;
 
     const text = input.value.trim();
-    const currentValue = this.getAttribute("value") || "";
 
     if (!text) {
-      if (currentValue) {
+      this.setRejected(null);
+      if (this.composeValue()) {
         this.dateISO = null;
         this.timeISO = null;
         this.pushValueToChildren();
@@ -709,15 +849,16 @@ export class ArkDatepicker extends HTMLElementBase {
       (this.getMode() === "datetime" && !this.getAttribute("format")
         ? this.parseDisplay(text, this.getFormat().split(" ")[0])
         : null);
-    if (!parsed) {
-      // Entrada inválida: reverte para o último valor válido.
-      this.updateInputDisplay();
-      return false;
-    }
+    if (!parsed) return this.refuse(text, "format");
+
+    // A data que já estava no campo passa mesmo fora de `min` e `max`: quem a pôs lá foi o app, e a pessoa pode só ter
+    // passado pelo campo ou mudado a hora.
+    const limit = parsed.dateISO && parsed.dateISO !== this.dateISO ? this.outOfRange(parsed.dateISO) : null;
+    if (limit) return this.refuse(text, limit);
 
     this.dateISO = parsed.dateISO ?? this.dateISO;
     this.timeISO = parsed.timeISO ?? this.timeISO;
-    if (this.composeValue() === currentValue) {
+    if (this.composeValue() === this.value) {
       this.updateInputDisplay();
       return true;
     }
@@ -752,6 +893,7 @@ export class ArkDatepicker extends HTMLElementBase {
     if (!this.popupEl || !this.inputComp || this.popupOpen) return;
     if (this.hasAttribute("disabled") || this.hasAttribute("readonly")) return;
     this.popupOpen = true;
+    this.popupEl.inert = false;
 
     this.syncExpanded();
     document.addEventListener("pointerdown", this.handleOutsidePointer, true);
@@ -763,9 +905,22 @@ export class ArkDatepicker extends HTMLElementBase {
     this.disposePosition = positionAnchored(this.popupEl, this.inputComp.inputElement ?? this.inputComp, {
       side: "bottom",
       align: "start",
-      offset: 8
+      offset: 8,
+      onPlace: this.syncScroll
     });
   }
+
+  // Em volta dos cartões o popup é transparente, e engolia o toque no que aparece ali sem nem fechar: o toque passa para a
+  // página, que está à vista. Menos quando o popup rola por dentro, porque o WebKit não rola um elemento com
+  // `pointer-events: none`, nem com o dedo ou o mouse num filho que os aceita. O `contain` também só vale nesse caso:
+  // numa caixa sem nada para rolar ele ainda impede a roda sobre o calendário de rolar a página.
+  private readonly syncScroll = (): void => {
+    const popup = this.popupEl;
+    if (!popup) return;
+    const scrolls = popup.scrollHeight > popup.clientHeight;
+    popup.classList.toggle("ark:pointer-events-none", !scrolls);
+    popup.classList.toggle("ark:overscroll-contain", scrolls);
+  };
 
   private closePopup(focusInput = false): void {
     if (!this.popupEl || !this.popupOpen) return;
@@ -792,6 +947,14 @@ export class ArkDatepicker extends HTMLElementBase {
     if (!this.contains(event.target as Node)) {
       this.closePopup();
     }
+  };
+
+  // O foco foi para outro controle da página: aberto, o popup cobria esse controle, e o Esc já não chegava aqui. Sem
+  // `relatedTarget` ele fica (a janela perdeu o foco, um clique num ponto sem foco do painel), e também quando o foco cai
+  // num ancestral: num diálogo, esse mesmo clique foca o painel dele.
+  private readonly handleFocusOut = (event: FocusEvent): void => {
+    const next = event.relatedTarget as Node | null;
+    if (next && !this.contains(next) && !next.contains(this)) this.closePopup();
   };
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {

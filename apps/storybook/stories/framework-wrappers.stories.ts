@@ -4,6 +4,7 @@ import {
   type ArkDataViewQueryChangeDetail,
   type ArkDataViewRowClickDetail,
   type ArkDataViewSelectionChangeDetail,
+  type ArkDatepickerInvalidDetail,
   type ArkKvRow,
   type ArkKvValueField,
   type ArkMarkShape,
@@ -165,6 +166,7 @@ import { CHART_CORE_OPTION, expectChartCoreWrapper } from "./chart-core-wrapper"
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { CODE_BLOCK_SOURCE, codeBlockHighlight, expectCodeBlockWrapper } from "./code-block-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
+import { expectDatepickerRefusedWrapper, REFUSED_PROPS } from "./datepicker-refused-wrapper";
 import { SAMPLE_SPEC, SAMPLE_STEPS } from "./diagram-sample";
 import { expectDiagramWrapper } from "./diagram-wrapper";
 import { expectFormDefaultsWrapper } from "./form-default-wrapper";
@@ -3535,6 +3537,45 @@ export const VueOptInAttributes = {
     await nextTick();
     await expect(problems).toEqual([]);
     await expectOptInAttributes(canvasElement, rejects);
+    app.unmount();
+  }
+};
+
+// O texto recusado do campo de data chega ao handler do wrapper e, com `keepInvalid`, fica no campo (conferência comum
+// em datepicker-refused-wrapper.ts).
+export const ReactDatepickerRefusedText = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const refused: ArkDatepickerInvalidDetail[] = [];
+    const render = reactRoot(canvasElement, errors);
+    render(
+      createElement(ReactArkDatepicker, {
+        ...REFUSED_PROPS,
+        onInvalid: (detail: ArkDatepickerInvalidDetail) => refused.push(detail)
+      })
+    );
+    await expectDatepickerRefusedWrapper(canvasElement, refused);
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueDatepickerRefusedText = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const refused: ArkDatepickerInvalidDetail[] = [];
+    const app = createApp({
+      setup: () => () =>
+        h(VueArkDatepicker, {
+          ...REFUSED_PROPS,
+          onArkInvalid: (detail: ArkDatepickerInvalidDetail) => refused.push(detail)
+        })
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    app.mount(mountPoint(canvasElement));
+    await expectDatepickerRefusedWrapper(canvasElement, refused);
+    await expect(problems).toEqual([]);
     app.unmount();
   }
 };

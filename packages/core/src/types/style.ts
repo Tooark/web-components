@@ -859,8 +859,8 @@ export type ArkDatepickerStyleOptions = {
   name?: string;
   /**
    * Formato de exibição do campo, com os tokens YYYY MM DD HH mm ss (sensível a maiúsculas). Padrão conforme mode:
-   * a data ("MM/DD/YYYY" em en, "DD/MM/YYYY" nos demais) em "date", a hora ("HH:mm", ou "HH:mm:ss" com seconds)
-   * em "time" e as duas separadas por espaço em "datetime".
+   * a data ("MM/DD/YYYY" em en e en-US, "DD/MM/YYYY" nos demais) em "date", a hora ("HH:mm", ou "HH:mm:ss" com
+   * seconds) em "time" e as duas separadas por espaço em "datetime".
    */
   format?: string;
   /** Mostra a coluna de segundos e o ss no formato padrão; com ou sem ela, a hora do valor é HH:mm:ss. */
@@ -895,6 +895,21 @@ export type ArkDatepickerStyleOptions = {
   autocomplete?: string;
   /** O campo ocupa a largura do contêiner; só com input. */
   fullWidth?: boolean;
+  /**
+   * Um texto digitado que não vira valor fica no campo, em erro e com a mensagem à vista, e segura o envio do formulário
+   * até ser corrigido; só com input. Padrão: desligado, o campo volta ao último valor.
+   */
+  keepInvalid?: boolean;
+};
+
+/** Detalhe do `ark-invalid` do ark-datepicker: o texto digitado que não virou valor e por quê. */
+export type ArkDatepickerInvalidDetail = {
+  /** O texto digitado, sem espaços nas pontas. */
+  text: string;
+  /** "format": não é uma data ou hora no formato do campo; "min" e "max": a data passa desse limite. */
+  reason: "format" | "min" | "max";
+  /** A frase dita ao leitor de tela, no idioma do componente, pronta para o app mostrar. */
+  message: string;
 };
 
 /** Modo de visualização da agenda. */

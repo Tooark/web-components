@@ -116,6 +116,8 @@ export const Rules = {
       createTime("2026-09-15T13:00:00Z", { lang: "en", format: "date", "data-case": "absolute" }),
       createTime("2026-09-15", { lang: "en", format: "datetime", "data-case": "date-only" }),
       createTime("ontem à tarde", { lang: "en", "data-case": "invalid" }),
+      createTime("2026-02-31", { lang: "en", "data-case": "impossible-day" }),
+      createTime("2026-02-28T25:61", { lang: "en", "data-case": "impossible-hour" }),
       createTime(ago(60000), { lang: "xx-invalid-tag-!", "data-case": "bad-lang" })
     );
     return wrap;
@@ -138,6 +140,11 @@ export const Rules = {
     await expect(byCase("date-only").querySelector("time")).toHaveAttribute("datetime", "2026-09-15");
     await expect(text(byCase("invalid"))).toBe("");
     await expect(byCase("invalid").querySelector("time")).not.toHaveAttribute("datetime");
+    // Um dia ou uma hora que não existem também: 31 de fevereiro aparecia como 3 de março.
+    for (const name of ["impossible-day", "impossible-hour"]) {
+      await expect(text(byCase(name)), name).toBe("");
+      await expect(byCase(name).querySelector("time"), name).not.toHaveAttribute("datetime");
+    }
     await expect(text(byCase("bad-lang"))).toBe("1 minute ago");
 
     // O <time> leva o instante em ISO e a data completa no title; um title do host vence.

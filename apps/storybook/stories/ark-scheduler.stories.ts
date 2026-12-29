@@ -461,7 +461,10 @@ export const EventsByDay = {
         { id: "season", title: "Temporada", start: "2026-05-02", end: "2026-07-20", allDay: true },
         { id: "trip", title: "Viagem", start: "2026-06-29", end: "2026-07-02", allDay: true },
         null as unknown as ArkSchedulerEvent,
-        { id: "broken", title: "Sem data", start: "amanhã" }
+        { id: "broken", title: "Sem data", start: "amanhã" },
+        // Horas que não existem: o primeiro ia para a madrugada do dia seguinte. "24:00" é o fim do dia, e vale.
+        { id: "broken-hour", title: "Hora errada", start: "2026-06-16T25:61" },
+        { id: "midnight", title: "Até a meia-noite", start: "2026-06-23T20:00", end: "2026-06-23T24:00" }
       ]
     }),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
@@ -478,6 +481,9 @@ export const EventsByDay = {
     await expect(idsOn("2026-07-02")).toEqual(["season", "trip"]);
     await expect(idsOn("2026-07-03")).toEqual(["season"]);
     await expect(scheduler.querySelector('[data-event-id="broken"]')).toBeNull();
+    await expect(scheduler.querySelector('[data-event-id="broken-hour"]')).toBeNull();
+    await expect(idsOn("2026-06-23")).toEqual(["season", "midnight"]);
+    await expect(idsOn("2026-06-24")).toEqual(["season"]);
 
     const json = scheduler.getAttribute("events");
     const parse = spyOn(JSON, "parse");

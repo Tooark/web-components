@@ -1,5 +1,10 @@
-import { type ArkDatepickerLang, type ArkDatepickerStyleOptions, announce } from "@tooark/core";
-import { expect, userEvent, waitFor } from "storybook/test";
+import {
+  type ArkDatepickerInvalidDetail,
+  type ArkDatepickerLang,
+  type ArkDatepickerStyleOptions,
+  announce
+} from "@tooark/core";
+import { expect, fireEvent, spyOn, userEvent, waitFor } from "storybook/test";
 import { withDocs } from "./arg-docs";
 
 const meta = {
@@ -170,6 +175,25 @@ function createDatepicker(args: Partial<StoryArgs>): HTMLElement {
   return el;
 }
 
+type Picker = HTMLElement & { value: string };
+
+const fieldOf = (picker: HTMLElement): HTMLInputElement =>
+  picker.querySelector('[data-ark="input"]') as HTMLInputElement;
+const toggleOf = (picker: HTMLElement): HTMLButtonElement =>
+  picker.querySelector('[data-ark="datepicker-toggle"]') as HTMLButtonElement;
+const popupOf = (picker: HTMLElement): HTMLElement =>
+  picker.querySelector('[data-ark="datepicker-popup"]') as HTMLElement;
+
+/** Digita por cima do que o campo tem, sem o clique, que abriria o popup. */
+async function typeOver(picker: HTMLElement, text: string): Promise<void> {
+  fieldOf(picker).focus();
+  fieldOf(picker).select();
+  await userEvent.keyboard(text);
+}
+
+/** O que o leitor de tela ouviu por último pela região viva da biblioteca. */
+const spoken = (): string => document.querySelector('[data-ark="announcer-polite"]')?.textContent ?? "";
+
 export const Playground = {
   render: (args: StoryArgs) => createDatepicker(args)
 };
@@ -282,10 +306,12 @@ export const InputMode = {
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(toggle).toHaveAttribute("aria-haspopup", "dialog");
     await expect(toggle).toHaveAttribute("aria-controls", popup.id);
+    // Pelo cartão do calendário: em volta dele o popup tem 4 px de folga, que não se veem.
     const field = canvasElement.querySelector<HTMLElement>("ark-input")!.getBoundingClientRect();
-    expect(popup.getBoundingClientRect().top).toBeGreaterThanOrEqual(field.bottom);
+    const card = popup.querySelector("ark-calendar")!.getBoundingClientRect();
+    expect(card.top).toBeGreaterThanOrEqual(field.bottom);
     // Alinhado ao início do campo (positionAnchored ainda respeita a margem mínima da viewport).
-    expect(popup.getBoundingClientRect().left).toBeGreaterThanOrEqual(field.left);
+    expect(card.left).toBeGreaterThanOrEqual(field.left);
 
     const day = popup.querySelector<HTMLButtonElement>('[data-ark="calendar-day"][data-date$="-15"]')!;
     const iso = day.getAttribute("data-date")!;
@@ -339,6 +365,150 @@ export const InsideOverflowHidden = {
     expect(popup.contains(hit)).toBe(true);
 
     await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(popup.matches(":popover-open")).toBe(false));
+  }
+};
+
+/** A story numa janela deste tamanho, no Storybook e na suíte. */
+const inWindow = (width: number, height: number) => ({
+  globals: { viewport: { value: "story" } },
+  parameters: {
+    viewport: {
+      options: { story: { name: `${width} × ${height}`, styles: { width: `${width}px`, height: `${height}px` } } }
+    }
+  }
+});
+
+/** O popup aberto e parado: a entrada muda a escala dele, e as medidas junto. */
+async function openAndStill(popup: HTMLElement): Promise<DOMRect> {
+  await waitFor(() => expect(popup.matches(":popover-open")).toBe(true));
+  await waitFor(() => expect(popup.getAnimations()).toHaveLength(0));
+  return popup.getBoundingClientRect();
+}
+
+// Numa tela baixa ou com o zoom em 400% o popup cabe nela e rola por dentro, e a seta leva a rolagem até o dia: a última
+// semana, Hoje, Limpar e o relógio ficavam fora da tela, sem nenhum gesto que chegasse a eles. Um clique ao lado dos
+// cartões o fecha.
+export const SmallScreen = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  ...inWindow(320, 256),
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-4 p-4";
+    for (const mode of ["date", "datetime"] as const) {
+      const picker = createDatepicker({ input: true, mode, lang: "pt", value: "2026-08-15T10:30:00" });
+      picker.setAttribute("label", mode);
+      wrap.append(picker);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const picker of canvasElement.querySelectorAll<Picker>("ark-datepicker")) {
+      const popup = popupOf(picker);
+      fieldOf(picker).focus();
+      await userEvent.keyboard("{ArrowDown}");
+      const box = await openAndStill(popup);
+      await expect(box.top).toBeGreaterThanOrEqual(0);
+      await expect(box.left).toBeGreaterThanOrEqual(0);
+      await expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
+      await expect(box.right).toBeLessThanOrEqual(window.innerWidth);
+
+      await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+      await expect(document.activeElement).toHaveAttribute("data-date", "2026-08-29");
+      const day = (document.activeElement as HTMLElement).getBoundingClientRect();
+      await expect(day.top).toBeGreaterThanOrEqual(box.top);
+      await expect(day.bottom).toBeLessThanOrEqual(box.bottom);
+
+      // O WebKit não rola, com a roda ou o dedo, um elemento com `pointer-events: none`.
+      await expect(popup.scrollHeight).toBeGreaterThan(popup.clientHeight);
+      await expect(getComputedStyle(popup).pointerEvents).toBe("auto");
+      await expect(getComputedStyle(popup).overscrollBehaviorY).toBe("contain");
+      const beside = document.elementFromPoint(box.right - 2, box.top + box.height / 2) as HTMLElement;
+      await expect(beside).toBe(popup);
+      await userEvent.click(beside);
+      await waitFor(() => expect(popup.matches(":popover-open")).toBe(false));
+    }
+  }
+};
+
+// Com o campo encostado na direita, o calendário tem a mesma largura que na esquerda e não cola na borda da janela, também
+// ao reabrir. No Firefox e no WebKit ele saía espremido, com outra largura a cada vez.
+export const RightEdge = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex justify-between";
+    for (const label of ["Início", "Fim"]) {
+      const picker = createDatepicker({ input: true, mode: "date", lang: "pt", value: "2026-08-15" });
+      picker.setAttribute("label", label);
+      wrap.append(picker);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [start, end] = Array.from(canvasElement.querySelectorAll<Picker>("ark-datepicker"));
+    const widths: number[] = [];
+    for (const picker of [start, end, end]) {
+      const popup = popupOf(picker);
+      await userEvent.click(fieldOf(picker));
+      await openAndStill(popup);
+      const { width, right } = popup.querySelector("ark-calendar")!.getBoundingClientRect();
+      widths.push(Math.round(width));
+      await expect(right).toBeLessThanOrEqual(document.documentElement.clientWidth - 8);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(popup.matches(":popover-open")).toBe(false));
+    }
+    await expect(widths).toEqual(Array(3).fill(widths[0]));
+  }
+};
+
+// No celular o relógio desce para baixo do calendário, e a caixa do popup sobra em volta dos dois, transparente. O toque
+// ali é da página, fecha o popup e chega ao que está à vista: ele não fazia nada, nem no botão de enviar.
+export const TouchBesideThePanels = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  ...inWindow(390, 664),
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "p-4";
+    wrap.style.height = "640px";
+    const picker = createDatepicker({ input: true, lang: "pt", value: "2026-08-15T10:30:00" });
+    picker.setAttribute("label", "Data e hora");
+    picker.setAttribute("full-width", "");
+    wrap.append(picker);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const picker = canvasElement.querySelector("ark-datepicker") as Picker;
+    const popup = popupOf(picker);
+    const at = (x: number, y: number): HTMLElement => document.elementFromPoint(x, y) as HTMLElement;
+    await userEvent.click(fieldOf(picker));
+    const box = await openAndStill(popup);
+    // Inteiro à vista, o popup deixa a roda sobre o calendário rolar a página, como sempre.
+    await expect(getComputedStyle(popup).overscrollBehaviorY).toBe("auto");
+
+    // Os cartões continuam respondendo: cada dia, e a hora e o minuto à vista.
+    const [calendar, clock] = Array.from(popup.querySelectorAll<HTMLElement>("ark-calendar, ark-clock"));
+    const buttons = [
+      ...calendar.querySelectorAll<HTMLElement>("button"),
+      ...clock.querySelectorAll<HTMLElement>('[tabindex="0"]')
+    ];
+    await expect(buttons.length).toBeGreaterThan(33);
+    for (const button of buttons) {
+      const { left, top, width, height } = button.getBoundingClientRect();
+      const hit = at(left + width / 2, top + height / 2);
+      await expect(button.contains(hit), button.textContent ?? "").toBe(true);
+    }
+
+    // Ao lado do relógio, ainda dentro da caixa do popup.
+    const card = clock.getBoundingClientRect();
+    const x = box.right - 16;
+    await expect(x).toBeGreaterThan(card.right + 16);
+    const beside = at(x, card.top + card.height / 2);
+    await expect(popup.contains(beside)).toBe(false);
+    fireEvent.pointerDown(beside);
     await waitFor(() => expect(popup.matches(":popover-open")).toBe(false));
   }
 };
@@ -510,6 +680,251 @@ export const EnterSubmitsForm = {
   }
 };
 
+// Um texto que não é uma data no formato do campo volta ao último valor e diz por quê: ao leitor de tela, com o formato
+// esperado, e ao app, pelo `ark-invalid`. A data antiga voltava calada, e o formulário a enviava.
+export const RefusedTextIsReported = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Um texto digitado que não é uma data no formato do campo volta ao último valor. O motivo, com o formato esperado, vai ao leitor de tela e ao app, pelo evento `ark-invalid` (`detail: { text, reason, message }`). O formato também fica na descrição do campo, enquanto ele não tiver `helper` nem mensagem de erro."
+      }
+    }
+  },
+  render: () => {
+    const form = document.createElement("form");
+    form.className = "flex w-80 flex-col gap-3";
+    const date = createDatepicker({ input: true, mode: "date", lang: "pt", value: "2026-06-10", name: "entrega" });
+    date.setAttribute("label", "Entrega");
+    const time = createDatepicker({ input: true, mode: "time", lang: "pt" });
+    time.setAttribute("label", "Horário");
+    form.append(date, time);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const [date, time] = Array.from(canvasElement.querySelectorAll<Picker>("ark-datepicker"));
+    const refused: ArkDatepickerInvalidDetail[] = [];
+    let changes = 0;
+    form.addEventListener("ark-invalid", (event) =>
+      refused.push((event as CustomEvent<ArkDatepickerInvalidDetail>).detail)
+    );
+    form.addEventListener("ark-change", () => changes++);
+
+    // Um aviso só ao sair do campo, embora o texto seja lido no `change` e no `focusout`; e um no Enter.
+    await typeOver(date, "25-12-2026");
+    await userEvent.tab();
+    const message = "Data inválida. Use dd/mm/yyyy";
+    await expect(refused).toEqual([{ text: "25-12-2026", reason: "format", message }]);
+    await waitFor(() => expect(spoken()).toBe(message));
+    await expect(fieldOf(date).value).toBe("10/06/2026");
+    await typeOver(date, "31/02/2026{Enter}");
+    await expect(refused).toHaveLength(2);
+    await expect(refused[1]).toEqual({ text: "31/02/2026", reason: "format", message });
+
+    await typeOver(time, "25:61");
+    await userEvent.tab();
+    await expect(refused[2]).toEqual({ text: "25:61", reason: "format", message: "Hora inválida. Use hh:mm" });
+    await expect(refused).toHaveLength(3);
+    await expect(changes).toBe(0);
+    await expect(new FormData(form).get("entrega")).toBe("2026-06-10");
+
+    // O placeholder some na primeira tecla: o formato fica na descrição, que cede à dica e à mensagem do app.
+    await expect(fieldOf(date)).toHaveAttribute("aria-description", "Formato: dd/mm/yyyy");
+    date.setAttribute("format", "YYYY.MM.DD");
+    await expect(fieldOf(date)).toHaveAttribute("aria-description", "Formato: yyyy.mm.dd");
+    date.setAttribute("helper", "Dia útil");
+    await expect(fieldOf(date)).toHaveAccessibleDescription("Dia útil");
+  }
+};
+
+// `min` e `max` valem para a data digitada como para os dias do calendário: fora deles o texto volta ao último valor, e
+// o aviso traz o intervalo. A data que o app pôs no `value` continua livre, como num <input type="date">.
+export const TypedDateRespectsMinMax = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Uma data digitada fora de `min` e `max` é recusada como um texto que não é data: o campo volta ao último valor, e o `ark-invalid` sai com `reason` `min` ou `max`. Um `value` que o app escreve fora do intervalo continua valendo."
+      }
+    }
+  },
+  render: () => {
+    const picker = createDatepicker({ input: true, lang: "pt", min: "2026-06-10", max: "2026-06-20" });
+    picker.setAttribute("label", "Retirada");
+    return picker;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const picker = canvasElement.querySelector("ark-datepicker") as Picker;
+    const refused: ArkDatepickerInvalidDetail[] = [];
+    picker.addEventListener("ark-invalid", (event) =>
+      refused.push((event as CustomEvent<ArkDatepickerInvalidDetail>).detail)
+    );
+
+    // As duas pontas valem, a última com a hora.
+    await typeOver(picker, "20/06/2026 23:59{Enter}");
+    await expect(picker.value).toBe("2026-06-20T23:59:00");
+    await typeOver(picker, "10/06/2026 00:00{Enter}");
+    await expect(picker.value).toBe("2026-06-10T00:00:00");
+    await expect(refused).toEqual([]);
+
+    const message = "Use uma data de 10/06/2026 a 20/06/2026";
+    await typeOver(picker, "21/06/2026 00:00");
+    await userEvent.tab();
+    await expect(picker.value).toBe("2026-06-10T00:00:00");
+    await expect(fieldOf(picker).value).toBe("10/06/2026 00:00");
+    await expect(refused).toEqual([{ text: "21/06/2026 00:00", reason: "max", message }]);
+    await waitFor(() => expect(spoken()).toBe(message));
+    // Um ano digitado pela metade, com zero à esquerda, também vem antes do `min`.
+    await typeOver(picker, "15/06/0226{Enter}");
+    await expect(refused[1]).toEqual({ text: "15/06/0226", reason: "min", message });
+    await expect(picker.value).toBe("2026-06-10T00:00:00");
+
+    // Com um limite só, a mensagem fala só dele.
+    picker.removeAttribute("max");
+    await typeOver(picker, "09/06/2026{Enter}");
+    await expect(refused[2].message).toBe("Use uma data a partir de 10/06/2026");
+    picker.removeAttribute("min");
+    picker.setAttribute("max", "2026-06-20");
+    await typeOver(picker, "01/01/2027{Enter}");
+    await expect(refused[3].message).toBe("Use uma data até 20/06/2026");
+
+    // Fora do intervalo por conta do app: passar pelo campo ou trocar só a hora não a recusa.
+    picker.value = "2027-01-05T08:00:00";
+    await typeOver(picker, "05/01/2027 09:30{Enter}");
+    await expect(picker.value).toBe("2027-01-05T09:30:00");
+    await expect(refused).toHaveLength(4);
+  }
+};
+
+// Com `keep-invalid` o texto recusado fica no campo, em erro e com a mensagem à vista, até ser corrigido, apagado ou
+// trocado por uma escolha no calendário. O envio nativo para nele: sem isso o formulário mandaria a data antiga com
+// outra na tela, e um campo `required` vazio passaria.
+export const KeepInvalid = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Com `keep-invalid`, um texto recusado fica no campo, em erro e com a mensagem à vista, até a pessoa corrigir. O `value` continua o último válido, e a validação nativa segura o envio do formulário. Uma `error-message` do app vence a mensagem do componente."
+      }
+    }
+  },
+  render: () => {
+    const form = document.createElement("form");
+    form.className = "flex w-80 flex-col gap-3";
+    form.addEventListener("submit", (event) => event.preventDefault());
+    const date = createDatepicker({ input: true, mode: "date", lang: "pt", name: "entrega", max: "2026-12-20" });
+    date.setAttribute("label", "Entrega");
+    date.setAttribute("helper", "Dia útil");
+    date.setAttribute("required", "");
+    date.setAttribute("keep-invalid", "");
+    const submit = document.createElement("ark-button");
+    submit.setAttribute("type", "submit");
+    submit.textContent = "Salvar";
+    form.append(date, submit);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const picker = canvasElement.querySelector("ark-datepicker") as Picker & { keepInvalid: boolean };
+    const field = fieldOf(picker);
+    const refused: ArkDatepickerInvalidDetail[] = [];
+    const sent: FormDataEntryValue[] = [];
+    picker.addEventListener("ark-invalid", (event) =>
+      refused.push((event as CustomEvent<ArkDatepickerInvalidDetail>).detail)
+    );
+    form.addEventListener("submit", () => sent.push(new FormData(form).get("entrega") as string));
+    /** O texto à vista, a mensagem embaixo dele e se o formulário pode sair. */
+    const state = () => ({
+      text: field.value,
+      message: picker.querySelector('[data-ark="input-error"]')?.textContent ?? "",
+      valid: form.checkValidity()
+    });
+    const format = "Data inválida. Use dd/mm/yyyy";
+
+    // Num campo obrigatório ainda vazio o texto recusado não passa por preenchido; e o aviso sai uma vez só.
+    await typeOver(picker, "25-12-2026");
+    await userEvent.tab();
+    await expect(state()).toEqual({ text: "25-12-2026", message: format, valid: false });
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await expect(field).toHaveAccessibleDescription(format);
+    await waitFor(() => expect(spoken()).toBe(format));
+    await typeOver(picker, "25/12/2026{Enter}");
+    await expect(state()).toEqual({ text: "25/12/2026", message: "Use uma data até 20/12/2026", valid: false });
+    await expect(refused.map(({ reason }) => reason)).toEqual(["format", "max"]);
+    await expect(sent).toEqual([]);
+
+    // Corrigido, o erro sai, a dica volta e o Enter envia.
+    await typeOver(picker, "18/12/2026{Enter}");
+    await expect(state()).toEqual({ text: "18/12/2026", message: "", valid: true });
+    await expect(field).toHaveAccessibleDescription("Dia útil");
+    await expect(sent).toEqual(["2026-12-18"]);
+
+    // Com um valor antigo guardado, a data errada à vista também segura o envio. A mensagem do app vence, e um atributo
+    // trocado no caminho não apaga o texto.
+    await typeOver(picker, "31/02/2026{Enter}");
+    await expect(picker.value).toBe("2026-12-18");
+    await expect(state()).toEqual({ text: "31/02/2026", message: format, valid: false });
+    picker.setAttribute("error-message", "Confira a data");
+    await expect(state()).toEqual({ text: "31/02/2026", message: "Confira a data", valid: false });
+    picker.removeAttribute("error-message");
+    await expect(state()).toEqual({ text: "31/02/2026", message: format, valid: false });
+
+    // Uma escolha no calendário, o texto apagado, um valor do app e o reset tiram o erro.
+    await userEvent.click(toggleOf(picker));
+    await userEvent.click(picker.querySelector('[data-date="2026-12-10"]') as HTMLElement);
+    await expect(state()).toEqual({ text: "10/12/2026", message: "", valid: true });
+    await waitFor(() => expect(popupOf(picker).matches(":popover-open")).toBe(false));
+    await typeOver(picker, "x{Enter}");
+    await expect(state()).toEqual({ text: "x", message: format, valid: false });
+    picker.value = "2026-12-11";
+    await expect(state()).toEqual({ text: "11/12/2026", message: "", valid: true });
+    await typeOver(picker, "x{Enter}");
+    form.reset();
+    await waitFor(() => expect(state()).toEqual({ text: "", message: "", valid: false }));
+    picker.removeAttribute("required");
+    await typeOver(picker, "x{Enter}");
+    await typeOver(picker, "{Backspace}");
+    await userEvent.tab();
+    await expect(state()).toEqual({ text: "", message: "", valid: true });
+
+    // Desligado, volta o de sempre.
+    await typeOver(picker, "x{Enter}");
+    picker.keepInvalid = false;
+    await expect(state()).toEqual({ text: "", message: "", valid: true });
+  }
+};
+
+// `en-US` é mês/dia, como `en`: 03/04/2026 é 4 de março, e era lido e enviado como 3 de abril. As outras tags do inglês
+// seguem em dia/mês. O formulário recebe a data ISO em qualquer ordem.
+export const RegionalDateOrder = {
+  render: () => {
+    const form = document.createElement("form");
+    const picker = createDatepicker({ input: true, mode: "date", name: "data" });
+    picker.setAttribute("lang", "en-US");
+    picker.setAttribute("label", "Due date");
+    form.append(picker);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const picker = canvasElement.querySelector("ark-datepicker") as Picker;
+    for (const [lang, order, sent] of [
+      ["pt-BR", "dd/mm/yyyy", "2026-04-03"],
+      ["en-GB", "dd/mm/yyyy", "2026-04-03"],
+      ["en_US", "mm/dd/yyyy", "2026-03-04"],
+      ["en-US", "mm/dd/yyyy", "2026-03-04"]
+    ]) {
+      picker.setAttribute("lang", lang);
+      picker.value = "";
+      const { placeholder } = fieldOf(picker);
+      await typeOver(picker, "03/04/2026");
+      await userEvent.tab();
+      await expect({ lang, order: placeholder, sent: new FormData(form).get("data") }).toEqual({ lang, order, sent });
+    }
+  }
+};
+
 export const CustomFormat = {
   args: { input: true, mode: "date", lang: "pt", format: "DD.MM.YYYY", placeholder: "dd.mm.aaaa" },
   render: Playground.render
@@ -547,6 +962,58 @@ export const InputDateTime = {
     const input = canvasElement.querySelector<HTMLInputElement>('[data-ark="input"]')!;
     const [y, m, d] = iso.split("-");
     await expect(input.value).toBe(`${d}/${m}/${y} 09:00`);
+  }
+};
+
+// `Limpar` esvazia a hora junto com a data, como apagar o texto do campo: ela continuava marcada no relógio, e a data
+// escolhida depois saía com a hora do registro anterior.
+export const ClearEmptiesTheTime = {
+  render: () => createDatepicker({ lang: "pt", mode: "datetime", value: "2026-12-10T10:30:00" }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const picker = canvasElement.querySelector("ark-datepicker") as Picker;
+    const changes: Array<string | null> = [];
+    picker.addEventListener("ark-change", (event) =>
+      changes.push((event as CustomEvent<{ value: string | null }>).detail.value)
+    );
+    const marked = (): Element[] => Array.from(picker.querySelectorAll('ark-clock [aria-selected="true"]'));
+    await expect(marked()).toHaveLength(2);
+
+    await userEvent.click(picker.querySelector('[data-ark="calendar-clear"]') as HTMLElement);
+    await expect(changes).toEqual([null]);
+    await userEvent.click(picker.querySelector('[data-date="2026-12-15"]') as HTMLElement);
+    await expect(picker.value).toBe("2026-12-15T00:00:00");
+
+    picker.value = "2026-12-10T10:30:00";
+    await userEvent.click(picker.querySelector('[data-ark="calendar-clear"]') as HTMLElement);
+    await expect(picker.value).toBe("");
+    await expect(marked()).toEqual([]);
+    await expect(changes).toEqual([null, "2026-12-15T00:00:00", null]);
+  }
+};
+
+// O botão diz o que abre, e o popup diz o que se faz nele: os dois se chamavam "Abrir calendário" também num campo só de
+// hora, que abre um relógio.
+export const ButtonAndPopupNames = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-3";
+    for (const mode of ["date", "time", "datetime"] as const) {
+      const picker = createDatepicker({ input: true, mode, lang: "pt" });
+      picker.setAttribute("label", { date: "Data", time: "Hora", datetime: "Data e hora" }[mode]);
+      wrap.append(picker);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const names = Array.from(canvasElement.querySelectorAll<HTMLElement>("ark-datepicker"), (picker) => [
+      toggleOf(picker).getAttribute("aria-label"),
+      popupOf(picker).getAttribute("aria-label")
+    ]);
+    await expect(names).toEqual([
+      ["Abrir calendário", "Escolher data"],
+      ["Abrir seletor de hora", "Escolher hora"],
+      ["Abrir calendário", "Escolher data e hora"]
+    ]);
   }
 };
 
@@ -757,11 +1224,14 @@ export const InputFieldAttributes = {
     for (const name of ["label", "helper", "required", "readonly", "size", "rounded", "autocomplete", "aria-label"]) {
       await expect({ name, has: inner("plain").hasAttribute(name) }).toEqual({ name, has: false });
     }
-    await expect(inner("plain").parentElement!.className).toBe("ark:relative ark:inline-block");
-    // Sem rótulo e mensagem o <input> tem a caixa do ark-input: ancorar o popup nele não o move.
+    await expect(inner("plain").parentElement!.className).toBe(
+      "ark:relative ark:inline-grid ark:h-full ark:max-w-full ark:grid-cols-1"
+    );
+    // Sem rótulo e mensagem o <input> ocupa o ark-input de ponta a ponta: ancorar o popup nele não o move. Só na
+    // horizontal: no WebKit a linha de texto do host é mais alta que o campo, e o ark-input a preenche.
     const box = (el: Element) => {
       const rect = el.getBoundingClientRect();
-      return [rect.left, rect.top, rect.width, rect.height].map(Math.round);
+      return [rect.left, rect.width].map(Math.round);
     };
     await expect(box(input("plain"))).toEqual(box(inner("plain")));
     await expect(inner("plain").getBoundingClientRect().width).toBeLessThan(300);
@@ -833,6 +1303,60 @@ export const DateOnlyEntryInDatetimeMode = {
   }
 };
 
+// Um dia ou uma hora que não existem (31 de fevereiro, a data zero do MySQL) e um texto sem data valem como campo vazio, no
+// texto, no calendário e no formulário. O campo mostrava 31/02/2026, o calendário marcava 3 de março, e o formulário
+// enviava o texto como veio.
+export const ImpossibleDateIsEmpty = {
+  render: () => {
+    const form = document.createElement("form");
+    form.addEventListener("submit", (event) => event.preventDefault());
+    const picker = createDatepicker({ input: true, mode: "date", lang: "pt", name: "data", value: "2026-02-31" });
+    picker.setAttribute("label", "Data");
+    const submit = document.createElement("button");
+    submit.textContent = "Enviar";
+    form.append(picker, submit);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const picker = canvasElement.querySelector("ark-datepicker") as Picker;
+    const seen = (value: string) => ({
+      value,
+      text: fieldOf(picker).value,
+      day: picker.querySelector<HTMLElement>('[data-ark="calendar-day"][aria-pressed="true"]')?.dataset.date ?? "",
+      sent: new FormData(form).get("data")
+    });
+
+    await expect(seen("2026-02-31")).toEqual({ value: "2026-02-31", text: "", day: "", sent: "" });
+    for (const value of ["2028-02-29", "2026-13-45", "2026-06-15", "0000-00-00", "abc"]) {
+      picker.value = value;
+      const valid = value === "2028-02-29" || value === "2026-06-15";
+      const text = value.split("-").reverse().join("/");
+      await expect(seen(value)).toEqual({
+        value,
+        text: valid ? text : "",
+        day: valid ? value : "",
+        sent: valid ? value : ""
+      });
+    }
+
+    // O Enter no campo volta a enviar o formulário, e passar por ele não mexe no valor do app.
+    let submits = 0;
+    let changes = 0;
+    form.addEventListener("submit", () => submits++);
+    picker.addEventListener("ark-change", () => changes++);
+    fieldOf(picker).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect([submits, changes, picker.value]).toEqual([1, 0, "abc"]);
+
+    picker.setAttribute("mode", "datetime");
+    picker.value = "2026-12-25T25:61";
+    await expect(seen("2026-12-25T25:61")).toEqual({ value: "2026-12-25T25:61", text: "", day: "", sent: "" });
+    picker.value = "2026-12-25T10:30";
+    await expect(fieldOf(picker).value).toBe("25/12/2026 10:30");
+  }
+};
+
 // O host é `display: block`: um `width` nele vale (um custom element nasce inline, onde a largura é ignorada).
 export const HostWidth = {
   render: () => {
@@ -847,6 +1371,106 @@ export const HostWidth = {
     const el = canvasElement.querySelector("ark-datepicker") as HTMLElement;
     await expect(getComputedStyle(el).display).toBe("block");
     await expect(Math.round(el.getBoundingClientRect().width)).toBe(200);
+  }
+};
+
+// Uma palavra longa (um e-mail) no rótulo ou na mensagem quebra dentro do campo: com a letra a 200% ela passava da tela, e
+// a página rolava de lado.
+export const LongWords = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-4";
+    for (const fullWidth of [false, true]) {
+      const picker = createDatepicker({ input: true, mode: "date", lang: "pt" });
+      picker.style.width = "12rem";
+      picker.toggleAttribute("full-width", fullWidth);
+      picker.setAttribute("label", "maria.fernanda.albuquerque@secretaria.exemplo.gov.br");
+      picker.setAttribute("error-message", "Avise maria.fernanda.albuquerque@secretaria.exemplo.gov.br");
+      wrap.append(picker);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const picker of canvasElement.querySelectorAll<HTMLElement>("ark-datepicker")) {
+      const { right } = picker.getBoundingClientRect();
+      for (const name of ["input-label", "input-error"]) {
+        const part = picker.querySelector(`[data-ark="${name}"]`) as HTMLElement;
+        await expect(part.scrollWidth, name).toBeLessThanOrEqual(part.clientWidth);
+        await expect(part.getBoundingClientRect().right, name).toBeLessThanOrEqual(right + 0.5);
+      }
+    }
+  }
+};
+
+// Sair do campo com Tab fecha o popup e segue para o próximo controle. Aberto, ele cobria esse controle, e o Esc dado
+// dali não o fechava: num diálogo, fechava a janela inteira. O foco que sai de dentro do calendário também o fecha.
+export const LeavingClosesThePopup = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid w-80 gap-4";
+    const picker = createDatepicker({ input: true, mode: "date", lang: "pt" });
+    picker.setAttribute("label", "Data");
+    picker.setAttribute("full-width", "");
+    const next = document.createElement("ark-input");
+    next.setAttribute("label", "Motivo");
+    wrap.append(picker, next);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const picker = canvasElement.querySelector("ark-datepicker") as Picker;
+    const popup = popupOf(picker);
+    const next = canvasElement.querySelector(".grid > ark-input input") as HTMLInputElement;
+    const closed = (): Promise<void> => waitFor(() => expect(popup.matches(":popover-open")).toBe(false));
+
+    // A tecla vai à mão: o Tab simulado não sabe que o popup, de saída, já não recebe foco (o do navegador sabe).
+    await userEvent.click(fieldOf(picker));
+    await openAndStill(popup);
+    await userEvent.keyboard("15/09/2026");
+    fireEvent.keyDown(fieldOf(picker), { key: "Tab" });
+    next.focus();
+    await closed();
+    await expect(popup.inert).toBe(true);
+    await expect(next).toHaveFocus();
+    await expect(picker.value).toBe("2026-09-15");
+
+    // De dentro do calendário, sem trazer o foco de volta; e, aberto de novo, ele volta a receber o foco.
+    fieldOf(picker).focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(document.activeElement).toHaveAttribute("data-date", "2026-09-15");
+    next.focus();
+    await closed();
+    await expect(next).toHaveFocus();
+  }
+};
+
+// Fora da página o popup fecha de verdade: o elemento deixava os ouvintes de rolagem e de tamanho no `window`, que o
+// prendiam na memória, e de volta à página o primeiro clique no campo não abria nada.
+export const ReopensAfterLeavingThePage = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => createDatepicker({ input: true, mode: "date", lang: "pt", value: "2026-06-15" }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const picker = canvasElement.querySelector("ark-datepicker") as Picker;
+    const parent = picker.parentElement as HTMLElement;
+    const added = spyOn(window, "addEventListener");
+    const removed = spyOn(window, "removeEventListener");
+    const listening = (type: string): number =>
+      added.mock.calls.filter(([name]) => name === type).length -
+      removed.mock.calls.filter(([name]) => name === type).length;
+
+    await userEvent.click(fieldOf(picker));
+    await expect([listening("scroll"), listening("resize")]).toEqual([1, 1]);
+    picker.remove();
+    await expect([listening("scroll"), listening("resize")]).toEqual([0, 0]);
+
+    parent.append(picker);
+    await expect(toggleOf(picker)).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(fieldOf(picker));
+    await waitFor(() => expect(popupOf(picker).matches(":popover-open")).toBe(true));
   }
 };
 

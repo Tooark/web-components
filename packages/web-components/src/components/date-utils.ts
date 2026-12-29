@@ -5,30 +5,38 @@
 // origem clássica de "clico no dia 4 e seleciona o 3".
 
 /**
- * Converte "YYYY-MM-DD" (ou data completa) em Date local; null se inválida. O que não é texto também dá null: um evento
- * vindo de uma API com um `end` numérico não pode derrubar os outros.
+ * Meia-noite local do dia lido, ou null se ele não existe: `new Date(2026, 1, 31)` não recusa, passa para 3 de março.
+ * Recusa também os anos de 0 a 99, que o construtor lê como 1900 e tantos.
+ */
+function existingDay(year: number, month: number, day: number): Date | null {
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : null;
+}
+
+/**
+ * Converte "YYYY-MM-DD" (ou data completa) em Date local; null se inválida ou impossível, como 31 de fevereiro. O que
+ * não é texto também dá null: um evento vindo de uma API com um `end` numérico não pode derrubar os outros.
  */
 export function parseLocalDate(value: string | null | undefined): Date | null {
   if (!value || typeof value !== "string") return null;
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
-  const parsed = match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : new Date(value);
+  if (match) return existingDay(Number(match[1]), Number(match[2]), Number(match[3]));
+  const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-/** Converte "YYYY-MM-DDTHH:mm[:ss]" (T ou espaço) em Date local; null se inválida ou se não é texto. */
+/**
+ * Converte "YYYY-MM-DDTHH:mm[:ss]" (T ou espaço) em Date local; null se não é texto ou se o dia ou a hora não existem.
+ * "24:00" é o fim do dia na ISO 8601, e vale: uma API o manda no `end` de um evento.
+ */
 export function parseLocalDateTime(value: string | null | undefined): Date | null {
   if (!value || typeof value !== "string") return null;
   const match = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(value.trim());
-  if (!match) return null;
-  const parsed = new Date(
-    Number(match[1]),
-    Number(match[2]) - 1,
-    Number(match[3]),
-    Number(match[4] || 0),
-    Number(match[5] || 0),
-    Number(match[6] || 0)
-  );
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
+  const day = match && existingDay(Number(match[1]), Number(match[2]), Number(match[3]));
+  if (!day) return null;
+  const [hours, minutes, seconds] = match.slice(4, 7).map((part) => Number(part || 0));
+  if (minutes > 59 || seconds > 59 || hours * 3600 + minutes * 60 + seconds > 86400) return null;
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate(), hours, minutes, seconds);
 }
 
 /** Inteiro com dois dígitos, preenchido com zero à esquerda. */
