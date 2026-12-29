@@ -779,7 +779,8 @@ export class ArkButton extends HTMLElementBase {
 
     if (wantsAnchor && !this.anchorEl) {
       const anchor = document.createElement("a");
-      anchor.className = "ark:absolute ark:inset-0 ark:rounded-[inherit] ark:outline-none";
+      // O anel é o do host (focus-within): o `ring-0` não deixa uma regra de foco do app, na layer base, pôr outro aqui.
+      anchor.className = "ark:absolute ark:inset-0 ark:rounded-[inherit] ark:outline-none ark:focus-visible:ring-0";
       this.appendChild(anchor);
       this.anchorEl = anchor;
     } else if (!wantsAnchor && this.anchorEl) {

@@ -293,6 +293,27 @@ export const AutosizeMaxRows = {
   }
 };
 
+// Um e-mail no rótulo, na ajuda ou na mensagem quebra a linha: inteiro, ele alargava a página no celular com a letra grande.
+export const LongWordsFit = {
+  render: () => {
+    const email = "maria.fernanda.de.souza.albuquerque@exemplo.com.br";
+    const wrap = createStack();
+    wrap.append(
+      createTextarea({ label: email, helper: `Avisaremos em ${email}` }),
+      createTextarea({ label: "Convite", errorMessage: `Sem acesso: ${email}` })
+    );
+    for (const host of Array.from(wrap.children) as HTMLElement[]) host.style.width = "12rem";
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const parts = canvasElement.querySelectorAll(
+      '[data-ark="textarea-label"], [data-ark="textarea-helper"], [data-ark="textarea-error"]'
+    );
+    await expect(parts).toHaveLength(4);
+    for (const part of parts) await expect(part.scrollWidth).toBeLessThanOrEqual(part.clientWidth);
+  }
+};
+
 export const TypingUpdatesValue = {
   render: () => {
     const el = createTextarea({ label: "Nota", testid: "campo-nota" });

@@ -1,5 +1,5 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, Input, inject } from "@angular/core";
-import type { ArkIntent, ArkLang, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
+import type { ArkInputType, ArkIntent, ArkLang, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
 import { ArkInput as ArkInputElement } from "@tooark/web-components";
 import { ensureTooarkElementsRegistered } from "./register";
 
@@ -56,7 +56,8 @@ export class ArkInputComponent {
   }
 
   @Input() testid: string | undefined;
-  @Input() type = "text";
+  /** Tipo do campo; um fora da lista vira "text". */
+  @Input() type: ArkInputType | (string & {}) = "text";
   @Input() label: string | undefined;
   @Input() placeholder: string | undefined;
   @Input() value: string | undefined;

@@ -5,6 +5,16 @@
  * do ark-input, os slides do ark-carousel) sem tocar neles.
  */
 @layer components.ark-structure {
+  /* ---------- Anel de foco: sem o afastamento de uma regra do app ---------- */
+
+  /* O Tailwind do app usa as mesmas variáveis --tw-*, que o prefixo `ark` não renomeia: o `ring-offset` de uma regra de
+     foco dele na layer base afastava da borda o anel dos campos, e não o do botão. Todo anel da biblioteca vem de uma
+     classe `ark:`; quem tem afastamento próprio (checkbox, radio, switch) o declara numa utility, que vence esta regra.
+     O `ark:` só vale no começo de uma classe: `dark:`, do app, também termina assim. */
+  :where([class^="ark:"], [class*=" ark:"]) {
+    --tw-ring-offset-width: 0px;
+  }
+
   /* ---------- Partes com z-index alto: ficam dentro do próprio componente ---------- */
 
   /* A linha dos dias da agenda, o cabeçalho da gaveta no fluxo, os controles do carrossel e os do menu lateral usam

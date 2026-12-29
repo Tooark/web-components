@@ -1,4 +1,4 @@
-import type { ArkIntent, ArkLang, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
+import type { ArkInputType, ArkIntent, ArkLang, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
 import { ArkInput as ArkInputElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
@@ -10,7 +10,8 @@ export const ArkInput = defineComponent({
   props: {
     /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
     testid: { type: String, default: undefined },
-    type: { type: String, default: "text" },
+    /** Tipo do campo; um fora da lista vira "text". */
+    type: { type: String as PropType<ArkInputType | (string & {})>, default: "text" },
     label: { type: String, default: undefined },
     placeholder: { type: String, default: undefined },
     value: { type: String, default: undefined },
