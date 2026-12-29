@@ -308,6 +308,8 @@ export const FocusRingFits = {
   render: () => make("ark-clock", { value: "00:59", lang: "pt" }),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const clock = canvasElement.querySelector<HTMLElement>("ark-clock")!;
+    // As colunas acabam de se centralizar logo depois do primeiro desenho.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     for (const [name, value] of [
       ["hours", 0],
       ["hours", 23],
@@ -315,12 +317,15 @@ export const FocusRingFits = {
     ] as const) {
       const chosen = option(clock, name, value);
       chosen.focus();
-      await waitFor(() => expect(getComputedStyle(chosen).boxShadow).toContain("0px 0px 0px 2px"));
-      const box = column(clock, name).getBoundingClientRect();
-      const inner = chosen.getBoundingClientRect();
-      const room = [inner.left - box.left, box.left + column(clock, name).clientWidth - inner.right];
-      room.push(value === 0 ? inner.top - box.top : box.bottom - inner.bottom);
-      await expect(room.every((space) => space >= 2)).toBe(true);
+      // No WebKit a coluna só rola até a opção no quadro seguinte ao foco, e o anel pode chegar antes dela.
+      await waitFor(() => {
+        expect(getComputedStyle(chosen).boxShadow).toContain("0px 0px 0px 2px");
+        const box = column(clock, name).getBoundingClientRect();
+        const inner = chosen.getBoundingClientRect();
+        const room = [inner.left - box.left, box.left + column(clock, name).clientWidth - inner.right];
+        room.push(value === 0 ? inner.top - box.top : box.bottom - inner.bottom);
+        expect(Math.min(...room)).toBeGreaterThanOrEqual(2);
+      });
     }
   }
 };
