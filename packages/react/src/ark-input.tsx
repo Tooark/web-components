@@ -4,6 +4,7 @@ import React, { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { useArkHost } from "./use-ark-host.js";
+import { useFieldValue } from "./use-field-value.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
 
 export type ArkInputProps = PropsWithChildren<
@@ -74,6 +75,7 @@ export const ArkInput = forwardRef<ArkInputElement, ArkInputProps>(
       ...rest
     } = props;
     const [ref, setRef] = useForwardedRef<ArkInputElement>(forwardedRef);
+    const value = useFieldValue(ref, rest.value, rest.type?.toLowerCase() === "password");
 
     useEffect(() => {
       ensureTooarkElementsRegistered(ArkInputElement);
@@ -95,6 +97,7 @@ export const ArkInput = forwardRef<ArkInputElement, ArkInputProps>(
 
     const attrs: Record<string, unknown> = {
       ...domAttrs(rest),
+      value,
       ref: setRef,
       class: className,
       "error-message": errorMessage,

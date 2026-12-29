@@ -314,6 +314,71 @@ export const ControlledByTheApp = {
   }
 };
 
+// Um framework cria de novo o campo que volta à tela e grava `value` antes de o pôr na página. Sem o <input>, a
+// propriedade vai para o atributo, que é o valor inicial e aparece no HTML: a senha que a pessoa digitou não pode ficar
+// lá. O atributo que o app escreveu e os outros tipos continuam como estavam.
+export const PasswordSetBeforeInsertion = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const form = document.createElement("form");
+    form.className = "flex w-72 flex-col gap-3";
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const insert = (type: string, fill: (el: HTMLElement & { value: string | null }) => void): HTMLInputElement => {
+      const el = document.createElement("ark-input") as unknown as HTMLElement & { value: string | null };
+      el.setAttribute("type", type);
+      el.setAttribute("label", `Campo ${form.childElementCount + 1}`);
+      fill(el);
+      form.append(el);
+      return el.querySelector("input") as HTMLInputElement;
+    };
+    const attributeOf = (input: HTMLInputElement) => input.closest("ark-input")?.getAttribute("value") ?? null;
+
+    const secrets = [
+      insert("password", (el) => {
+        el.value = "S3nha";
+      }),
+      // Gravada antes de a tag ser registrada: uma propriedade comum do nó, que o elemento reaplica ao conectar.
+      insert("password", (el) => {
+        Object.defineProperty(el, "value", { value: "S3nha", writable: true, enumerable: true, configurable: true });
+      })
+    ];
+    for (const input of secrets) {
+      await expect(input).toHaveValue("S3nha");
+      await expect(attributeOf(input)).toBeNull();
+    }
+    await expect(form.outerHTML).not.toContain("S3nha");
+    // O texto do campo não depende mais do atributo: tirá-lo da página e devolvê-lo não o apaga.
+    const host = secrets[0].closest("ark-input") as HTMLElement;
+    host.remove();
+    form.prepend(host);
+    await expect(secrets[0]).toHaveValue("S3nha");
+    await expect(form.outerHTML).not.toContain("S3nha");
+
+    const written = [
+      insert("password", (el) => el.setAttribute("value", "padrão")),
+      insert("password", (el) => {
+        el.value = "S3nha";
+        el.setAttribute("value", "padrão");
+      }),
+      insert("text", (el) => {
+        el.value = "padrão";
+      })
+    ];
+    for (const input of written) {
+      await expect(input).toHaveValue("padrão");
+      await expect(attributeOf(input)).toBe("padrão");
+    }
+
+    form.reset();
+    await waitFor(() => expect(secrets[0]).toHaveValue(""));
+    for (const input of written) await expect(input).toHaveValue("padrão");
+  }
+};
+
 export const WithPrefix = {
   args: { label: "Preco", placeholder: "0,00", prefix: "R$" },
   render: Playground.render,

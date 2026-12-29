@@ -1,6 +1,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, Input, inject } from "@angular/core";
 import type { ArkInputType, ArkIntent, ArkLang, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
 import { ArkInput as ArkInputElement } from "@tooark/web-components";
+import { FieldValue } from "./field-value";
 import { ensureTooarkElementsRegistered } from "./register";
 
 @Component({
@@ -13,7 +14,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.type]="type"
     [attr.label]="label"
     [attr.placeholder]="placeholder"
-    [attr.value]="value"
+    [attr.value]="field.initial"
     [attr.name]="name"
     [attr.size]="size"
     [attr.intent]="intent"
@@ -92,5 +93,11 @@ export class ArkInputComponent {
 
   get spellcheckAttr(): string | null {
     return this.spellcheck === undefined ? null : String(this.spellcheck);
+  }
+
+  protected readonly field = new FieldValue();
+
+  ngDoCheck(): void {
+    this.field.update(this.value, () => this.element, this.type?.toLowerCase() === "password");
   }
 }

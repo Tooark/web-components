@@ -169,6 +169,7 @@ import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectDatepickerRefusedWrapper, REFUSED_PROPS } from "./datepicker-refused-wrapper";
 import { SAMPLE_SPEC, SAMPLE_STEPS } from "./diagram-sample";
 import { expectDiagramWrapper } from "./diagram-wrapper";
+import { expectFieldValueWrapper } from "./field-value-wrapper";
 import { expectFormDefaultsWrapper } from "./form-default-wrapper";
 import { expectFormNameWrapper } from "./form-name-wrapper";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
@@ -2604,6 +2605,83 @@ export const VueRadioGroupValue = {
       value.value = props.value;
       await nextTick();
     });
+    await expect(problems).toEqual([]);
+    app.unmount();
+  }
+};
+
+// O valor do campo no estado do app, como no README (ver field-value-wrapper.ts): o que a pessoa digita não vai para o
+// HTML, nem a senha quando o campo volta à tela, e um reset volta ao valor inicial.
+function FieldValueScreen(): ReactNode {
+  const [state, setState] = useState({ nome: "Ana", nota: "Ligar", senha: "" });
+  const [shown, setShown] = useState(true);
+  const bind = (name: keyof typeof state) => ({
+    name,
+    value: state[name],
+    onInput: (event: Event) => {
+      const { value } = event.target as HTMLInputElement;
+      setState((current) => ({ ...current, [name]: value }));
+    }
+  });
+  return createElement(
+    "form",
+    null,
+    createElement(ReactArkInput, { label: "Nome", ...bind("nome") }),
+    createElement(ReactArkTextarea, { label: "Nota", ...bind("nota") }),
+    shown && createElement(ReactArkInput, { label: "Senha", type: "password", ...bind("senha") }),
+    createElement("button", { type: "button", "data-step": "", onClick: () => setShown(!shown) }, "Passo"),
+    createElement("output", null, `${state.nome.length}/${state.nota.length}/${state.senha.length}`)
+  );
+}
+
+export const ReactFieldValue = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    reactRoot(canvasElement, errors)(createElement(FieldValueScreen));
+    await expectFieldValueWrapper(canvasElement);
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueFieldValue = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const state = ref({ nome: "Ana", nota: "Ligar", senha: "" });
+    const shown = ref(true);
+    const bind = (name: keyof typeof state.value) => ({
+      name,
+      value: state.value[name],
+      onInput: (event: Event) => {
+        state.value[name] = (event.target as HTMLInputElement).value;
+      }
+    });
+    const app = createApp({
+      setup: () => () =>
+        h("form", null, [
+          h(VueArkInput, { label: "Nome", ...bind("nome") }),
+          h(VueArkTextarea, { label: "Nota", ...bind("nota") }),
+          shown.value ? h(VueArkInput, { label: "Senha", type: "password", ...bind("senha") }) : null,
+          h(
+            "button",
+            {
+              type: "button",
+              "data-step": "",
+              onClick: () => {
+                shown.value = !shown.value;
+              }
+            },
+            "Passo"
+          ),
+          h("output", `${state.value.nome.length}/${state.value.nota.length}/${state.value.senha.length}`)
+        ])
+    });
+    app.config.warnHandler = (warning) => problems.push(warning);
+    app.config.errorHandler = (error) => problems.push(String(error));
+    app.mount(mountPoint(canvasElement));
+    await nextTick();
+    await expectFieldValueWrapper(canvasElement);
     await expect(problems).toEqual([]);
     app.unmount();
   }

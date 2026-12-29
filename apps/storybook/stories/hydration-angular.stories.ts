@@ -214,6 +214,45 @@ export const LatePartKeepsWorking = {
   }
 };
 
+const FIELDS_APP = `
+  <ark-input-wrapper label="Nome" name="nome" [value]="'Ana'"></ark-input-wrapper>
+  <ark-input-wrapper label="Senha" name="senha" type="password" [value]="'S3nha'"></ark-input-wrapper>
+  @if (arrived()) {
+    <ark-input-wrapper label="Cidade" name="cidade" [value]="'Recife'"></ark-input-wrapper>
+    <ark-input-wrapper label="Chave" name="chave" type="password" [value]="'Ch4ve'"></ark-input-wrapper>
+  }`;
+
+// O valor com que o campo abre vem no HTML do servidor, e o que a pessoa digitou antes de o Angular assumir aquela parte
+// da página fica. Uma senha que já está no estado não aparece no HTML, nem no do servidor: ela chega ao campo no
+// navegador.
+export const FieldValues = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const server = await renderOnServer(canvasElement, FIELDS_APP, routedApp(true));
+    await expect(server.html).toContain('value="Ana"');
+    await expect(server.html).toContain('value="Recife"');
+    await expect(server.html).not.toMatch(/S3nha|Ch4ve/);
+
+    const page = await openPage(canvasElement);
+    const { app, problems } = await openApp(page, FIELDS_APP, server, routedApp(false));
+    const field = (name: string) =>
+      page.document.querySelector(`ark-input[name="${name}"] input`) as HTMLInputElement | null;
+    await waitFor(() => expect(field("cidade")?.value).toBe("Recife"), { timeout: 5000 });
+    await expect(field("nome")?.value).toBe("Ana");
+    await expect(field("senha")?.value).toBe("S3nha");
+    const city = field("cidade") as HTMLInputElement;
+    city.value = "Olinda";
+    city.dispatchEvent(new page.Event("input", { bubbles: true }));
+
+    await arrive(app);
+    await expect(field("cidade")).toBe(city);
+    await expect(city.value).toBe("Olinda");
+    await expect(field("chave")?.value).toBe("Ch4ve");
+    await expect(page.document.body.innerHTML).not.toMatch(/S3nha|Ch4ve/);
+    await expect(problems).toEqual([]);
+  }
+};
+
 // Na página hidratada o Angular já escuta o elemento quando ele é registrado, então quem para um evento no host chega
 // depois dele. Cada ação continua valendo um evento.
 export const EachActionOnce = {
