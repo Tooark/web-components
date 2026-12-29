@@ -368,7 +368,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       type: "client | server",
       default: "client"
     },
-    loading: "Em `server`, mostra a string `searching` enquanto o app busca.",
+    loading: "Em `server`, mostra e anuncia a string `searching` enquanto o app busca.",
     clearable: "Botão de limpar a escolha (só ponteiro).",
     placeholder: "Texto do campo vazio."
   },

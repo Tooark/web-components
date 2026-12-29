@@ -28,41 +28,44 @@ const CLEAR_SVG = `<svg class="ark:h-full ark:w-full" viewBox="0 0 20 20" fill="
 /** Marca da opção escolhida na lista. */
 const CHECK_SVG = `<svg class="ark:h-4 ark:w-4 ark:shrink-0" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 10.5l3.5 3.5L15 7" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
 
-/** Altura do campo (token --ark-size-*), recuo, texto e tamanho dos botões por size; o recuo direito reserva os botões. */
+/**
+ * Altura do campo (token --ark-size-*), recuo e texto por size. Os botões têm 24 px de lado em todos (o alvo mínimo da
+ * WCAG 2.5.8), que o recuo direito do campo reserva; `button` é a folga em volta do ícone, que muda de tamanho.
+ */
 const SIZES: Record<ArkSize, { field: string; clearable: string; label: string; button: string; option: string }> = {
   xs: {
-    field: "ark:min-h-(--ark-size-xs) ark:py-0.5 ark:pr-7 ark:pl-2 ark:text-xs",
-    clearable: "ark:pr-12",
+    field: "ark:min-h-(--ark-size-xs) ark:py-0.5 ark:pr-8 ark:pl-2 ark:text-xs",
+    clearable: "ark:pr-14.5",
     label: "ark:text-2xs",
-    button: "ark:h-3.5 ark:w-3.5",
+    button: "ark:p-1.75",
     option: "ark:px-2 ark:py-1 ark:text-xs"
   },
   sm: {
     field: "ark:min-h-(--ark-size-sm) ark:py-1 ark:pr-8 ark:pl-2.5 ark:text-xs",
-    clearable: "ark:pr-14",
+    clearable: "ark:pr-14.5",
     label: "ark:text-2xs",
-    button: "ark:h-3.5 ark:w-3.5",
+    button: "ark:p-1.75",
     option: "ark:px-2.5 ark:py-1.5 ark:text-xs"
   },
   md: {
     field: "ark:min-h-(--ark-size-md) ark:py-1.5 ark:pr-9 ark:pl-3 ark:text-sm",
     clearable: "ark:pr-16",
     label: "ark:text-xs",
-    button: "ark:h-4 ark:w-4",
+    button: "ark:p-1.5",
     option: "ark:px-3 ark:py-1.5 ark:text-sm"
   },
   lg: {
     field: "ark:min-h-(--ark-size-lg) ark:py-2 ark:pr-10 ark:pl-4 ark:text-base",
     clearable: "ark:pr-18",
     label: "ark:text-sm",
-    button: "ark:h-4 ark:w-4",
+    button: "ark:p-1.5",
     option: "ark:px-4 ark:py-2 ark:text-base"
   },
   xl: {
     field: "ark:min-h-(--ark-size-xl) ark:py-2.5 ark:pr-12 ark:pl-5 ark:text-lg",
     clearable: "ark:pr-20",
     label: "ark:text-base",
-    button: "ark:h-5 ark:w-5",
+    button: "ark:p-1",
     option: "ark:px-5 ark:py-2.5 ark:text-lg"
   }
 };
@@ -335,10 +338,13 @@ export class ArkCombobox extends HTMLElementBase {
       this.choose(null);
       this.inputEl?.focus();
     });
+    // Fora do Tab, porque no teclado a seta abre a lista, mas à vista do leitor de tela: num celular ele não tem seta, e
+    // nada dizia que digitar abriria a lista.
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.tabIndex = -1;
-    toggle.setAttribute("aria-hidden", "true");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-controls", `${this.baseId}-listbox`);
     toggle.innerHTML = CHEVRON_SVG;
     toggle.addEventListener("click", () => {
       if (this.popupOpen) {
@@ -359,10 +365,12 @@ export class ArkCombobox extends HTMLElementBase {
     list.addEventListener("click", this.handleOptionClick);
     const empty = document.createElement("p");
     // Redefine o que o UA dá a [popover]; left/top vêm inline do posicionamento e o display, fechado, do components.css.
+    // Da largura da maior opção (`w-max`, onde quer que o campo esteja na janela) até a janela menos 8 px de cada lado:
+    // só um rótulo mais longo que isso quebra a linha.
     const popup = document.createElement("div");
     popup.setAttribute("popover", "manual");
     popup.className =
-      "ark:fixed ark:inset-auto ark:m-0 ark:overflow-hidden ark:rounded-lg ark:border ark:border-border ark:bg-surface ark:p-0 ark:text-fg ark:shadow-lg";
+      "ark:fixed ark:inset-auto ark:m-0 ark:w-max ark:max-w-[calc(100%-1rem)] ark:overflow-hidden ark:rounded-lg ark:border ark:border-border ark:bg-surface ark:p-0 ark:text-fg ark:shadow-lg";
     popup.append(list, empty);
 
     const message = document.createElement("p");
@@ -546,25 +554,34 @@ export class ArkCombobox extends HTMLElementBase {
     if (!this.popupEl || !this.inputEl || this.popupOpen) return;
     if (this.hasAttribute("disabled") || this.inputEl.readOnly) return;
     this.popupOpen = true;
-    this.inputEl.setAttribute("aria-expanded", "true");
+    this.syncExpanded();
     this.renderList();
     document.addEventListener("pointerdown", this.handleOutsidePointer, true);
-    // A lista acompanha a largura do campo; showPopover() antes de medir, para o painel ter caixa.
-    this.popupEl.style.minWidth = `${this.inputEl.offsetWidth}px`;
+    // A lista acompanha a largura do campo, sem passar da janela quando ele vai de ponta a ponta (`min-width` vence
+    // `max-width`); showPopover() antes de medir, para o painel ter caixa.
+    this.popupEl.style.minWidth = `min(${this.inputEl.offsetWidth}px, 100% - 1rem)`;
     void openPopover(this.popupEl, "fade", { duration: "quick" });
     this.disposePosition?.();
     this.disposePosition = positionAnchored(this.popupEl, this.inputEl, { side: "bottom", align: "start", offset: 4 });
+    // De novo com a lista à vista: escondida ela não rola, e a escolhida longe do começo ficava fora da caixa.
+    this.paintActive();
   }
 
   private closePopup(): void {
     if (!this.popupEl || !this.popupOpen) return;
     this.popupOpen = false;
-    this.inputEl?.setAttribute("aria-expanded", "false");
+    this.syncExpanded();
     this.inputEl?.removeAttribute("aria-activedescendant");
     document.removeEventListener("pointerdown", this.handleOutsidePointer, true);
     this.disposePosition?.();
     this.disposePosition = null;
     void closePopover(this.popupEl, "fade", { duration: "quick" });
+  }
+
+  private syncExpanded(): void {
+    const expanded = this.popupOpen ? "true" : "false";
+    this.inputEl?.setAttribute("aria-expanded", expanded);
+    this.toggleEl?.setAttribute("aria-expanded", expanded);
   }
 
   // Opções da lista agora: todas sem texto digitado (ou em `mode="server"`), senão as que contêm o texto no rótulo
@@ -601,7 +618,7 @@ export class ArkCombobox extends HTMLElementBase {
       const text = document.createElement("span");
       text.className = "ark:flex ark:min-w-0 ark:flex-1 ark:flex-col";
       const name = document.createElement("span");
-      name.className = "ark:truncate";
+      name.className = "ark:break-words";
       name.textContent = option.label ?? String(option.value);
       // Um rótulo noutro idioma é lido com a pronúncia dele (WCAG 3.1.2), como no ark-select.
       if (option.lang) name.lang = option.lang;
@@ -609,7 +626,7 @@ export class ArkCombobox extends HTMLElementBase {
       if (option.description) {
         const description = document.createElement("span");
         // Na opção ativa, a cor do nome: o cinza não chega a 4,5:1 sobre o tom suave de `danger` e `info`.
-        description.className = "ark:truncate ark:text-xs ark:text-fg-muted ark:group-aria-selected:text-inherit";
+        description.className = "ark:break-words ark:text-xs ark:text-fg-muted ark:group-aria-selected:text-inherit";
         description.textContent = option.description;
         text.append(description);
       }
@@ -653,14 +670,21 @@ export class ArkCombobox extends HTMLElementBase {
     }
   }
 
-  // Quantas opções sobraram, anunciado depois de uma pausa na digitação (uma região viva por tecla seria ruído).
+  // Quantas opções sobraram, anunciado depois de uma pausa na digitação (uma região viva por tecla seria ruído). Com
+  // `loading` a lista está vazia à espera do app, e o anúncio é o texto que ela mostra, não "nenhum resultado".
   private announceResults(locale: ArkLocale): void {
     if (this.announceTimer) clearTimeout(this.announceTimer);
     this.announceTimer = setTimeout(() => {
       this.announceTimer = null;
       if (!this.popupOpen) return;
       const count = this.shown.length;
-      announce(count === 0 ? locale.noResults : locale.resultCount.replace("{count}", String(count)));
+      announce(
+        this.loading
+          ? locale.searching
+          : count === 0
+            ? locale.noResults
+            : locale.resultCount.replace("{count}", String(count))
+      );
     }, 400);
   }
 
@@ -719,28 +743,33 @@ export class ArkCombobox extends HTMLElementBase {
 
     this.buttonsEl.className = "ark:inline-flex ark:items-center ark:gap-0.5 ark:text-fg-muted";
     const button =
-      "ark:inline-flex ark:items-center ark:justify-center ark:rounded-sm ark:p-0.5 ark:hover:text-fg ark:disabled:pointer-events-none";
+      "ark:inline-flex ark:size-6 ark:items-center ark:justify-center ark:rounded-sm ark:hover:text-fg ark:disabled:pointer-events-none";
     if (this.toggleEl) {
       this.toggleEl.className = [button, "ark:cursor-pointer", size.button].join(" ");
       this.toggleEl.disabled = disabled;
+      this.toggleEl.setAttribute("aria-label", locale.showOptions);
     }
     if (this.clearEl) {
       this.clearEl.className = [button, "ark:cursor-pointer", size.button].join(" ");
       this.clearEl.setAttribute("aria-label", locale.clear);
       this.clearEl.title = locale.clear;
     }
-    this.listEl.className = "ark:max-h-64 ark:overflow-y-auto ark:py-1";
+    // Numa janela baixa, a altura dela menos 8 px em cima e embaixo e a borda do popup. Não é uma porcentagem porque o
+    // popup tem a altura do conteúdo.
+    this.listEl.className = "ark:max-h-[min(16rem,100dvh-1rem-2px)] ark:overflow-y-auto ark:py-1";
 
     this.labelEl.textContent = labelText;
     this.labelEl.hidden = !labelText;
-    this.labelEl.className = ["ark:mb-1 ark:block ark:font-medium ark:text-fg-soft", size.label].join(" ");
+    this.labelEl.className = ["ark:mb-1 ark:block ark:font-medium ark:break-words ark:text-fg-soft", size.label].join(
+      " "
+    );
 
     const errorMessage = this.getAttribute("error-message") || "";
     const message = errorMessage || this.getAttribute("helper") || "";
     this.messageEl.textContent = message;
     this.messageEl.hidden = !message;
     this.messageEl.className = [
-      "ark:mt-1 ark:text-xs",
+      "ark:mt-1 ark:text-xs ark:break-words",
       errorMessage ? "ark:text-danger-soft-fg" : "ark:text-fg-muted"
     ].join(" ");
     if (message) {

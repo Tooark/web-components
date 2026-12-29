@@ -100,6 +100,12 @@ function createCombobox(args: Partial<StoryArgs> & { value?: string; name?: stri
 const optionNames = (el: HTMLElement): string[] =>
   Array.from(el.querySelectorAll('[role="option"]')).map((item) => item.querySelector("span span")?.textContent ?? "");
 
+const part = <T extends HTMLElement = HTMLElement>(el: HTMLElement, name: string): T =>
+  el.querySelector<T>(`[data-ark="combobox-${name}"]`)!;
+
+/** O que o leitor de tela ouviu por último. */
+const spoken = (): string => document.querySelector('[data-ark="announcer-polite"]')?.textContent ?? "";
+
 export const Playground = {
   render: (args: StoryArgs) => createCombobox(args)
 };
@@ -113,6 +119,79 @@ export const Sizes = {
       wrap.append(createCombobox({ size, placeholder: `size="${size}"`, value: "ana", clearable: true }));
     }
     return wrap;
+  }
+};
+
+// Abrir e limpar têm 24 px de lado em todos os tamanhos (WCAG 2.5.8), com o ícone de sempre e sem cobrir o texto. Eles
+// ficam por cima do campo, que também é clicável e não abre a lista: quem errava o botão por pouco acertava o campo.
+export const ButtonTargets = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => Sizes.render(),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const icons = { xs: 10, sm: 10, md: 12, lg: 12, xl: 16 };
+    for (const el of Array.from(canvasElement.querySelectorAll<ComboboxEl>("ark-combobox"))) {
+      const size = el.getAttribute("size") as ArkSize;
+      const measure = (clearable: boolean) => {
+        el.toggleAttribute("clearable", clearable);
+        const field = el.inputElement.getBoundingClientRect();
+        const style = getComputedStyle(el.inputElement);
+        const textEnd = field.right - Number.parseFloat(style.borderRightWidth) - Number.parseFloat(style.paddingRight);
+        const buttons = [part(el, "clear"), part(el, "toggle")].filter((button) => !button.hidden);
+        return {
+          size,
+          height: Math.round(field.height),
+          buttons: buttons.map((button) => {
+            const box = button.getBoundingClientRect();
+            const middle = [box.left + box.width / 2, box.top + box.height / 2];
+            return {
+              box: [Math.round(box.width), Math.round(box.height)],
+              icon: Math.round(button.querySelector("svg")!.getBoundingClientRect().width),
+              // A 10 px do centro, para os dois lados, o clique ainda é do botão.
+              hit: [-10, 10].every(
+                (x) => document.elementFromPoint(middle[0] + x, middle[1])?.closest("button") === button
+              )
+            };
+          }),
+          coversText: Math.min(...buttons.map((button) => button.getBoundingClientRect().left)) < textEnd - 1
+        };
+      };
+      const button = { box: [24, 24], icon: icons[size], hit: true };
+      const height = { xs: 24, sm: 28, md: 36, lg: 44, xl: 52 }[size];
+      await expect(measure(true)).toEqual({ size, height, buttons: [button, button], coversText: false });
+      await expect(measure(false)).toEqual({ size, height, buttons: [button], coversText: false });
+    }
+  }
+};
+
+// O botão que abre a lista chega ao leitor de tela, com nome e estado, e continua fora do Tab: num celular não há seta
+// para abri-la, e nada dizia que digitar a abriria.
+export const ButtonOpensTheList = {
+  render: () => createCombobox({ label: "Responsável", lang: "pt" }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-combobox") as ComboboxEl;
+    const toggle = within(el).getByRole("button", { name: "Mostrar opções" });
+    await expect(toggle.tabIndex).toBe(-1);
+    await expect(toggle).toHaveAttribute("aria-controls", el.querySelector('[role="listbox"]')!.id);
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(optionNames(el)).toHaveLength(PEOPLE.length);
+    await expect(document.activeElement).toBe(el.inputElement);
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    // O estado acompanha a lista também quando ela abre e fecha pelo teclado.
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await userEvent.keyboard("{Escape}");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    el.setAttribute("lang", "es");
+    await expect(toggle).toHaveAccessibleName("Mostrar opciones");
+    el.setAttribute("lang", "en");
+    await expect(toggle).toHaveAccessibleName("Show options");
   }
 };
 
@@ -345,7 +424,7 @@ export const EscapeAndPointer = {
   }
 };
 
-// mode="server": nada é filtrado, o app troca as opções a partir do ark-query; `loading` mostra "Buscando...".
+// mode="server": nada é filtrado, o app troca as opções a partir do ark-query; `loading` mostra e anuncia "Buscando…".
 export const ServerMode = {
   render: () => {
     const el = createCombobox({ label: "Pessoa", lang: "pt" });
@@ -367,11 +446,152 @@ export const ServerMode = {
     });
     await userEvent.type(el.inputElement, "zz");
     await expect(el.querySelector('[data-ark="combobox-empty"]')).toHaveTextContent("Buscando");
+    // O anúncio é o que a lista mostra: ele dizia "Nenhum resultado" antes de a resposta chegar.
+    await waitFor(() => expect(spoken()).toMatch(/^(Buscando…|Nenhum resultado)$/));
+    await expect(spoken()).toBe("Buscando…");
     await expect(replies.length).toBeGreaterThan(0);
     replies.at(-1)?.();
     await waitFor(() => expect(optionNames(el)).toEqual(["Ana Souza", "João Lima"]));
+    await waitFor(() => expect(spoken()).toBe("Resultados: 2"));
     await userEvent.keyboard("{Enter}");
     await expect(el.value).toBe("ana");
+  }
+};
+
+const LONG_OPTIONS: ArkComboboxOption[] = Array.from({ length: 8 }, (_, index) => ({
+  value: String(index + 1),
+  label: `Convênio de cooperação técnica com a Secretaria de Educação nº ${index + 1}`,
+  description: `convenio.de.cooperacao.tecnica.${index + 1}@secretaria.educacao.exemplo.gov.br`
+}));
+
+// Numa tela estreita e baixa (ou com o zoom em 400%) a lista cabe na janela, também com o campo de ponta a ponta: o rótulo
+// longo quebra a linha e a lista rola por dentro. O fim do texto e a opção ativa ficavam fora da tela, sem como chegar lá.
+export const SmallScreen = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  globals: { viewport: { value: "story" } },
+  parameters: {
+    layout: "fullscreen",
+    viewport: { options: { story: { name: "320 × 256", styles: { width: "320px", height: "256px" } } } }
+  },
+  render: () => {
+    const el = createCombobox({ label: "Convênio", lang: "pt" });
+    el.style.width = "100%";
+    el.options = LONG_OPTIONS;
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-combobox") as ComboboxEl;
+    const popup = part(el, "popup");
+    el.inputElement.focus();
+    // Aberta pela seta para cima, a ativa é a última.
+    await userEvent.keyboard("{ArrowUp}");
+    await waitFor(() => expect(popup.matches(":popover-open")).toBe(true));
+    const box = popup.getBoundingClientRect();
+    await expect(box.left).toBeGreaterThanOrEqual(0);
+    await expect(box.top).toBeGreaterThanOrEqual(0);
+    await expect(box.right).toBeLessThanOrEqual(window.innerWidth);
+    await expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
+
+    const active = popup.querySelector<HTMLElement>('[role="option"][aria-selected="true"]')!;
+    await expect(active).toHaveTextContent("nº 8");
+    await expect(active.getBoundingClientRect().top).toBeGreaterThanOrEqual(box.top);
+    await expect(active.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom);
+    for (const line of Array.from(active.querySelectorAll<HTMLElement>("span span"))) {
+      await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+      await expect(line.getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
+    }
+  }
+};
+
+// Numa janela larga a opção longa continua numa linha só, também com o campo encostado na direita: a lista desliza para a
+// esquerda, em vez de se apertar no espaço que sobra ao lado dele.
+export const LongOptionsAtTheRightEdge = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex justify-end";
+    const el = createCombobox({ label: "Convênio", lang: "pt" });
+    el.style.width = "14rem";
+    el.options = LONG_OPTIONS;
+    wrap.append(el);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-combobox") as ComboboxEl;
+    // Também ao reabrir, quando a posição da vez anterior ainda está no estilo.
+    for (let round = 0; round < 2; round += 1) {
+      el.inputElement.focus();
+      await userEvent.keyboard("{ArrowDown}");
+      await waitFor(() => expect(part(el, "popup").matches(":popover-open")).toBe(true));
+      const name = part(el, "option").querySelector<HTMLElement>("span span")!;
+      const lines = name.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(name).lineHeight);
+      await expect(Math.round(lines)).toBe(1);
+      await expect(part(el, "popup").getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(part(el, "popup").matches(":popover-open")).toBe(false));
+    }
+  }
+};
+
+// Uma palavra longa (um e-mail) no rótulo ou na mensagem quebra dentro do campo: com a letra a 200% ela passava da tela, e
+// a página rolava de lado.
+export const LongWords = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const el = createCombobox({
+      label: "maria.fernanda.albuquerque@secretaria.exemplo.gov.br",
+      errorMessage: "Avise maria.fernanda.albuquerque@secretaria.exemplo.gov.br",
+      lang: "pt"
+    });
+    el.style.width = "12rem";
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-combobox") as ComboboxEl;
+    for (const name of ["label", "error"]) {
+      await expect(part(el, name).scrollWidth, name).toBeLessThanOrEqual(part(el, name).clientWidth);
+      await expect(part(el, name).getBoundingClientRect().right, name).toBeLessThanOrEqual(
+        el.getBoundingClientRect().right + 0.5
+      );
+    }
+  }
+};
+
+// A lista abre com a escolhida à vista, também quando ela está longe do começo.
+export const OpensAtTheChoice = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const el = createCombobox({ label: "Turma", lang: "pt" });
+    el.options = Array.from({ length: 40 }, (_, i) => ({ value: String(i + 1), label: `Turma ${i + 1}` }));
+    el.value = "30";
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-combobox") as ComboboxEl;
+    const popup = part(el, "popup");
+    const list = part(el, "listbox");
+    const inView = async (name: string): Promise<void> => {
+      const option = within(popup).getByRole("option", { name, selected: true });
+      const box = list.getBoundingClientRect();
+      await expect(option.getBoundingClientRect().top).toBeGreaterThanOrEqual(box.top);
+      await expect(option.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom);
+    };
+    el.inputElement.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() => expect(popup.matches(":popover-open")).toBe(true));
+    await inView("Turma 30");
+
+    // Fechada e aberta de novo com outra escolha, a lista rola de volta.
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(popup.matches(":popover-open")).toBe(false));
+    el.value = "2";
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() => expect(popup.matches(":popover-open")).toBe(true));
+    await inView("Turma 2");
   }
 };
 

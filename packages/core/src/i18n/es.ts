@@ -61,6 +61,7 @@ export const es: ArkLocale = {
   copied: "Copiado",
   noResults: "Sin resultados",
   resultCount: "Resultados: {count}",
+  showOptions: "Mostrar opciones",
   breadcrumb: "Ruta de navegación",
   removeItem: "Quitar {label}",
   steps: "Pasos",
