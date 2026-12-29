@@ -62,7 +62,11 @@ export const SHARED: Record<string, Doc> = {
   },
   open: "Aberto. Refletido: a fonte da verdade do estado do overlay.",
   href: { description: "Com ele um `<a>` esticado cobre o host e a navegação é a de um link.", type: "string" },
-  target: { description: '`target` do link; `_blank` recebe `rel="noopener noreferrer"`.', type: "string" },
+  target: {
+    description:
+      '`target` do link; `_blank` recebe `rel="noopener noreferrer"`, e o nome de uma janela não, como no `<a>` nativo.',
+    type: "string"
+  },
   color: { description: "Qualquer cor CSS no lugar do intent.", type: "color" },
   "accent-color": { description: "Cor CSS do destaque no lugar do intent.", type: "color" },
   events: { description: "Eventos, como JSON (ou a propriedade JS `events`).", type: "JSON" },
