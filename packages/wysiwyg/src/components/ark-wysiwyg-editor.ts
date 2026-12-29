@@ -693,7 +693,7 @@ export class ArkWysiwygEditor extends HTMLElementBase {
       } else {
         (color ? chain.setHighlight({ color }) : chain.unsetHighlight()).run();
       }
-      popover.hidePopover();
+      popover.hidePopover?.();
       this.syncToolbar();
     };
     for (const color of isText ? this.colors : this.highlights) {
@@ -769,7 +769,7 @@ export class ArkWysiwygEditor extends HTMLElementBase {
       input.setAttribute("aria-invalid", ok ? "false" : "true");
       if (ok) {
         input.removeAttribute("aria-describedby");
-        popover.hidePopover();
+        popover.hidePopover?.();
         this.syncToolbar();
       } else {
         input.setAttribute("aria-describedby", error.id);
@@ -778,7 +778,7 @@ export class ArkWysiwygEditor extends HTMLElementBase {
     });
     removeBtn.addEventListener("click", () => {
       this.instance?.unsetLink();
-      popover.hidePopover();
+      popover.hidePopover?.();
       this.syncToolbar();
     });
     // Antes de abrir: a posição sai da largura do painel, e um "Remover" que aparecesse depois ficaria fora da tela.

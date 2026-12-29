@@ -103,7 +103,8 @@ export class ArkAlert extends HTMLElementBase {
     }
     if (name === "hidden") {
       // Reexibido pelo app: descarta a animação de saída, que fica preenchida em opacidade 0 (fill forwards).
-      if (newValue === null && !this.dismissing) for (const animation of this.getAnimations()) animation.cancel();
+      if (newValue === null && !this.dismissing)
+        for (const animation of this.getAnimations?.() ?? []) animation.cancel();
       return;
     }
     if (!this.isConnected) return;

@@ -109,7 +109,7 @@ export function arkSwipe(element: HTMLElement, options: ArkSwipeOptions): () => 
 
     dragging = false;
     element.style.webkitUserSelect = previousUserSelect;
-    if (captured !== null && element.hasPointerCapture(captured)) {
+    if (captured !== null && element.hasPointerCapture?.(captured)) {
       element.releasePointerCapture(captured);
     }
     // O click do arrasto vem na mesma leva de eventos. Quando não vem, a marca não pode engolir o clique seguinte.

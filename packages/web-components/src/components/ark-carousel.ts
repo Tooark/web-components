@@ -487,7 +487,7 @@ export class ArkCarousel extends HTMLElementBase {
   private endDrag(): void {
     if (!this.dragging) return;
     this.dragging = false;
-    if (this.hasPointerCapture(this.dragPointerId)) this.releasePointerCapture(this.dragPointerId);
+    if (this.hasPointerCapture?.(this.dragPointerId)) this.releasePointerCapture(this.dragPointerId);
     // Restaurar o snap faz o navegador "encaixar" no slide mais próximo.
     this.removeAttribute("data-ark-dragging");
     // O click do arrasto vem na mesma leva de eventos. Quando não vem, a marca não pode engolir o clique seguinte.

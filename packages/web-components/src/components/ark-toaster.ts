@@ -171,7 +171,9 @@ export class ArkToaster extends HTMLElementBase {
   }
 
   private cardOf(id: string): HTMLElement | null {
-    return this.root?.querySelector<HTMLElement>(`[data-toast-id="${CSS.escape(id)}"]`) ?? null;
+    // Pelo valor, e não por um seletor montado com ele: o id é do app, e o jsdom não tem `CSS.escape`.
+    const cards = Array.from(this.root?.querySelectorAll<HTMLElement>("[data-toast-id]") ?? []);
+    return cards.find((card) => card.dataset.toastId === id) ?? null;
   }
 
   private readonly handleToast = (event: Event): void => {

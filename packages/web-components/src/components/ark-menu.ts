@@ -208,7 +208,8 @@ export class ArkMenu extends HTMLElementBase {
 
   private showNow(): void {
     try {
-      this.showPopover();
+      // Sem a Popover API, num DOM simulado de teste, seguem o estado, o foco e os eventos.
+      this.showPopover?.();
     } catch {
       return;
     }

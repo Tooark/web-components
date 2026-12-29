@@ -1242,7 +1242,7 @@ export class ArkDataView extends HTMLElementBase {
     const drag = this.drag;
     if (!drag || event.pointerId !== drag.pointerId) return;
     const handle = event.currentTarget as HTMLElement;
-    if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+    if (handle.hasPointerCapture?.(event.pointerId)) handle.releasePointerCapture(event.pointerId);
     const target = event.type === "pointerup" && drag.active ? drag.target : null;
     // O `click` que o navegador dispara ao soltar um arrasto não é um toque na alça; ele vem na mesma leva de
     // eventos, então a marca cai logo depois, para não engolir um Enter futuro quando o clique não vier.
@@ -1343,7 +1343,7 @@ export class ArkDataView extends HTMLElementBase {
     const handle = event.currentTarget as HTMLButtonElement;
     if (event.key === "Escape" && this.drag) {
       event.preventDefault();
-      if (handle.hasPointerCapture(this.drag.pointerId)) handle.releasePointerCapture(this.drag.pointerId);
+      if (handle.hasPointerCapture?.(this.drag.pointerId)) handle.releasePointerCapture(this.drag.pointerId);
       this.endDrag();
       // O botão do mouse continua apertado: o `click` que vem ao soltar não é um toque na alça.
       this.suppressHandleClick = true;
