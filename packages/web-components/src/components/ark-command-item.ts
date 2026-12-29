@@ -4,6 +4,7 @@ import { HTMLElementBase } from "./html-element-base";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { WrittenAttrs } from "./written-attrs";
 
 /**
  * Item de um ark-command-palette. O PRÓPRIO host é a opção (`role="option"`):
@@ -19,6 +20,7 @@ export class ArkCommandItem extends HTMLElementBase {
 
   private ownClasses: string[] = [];
   private syncingClass = false;
+  private readonly ownAttrs = new WrittenAttrs(this);
 
   static get observedAttributes(): string[] {
     return ["value", "group", "label", "disabled", "class", "testid"];
@@ -112,12 +114,8 @@ export class ArkCommandItem extends HTMLElementBase {
     } else {
       this.removeAttribute("aria-disabled");
     }
-    const label = this.getAttribute("label");
-    if (label) {
-      this.setAttribute("aria-label", label);
-    } else {
-      this.removeAttribute("aria-label");
-    }
+    // Sem `label` fica o `aria-label` do app: num item só com ícone é o único nome.
+    this.ownAttrs.set("aria-label", this.getAttribute("label") || null);
 
     // O fundo da opção ativa quase não difere do painel: o contorno, por dentro, mostra qual o Enter aciona.
     this.applyOwnClasses(

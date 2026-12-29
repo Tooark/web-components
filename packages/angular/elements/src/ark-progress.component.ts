@@ -1,5 +1,5 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, Input, inject } from "@angular/core";
-import type { ArkIntent, ArkProgressVariant, ArkSize, ArkTheme } from "@tooark/core";
+import type { ArkIntent, ArkLang, ArkProgressVariant, ArkSize, ArkTheme } from "@tooark/core";
 import { ArkProgress as ArkProgressElement } from "@tooark/web-components";
 import { ensureTooarkElementsRegistered } from "./register";
 
@@ -19,7 +19,9 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.size]="size"
     [attr.variant]="variant"
     [attr.segments]="segments"
-    [attr.theme]="theme">
+    [attr.theme]="theme"
+    [attr.lang]="lang"
+    [attr.locale-json]="localeJson">
   </ark-progress>`
 })
 export class ArkProgressComponent {
@@ -41,7 +43,7 @@ export class ArkProgressComponent {
   @Input() max: number | undefined;
   /** Segmento em loop no lugar do valor (loader contínuo, isento de movimento reduzido). */
   @Input() indeterminate = false;
-  /** Nome acessível (aria-label). */
+  /** Nome acessível: vira o `aria-label` e vence o que o app pôs nele. Padrão: a string `progress` do idioma. */
   @Input() label: string | undefined;
   /** Mostra a porcentagem ao lado do trilho. */
   @Input() showValue = false;
@@ -52,4 +54,6 @@ export class ArkProgressComponent {
   /** Divide a barra em blocos (2 ou mais). */
   @Input() segments: number | undefined;
   @Input() theme: ArkTheme = "auto";
+  @Input() lang: ArkLang | undefined;
+  @Input() localeJson: string | undefined;
 }

@@ -7,6 +7,8 @@ import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { noteAttributeWrite, notePropertyWrite } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
+import { WrittenAttrs } from "./written-attrs";
 
 /** Chave do nome localizado de cada forma. */
 const SHAPE_LABEL: Record<ArkMarkShape, keyof ArkLocale> = {
@@ -38,6 +40,7 @@ export class ArkShapePicker extends HTMLElementBase {
 
   private ownClasses: string[] = [];
   private syncingClass = false;
+  private readonly ownAttrs = new WrittenAttrs(this);
   private options: HTMLButtonElement[] = [];
   /** Formas das opções renderizadas, na ordem dos botões. */
   private offered: ArkMarkShape[] = [];
@@ -88,6 +91,7 @@ export class ArkShapePicker extends HTMLElementBase {
   }
 
   attributeChangedCallback(name: string): void {
+    if (this.ownAttrs.isOwnChange(name)) return;
     if (name === "class") {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
@@ -214,7 +218,7 @@ export class ArkShapePicker extends HTMLElementBase {
   }
 
   private getSizing(): { option: string; mark: string } {
-    const size = (this.getAttribute("size") || "md").toLowerCase() as ArkSize;
+    const size = normalizeSize(this.getAttribute("size"));
     const sizes: Record<ArkSize, { option: string; mark: string }> = {
       xs: { option: "ark:h-6 ark:w-6", mark: "12" },
       sm: { option: "ark:h-7 ark:w-7", mark: "14" },
@@ -222,7 +226,7 @@ export class ArkShapePicker extends HTMLElementBase {
       lg: { option: "ark:h-10 ark:w-10", mark: "20" },
       xl: { option: "ark:h-12 ark:w-12", mark: "24" }
     };
-    return sizes[size] ?? sizes.md;
+    return sizes[size];
   }
 
   // Recria as opções só quando a lista oferecida muda (atributo `shapes`); cada botão sabe a própria forma.
@@ -266,9 +270,7 @@ export class ArkShapePicker extends HTMLElementBase {
 
     this.syncOptions();
     this.setAttribute("role", "radiogroup");
-    // Só quando muda: aria-label é observado e um set igual reentraria aqui.
-    const label = this.getAttribute("label");
-    if (label && this.getAttribute("aria-label") !== label) this.setAttribute("aria-label", label);
+    this.ownAttrs.set("aria-label", this.getAttribute("label") || null);
     if (disabled) {
       this.setAttribute("aria-disabled", "true");
     } else {

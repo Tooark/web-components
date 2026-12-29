@@ -8,7 +8,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Ponto de status: o host é o ponto na cor do `intent` (padrão `neutral`). `label` o torna um `role="img"` com esse nome; sem `label` é decorativo, para quando o texto ao lado já diz o estado. `size` de 0,375 a 1 rem. Estático por desenho: nunca pulsa (WCAG 2.2.2).'
+          'Ponto de status: o host é o ponto na cor do `intent` (padrão `neutral`). `label` (ou um `aria-label`/`aria-labelledby` seu) o torna um `role="img"` com esse nome; sem nome é decorativo, para quando o texto ao lado já diz o estado. Não deve ser o único sinal de um estado, porque para quem enxerga é só uma cor: ponha um texto ao lado ou use o `ark-mark`. `size` de 0,375 a 1 rem. Estático por desenho: nunca pulsa (WCAG 2.2.2).'
       }
     }
   },

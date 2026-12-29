@@ -15,7 +15,7 @@ export type ArkTabsProps = PropsWithChildren<
     ArkTabsStyleOptions & {
       /** Value da aba ativa; sem ele a primeira habilitada assume. */
       value?: string;
-      /** Vira aria-label da faixa. */
+      /** Nome da faixa: vira o `aria-label` e vence o que o app pôs nele. */
       label?: string;
       className?: string;
       onChange?: (event: CustomEvent<{ value: string }>) => void;

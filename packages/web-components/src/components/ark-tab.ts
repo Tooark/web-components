@@ -17,6 +17,7 @@ import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeRounded, normalizeSize } from "./valid-values";
 
 /** Ícone do "x" de fechar (chrome próprio do componente). */
 const CLOSE_SVG = `
@@ -275,7 +276,7 @@ export class ArkTab extends HTMLElementBase {
       lg: { host: "ark:min-h-(--ark-size-lg) ark:px-4 ark:text-base", close: "ark:h-5 ark:w-5" },
       xl: { host: "ark:min-h-(--ark-size-xl) ark:px-5 ark:text-lg", close: "ark:h-5 ark:w-5" }
     };
-    const size = sizes[(this.getAttribute("size") || "md").toLowerCase() as ArkSize] ?? sizes.md;
+    const size = sizes[normalizeSize(this.getAttribute("size"))];
 
     const palette = this.getPalette(normalizeIntent(this.getAttribute("intent"), "primary"));
     const selected = this.selected;
@@ -299,10 +300,9 @@ export class ArkTab extends HTMLElementBase {
       xl: "ark:rounded-t-xl",
       full: "ark:rounded-t-full"
     };
-    const roundedAttr = (this.getAttribute("rounded") || "").toLowerCase() as ArkRounded;
     const rounded = (target: ArkTabsVariant): string => {
       const map = target === "editor" ? roundedTopMap : roundedMap;
-      return map[roundedAttr] ?? map[target === "chips" ? "full" : "none"];
+      return map[normalizeRounded(this.getAttribute("rounded"), target === "chips" ? "full" : "none")];
     };
 
     // Pintura da aba ativa: chips vêm suaves por padrão; nas outras variantes é opt-in (soft ou solid).

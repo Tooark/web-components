@@ -6,6 +6,7 @@ import { HTMLElementBase } from "./html-element-base";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeRounded } from "./valid-values";
 
 /** Atributos do accordion gravados em cada seção enquanto ele os tem. */
 const PROPAGATED_ATTRS = ["size", "intent", "theme", "heading-level", "animated"];
@@ -209,7 +210,7 @@ export class ArkAccordion extends HTMLElementBase {
   }
 
   private updateAppearance(): void {
-    const rounded = ROUNDED[(this.getAttribute("rounded") || "lg").toLowerCase() as ArkRounded] ?? ROUNDED.lg;
+    const rounded = ROUNDED[normalizeRounded(this.getAttribute("rounded"), "lg")];
     // overflow-hidden: o fundo de hover das seções da ponta respeita os cantos da moldura.
     const host =
       this.variant === "ghost"

@@ -4,6 +4,7 @@ import { normalizeIntent } from "./intent-colors";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeRounded, normalizeSize } from "./valid-values";
 
 /** Atributos do host espelhados no <textarea> nativo sem interpretação. */
 const PASS_THROUGH_ATTRS = ["autocomplete", "autofocus", "maxlength", "minlength", "spellcheck", "wrap", "aria-label"];
@@ -215,7 +216,7 @@ export class ArkTextarea extends HTMLElementBase {
         padY: 2.5
       }
     };
-    const size = sizes[(this.getAttribute("size") || "md").toLowerCase() as ArkSize] ?? sizes.md;
+    const size = sizes[normalizeSize(this.getAttribute("size"))];
 
     // Com autosize a caixa mede o conteúdo e o `rows` do <textarea> deixa de contar (field-sizing: content o ignora):
     // um `rows` explícito vira a altura mínima, em linhas mais o padding e a borda da caixa, sem ficar abaixo do
@@ -244,7 +245,7 @@ export class ArkTextarea extends HTMLElementBase {
       xl: "ark:rounded-xl",
       full: "ark:rounded-full"
     };
-    const rounded = roundedMap[(this.getAttribute("rounded") || "lg").toLowerCase() as ArkRounded] ?? roundedMap.lg;
+    const rounded = roundedMap[normalizeRounded(this.getAttribute("rounded"), "lg")];
 
     const focusRings: Record<ArkIntent, string> = {
       primary: "ark:focus:ring-primary-ring",

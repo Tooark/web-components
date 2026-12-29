@@ -17,6 +17,7 @@ export const ArkColorSwatches = defineComponent({
     /** Valor que um `reset` do formulário devolve; sem ela, o `value` do primeiro connect. */
     defaultValue: { type: String, default: undefined },
     colors: { type: Array as PropType<ArkColorSwatch[]>, default: undefined },
+    /** Nome acessível do radiogroup: vira o `aria-label` e vence o que o app pôs nele. */
     label: { type: String, default: undefined },
     disabled: { type: Boolean, default: false },
     size: { type: String as PropType<ArkSize>, default: "md" },

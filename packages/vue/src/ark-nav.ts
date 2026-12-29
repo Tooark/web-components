@@ -26,7 +26,7 @@ export const ArkNav = defineComponent({
     collapsed: { type: Boolean, default: false },
     /** Botão de recolher e o que resta recolhida: true/"rail" (só ícones) ou "hidden" (só o logo e o botão). */
     collapsible: { type: [Boolean, String] as PropType<boolean | ArkNavCollapsible>, default: false },
-    /** Vira aria-label da navegação. */
+    /** Nome da navegação: vira o `aria-label` e vence o que o app pôs nele. */
     label: { type: String, default: undefined },
     size: { type: String as PropType<ArkSize>, default: undefined },
     intent: { type: String as PropType<ArkIntent>, default: undefined },

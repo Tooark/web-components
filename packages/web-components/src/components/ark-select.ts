@@ -5,6 +5,7 @@ import { normalizeIntent } from "./intent-colors";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeRounded, normalizeSize } from "./valid-values";
 
 /** Chevron do componente (chrome próprio), desenhado sobre a ponta direita do campo. */
 const CHEVRON_SVG = `
@@ -309,7 +310,7 @@ export class ArkSelect extends HTMLElementBase {
         chevron: "ark:h-5 ark:w-5"
       }
     };
-    const size = sizes[(this.getAttribute("size") || "md").toLowerCase() as ArkSize] ?? sizes.md;
+    const size = sizes[normalizeSize(this.getAttribute("size"))];
 
     const roundedMap: Record<ArkRounded, string> = {
       none: "ark:rounded-none",
@@ -320,7 +321,7 @@ export class ArkSelect extends HTMLElementBase {
       xl: "ark:rounded-xl",
       full: "ark:rounded-full"
     };
-    const rounded = roundedMap[(this.getAttribute("rounded") || "lg").toLowerCase() as ArkRounded] ?? roundedMap.lg;
+    const rounded = roundedMap[normalizeRounded(this.getAttribute("rounded"), "lg")];
 
     const focusRings: Record<ArkIntent, string> = {
       primary: "ark:focus:ring-primary-ring",

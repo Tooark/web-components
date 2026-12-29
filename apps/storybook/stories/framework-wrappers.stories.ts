@@ -3702,8 +3702,8 @@ export const ReactMoreOptInAttributes = {
           "Corpo",
           createElement(ReactArkButton, { slot: "actions", href: "#interno" }, "Abrir")
         ),
-        createElement(ReactArkProgress, { variant: "ring", value: 40, showValue: true, label: "Anel" }),
-        createElement(ReactArkProgress, { segments: 4, value: 2, max: 4, label: "Etapas" }),
+        createElement(ReactArkProgress, { variant: "ring", value: 40, showValue: true, lang: "pt" }),
+        createElement(ReactArkProgress, { segments: 4, value: 2, max: 4, localeJson: '{"progress":"Etapas"}' }),
         createElement(ReactArkBadge, { removable: true, onRemove: () => log.push("remove") }, "Tag"),
         createElement(
           ReactArkBreadcrumb,
@@ -3752,8 +3752,8 @@ export const VueMoreOptInAttributes = {
               h(VueArkButton, { slot: "actions", href: "#interno" }, () => "Abrir")
             ]
           ),
-          h(VueArkProgress, { variant: "ring", value: 40, showValue: true, label: "Anel" }),
-          h(VueArkProgress, { segments: 4, value: 2, max: 4, label: "Etapas" }),
+          h(VueArkProgress, { variant: "ring", value: 40, showValue: true, lang: "pt" }),
+          h(VueArkProgress, { segments: 4, value: 2, max: 4, localeJson: '{"progress":"Etapas"}' }),
           h(VueArkBadge, { removable: true, onArkRemove: () => log.push("remove") }, () => "Tag"),
           h(VueArkBreadcrumb, { separator: "slash" }, () => [
             h(VueArkBreadcrumbItem, { href: "#a" }, () => "A"),

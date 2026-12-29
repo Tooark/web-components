@@ -45,7 +45,7 @@ export class ArkColorSwatchesComponent {
   @Input() defaultValue: string | undefined;
   /** Amostras { name, value }[]; vão como JSON no atributo. */
   @Input() colors: ArkColorSwatch[] | undefined;
-  /** Nome acessível do radiogroup. */
+  /** Nome acessível do radiogroup: vira o `aria-label` e vence o que o app pôs nele. */
   @Input() label: string | undefined;
   @Input() disabled = false;
   @Input() size: ArkSize = "md";

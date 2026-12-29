@@ -14,7 +14,7 @@ export type ArkProgressProps = ArkDomProps<
     max?: number;
     /** Segmento em loop no lugar do valor (loader contínuo, isento de movimento reduzido). */
     indeterminate?: boolean;
-    /** Nome acessível (aria-label). */
+    /** Nome acessível: vira o `aria-label` e vence o que o app pôs nele. Padrão: a string `progress` do idioma. */
     label?: string;
     /** Mostra a porcentagem ao lado do trilho. */
     showValue?: boolean;
@@ -24,7 +24,7 @@ export type ArkProgressProps = ArkDomProps<
 
 export const ArkProgress = forwardRef<ArkProgressElement, ArkProgressProps>(
   function ArkProgress(props, forwardedRef): React.JSX.Element {
-    const { className, value, max, indeterminate, showValue, ...rest } = props;
+    const { className, value, max, indeterminate, showValue, localeJson, ...rest } = props;
 
     useEffect(() => {
       ensureTooarkElementsRegistered(ArkProgressElement);
@@ -37,7 +37,8 @@ export const ArkProgress = forwardRef<ArkProgressElement, ArkProgressProps>(
       value: value === undefined ? undefined : String(value),
       max: max === undefined ? undefined : String(max),
       indeterminate: indeterminate ? "" : undefined,
-      "show-value": showValue ? "" : undefined
+      "show-value": showValue ? "" : undefined,
+      "locale-json": localeJson
     };
 
     return useArkHost("ark-progress", attrs);

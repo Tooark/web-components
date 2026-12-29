@@ -24,7 +24,7 @@ export type ArkCommandPaletteProps = PropsWithChildren<
       filter?: boolean;
       /** Debounce de ark-query em ms. Padrão: 150. */
       queryDelay?: number;
-      /** Nome acessível do diálogo. */
+      /** Nome acessível do diálogo: vira o `aria-label` e vence o que o app pôs nele. */
       label?: string;
       /** Mensagem sem opções enquanto o campo está vazio (no lugar de `noResults`). */
       hint?: string;

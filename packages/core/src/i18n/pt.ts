@@ -99,6 +99,7 @@ export const pt: ArkLocale = {
   showPassword: "Mostrar senha",
   hidePassword: "Ocultar senha",
   loading: "Carregando",
+  progress: "Progresso",
   add: "Adicionar",
   bulkEdit: "Editar em massa",
   tableEdit: "Editar em tabela",

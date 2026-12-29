@@ -8,7 +8,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Indicador de carregamento: o host é o `role="status"` com o mesmo SVG do spinner do `ark-button`, girando em `.ark-animate-spin` (continua sob movimento reduzido, por ser o único sinal). `size`, `intent` (sem ele herda a cor do texto), `label` só para leitor de tela (padrão a string `loading`) e `theme`.'
+          'Indicador de carregamento: o host é o `role="status"` com o mesmo SVG do spinner do `ark-button`, girando em `.ark-animate-spin` (continua sob movimento reduzido, por ser o único sinal). `size`, `intent` (sem ele herda a cor do texto), `label` só para leitor de tela (sem ele, o seu `aria-label`, senão a string `loading`) e `theme`.'
       }
     }
   },

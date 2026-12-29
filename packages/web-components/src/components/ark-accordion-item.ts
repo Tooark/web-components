@@ -12,6 +12,7 @@ import { normalizeIntent } from "./intent-colors";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 /** Chevron do cabeçalho (chrome próprio); gira 180° com o painel aberto. */
 const CHEVRON_SVG = `
@@ -313,7 +314,7 @@ export class ArkAccordionItem extends HTMLElementBase {
     if (!this.headerEl || !this.triggerEl || !this.labelEl) return;
     this.headerEl = retagHeading(this.headerEl, headingTag(this, 3));
     const open = this.open;
-    const size = SIZES[(this.getAttribute("size") || "md").toLowerCase() as ArkSize] ?? SIZES.md;
+    const size = SIZES[normalizeSize(this.getAttribute("size"))];
     const ring = RINGS[normalizeIntent(this.getAttribute("intent"))];
 
     this.labelEl.textContent = this.heading;

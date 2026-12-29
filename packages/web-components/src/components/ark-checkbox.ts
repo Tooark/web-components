@@ -7,6 +7,7 @@ import { reflectAttr } from "./reflect-attr";
 import { noteAttributeWrite, notePropertyWrite, trackInitialState, writtenSince } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 type ArkCheckboxPalette = {
   ring: string;
@@ -304,7 +305,7 @@ export class ArkCheckbox extends HTMLElementBase {
 
   // Caixa na escala de espaçamento, como o ark-switch: um glifo ao lado do texto, não um controle de altura.
   private getSizing(): ArkCheckboxSizing {
-    const size = (this.getAttribute("size") || "md").toLowerCase() as ArkSize;
+    const size = normalizeSize(this.getAttribute("size"));
     const sizes: Record<ArkSize, ArkCheckboxSizing> = {
       xs: { box: "ark:h-3.5 ark:w-3.5 ark:p-px", label: "ark:text-xs", helper: "ark:text-2xs" },
       sm: { box: "ark:h-4 ark:w-4 ark:p-px", label: "ark:text-sm", helper: "ark:text-xs" },
@@ -312,7 +313,7 @@ export class ArkCheckbox extends HTMLElementBase {
       lg: { box: "ark:h-6 ark:w-6 ark:p-0.5", label: "ark:text-base", helper: "ark:text-sm" },
       xl: { box: "ark:h-7 ark:w-7 ark:p-1", label: "ark:text-lg", helper: "ark:text-base" }
     };
-    return sizes[size] ?? sizes.md;
+    return sizes[size];
   }
 
   private render(): void {

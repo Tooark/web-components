@@ -57,7 +57,7 @@ export class ArkNavComponent {
   @Input() collapsed = false;
   /** Botão de recolher e o que resta recolhida: true/"rail" (só ícones) ou "hidden" (só o logo e o botão). */
   @Input() collapsible: boolean | ArkNavCollapsible = false;
-  /** Vira aria-label da navegação. */
+  /** Nome da navegação: vira o `aria-label` e vence o que o app pôs nele. */
   @Input() label: string | undefined;
   @Input() size: ArkSize | undefined;
   @Input() intent: ArkIntent | undefined;

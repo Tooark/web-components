@@ -5,6 +5,7 @@ import { isRoutableClick, syncLinkTarget } from "./link-rule";
 import { OwnNodes } from "./own-nodes";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeRounded } from "./valid-values";
 
 let cardSeq = 0;
 
@@ -186,7 +187,7 @@ export class ArkCard extends HTMLElementBase {
       xl: "ark:rounded-xl",
       full: "ark:rounded-full"
     };
-    const rounded = roundedMap[(this.getAttribute("rounded") || "lg").toLowerCase() as ArkRounded] ?? roundedMap.lg;
+    const rounded = roundedMap[normalizeRounded(this.getAttribute("rounded"), "lg")];
 
     // display, padding e gap ficam em components.css (dependem do atributo padding e alcançam os filhos). Com `href`
     // o host é o contexto do link esticado e responde ao ponteiro.

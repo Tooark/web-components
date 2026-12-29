@@ -5,6 +5,7 @@ import { clickOnKeys } from "./key-press";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 type ArkTogglePalette = {
   focusRing: string;
@@ -256,7 +257,7 @@ export class ArkToggle extends HTMLElementBase {
       xl: "ark:min-h-(--ark-size-xl) ark:px-6 ark:py-2.5 ark:text-lg"
     };
 
-    return [base, palette.focusRing, this.pressed ? palette.pressed : palette.base, sizes[size] ?? sizes.md]
+    return [base, palette.focusRing, this.pressed ? palette.pressed : palette.base, sizes[normalizeSize(size)]]
       .join(" ")
       .split(/\s+/)
       .filter(Boolean);

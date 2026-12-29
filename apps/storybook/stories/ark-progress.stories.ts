@@ -8,7 +8,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Barra de progresso: o host é o `role="progressbar"` com `value`/`max` em `aria-valuenow`/`aria-valuemax`, nomeado por `label`. `show-value` mostra a porcentagem, `indeterminate` varre a faixa em laço (continua sob movimento reduzido, por ser o único sinal), `intent` colore a barra, `size` dá a altura. Opt-in: `segments` divide a faixa em blocos e `variant="ring"` desenha um anel com o valor (ou um `slot="center"`) no centro.'
+          'Barra de progresso: o host é o `role="progressbar"` com `value`/`max` em `aria-valuenow`/`aria-valuemax`, nomeado por `label` (sem nome nenhum, pela string `progress` do idioma, que não diz o que está em andamento). `show-value` mostra a porcentagem, `indeterminate` varre a faixa em laço (continua sob movimento reduzido, por ser o único sinal), `intent` colore a barra, `size` dá a altura. Opt-in: `segments` divide a faixa em blocos e `variant="ring"` desenha um anel com o valor (ou um `slot="center"`) no centro.'
       }
     },
     layout: "padded"
@@ -250,14 +250,49 @@ export const Ring = {
   }
 };
 
-// segments, opt-in: o trilho em blocos (N de M etapas); a barra continua uma só, vista pelos vãos.
+// Sem nome do app a barra se chama pela string `progress` do idioma. Sem nome nenhum ela reprovava no axe, que confere
+// as três que ficam na tela, e o leitor de tela dizia um número solto. O nome do app vence, venha de onde vier.
+export const DefaultName = {
+  render: () => {
+    const ring = createProgress({ value: 40 });
+    ring.setAttribute("variant", "ring");
+    return column(createProgress({ value: 40 }), createProgress({ indeterminate: true }), ring);
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const bars = Array.from(canvasElement.querySelectorAll<ProgressEl>("ark-progress"));
+    for (const bar of bars) await expect(bar).toHaveAccessibleName("Progress");
+
+    const [bar] = bars;
+    bar.setAttribute("lang", "pt");
+    await expect(bar).toHaveAccessibleName("Progresso");
+    bar.setAttribute("locale-json", '{"progress":"Andamento"}');
+    await expect(bar).toHaveAccessibleName("Andamento");
+
+    bar.setAttribute("title", "Envio");
+    await expect(bar).toHaveAccessibleName("Envio");
+    bar.setAttribute("aria-label", "Envio do arquivo");
+    await expect(bar).toHaveAccessibleName("Envio do arquivo");
+    bar.setAttribute("label", "Envio do contrato");
+    await expect(bar).toHaveAccessibleName("Envio do contrato");
+    bar.removeAttribute("label");
+    await expect(bar).toHaveAccessibleName("Envio do arquivo");
+    // Vazio conta como nada: é o que o Angular grava num `[attr.aria-label]` sem valor.
+    bar.removeAttribute("title");
+    bar.setAttribute("aria-label", "");
+    await expect(bar).toHaveAccessibleName("Andamento");
+  }
+};
+
+// segments, opt-in: o trilho em blocos (N de M etapas); a barra continua uma só, vista pelos vãos. O leitor de tela
+// diria "43 por cento": o `aria-valuetext` é do app, e o componente não mexe nele.
 export const Segments = {
   render: () => {
     const bar = document.createElement("ark-progress");
     bar.setAttribute("value", "3");
     bar.setAttribute("max", "7");
     bar.setAttribute("segments", "7");
-    bar.setAttribute("label", "Passo 3 de 7");
+    bar.setAttribute("label", "Configuração da conta");
+    bar.setAttribute("aria-valuetext", "3 de 7 etapas");
     bar.style.width = "20rem";
     return bar;
   },
@@ -267,6 +302,7 @@ export const Segments = {
     await waitFor(() => expect(track.style.maskImage).toContain("repeating-linear-gradient"));
     await expect(bar.segments).toBe(7);
     await expect(bar).toHaveAttribute("aria-valuenow", "3");
+    await expect(bar).toHaveAttribute("aria-valuetext", "3 de 7 etapas");
     bar.removeAttribute("segments");
     await waitFor(() => expect(track.style.maskImage).toBe(""));
   }

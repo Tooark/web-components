@@ -21,7 +21,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Marca: um SVG inline com uma de dez formas (`shape`) na cor `color`, para distinguir um workspace ou ambiente por cor e forma ao mesmo tempo. `size` em px ou qualquer comprimento CSS; `label` torna a marca um `role="img"`, sem ele é decorativa. `ark-color-swatches` e `ark-shape-picker` são os seletores correspondentes.'
+          'Marca: um SVG inline com uma de dez formas (`shape`) na cor `color`, para distinguir um workspace ou ambiente por cor e forma ao mesmo tempo. `size` em px ou qualquer comprimento CSS; `label` (ou um `aria-label`/`aria-labelledby` seu) torna a marca um `role="img"`; sem nome é decorativa. `ark-color-swatches` e `ark-shape-picker` são os seletores correspondentes.'
       }
     }
   },

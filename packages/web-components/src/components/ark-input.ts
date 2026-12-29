@@ -11,6 +11,7 @@ import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeRounded, normalizeSize } from "./valid-values";
 
 const INPUT_TYPES: ArkInputType[] = [
   "text",
@@ -403,7 +404,7 @@ export class ArkInput extends HTMLElementBase {
         revealOffset: "2.5rem"
       }
     };
-    const size = sizes[(this.getAttribute("size") || "md").toLowerCase() as ArkSize] ?? sizes.md;
+    const size = sizes[normalizeSize(this.getAttribute("size"))];
 
     this.syncReveal(reveal, size.reveal);
     if (reveal) {
@@ -441,7 +442,7 @@ export class ArkInput extends HTMLElementBase {
       xl: "ark:rounded-xl",
       full: "ark:rounded-full"
     };
-    const rounded = roundedMap[(this.getAttribute("rounded") || "lg").toLowerCase() as ArkRounded] ?? roundedMap.lg;
+    const rounded = roundedMap[normalizeRounded(this.getAttribute("rounded"), "lg")];
 
     const focusRings: Record<ArkIntent, string> = {
       primary: "ark:focus:ring-primary-ring",

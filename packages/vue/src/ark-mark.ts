@@ -12,6 +12,7 @@ export const ArkMark = defineComponent({
     shape: { type: String as PropType<ArkMarkShape>, default: "circle" },
     color: { type: String, default: undefined },
     size: { type: [Number, String], default: undefined },
+    /** Nome da marca: vira o `aria-label` e vence o que o app pôs nele. Sem nome ela é decorativa (aria-hidden). */
     label: { type: String, default: undefined },
     theme: { type: String as PropType<ArkTheme>, default: "auto" }
   },

@@ -42,7 +42,7 @@ export class ArkPopoverComponent {
   @Input() side: ArkPopoverSide | undefined;
   /** `hover` abre também com o ponteiro sobre o gatilho. Padrão: "click". */
   @Input() trigger: ArkPopoverTrigger | undefined;
-  /** Nome do painel. Padrão: o texto do gatilho. */
+  /** Nome do painel: vira o `aria-label` e vence o que o app pôs nele. Padrão: o texto do gatilho. */
   @Input() label: string | undefined;
   @Input() theme: ArkTheme | undefined;
   @Input() ariaLabel: string | undefined;

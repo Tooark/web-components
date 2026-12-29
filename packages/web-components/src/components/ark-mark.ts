@@ -4,6 +4,7 @@ import { OwnStyle } from "./own-style";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { WrittenAttrs } from "./written-attrs";
 
 /** Um path por forma, no viewBox 0 0 24 24; o ark-shape-picker desenha as mesmas. */
 export const ARK_MARK_PATHS: Record<ArkMarkShape, string> = {
@@ -50,21 +51,33 @@ function cssLength(value: string | null): string | null {
 /**
  * Marca de escopo: cor E forma, porque cor sozinha não distingue. O PRÓPRIO
  * host é a marca, com um SVG próprio (um path por forma) desenhado em `color`
- * (padrão currentColor) no lado `size`. Com `label` vira `role="img"`
- * nomeado; sem ele é decorativo (`aria-hidden`): o texto ao lado é o que
- * conta.
+ * (padrão currentColor) no lado `size`. Com `label` (ou um
+ * `aria-label`/`aria-labelledby` do app) vira `role="img"` nomeado; sem nome é
+ * decorativo (`aria-hidden`): o texto ao lado é o que conta.
  */
 export class ArkMark extends HTMLElementBase {
   static readonly tagName = "ark-mark";
 
   private ownClasses: string[] = [];
   private syncingClass = false;
+  private readonly ownAttrs = new WrittenAttrs(this);
   private svgEl: SVGSVGElement | null = null;
   private pathEl: SVGPathElement | null = null;
   private readonly ownStyle = new OwnStyle(this);
 
   static get observedAttributes(): string[] {
-    return ["shape", "color", "size", "label", "theme", "class", "testid"];
+    return [
+      "shape",
+      "color",
+      "size",
+      "label",
+      "aria-label",
+      "aria-labelledby",
+      "aria-hidden",
+      "theme",
+      "class",
+      "testid"
+    ];
   }
 
   connectedCallback(): void {
@@ -78,6 +91,7 @@ export class ArkMark extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
+    if (this.ownAttrs.isOwnChange(name)) return;
     if (!this.svgEl || !this.isConnected) return;
     this.updateAppearance();
   }
@@ -132,16 +146,12 @@ export class ArkMark extends HTMLElementBase {
       "ark:align-middle"
     ]);
 
-    const label = this.getAttribute("label");
-    if (label) {
-      this.setAttribute("role", "img");
-      this.setAttribute("aria-label", label);
-      this.removeAttribute("aria-hidden");
-    } else {
-      this.removeAttribute("role");
-      this.removeAttribute("aria-label");
-      this.setAttribute("aria-hidden", "true");
-    }
+    // O nome é o `label`, que vence, ou o que o app pôs em `aria-label` ou `aria-labelledby`. Sem nenhum a marca é
+    // decorativa. O `aria-hidden` do app fica nos dois casos: ao lado de um texto que já diz o mesmo, não é para ler.
+    this.ownAttrs.set("aria-label", this.getAttribute("label") || null);
+    const named = Boolean(this.getAttribute("aria-label") || this.getAttribute("aria-labelledby"));
+    this.ownAttrs.set("role", named ? "img" : null);
+    this.ownAttrs.offer("aria-hidden", named ? null : "true");
 
     applyTestHooks(this, "mark", this);
   }

@@ -8,7 +8,7 @@ import { useArkHost } from "./use-ark-host.js";
 
 export type ArkStatusDotProps = ArkDomProps<
   ArkStatusDotStyleOptions & {
-    /** Com rótulo o ponto vira role="img" nomeado; sem ele é decorativo (aria-hidden). */
+    /** Nome do ponto: vira o `aria-label` e vence o que o app pôs nele. Sem nome ele é decorativo (aria-hidden). */
     label?: string;
     className?: string;
   }

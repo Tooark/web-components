@@ -4,6 +4,7 @@ import { textInColor, textOnColor } from "./intent-colors";
 import { OwnStyle } from "./own-style";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 /** Glifo de pessoa para o avatar sem nome e sem imagem (chrome próprio). */
 const PERSON_SVG = `
@@ -53,6 +54,7 @@ export class ArkAvatar extends HTMLElementBase {
       "color",
       "variant",
       "aria-label",
+      "aria-labelledby",
       "aria-hidden",
       "theme",
       "class",
@@ -90,7 +92,7 @@ export class ArkAvatar extends HTMLElementBase {
   }
 
   private getSizing(): ArkAvatarSizing {
-    const size = (this.getAttribute("size") || "md").toLowerCase() as ArkSize;
+    const size = normalizeSize(this.getAttribute("size"));
     const sizes: Record<ArkSize, ArkAvatarSizing> = {
       xs: { box: "ark:h-6 ark:w-6", text: "ark:text-2xs" },
       sm: { box: "ark:h-8 ark:w-8", text: "ark:text-xs" },
@@ -98,7 +100,7 @@ export class ArkAvatar extends HTMLElementBase {
       lg: { box: "ark:h-12 ark:w-12", text: "ark:text-base" },
       xl: { box: "ark:h-16 ark:w-16", text: "ark:text-xl" }
     };
-    return sizes[size] ?? sizes.md;
+    return sizes[size];
   }
 
   private getShape(): ArkAvatarShape {
@@ -241,7 +243,7 @@ export class ArkAvatar extends HTMLElementBase {
       if (this.ownLabel && this.getAttribute("aria-label") === this.ownLabel) this.removeAttribute("aria-label");
       this.ownLabel = null;
     }
-    if (!name && !this.getAttribute("aria-label")) {
+    if (!name && !this.getAttribute("aria-label") && !this.getAttribute("aria-labelledby")) {
       if (!this.hasAttribute("aria-hidden")) this.writeHidden("true");
     } else if (this.ownHidden) {
       this.writeHidden(null);

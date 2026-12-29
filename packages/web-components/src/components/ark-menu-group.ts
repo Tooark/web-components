@@ -3,6 +3,7 @@ import { HTMLElementBase } from "./html-element-base";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 /** Contador para o id do rótulo, referenciado pelo `aria-labelledby` do grupo. */
 let groupSeq = 0;
@@ -61,7 +62,7 @@ export class ArkMenuGroup extends HTMLElementBase {
       lg: "ark:px-3.5 ark:py-2 ark:text-sm",
       xl: "ark:px-4 ark:py-2 ark:text-base"
     };
-    const size = sizes[(this.getAttribute("size") || "md").toLowerCase() as ArkSize] ?? sizes.md;
+    const size = sizes[normalizeSize(this.getAttribute("size"))];
     return `ark:block ark:cursor-default ark:select-none ark:font-semibold ark:text-fg-muted ${size}`;
   }
 

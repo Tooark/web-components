@@ -787,6 +787,16 @@ export const UnknownOptionsStillFinish = {
       expect(animation.effect!.getTiming().duration).toBe(250);
       animation.finish();
     }
+
+    // A curva que não é token chega ao navegador como veio, também com o nome de algo que todo objeto traz.
+    const eases: unknown[] = [];
+    const target = document.createElement("div");
+    target.animate = (_keyframes, options) => {
+      eases.push((options as KeyframeAnimationOptions).easing);
+      return { finished: Promise.resolve() } as unknown as Animation;
+    };
+    for (const easing of ["linear", "ease-in", "constructor"]) await arkEnter(target, "fade", { easing });
+    expect(eases).toEqual(["linear", "ease-in", "constructor"]);
   }
 };
 

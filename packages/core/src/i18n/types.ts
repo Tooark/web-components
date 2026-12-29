@@ -168,6 +168,8 @@ export interface ArkLocale {
   hidePassword: string;
   /** Rótulo acessível do spinner e de estados de carregamento. */
   loading: string;
+  /** Nome acessível de uma barra de progresso sem outro nome. */
+  progress: string;
   /** Rótulo do botão de adicionar. */
   add: string;
   /** Rótulo do modo de edição em massa do editor chave/valor. */

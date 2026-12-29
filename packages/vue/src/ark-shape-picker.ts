@@ -19,6 +19,7 @@ export const ArkShapePicker = defineComponent({
     /** Formas oferecidas, na ordem (ou "all"). Padrão: as dez. */
     shapes: { type: [Array, String] as PropType<ArkMarkShape[] | "all">, default: undefined },
     color: { type: String, default: undefined },
+    /** Nome acessível do radiogroup: vira o `aria-label` e vence o que o app pôs nele. */
     label: { type: String, default: undefined },
     disabled: { type: Boolean, default: false },
     size: { type: String as PropType<ArkSize>, default: "md" },

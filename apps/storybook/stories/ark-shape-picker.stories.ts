@@ -8,7 +8,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Seletor de forma: o host é o `role="radiogroup"` (nomeado por `label` ou `aria-label`) com uma opção `role="radio"` por forma do `ark-mark`, desenhada em `color`; `shapes` escolhe quais e em que ordem. Mesmo teclado do `ark-color-swatches` (uma parada de Tab, setas, Home/End, Espaço ou Enter). Emite `change` com `{ value }`.'
+          'Seletor de forma: o host é o `role="radiogroup"` (nomeado por `label`, que vence, ou pelo seu `aria-label`) com uma opção `role="radio"` por forma do `ark-mark`, desenhada em `color`; `shapes` escolhe quais e em que ordem. Mesmo teclado do `ark-color-swatches` (uma parada de Tab, setas, Home/End, Espaço ou Enter). Emite `change` com `{ value }`.'
       }
     }
   },

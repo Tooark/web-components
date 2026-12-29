@@ -11,6 +11,7 @@ export const ArkSpinner = defineComponent({
     testid: { type: String, default: undefined },
     size: { type: String as PropType<ArkSize>, default: "md" },
     intent: { type: String as PropType<ArkIntent>, default: undefined },
+    /** Rótulo só para leitores de tela; vence o `aria-label` do app. Padrão: a string `loading` do idioma. */
     label: { type: String, default: undefined },
     theme: { type: String as PropType<ArkTheme>, default: "auto" },
     lang: { type: String as PropType<ArkLang>, default: undefined },

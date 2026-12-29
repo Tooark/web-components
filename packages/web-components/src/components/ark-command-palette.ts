@@ -21,6 +21,7 @@ import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { timerDelay } from "./timer-delay";
 import { upgradeProperties } from "./upgrade-properties";
+import { WrittenAttrs } from "./written-attrs";
 
 let paletteSeq = 0;
 
@@ -68,6 +69,7 @@ export class ArkCommandPalette extends HTMLElementBase {
   private observer: MutationObserver | null = null;
   private ownClasses: string[] = [];
   private syncingClass = false;
+  private readonly ownAttrs = new WrittenAttrs(this);
   private state: ArkPaletteState = "closed";
   /** Abriu e o microtask do trap e do `ark-open` ainda não rodou. */
   private settling = false;
@@ -155,6 +157,7 @@ export class ArkCommandPalette extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
+    if (this.ownAttrs.isOwnChange(name)) return;
     if (!this.isConnected) return;
 
     if (name === "open") {
@@ -665,7 +668,7 @@ export class ArkCommandPalette extends HTMLElementBase {
     this.setAttribute("aria-modal", "true");
     if (!this.hasAttribute("tabindex")) this.setAttribute("tabindex", "-1");
     const label = this.getAttribute("label");
-    if (label && this.getAttribute("aria-label") !== label) this.setAttribute("aria-label", label);
+    this.ownAttrs.set("aria-label", label || null);
     // A lista tem o nome da paleta: o leitor de tela a cita ao entrar nas opções.
     this.listEl.setAttribute("aria-label", this.getAttribute("aria-label") || locale.search);
 

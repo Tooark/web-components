@@ -136,6 +136,8 @@ interface ArkIntrinsicElements {
     intent?: ArkIntent;
     size?: ArkSize;
     theme?: ArkTheme;
+    lang?: ArkLang;
+    "locale-json"?: string;
   };
   "ark-button-group": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;

@@ -19,6 +19,7 @@ import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { noteAttributeWrite, notePropertyWrite, trackInitialState, writtenSince } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeRounded, normalizeSize } from "./valid-values";
 
 /** Chevron do botão que abre a lista (chrome próprio). */
 const CHEVRON_SVG = `<svg class="ark:h-full ark:w-full" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M6 8l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
@@ -609,7 +610,7 @@ export class ArkCombobox extends HTMLElementBase {
     const loading = this.hasAttribute("loading");
     this.shown = loading ? [] : this.filtered();
     const selected = this.value;
-    const size = SIZES[(this.getAttribute("size") || "md").toLowerCase() as ArkSize] ?? SIZES.md;
+    const size = SIZES[normalizeSize(this.getAttribute("size"))];
 
     const items = this.shown.map((option, index) => {
       const item = document.createElement("li");
@@ -709,8 +710,8 @@ export class ArkCombobox extends HTMLElementBase {
     const input = this.inputEl;
     if (!input || !this.labelEl || !this.messageEl || !this.hiddenEl || !this.buttonsEl || !this.listEl) return;
     const locale = this.getLocale();
-    const size = SIZES[(this.getAttribute("size") || "md").toLowerCase() as ArkSize] ?? SIZES.md;
-    const rounded = ROUNDED[(this.getAttribute("rounded") || "lg").toLowerCase() as ArkRounded] ?? ROUNDED.lg;
+    const size = SIZES[normalizeSize(this.getAttribute("size"))];
+    const rounded = ROUNDED[normalizeRounded(this.getAttribute("rounded"), "lg")];
     const intent = normalizeIntent(this.getAttribute("intent"));
     const error = this.hasAttribute("error") || Boolean(this.getAttribute("error-message"));
     const disabled = this.hasAttribute("disabled");

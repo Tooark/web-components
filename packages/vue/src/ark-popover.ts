@@ -17,7 +17,7 @@ export const ArkPopover = defineComponent({
     side: { type: String as PropType<ArkPopoverSide>, default: undefined },
     /** `hover` abre também com o ponteiro sobre o gatilho. Padrão: "click". */
     trigger: { type: String as PropType<ArkPopoverTrigger>, default: undefined },
-    /** Nome do painel. Padrão: o texto do gatilho. */
+    /** Nome do painel: vira o `aria-label` e vence o que o app pôs nele. Padrão: o texto do gatilho. */
     label: { type: String, default: undefined },
     theme: { type: String as PropType<ArkTheme>, default: undefined }
   },

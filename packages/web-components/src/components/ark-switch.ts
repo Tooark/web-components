@@ -5,6 +5,7 @@ import { OwnNodes } from "./own-nodes";
 import { noteAttributeWrite, notePropertyWrite, trackInitialState, writtenSince } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 type ArkSwitchPalette = {
   focusRing: string;
@@ -305,7 +306,7 @@ export class ArkSwitch extends HTMLElementBase {
   }
 
   private getSizing(): ArkSwitchSizing {
-    const size = (this.getAttribute("size") || "md").toLowerCase() as ArkSize;
+    const size = normalizeSize(this.getAttribute("size"));
 
     const sizes: Record<ArkSize, ArkSwitchSizing> = {
       xs: {
@@ -370,7 +371,7 @@ export class ArkSwitch extends HTMLElementBase {
       }
     };
 
-    return sizes[size] ?? sizes.md;
+    return sizes[size];
   }
 
   private render(): void {

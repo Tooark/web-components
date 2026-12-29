@@ -27,7 +27,7 @@ export type ArkNavProps = PropsWithChildren<
       collapsed?: boolean;
       /** Botão de recolher e o que resta recolhida: true/"rail" (só ícones) ou "hidden" (só o logo e o botão). */
       collapsible?: boolean | ArkNavCollapsible;
-      /** Vira aria-label da navegação. */
+      /** Nome da navegação: vira o `aria-label` e vence o que o app pôs nele. */
       label?: string;
       className?: string;
       /** O botão de recolher foi acionado; detail.collapsed é o novo estado, para o app guardar. */

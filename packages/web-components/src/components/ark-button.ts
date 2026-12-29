@@ -17,6 +17,7 @@ import { OwnStyle } from "./own-style";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeRounded, normalizeSize } from "./valid-values";
 
 /**
  * Paleta de cores do botão Ark.
@@ -617,7 +618,7 @@ export class ArkButton extends HTMLElementBase {
         ? "ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50"
         : "ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50 ark:aria-disabled:pointer-events-none"
     ].join(" ");
-    const size = (this.getAttribute("size") || "md").toLowerCase() as ArkSize;
+    const size = normalizeSize(this.getAttribute("size"));
     const { styleVariant, intent } = this.resolveVariantAndIntent();
     const palette = this.getPalette(intent);
 
@@ -656,10 +657,10 @@ export class ArkButton extends HTMLElementBase {
       xl: "ark:rounded-xl",
       full: "ark:rounded-full"
     };
-    const rounded = (this.getAttribute("rounded") || "md").toLowerCase() as ArkRounded;
+    const rounded = normalizeRounded(this.getAttribute("rounded"), "md");
 
     const iconOnly = this.hasAttribute("icon-only");
-    const sizeClasses = iconOnly ? (iconOnlySizes[size] ?? iconOnlySizes.md) : (sizes[size] ?? sizes.md);
+    const sizeClasses = iconOnly ? iconOnlySizes[size] : sizes[size];
 
     // Colado num ark-button-group: o grupo grava a posição e a direção e o botão troca os próprios cantos e desenha a
     // divisa, porque uma regra do components.css perderia para o ark:rounded-* daqui. Os cantos de fora seguem o
@@ -684,7 +685,7 @@ export class ArkButton extends HTMLElementBase {
         ].join(" ")
       : "";
     // No meio os quatro cantos ficam retos: o `rounded` sai em vez de disputar com o rounded-none.
-    const roundedClass = position === "middle" && corner ? "" : (roundedMap[rounded] ?? roundedMap.md);
+    const roundedClass = position === "middle" && corner ? "" : roundedMap[rounded];
 
     // Botão: anel no próprio host quando focado via teclado. Link: o foco está no <a> esticado, então vem de
     // focus-within. No solid de cor, o anel colado tem quase a cor do botão e não se via no tema escuro: ali o foco é um

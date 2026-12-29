@@ -18,6 +18,9 @@ const RADIUS: Record<ArkRounded, string> = {
   full: "9999px"
 };
 
+/** Teto de `rows`: cada barra é um elemento, e um valor enorme prenderia a aba. */
+const MAX_ROWS = 50;
+
 /**
  * Placeholder de carregamento. O PRÓPRIO host é o bloco (`.ark-skeleton` de
  * core: fundo muted suave e raio), `aria-hidden` porque não há nada para ler.
@@ -58,10 +61,10 @@ export class ArkSkeleton extends HTMLElementBase {
     this.updateAppearance();
   }
 
-  /** Número de barras; 1 (padrão) é o bloco único. */
+  /** Número de barras, até 50; 1 (padrão) é o bloco único. */
   get rows(): number {
     const parsed = Number.parseInt(this.getAttribute("rows") || "1", 10);
-    return Number.isFinite(parsed) && parsed > 1 ? parsed : 1;
+    return Number.isFinite(parsed) && parsed > 1 ? Math.min(parsed, MAX_ROWS) : 1;
   }
 
   set rows(value: number) {
@@ -82,7 +85,7 @@ export class ArkSkeleton extends HTMLElementBase {
 
   private getRadius(): string | null {
     const rounded = (this.getAttribute("rounded") || "").toLowerCase() as ArkRounded;
-    return RADIUS[rounded] ?? null;
+    return Object.keys(RADIUS).includes(rounded) ? RADIUS[rounded] : null;
   }
 
   /** `ratio` como valor de aspect-ratio: "16/9", "16:9" ou um número; inválido vira null. */
@@ -150,12 +153,7 @@ export class ArkSkeleton extends HTMLElementBase {
     const radius = this.getRadius();
 
     // Tint próprio: custom property inline no host, herdada pelas barras e lida pelo .ark-skeleton.
-    const color = (this.getAttribute("color") || "").trim();
-    if (color) {
-      this.style.setProperty("--ark-skeleton-color", color);
-    } else {
-      this.style.removeProperty("--ark-skeleton-color");
-    }
+    this.ownStyle.set("--ark-skeleton-color", (this.getAttribute("color") || "").trim());
 
     // Proporção só no bloco único: aspect-ratio inline e a altura padrão sai (data-ark-ratio no CSS).
     const ratio = rows > 1 ? null : this.getRatio();

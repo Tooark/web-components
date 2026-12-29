@@ -6,6 +6,8 @@ import { reflectAttr } from "./reflect-attr";
 import { noteAttributeWrite, notePropertyWrite } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
+import { WrittenAttrs } from "./written-attrs";
 
 /**
  * Paleta de cores: o PRÓPRIO host é o `role="radiogroup"` e cada amostra é
@@ -20,6 +22,7 @@ export class ArkColorSwatches extends HTMLElementBase {
 
   private ownClasses: string[] = [];
   private syncingClass = false;
+  private readonly ownAttrs = new WrittenAttrs(this);
   private colorsProperty: ArkColorSwatch[] | null = null;
   private swatches: HTMLButtonElement[] = [];
   /** Assinatura das cores renderizadas, para reconstruir só quando a lista muda. */
@@ -55,6 +58,7 @@ export class ArkColorSwatches extends HTMLElementBase {
   }
 
   attributeChangedCallback(name: string): void {
+    if (this.ownAttrs.isOwnChange(name)) return;
     if (name === "class") {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
@@ -179,7 +183,7 @@ export class ArkColorSwatches extends HTMLElementBase {
   };
 
   private getSizeClass(): string {
-    const size = (this.getAttribute("size") || "md").toLowerCase() as ArkSize;
+    const size = normalizeSize(this.getAttribute("size"));
     const sizes: Record<ArkSize, string> = {
       xs: "ark:h-4 ark:w-4",
       sm: "ark:h-5 ark:w-5",
@@ -187,7 +191,7 @@ export class ArkColorSwatches extends HTMLElementBase {
       lg: "ark:h-8 ark:w-8",
       xl: "ark:h-10 ark:w-10"
     };
-    return sizes[size] ?? sizes.md;
+    return sizes[size];
   }
 
   // Reconstrói os botões só quando a lista de cores muda.
@@ -228,9 +232,7 @@ export class ArkColorSwatches extends HTMLElementBase {
     this.syncSwatches(colors);
 
     this.setAttribute("role", "radiogroup");
-    // Só quando muda: aria-label é observado e um set igual reentraria aqui.
-    const label = this.getAttribute("label");
-    if (label && this.getAttribute("aria-label") !== label) this.setAttribute("aria-label", label);
+    this.ownAttrs.set("aria-label", this.getAttribute("label") || null);
     if (disabled) {
       this.setAttribute("aria-disabled", "true");
     } else {

@@ -1,9 +1,18 @@
-import { type ArkIntent, type ArkProgressVariant, type ArkSize, coerceBooleanAttr } from "@tooark/core";
+import {
+  type ArkIntent,
+  type ArkLocale,
+  type ArkProgressVariant,
+  type ArkSize,
+  coerceBooleanAttr,
+  resolveLocale
+} from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
+import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { WrittenAttrs } from "./written-attrs";
 
 type ArkProgressSizing = {
   track: string;
@@ -23,9 +32,10 @@ const SEGMENT_GAP = "2px";
 
 /**
  * Barra de progresso: o PRÓPRIO host é o `role="progressbar"` (aria-valuenow,
- * min e max, nome por `label`), uma linha com o trilho, que cresce, e o
- * texto do valor (`show-value`). `value` de 0 a `max` (padrão 100) move a
- * largura da barra com os tokens default/out; `indeterminate` tira o
+ * min e max, nome por `label`, senão o que o app deu, senão a string
+ * `progress` do idioma), uma linha com o trilho, que cresce, e o texto do
+ * valor (`show-value`). `value` de 0 a `max` (padrão 100) move a largura da
+ * barra com os tokens default/out; `indeterminate` tira o
  * aria-valuenow e troca a barra por um segmento que percorre o trilho em
  * loop, com duração fixa e isento de movimento reduzido, como o spinner: é o
  * único sinal de progresso. Opt-in: `segments` divide o trilho em blocos (N
@@ -36,6 +46,7 @@ export class ArkProgress extends HTMLElementBase {
 
   private ownClasses: string[] = [];
   private syncingClass = false;
+  private readonly ownAttrs = new WrittenAttrs(this);
   private trackEl: HTMLDivElement | null = null;
   private barEl: HTMLDivElement | null = null;
   private valueEl: HTMLSpanElement | null = null;
@@ -51,11 +62,14 @@ export class ArkProgress extends HTMLElementBase {
       "indeterminate",
       "label",
       "aria-label",
+      "title",
       "show-value",
       "variant",
       "segments",
       "size",
       "intent",
+      "lang",
+      "locale-json",
       "theme",
       "class",
       "testid"
@@ -64,8 +78,13 @@ export class ArkProgress extends HTMLElementBase {
 
   connectedCallback(): void {
     upgradeProperties(this);
+    followArkLocale(this);
     if (!this.trackEl) this.render();
     this.updateAppearance();
+  }
+
+  disconnectedCallback(): void {
+    unfollowArkLocale(this);
   }
 
   attributeChangedCallback(name: string): void {
@@ -73,6 +92,7 @@ export class ArkProgress extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
+    if (this.ownAttrs.isOwnChange(name)) return;
     if (!this.trackEl || !this.isConnected) return;
     this.updateAppearance();
   }
@@ -140,6 +160,10 @@ export class ArkProgress extends HTMLElementBase {
     } else {
       this.setAttribute("segments", String(value));
     }
+  }
+
+  private getLocale(): ArkLocale {
+    return resolveLocale(this.getAttribute("lang"), this.getAttribute("locale-json") || undefined);
   }
 
   private getSize(): ArkSize {
@@ -250,13 +274,11 @@ export class ArkProgress extends HTMLElementBase {
       this.setAttribute("aria-valuenow", String(value));
     }
 
+    // Nome: o `label`, que vence, senão o do app. Sem nenhum entra o do idioma, porque o leitor de tela diria o valor
+    // sem dizer de quê. Um `aria-labelledby` vence qualquer `aria-label`; o `title` não, e por isso é conferido aqui.
     const label = this.getAttribute("label");
-    if (label) {
-      // Só quando muda: aria-label é observado e um set igual reentraria aqui.
-      if (this.getAttribute("aria-label") !== label) this.setAttribute("aria-label", label);
-    } else if (this.getAttribute("aria-label") === "") {
-      this.removeAttribute("aria-label");
-    }
+    if (label) this.ownAttrs.set("aria-label", label);
+    else this.ownAttrs.offer("aria-label", this.getAttribute("title") ? null : this.getLocale().progress);
 
     this.toggleAttribute("data-ark-indeterminate", indeterminate);
     const showValue = this.showValue && !indeterminate;

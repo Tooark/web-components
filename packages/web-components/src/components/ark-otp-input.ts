@@ -3,6 +3,7 @@ import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 let otpSeq = 0;
 
@@ -226,8 +227,7 @@ export class ArkOtpInput extends HTMLElementBase {
     const boxes = this.boxesEl;
     const input = this.inputEl;
     if (!boxes || !input) return;
-    const requested = (this.getAttribute("size") || "md").toLowerCase() as ArkSize;
-    const size: ArkSize = requested in BOX ? requested : "md";
+    const size = normalizeSize(this.getAttribute("size"));
     const intent = normalizeIntent(this.getAttribute("intent"), "primary");
     const value = this.value;
     const length = this.length;

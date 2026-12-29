@@ -7,6 +7,7 @@ import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeSize } from "./valid-values";
 
 /** Ícone do item marcado (chrome próprio do componente). */
 const CHECK_SVG = `
@@ -164,7 +165,7 @@ export class ArkMenuItem extends HTMLElementBase {
         check: "ark:h-5 ark:w-5"
       }
     };
-    const size = sizes[(this.getAttribute("size") || "md").toLowerCase() as ArkSize] ?? sizes.md;
+    const size = sizes[normalizeSize(this.getAttribute("size"))];
 
     let host: string;
     if (kind === "divider") {

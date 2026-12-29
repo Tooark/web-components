@@ -164,6 +164,11 @@ export const BlockAndRows = {
     expect(rows[2].getBoundingClientRect().width).toBeLessThan(rows[0].getBoundingClientRect().width);
     expect(rows[1].getBoundingClientRect().top).toBeGreaterThan(rows[0].getBoundingClientRect().bottom);
 
+    // Teto de 50: um número vindo de fora criaria uma barra por unidade, e um enorme prenderia a aba.
+    skeleton.setAttribute("rows", "400");
+    expect(skeleton.rows).toBe(50);
+    expect(skeleton.querySelectorAll('[data-ark="skeleton-row"]').length).toBe(50);
+
     skeleton.rows = 1;
     expect(skeleton.querySelectorAll('[data-ark="skeleton-row"]').length).toBe(0);
     expect(skeleton.classList.contains("ark-skeleton")).toBe(true);
@@ -238,6 +243,26 @@ export const Colored = {
     wrap.appendChild(createSkeleton({ color: "white", rows: 3, animated: true, width: "20rem" }));
     wrap.appendChild(createSkeleton({ color: "#fbbf24", width: "12rem", height: "1.5rem", animated: true }));
     return wrap;
+  }
+};
+
+// A variável que o app põe no `style` é dele: nenhum desenho a apaga, e o `color` só vence enquanto existe.
+export const AppColorStays = {
+  render: () => {
+    const skeleton = createSkeleton({ width: "16rem" });
+    skeleton.style.setProperty("--ark-skeleton-color", "rgb(59, 130, 246)");
+    return skeleton;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const skeleton = canvasElement.querySelector("ark-skeleton") as SkeletonEl;
+    const color = () => skeleton.style.getPropertyValue("--ark-skeleton-color");
+    expect(color()).toBe("rgb(59, 130, 246)");
+    skeleton.animated = true;
+    expect(color()).toBe("rgb(59, 130, 246)");
+    skeleton.setAttribute("color", "rgb(220, 38, 38)");
+    expect(color()).toBe("rgb(220, 38, 38)");
+    skeleton.removeAttribute("color");
+    expect(color()).toBe("rgb(59, 130, 246)");
   }
 };
 

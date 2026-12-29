@@ -13,6 +13,7 @@ import { normalizeIntent } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { normalizeRounded, normalizeSize } from "./valid-values";
 
 let arkFileInputIdCounter = 0;
 
@@ -566,7 +567,7 @@ export class ArkFileInput extends HTMLElementBase {
   // --- Aparência ---
 
   private getSizing(): ArkFileInputSizing {
-    const size = (this.getAttribute("size") || "md").toLowerCase() as ArkSize;
+    const size = normalizeSize(this.getAttribute("size"));
     const sizes: Record<ArkSize, ArkFileInputSizing> = {
       xs: {
         button: "ark:min-h-(--ark-size-xs) ark:px-2 ark:text-xs",
@@ -599,7 +600,7 @@ export class ArkFileInput extends HTMLElementBase {
         text: "ark:text-base"
       }
     };
-    return sizes[size] ?? sizes.md;
+    return sizes[size];
   }
 
   private getPalette(intent: ArkIntent): ArkFileInputPalette {
@@ -847,7 +848,7 @@ export class ArkFileInput extends HTMLElementBase {
       xl: "ark:rounded-xl",
       full: "ark:rounded-full"
     };
-    const rounded = roundedMap[(this.getAttribute("rounded") || "lg").toLowerCase() as ArkRounded] ?? roundedMap.lg;
+    const rounded = roundedMap[normalizeRounded(this.getAttribute("rounded"), "lg")];
 
     this.zoneEl.className = [
       "ark:flex ark:flex-col ark:items-center ark:justify-center ark:border ark:border-dashed ark:text-center ark:transition-colors ark:duration-(--ark-duration-quick) ark:ease-(--ark-ease-out)",
