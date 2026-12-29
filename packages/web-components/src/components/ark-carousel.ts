@@ -1,6 +1,7 @@
 import type { ArkCarouselSnap, ArkIntent } from "@tooark/core";
 import { prefersReducedMotion } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { onReducedMotion } from "./reduced-motion";
 import { applyTestHooks } from "./test-hooks";
 import { timerDelay } from "./timer-delay";
 import { upgradeProperties } from "./upgrade-properties";
@@ -49,6 +50,7 @@ export class ArkCarousel extends HTMLElementBase {
   private mountFrame: number | null = null;
   private observer: MutationObserver | null = null;
   private resizeObserver: ResizeObserver | null = null;
+  private stopMotionWatch: (() => void) | null = null;
   private ownClasses: string[] = [];
   private syncingClass = false;
 
@@ -143,6 +145,8 @@ export class ArkCarousel extends HTMLElementBase {
       this.resizeObserver.observe(this);
     }
 
+    this.stopMotionWatch ??= onReducedMotion(() => this.stopAutoplay());
+
     this.currentIndex = this.normalizeIndex(this.getStartIndex());
     // O offsetLeft dos slides só existe depois do layout, então o posicionamento inicial espera um frame. Ele parte
     // do índice ATUAL, não do start-index: um next()/click no primeiro frame já mudou o índice e disparou o evento, e
@@ -165,6 +169,8 @@ export class ArkCarousel extends HTMLElementBase {
     this.observer = null;
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
+    this.stopMotionWatch?.();
+    this.stopMotionWatch = null;
     this.clearScrollTimer();
   }
 

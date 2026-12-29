@@ -49,8 +49,6 @@ const RING: Record<ArkIntent, string> = {
 export class ArkStep extends HTMLElementBase {
   static readonly tagName = "ark-step";
 
-  private ownClasses: string[] = [];
-  private syncingClass = false;
   private buttonEl: HTMLButtonElement | null = null;
   private indicatorEl: HTMLSpanElement | null = null;
   private labelEl: HTMLSpanElement | null = null;
@@ -72,7 +70,6 @@ export class ArkStep extends HTMLElementBase {
       "data-ark-tabstop",
       "data-ark-variant",
       "data-ark-name",
-      "class",
       "testid"
     ];
   }
@@ -88,11 +85,7 @@ export class ArkStep extends HTMLElementBase {
     this.ownNodes.disconnect();
   }
 
-  attributeChangedCallback(name: string): void {
-    if (name === "class") {
-      if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
-      return;
-    }
+  attributeChangedCallback(): void {
     if (!this.isConnected || !this.buttonEl) return;
     this.updateAppearance();
   }
@@ -145,18 +138,6 @@ export class ArkStep extends HTMLElementBase {
     this.buttonEl = button;
     this.indicatorEl = indicator;
     this.labelEl = label;
-  }
-
-  private applyOwnClasses(next: string[]): void {
-    this.syncingClass = true;
-    for (const cls of this.ownClasses) {
-      if (!next.includes(cls)) this.classList.remove(cls);
-    }
-    for (const cls of next) {
-      if (!this.classList.contains(cls)) this.classList.add(cls);
-    }
-    this.ownClasses = next;
-    this.syncingClass = false;
   }
 
   private updateAppearance(): void {
@@ -222,8 +203,7 @@ export class ArkStep extends HTMLElementBase {
     }
 
     if (this.getAttribute("role") !== "none") this.setAttribute("role", "none");
-    // A disposição (linha entre os passos, descrição na vertical) fica em components.css.
-    this.applyOwnClasses(["ark:min-w-0"]);
+    // A disposição (linha entre os passos, larguras, descrição na vertical) fica em components.css.
     applyTestHooks(this, "step", this);
     applyTestHooks(this, "step", button, "button");
     applyTestHooks(this, "step", indicator, "indicator");

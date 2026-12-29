@@ -579,9 +579,10 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       default: "horizontal"
     },
     linear: "Só os passos concluídos e o seguinte ao atual respondem.",
-    controls: "Botões próprios de anterior e próximo.",
+    controls: "Botões próprios de anterior e próximo; na ponta, com `aria-disabled`.",
     "autoplay-ms": {
-      description: "Avança sozinho nesse intervalo; pausa com foco ou ponteiro dentro.",
+      description:
+        "Avança sozinho nesse intervalo, pulando os passos desabilitados; pausa com foco ou ponteiro dentro e para sob movimento reduzido.",
       type: "number"
     },
     label: "Nome do grupo; padrão a string `steps`."
@@ -589,7 +590,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   "ark-step": {
     label: "Texto do passo.",
     status: { description: "Estado do passo.", type: "incomplete | complete | error", default: "incomplete" },
-    disabled: "Fora da navegação."
+    disabled: "Fora da navegação; em todos os passos, um indicador só de leitura."
   },
   "ark-timeline": {
     orientation: {
