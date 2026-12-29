@@ -1,6 +1,7 @@
 import { type ArkDialogSize, type ArkTheme, isScrollLocked, toast } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { expectTabPath } from "./tab-path";
 
 const meta = {
   title: "Core/ArkDialog",
@@ -319,6 +320,301 @@ export const FocusTrapCycles = {
 
     dialog.close();
     await closed(dialog);
+  }
+};
+
+// --- Caminho do Tab, com o teclado de verdade ---
+
+function createInput(name: string, type = "text"): HTMLInputElement {
+  const input = document.createElement("input");
+  input.type = type;
+  input.setAttribute("aria-label", name);
+  return input;
+}
+
+function createButton(text: string): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = text;
+  return button;
+}
+
+function createFrame(title: string, content: string): HTMLIFrameElement {
+  const frame = document.createElement("iframe");
+  frame.title = title;
+  frame.srcdoc = content;
+  frame.style.cssText = "width: 200px; height: 60px";
+  return frame;
+}
+
+// Área com rolagem própria, só com texto: sem `tabindex`, é o navegador que decide se o Tab para nela.
+function createScrollArea(name: string): HTMLElement {
+  const area = document.createElement("div");
+  area.setAttribute("aria-label", name);
+  area.setAttribute("role", "region");
+  area.style.cssText = "height: 60px; overflow: auto";
+  area.innerHTML = "<p>Texto corrido, sem nenhum controle dentro.</p>".repeat(8);
+  return area;
+}
+
+// Componente de outra biblioteca, com dois campos no shadow root.
+function createForeignFields(name: string, mode: ShadowRootMode): HTMLElement {
+  const tag = `story-fields-${mode}`;
+  if (!customElements.get(tag)) {
+    customElements.define(
+      tag,
+      class extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode }).append(createInput("Interno 1"), createInput("Interno 2"));
+        }
+      }
+    );
+  }
+  const host = document.createElement(tag);
+  host.setAttribute("aria-label", name);
+  return host;
+}
+
+/** Um campo "Nome", o `body` e, na página, um botão depois do diálogo: é aonde o foco iria numa ponta sem volta. */
+function createTabScene(body: HTMLElement[]): HTMLElement {
+  const wrap = createScene({ label: "Editar", lang: "pt" }, { body: [createInput("Nome"), ...body], footer: false });
+  wrap.append(createButton("Depois do diálogo"));
+  return wrap;
+}
+
+/** Abre o diálogo da cena com o foco no campo "Nome" e espera os iframes do corpo. */
+async function openTabScene(canvasElement: HTMLElement): Promise<DialogEl> {
+  const dialog = canvasElement.querySelector("ark-dialog") as DialogEl;
+  await userEvent.click(within(canvasElement).getByText("Abrir"));
+  await waitFor(() => expect(within(dialog).getByLabelText("Nome")).toHaveFocus());
+  for (const frame of dialog.querySelectorAll("iframe")) {
+    await waitFor(() => expect(frame.contentDocument?.querySelector("button")).toBeTruthy());
+  }
+  return dialog;
+}
+
+/** O ciclo inteiro do Tab, a partir de "Nome", nos dois sentidos: as paradas de `stops` e o botão de fechar. */
+function tabCycle(stops: string[], body: () => HTMLElement[]) {
+  return {
+    render: () => createTabScene(body()),
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+      const dialog = await openTabScene(canvasElement);
+      await expectTabPath([...stops, "Fechar", "Nome"]);
+      await expectTabPath(["Fechar", ...stops.slice().reverse(), "Nome"], true);
+      dialog.close();
+      await closed(dialog);
+    }
+  };
+}
+
+// O item de um menu não é parada do Tab: o menu fecha, e o foco segue do gatilho dele, e não da ponta do painel.
+export const TabGoesOnFromAMenu = {
+  tags: ["!autodocs"],
+  render: () => {
+    const trigger = document.createElement("ark-button");
+    trigger.id = "dialog-tab-menu";
+    trigger.textContent = "Ações";
+    const menu = document.createElement("ark-menu");
+    menu.setAttribute("for", trigger.id);
+    menu.innerHTML =
+      '<ark-menu-item value="copy">Copiar</ark-menu-item><ark-menu-item value="move">Mover</ark-menu-item>';
+    return createTabScene([createInput("URL"), trigger, menu, createInput("Corpo"), createButton("Salvar")]);
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const dialog = await openTabScene(canvasElement);
+    for (const [back, next] of [
+      [false, "Corpo"],
+      [true, "URL"]
+    ] as const) {
+      within(dialog).getByText("Ações").focus();
+      await userEvent.keyboard("{ArrowDown}");
+      await waitFor(() => expect(within(dialog).getByText("Copiar").closest("ark-menu-item")).toHaveFocus());
+      await expectTabPath([next], back);
+    }
+    dialog.close();
+    await closed(dialog);
+  }
+};
+
+// Os campos de um shadow root são paradas que a página não lista: quem anda entre eles é o navegador.
+export const TabEntersAnOpenShadowRoot = {
+  tags: ["!autodocs"],
+  ...tabCycle(["Interno 1", "Interno 2", "Salvar"], () => [
+    createForeignFields("Cartão", "open"),
+    createButton("Salvar")
+  ])
+};
+
+// Com a raiz fechada, por fora só se vê a caixa: o Tab entra nela também quando é a última do painel, e a volta começa
+// quando o foco sai de lá.
+export const TabEntersAClosedShadowRoot = {
+  tags: ["!autodocs"],
+  render: () => createTabScene([createButton("Salvar"), createForeignFields("Cartão", "closed")]),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const dialog = await openTabScene(canvasElement);
+    await expectTabPath(["Salvar", "Cartão", "Cartão", "Fechar", "Nome"]);
+    dialog.close();
+    await closed(dialog);
+  }
+};
+
+// Controles em que o navegador não para, no fim do painel. Contados como a última parada, prendiam o Tab na de verdade.
+export const TabCyclesPastUncheckedRadios = {
+  tags: ["!autodocs"],
+  ...tabCycle(["Médio"], () =>
+    ["Pequeno", "Médio", "Grande"].map((name) => {
+      const radio = createInput(name, "radio");
+      radio.name = "dialog-tab-size";
+      radio.checked = name === "Médio";
+      return radio;
+    })
+  )
+};
+
+export const TabCyclesPastClosedDetails = {
+  tags: ["!autodocs"],
+  ...tabCycle(["Avançado"], () => {
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = "Avançado";
+    details.append(summary, createInput("Prazo"));
+    return [details];
+  })
+};
+
+export const TabCyclesPastADisabledFieldset = {
+  tags: ["!autodocs"],
+  ...tabCycle(["Trocar"], () => {
+    const fieldset = document.createElement("fieldset");
+    fieldset.disabled = true;
+    fieldset.append(createInput("Senha"), createButton("Gerar"));
+    return [createButton("Trocar"), fieldset];
+  })
+};
+
+// O Chromium e o Firefox param numa área que rola, para o teclado poder rolá-la; o WebKit, não. O diálogo segue o navegador,
+// no meio do painel e no fim.
+export const TabStopsWhereTheBrowserScrolls = {
+  tags: ["!autodocs"],
+  render: () => createTabScene([createScrollArea("Termos"), createButton("Aceitar"), createScrollArea("Histórico")]),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const dialog = await openTabScene(canvasElement);
+    // Onde a área é parada, ela aceita o foco.
+    const area = within(dialog).getByLabelText("Termos");
+    area.focus();
+    const stops = document.activeElement === area ? ["Termos", "Aceitar", "Histórico"] : ["Aceitar"];
+    within(dialog).getByLabelText("Nome").focus();
+
+    await expectTabPath([...stops, "Fechar", "Nome"]);
+    await expectTabPath(["Fechar", ...stops.slice().reverse(), "Nome"], true);
+    dialog.close();
+    await closed(dialog);
+  }
+};
+
+// Uma área editável é parada mesmo sem `tabindex` (a propriedade responde -1), e um link dentro dela não é (responde 0).
+export const TabStopsOnEditableText = {
+  tags: ["!autodocs"],
+  ...tabCycle(["Notas", "Salvar", "Resumo"], () => {
+    const [notes, summary] = ["Notas", "Resumo"].map((name) => {
+      const area = document.createElement("div");
+      area.contentEditable = "true";
+      area.setAttribute("role", "textbox");
+      area.setAttribute("aria-label", name);
+      area.innerHTML = 'Ver o <a href="#contrato">contrato</a> antes.';
+      return area;
+    });
+    return [notes, createButton("Salvar"), summary];
+  })
+};
+
+// No editor de código o Tab recua o texto, também na última parada do painel. O primeiro Esc só o solta, com o diálogo
+// aberto; o segundo fecha.
+export const CodeEditorKeepsItsTab = {
+  tags: ["!autodocs"],
+  render: () => {
+    const editor = document.createElement("ark-code-editor");
+    editor.setAttribute("aria-label", "Script");
+    editor.setAttribute("value", "a");
+    return createTabScene([editor]);
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const dialog = await openTabScene(canvasElement);
+    const editor = dialog.querySelector("ark-code-editor") as HTMLElement & { value: string };
+    const content = editor.querySelector(".cm-content") as HTMLElement;
+
+    content.focus();
+    await userEvent.tab();
+    expect(editor.value).toBe("  a");
+    expect(content).toHaveFocus();
+
+    await userEvent.keyboard("{Escape}");
+    await expect(dialog).toHaveAttribute("open");
+    await expectTabPath(["Fechar"]);
+    await expectTabPath(["Script"], true);
+    expect(editor.value).toBe("  a");
+
+    content.focus();
+    await userEvent.keyboard("{Escape}{Escape}");
+    await expect(dialog).not.toHaveAttribute("open");
+    await closed(dialog);
+  }
+};
+
+// O teclado dentro de um iframe é do documento dele: o trap só vê o foco sair, e dali dá a volta. Devolvido ao último campo
+// do painel, o foco entrava no iframe de novo a cada Tab.
+export const TabCyclesPastAFrame = {
+  tags: ["!autodocs"],
+  render: () => createTabScene([createFrame("Mapa", "<button>Ampliar</button>")]),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const dialog = await openTabScene(canvasElement);
+    await expectTabPath(["Mapa", "Fechar", "Nome"]);
+    // Focado pelo trap, o iframe para primeiro nele mesmo e depois no botão de dentro.
+    await expectTabPath(["Fechar", "Mapa", "Mapa", "Nome"], true);
+    dialog.close();
+    await closed(dialog);
+  }
+};
+
+// O que acontece num iframe não passa pela página, e o trap não via o clique nem o foco num de trás. Com um painel aberto
+// eles saem do ponteiro, e o foco que um deles toma por script volta ao painel, com o teclado junto.
+export const FramesBehindAreOutOfReach = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = createTabScene([createFrame("Cartão", "<button>Pagar</button>")]);
+    const confirm = createDialog(
+      { label: "Confirmar", lang: "pt" },
+      { body: [createFrame("Resumo", "<button>Imprimir</button>")], footer: false }
+    );
+    wrap.append(createFrame("Atrás", "<button>Comprar</button>"), confirm);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [dialog, confirm] = Array.from(canvasElement.querySelectorAll<DialogEl>("ark-dialog"));
+    const behind = within(canvasElement).getByTitle("Atrás") as HTMLIFrameElement;
+    const inReach = (): string[] =>
+      Array.from(canvasElement.querySelectorAll("iframe"))
+        .filter((frame) => frame.checkVisibility() && getComputedStyle(frame).pointerEvents !== "none")
+        .map((frame) => frame.title);
+    expect(inReach()).toEqual(["Atrás"]);
+
+    await openTabScene(canvasElement);
+    expect(inReach()).toEqual(["Cartão"]);
+    await waitFor(() => expect(behind.contentDocument?.querySelector("button")).toBeTruthy());
+    behind.contentDocument?.querySelector("button")?.focus();
+    await waitFor(() => expect(behind.contentDocument?.hasFocus()).toBe(false));
+    expect(within(dialog).getByLabelText("Nome")).toHaveFocus();
+
+    // O de um painel que ficou embaixo de outro também.
+    confirm.show();
+    await waitFor(() => expect(inReach()).toEqual(["Resumo"]));
+    confirm.close();
+    await closed(confirm);
+    expect(inReach()).toEqual(["Cartão"]);
+    dialog.close();
+    await closed(dialog);
+    expect(inReach()).toEqual(["Atrás"]);
   }
 };
 

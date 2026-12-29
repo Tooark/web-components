@@ -1,6 +1,7 @@
 import { type ArkIntent, type ArkTheme, setArkLocale } from "@tooark/core";
 import { expect, userEvent, waitFor } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { expectTabPath } from "./tab-path";
 
 const meta = {
   title: "Core/ArkClock",
@@ -106,6 +107,23 @@ export const SelectsTime = {
     await expect(clock).toHaveAttribute("value", "09:30:00");
     await expect(hour).toHaveAttribute("aria-selected", "true");
     await expect(minute).toHaveAttribute("aria-selected", "true");
+  }
+};
+
+// O Tab para numa opção de cada coluna, a escolhida, e não na coluna, que o Firefox poria no caminho por ela rolar.
+export const TabGoesFromChoiceToChoice = {
+  render: () => {
+    const wrap = document.createElement("div");
+    const after = document.createElement("button");
+    after.textContent = "Depois";
+    wrap.append(make("ark-clock", { value: "09:30", lang: "pt" }), after);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const clock = canvasElement.querySelector<HTMLElement>("ark-clock")!;
+    option(clock, "hours", 9).focus();
+    await expectTabPath(["30", "Depois"]);
+    await expectTabPath(["30", "09"], true);
   }
 };
 

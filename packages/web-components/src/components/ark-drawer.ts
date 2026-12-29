@@ -65,6 +65,10 @@ export class ArkDrawer extends HTMLElementBase {
   private actionsObserver: ResizeObserver | null = null;
   /** O filho `slot="actions"` que o actionsObserver mede. */
   private observedActions: HTMLElement | null = null;
+  /** Avisa quando a gaveta no fluxo, ou o conteúdo dela, muda de tamanho: é o que a faz rolar, ou deixar de rolar. */
+  private scrollObserver: ResizeObserver | null = null;
+  /** `tabindex` que o próprio componente escreveu, para não apagar um do usuário. */
+  private appliedTabindex: string | null = null;
   private ownClasses: string[] = [];
   private syncingClass = false;
   private state: ArkDrawerState = "closed";
@@ -127,6 +131,8 @@ export class ArkDrawer extends HTMLElementBase {
     this.actionsObserver?.disconnect();
     this.actionsObserver = null;
     this.observedActions = null;
+    this.scrollObserver?.disconnect();
+    this.scrollObserver = null;
     this.settling = false;
     this.releaseTrap?.();
     this.releaseTrap = null;
@@ -369,7 +375,7 @@ export class ArkDrawer extends HTMLElementBase {
     // Overlay redefine o que o UA dá a [popover]; o display vem do components.css (host fechado oculto).
     const base = overlay
       ? "ark:fixed ark:m-0 ark:overflow-y-auto ark:overscroll-contain ark:border-border ark:bg-surface ark:text-fg ark:shadow-xl ark:outline-none"
-      : "ark:relative ark:overflow-y-auto ark:border-border ark:bg-surface ark:text-fg ark:outline-none";
+      : "ark:relative ark:overflow-y-auto ark:border-border ark:bg-surface ark:text-fg ark:focus-visible:outline-2 ark:focus-visible:-outline-offset-2 ark:focus-visible:outline-primary-ring";
     const overlaySides: Record<ArkDrawerSide, string> = {
       left: "ark:inset-y-0 ark:left-0 ark:right-auto ark:h-full ark:max-w-full ark:border-r",
       right: "ark:inset-y-0 ark:right-0 ark:left-auto ark:h-full ark:max-w-full ark:border-l",
@@ -480,6 +486,32 @@ export class ArkDrawer extends HTMLElementBase {
     this.actionsObserver.observe(actions);
   }
 
+  // O `tabindex` do app vale. Sem ele a gaveta é focável por script, fora da ordem do Tab. No fluxo ela não abre com o
+  // foco dentro: quando o texto rola e nada nele recebe o foco, só uma parada nela o deixa ao alcance do teclado.
+  private syncTabindex(next: "0" | "-1"): void {
+    const current = this.getAttribute("tabindex");
+    if (current === next || (current !== null && current !== this.appliedTabindex)) return;
+    this.setAttribute("tabindex", next);
+    this.appliedTabindex = next;
+  }
+
+  private observeScroll(): void {
+    this.scrollObserver?.disconnect();
+    const inline = this.mode === "inline" && typeof ResizeObserver !== "undefined";
+    if (!inline || !this.hasAttribute("tabindex")) this.syncTabindex("-1");
+    if (!inline) return;
+    this.scrollObserver ??= new ResizeObserver(() => {
+      const scrolls = this.scrollHeight > this.clientHeight + 1 || this.scrollWidth > this.clientWidth + 1;
+      this.syncTabindex(scrolls && focusableElements(this).length === 0 ? "0" : "-1");
+    });
+    this.scrollObserver.observe(this);
+    for (const node of Array.from(this.childNodes)) {
+      if (node instanceof Element) this.scrollObserver.observe(node);
+      // Um texto solto não tem caixa para medir: a troca dele chega pelo observer, que refaz a aparência.
+      else this.observer?.observe(node, { characterData: true });
+    }
+  }
+
   private applyOwnClasses(next: string[]): void {
     this.syncingClass = true;
     for (const cls of this.ownClasses) {
@@ -512,7 +544,6 @@ export class ArkDrawer extends HTMLElementBase {
       this.setAttribute("role", "region");
       this.removeAttribute("aria-modal");
     }
-    this.setAttribute("tabindex", "-1");
     this.setAttribute("data-ark-side", this.side);
     this.setAttribute("data-ark-mode", this.mode);
 
@@ -536,6 +567,7 @@ export class ArkDrawer extends HTMLElementBase {
     if (this.titleEl) applyTestHooks(this, "drawer", this.titleEl, "title");
     if (this.closeEl) applyTestHooks(this, "drawer", this.closeEl, "close");
     this.syncFooter();
+    this.observeScroll();
   }
 }
 

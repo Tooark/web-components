@@ -1,6 +1,7 @@
 import type { ArkDrawerMode, ArkDrawerSide, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { expectTabPath } from "./tab-path";
 
 const meta = {
   title: "Core/ArkDrawer",
@@ -404,6 +405,72 @@ export const InlineBehavior = {
     await expect(drawer).toHaveAttribute("open");
     drawer.open = "false" as unknown as boolean;
     await waitFor(() => expect(getComputedStyle(drawer).display).toBe("none"));
+  }
+};
+
+// No fluxo a gaveta não recebe o foco ao abrir. Só com texto, e mais do que cabe, é ela mesma a parada do Tab, com o contorno
+// à vista; curta, ou com um controle dentro, continua fora dele.
+export const InlineTextIsReachableByKeyboard = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    const [before, after] = ["Antes", "Depois"].map((text) => {
+      const button = document.createElement("button");
+      button.textContent = text;
+      return button;
+    });
+    const drawer = document.createElement("ark-drawer");
+    for (const [name, value] of Object.entries({ mode: "inline", side: "bottom", size: "10rem", open: "" })) {
+      drawer.setAttribute(name, value);
+    }
+    drawer.setAttribute("no-close-button", "");
+    drawer.setAttribute("aria-label", "Notas");
+    drawer.innerHTML = "<p>Uma linha do texto da gaveta.</p>";
+    wrap.append(before, drawer, after);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const drawer = canvasElement.querySelector("ark-drawer") as DrawerEl;
+    const text = drawer.innerHTML;
+    canvas.getByText("Antes").focus();
+    await expect(drawer).toHaveAttribute("tabindex", "-1");
+    await expectTabPath(["Depois"]);
+
+    drawer.innerHTML = text.repeat(20);
+    await waitFor(() => expect(drawer).toHaveAttribute("tabindex", "0"));
+    if (await expectTabPath(["Notas"], true)) {
+      await expect(getComputedStyle(drawer).outlineStyle).toBe("solid");
+      await expect(getComputedStyle(drawer).outlineWidth).toBe("2px");
+    }
+
+    drawer.insertAdjacentHTML("beforeend", '<a href="#notas">Todas as notas</a>');
+    await waitFor(() => expect(drawer).toHaveAttribute("tabindex", "-1"));
+  }
+};
+
+// O `tabindex` do app vale nos três painéis, também depois de uma atualização; sem ele, o painel só é focável por script.
+export const KeepsTheTabindexOfTheApp = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    for (const tag of ["ark-drawer", "ark-dialog", "ark-command-palette"]) {
+      for (const tabindex of ["0", null]) {
+        const panel = document.createElement(tag);
+        panel.setAttribute("label", "Painel");
+        if (tabindex) panel.setAttribute("tabindex", tabindex);
+        wrap.append(panel);
+      }
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const panels = Array.from(canvasElement.querySelectorAll("[label]"));
+    const tabindexes = (): Array<string | null> => panels.map((panel) => panel.getAttribute("tabindex"));
+    expect(tabindexes()).toEqual(["0", "-1", "0", "-1", "0", "-1"]);
+    for (const panel of panels) panel.setAttribute("label", "Outro painel");
+    expect(tabindexes()).toEqual(["0", "-1", "0", "-1", "0", "-1"]);
   }
 };
 
