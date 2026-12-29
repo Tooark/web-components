@@ -16,12 +16,14 @@ export const ArkTabs = defineComponent({
     /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
     testid: { type: String, default: undefined },
     value: { type: String, default: undefined },
-    variant: { type: String as PropType<ArkTabsVariant>, default: "underline" },
-    size: { type: String as PropType<ArkSize>, default: "md" },
-    intent: { type: String as PropType<ArkIntent>, default: "primary" },
+    // Sem padrão em variant, size, intent e theme: só o que o app der ao conjunto é gravado nas abas.
+    variant: { type: String as PropType<ArkTabsVariant>, default: undefined },
+    size: { type: String as PropType<ArkSize>, default: undefined },
+    intent: { type: String as PropType<ArkIntent>, default: undefined },
     rounded: { type: String as PropType<ArkRounded>, default: undefined },
     fill: { type: String as PropType<ArkTabsFill>, default: undefined },
-    theme: { type: String as PropType<ArkTheme>, default: "auto" },
+    theme: { type: String as PropType<ArkTheme>, default: undefined },
+    /** Nome da faixa: vira o `aria-label` e vence o que o app pôs nele. */
     label: { type: String, default: undefined },
     lang: { type: String as PropType<ArkLang>, default: undefined },
     localeJson: { type: String, default: undefined }

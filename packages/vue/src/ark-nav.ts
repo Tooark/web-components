@@ -18,7 +18,8 @@ export const ArkNav = defineComponent({
   props: {
     /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
     testid: { type: String, default: undefined },
-    variant: { type: String as PropType<ArkNavVariant>, default: "sidebar" },
+    // Sem padrão em variant, size, intent e theme: só o que o app der ao nav é gravado nos itens.
+    variant: { type: String as PropType<ArkNavVariant>, default: undefined },
     side: { type: String as PropType<ArkNavSide>, default: "left" },
     /** `value` (ou `href`) do item atual; sem ele cada item mantém o próprio `current`. */
     value: { type: String, default: undefined },
@@ -27,9 +28,9 @@ export const ArkNav = defineComponent({
     collapsible: { type: [Boolean, String] as PropType<boolean | ArkNavCollapsible>, default: false },
     /** Vira aria-label da navegação. */
     label: { type: String, default: undefined },
-    size: { type: String as PropType<ArkSize>, default: "md" },
-    intent: { type: String as PropType<ArkIntent>, default: "primary" },
-    theme: { type: String as PropType<ArkTheme>, default: "auto" },
+    size: { type: String as PropType<ArkSize>, default: undefined },
+    intent: { type: String as PropType<ArkIntent>, default: undefined },
+    theme: { type: String as PropType<ArkTheme>, default: undefined },
     lang: { type: String as PropType<ArkLang>, default: undefined },
     localeJson: { type: String, default: undefined }
   },

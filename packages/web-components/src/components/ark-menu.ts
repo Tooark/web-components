@@ -6,6 +6,7 @@ import { forTarget, isForTarget, nameByTrigger, watchForTarget } from "./for-tar
 import { HTMLElementBase } from "./html-element-base";
 import { noteReturn } from "./return-focus";
 import { applyTestHooks } from "./test-hooks";
+import { TrackedChildren } from "./tracked-children";
 import { upgradeProperties } from "./upgrade-properties";
 
 /** Atributos do menu propagados a cada item e a cada grupo. */
@@ -404,21 +405,14 @@ export class ArkMenu extends HTMLElementBase {
     item?.focus();
   }
 
+  private readonly tracked = new TrackedChildren(this, PROPAGATED_ATTRS);
+
   /** Propaga size/theme aos itens e aos grupos depois de mudanças nos filhos ou nos atributos. */
   private syncItems(): void {
     const groups = Array.from(this.querySelectorAll<HTMLElement>("ark-menu-group")).filter(
       (group) => group.closest("ark-menu") === this
     );
-    for (const item of [...this.getItems(), ...groups]) {
-      for (const name of PROPAGATED_ATTRS) {
-        const value = this.getAttribute(name);
-        if (value === null) {
-          item.removeAttribute(name);
-        } else if (item.getAttribute(name) !== value) {
-          item.setAttribute(name, value);
-        }
-      }
-    }
+    this.tracked.sync([...this.getItems(), ...groups]);
   }
 
   // O ark-select do item não vaza: o menu consolida, publica o próprio e fecha em seguida. Imediata porque

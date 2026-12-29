@@ -3,6 +3,7 @@ import "@angular/compiler";
 import {
   Component,
   type ComponentRef,
+  CUSTOM_ELEMENTS_SCHEMA,
   createComponent,
   ErrorHandler,
   provideZonelessChangeDetection,
@@ -104,6 +105,7 @@ import { moveCaret } from "./move-caret";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOtpWrapper } from "./otp-wrapper";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
+import { expectOwnChildAttrs } from "./own-child-attrs";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
 import {
   expectRowIntentWrapper,
@@ -954,6 +956,37 @@ export const ContainerEventsAreItsOwn = {
     const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectOwnContainerEvents(canvasElement.lastElementChild as HTMLElement, host.log);
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+// Um item, uma aba ou um item de menu com o próprio `intent`, `lang` ou `size` fica com ele quando o app não deu o do
+// contêiner (ver own-child-attrs.ts). Os wrappers dos filhos não têm essas entradas: aqui eles são as tags cruas.
+export const OwnChildAttributes = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      imports: [ArkMenuComponent, ArkNavComponent, ArkTabsComponent],
+      template: `
+        <ark-nav-wrapper label="Principal">
+          <ark-nav-item label="Sair" current intent="danger"></ark-nav-item>
+        </ark-nav-wrapper>
+        <ark-tabs-wrapper label="Seções">
+          <ark-tab value="fr" lang="fr">Accueil</ark-tab>
+          <ark-tab value="pt">Início</ark-tab>
+        </ark-tabs-wrapper>
+        <ark-menu-wrapper ariaLabel="Conta">
+          <ark-menu-item value="perfil" size="lg">Perfil</ark-menu-item>
+        </ark-menu-wrapper>`
+    })(class {});
+
+    const { app, ref } = await mount(canvasElement, Host, errors);
+    await expectOwnChildAttrs(canvasElement);
     await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();

@@ -2033,6 +2033,28 @@
     bottom: calc(var(--ark-nav-toggle-height) + 0.125rem);
   }
 
+  /* Para o navegador, um item atrás dessas pontas já está à vista, e o Tab parava nele sem rolar. O scroll-padding diz o
+     espaço que elas ocupam: a altura do cabeçalho e a do rodapé, medidas pelo componente, o padding do host (p-2) e as
+     faixas pintadas junto delas. As duas alturas começam em zero aqui para um nav dentro de um diálogo ou gaveta não
+     herdar as do painel. */
+  ark-nav[data-ark-variant="sidebar"] {
+    --ark-panel-header: 0px;
+    --ark-panel-footer: 0px;
+    scroll-padding-block: calc(var(--ark-panel-header) + 0.875rem) calc(var(--ark-panel-footer) + 0.625rem);
+  }
+
+  ark-nav[data-ark-variant="sidebar"]:has(> [data-ark-chrome="toggle"]) {
+    scroll-padding-bottom: calc(var(--ark-panel-footer) + var(--ark-nav-toggle-height) + 0.75rem);
+  }
+
+  /* Um controle das próprias pontas está sempre à vista: com a margem, o Chromium rolava os itens para o tirar de trás
+     delas. */
+  ark-nav[data-ark-variant="sidebar"]:has(
+    > :is([slot="header"], [slot="footer"], [data-ark-chrome="toggle"]):focus-within
+  ) {
+    scroll-padding-block: 0;
+  }
+
   /* Recolhida com collapsible="hidden": só o cabeçalho e o botão ficam; o resto sai também da árvore de acessibilidade.
      Com !important porque os filhos são hosts ark-* (item, grupo) cujas utilities de display venceriam esta camada. */
   ark-nav[data-ark-hidden] > :not([slot="header"]):not([data-ark-chrome="toggle"]) {

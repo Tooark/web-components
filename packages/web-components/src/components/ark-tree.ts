@@ -5,6 +5,7 @@ import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
+import { TrackedChildren } from "./tracked-children";
 import { upgradeProperties } from "./upgrade-properties";
 
 /** Atributos da árvore propagados a cada item. */
@@ -249,9 +250,12 @@ export class ArkTree extends HTMLElementBase {
     }
   }
 
+  private readonly tracked = new TrackedChildren(this, PROPAGATED_ATTRS);
+
   /** Recalcula a estrutura: nível, posição, atributos propagados, caixas herdadas e o tab stop. */
   private syncItems(): void {
     const items = this.items;
+    this.tracked.sync(items);
     const checkMode = this.checkMode();
     const selectMode = this.selection !== "none" && !checkMode;
     const icons = this.icons || null;
@@ -272,7 +276,6 @@ export class ArkTree extends HTMLElementBase {
       if (item.style.getPropertyValue("--ark-tree-depth") !== String(level - 1)) {
         item.style.setProperty("--ark-tree-depth", String(level - 1));
       }
-      for (const name of PROPAGATED_ATTRS) setAttr(item, name, this.getAttribute(name));
       setAttr(item, "data-ark-select", selectMode ? "" : null);
       setAttr(item, "data-ark-checkboxes", checkMode ? "" : null);
       setAttr(item, "data-ark-icons", icons);

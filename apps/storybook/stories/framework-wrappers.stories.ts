@@ -176,6 +176,7 @@ import { moveCaret } from "./move-caret";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOtpWrapper } from "./otp-wrapper";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
+import { expectOwnChildAttrs } from "./own-child-attrs";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
 import {
   expectRowIntentWrapper,
@@ -1779,6 +1780,73 @@ export const VueNavCollapsible = {
     // Recolhida em `hidden`: só o cabeçalho e o botão ficam; os itens somem.
     await expect(nav).toHaveAttribute("data-ark-hidden");
     await expect(environments).not.toBeVisible();
+    await expect(problems).toEqual([]);
+  }
+};
+
+// Um item, uma aba ou um item de menu com o próprio `intent`, `lang` ou `size` fica com ele quando o app não deu o do
+// contêiner (ver own-child-attrs.ts).
+export const ReactOwnChildAttributes = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    // Fora das props tipadas do item: passam adiante como qualquer atributo.
+    const danger = { intent: "danger" };
+    const large = { size: "lg" };
+    const root = reactRoot(
+      canvasElement,
+      errors
+    )(
+      createElement(
+        "div",
+        null,
+        createElement(
+          ReactArkNav,
+          { label: "Principal" },
+          createElement(ReactArkNavItem, { label: "Sair", current: true, ...danger })
+        ),
+        createElement(
+          ReactArkTabs,
+          { label: "Seções" },
+          createElement(ReactArkTab, { value: "fr", lang: "fr" }, "Accueil"),
+          createElement(ReactArkTab, { value: "pt" }, "Início")
+        ),
+        createElement(
+          ReactArkMenu,
+          { "aria-label": "Conta" },
+          createElement(ReactArkMenuItem, { value: "perfil", ...large }, "Perfil")
+        )
+      )
+    );
+    await expectOwnChildAttrs(canvasElement);
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueOwnChildAttributes = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const app = createApp({
+      setup: () => () =>
+        h("div", null, [
+          h(VueArkNav, { label: "Principal" }, () => [
+            h(VueArkNavItem, { label: "Sair", current: true, intent: "danger" })
+          ]),
+          h(VueArkTabs, { label: "Seções" }, () => [
+            h(VueArkTab, { value: "fr", lang: "fr" }, () => "Accueil"),
+            h(VueArkTab, { value: "pt" }, () => "Início")
+          ]),
+          h(VueArkMenu, { "aria-label": "Conta" }, () => [
+            h(VueArkMenuItem, { value: "perfil", size: "lg" }, () => "Perfil")
+          ])
+        ])
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    app.mount(mountPoint(canvasElement));
+    await expectOwnChildAttrs(canvasElement);
+    app.unmount();
     await expect(problems).toEqual([]);
   }
 };

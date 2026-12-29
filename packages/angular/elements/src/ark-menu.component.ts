@@ -48,8 +48,9 @@ export class ArkMenuComponent {
   @Input() align: ArkMenuAlign = "start";
   /** Lado do gatilho; vira quando não cabe. Padrão: "down". */
   @Input() direction: ArkMenuDirection = "down";
-  @Input() size: ArkSize = "md";
-  @Input() theme: ArkTheme = "auto";
+  // Sem padrão: só o que o app der ao menu é gravado nos itens.
+  @Input() size: ArkSize | undefined;
+  @Input() theme: ArkTheme | undefined;
   @Input() ariaLabel: string | undefined;
   /** Um item foi escolhido; o menu fecha em seguida. */
   @Output() arkSelect = new EventEmitter<CustomEvent<{ value: string }>>();

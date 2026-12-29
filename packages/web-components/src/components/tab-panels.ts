@@ -56,7 +56,9 @@ export function syncTabPanels(tabs: HTMLElement): void {
   const panels = Array.from(root.querySelectorAll<HTMLElement>("ark-tab-panel")).filter(
     (panel) => tabsOfPanel(panel) === tabs
   );
-  const tabEls = Array.from(tabs.querySelectorAll<HTMLElement>("ark-tab"));
+  const tabEls = Array.from(tabs.querySelectorAll<HTMLElement>("ark-tab")).filter(
+    (tab) => tab.closest("ark-tabs") === tabs
+  );
   const value = tabs.getAttribute("value") || "";
   const linked = new Set<HTMLElement>();
 
