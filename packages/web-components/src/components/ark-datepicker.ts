@@ -18,6 +18,7 @@ import { HTMLElementBase } from "./html-element-base";
 import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
+import { noteAttributeWrite, notePropertyWrite, trackInitialState, writtenSince } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -140,6 +141,9 @@ export class ArkDatepicker extends HTMLElementBase {
     }
     if (this.defaultValue === undefined) this.defaultValue = this.getAttribute("value");
     this.syncField();
+    trackInitialState(this, () => {
+      this.defaultValue = this.getAttribute("value");
+    });
     this.resetForm = this.hiddenInputEl?.form ?? null;
     this.resetForm?.addEventListener("reset", this.handleFormReset);
   }
@@ -154,11 +158,12 @@ export class ArkDatepicker extends HTMLElementBase {
   }
 
   // O formulário limpa o campo de texto (um ark-input sem `value` próprio) e o input oculto sem avisar; o valor volta
-  // ao do HTML (o do primeiro connect), sem `ark-change`, e painéis e texto seguem. Um reset cancelado não muda nada.
+  // ao do HTML (o do primeiro connect), sem `ark-change`, e painéis e texto seguem. O valor que o app gravou depois do
+  // `reset` fica. Um reset cancelado não muda nada.
   private readonly handleFormReset = (event: Event): void => {
     setTimeout(() => {
       if (event.defaultPrevented || this.defaultValue === undefined) return;
-      if (this.getAttribute("value") === this.defaultValue) {
+      if (this.getAttribute("value") === this.defaultValue || writtenSince(event, this, "value")) {
         this.syncField();
       } else {
         this.value = this.defaultValue;
@@ -168,6 +173,7 @@ export class ArkDatepicker extends HTMLElementBase {
   };
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
+    noteAttributeWrite(this, name);
     if (oldValue === newValue) return;
     if (!this.hasRendered()) return;
 
@@ -207,6 +213,7 @@ export class ArkDatepicker extends HTMLElementBase {
   }
 
   set value(value: string | null | undefined) {
+    notePropertyWrite(this, "value");
     reflectAttr(this, "value", value);
   }
 
@@ -722,11 +729,7 @@ export class ArkDatepicker extends HTMLElementBase {
     const value = this.composeValue();
 
     this.syncingValue = true;
-    if (value) {
-      this.setAttribute("value", value);
-    } else {
-      this.removeAttribute("value");
-    }
+    this.value = value || null;
     this.syncingValue = false;
 
     if (this.hiddenInputEl) this.hiddenInputEl.value = value;

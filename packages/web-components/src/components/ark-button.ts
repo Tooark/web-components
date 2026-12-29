@@ -11,6 +11,7 @@ import {
 import { HTMLElementBase } from "./html-element-base";
 import { clickOnKeys, isComposingKey } from "./key-press";
 import { isRoutableClick, syncLinkTarget } from "./link-rule";
+import { nativeFormElements, resetNativeForm, submitNativeForm } from "./native-form";
 import { OwnNodes } from "./own-nodes";
 import { OwnStyle } from "./own-style";
 import { reflectAttr } from "./reflect-attr";
@@ -367,9 +368,9 @@ export class ArkButton extends HTMLElementBase {
 
       // Executa a ação do botão com base no seu tipo.
       if (this.type === "reset") {
-        form.reset();
+        resetNativeForm(form);
       } else {
-        form.requestSubmit();
+        submitNativeForm(form);
       }
     }, 0);
   };
@@ -403,7 +404,7 @@ export class ArkButton extends HTMLElementBase {
 
   /** Primeiro `ark-button` de submit do formulário, ou nenhum quando há um submit nativo (o navegador já o clica). */
   private static defaultButton(form: HTMLFormElement): ArkButton | null {
-    const elements = Array.from(form.elements);
+    const elements = nativeFormElements(form);
     // `form.elements` não lista o <input type="image">, que também é botão padrão.
     const hasNativeSubmit =
       form.querySelector('input[type="image" i]') !== null ||

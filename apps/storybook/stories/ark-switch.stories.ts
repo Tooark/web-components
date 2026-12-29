@@ -449,6 +449,42 @@ export const FormReset = {
   }
 };
 
+// Um <fieldset disabled> em volta também desabilita o switch. O trilho já não respondia; o clique no texto ou na dica e o
+// toggle() ainda trocavam o estado e emitiam `change`.
+export const DisabledByFieldset = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const form = document.createElement("form");
+    form.innerHTML = `
+      <fieldset disabled>
+        <legend>Avisos</legend>
+        <ark-switch name="resumo" value="sim" helper="Um por semana">Receber o resumo</ark-switch>
+      </fieldset>`;
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const fieldset = canvasElement.querySelector("fieldset") as HTMLFieldSetElement;
+    const host = canvasElement.querySelector("ark-switch") as HTMLElement & { checked: boolean; toggle(): void };
+    let changes = 0;
+    form.addEventListener("change", () => changes++);
+
+    // O clique no texto livre chega ao próprio host.
+    host.click();
+    (host.querySelector('[data-ark="switch-helper"]') as HTMLElement).click();
+    host.toggle();
+    await expect(changes).toBe(0);
+    await expect(host.checked).toBe(false);
+
+    fieldset.disabled = false;
+    await expect(new FormData(form).get("resumo")).toBeNull();
+    host.click();
+    await expect(changes).toBe(1);
+    await expect(new FormData(form).get("resumo")).toBe("sim");
+  }
+};
+
 // Rótulo do trilho desligado (`labels`): fg-soft sobre o trilho dá ao menos 4,5:1 nos dois lados (fg-muted dava 3,2:1).
 export const TrackLabelContrast = {
   render: () => {

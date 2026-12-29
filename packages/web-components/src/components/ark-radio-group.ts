@@ -4,6 +4,14 @@ import { ArkRadio } from "./ark-radio";
 import { releaseGroupAttrs, stampGroupAttr } from "./group-attrs";
 import { HTMLElementBase } from "./html-element-base";
 import { reflectAttr } from "./reflect-attr";
+import {
+  noteAttributeWrite,
+  notePropertyWrite,
+  settleInitialState,
+  trackInitialState,
+  withoutNoting,
+  writtenSince
+} from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -97,6 +105,10 @@ export class ArkRadioGroup extends HTMLElementBase {
       });
     }
     if (this.firstValue === undefined) this.firstValue = this.getAttribute("value");
+    // Antes do syncRadios, que pode adotar no `value` o rádio marcado: esse não é o inicial do grupo.
+    trackInitialState(this, () => {
+      this.firstValue = this.getAttribute("value");
+    });
     this.updateAppearance();
     this.syncRadios();
     this.resetForm = this.closest("form");
@@ -112,11 +124,13 @@ export class ArkRadioGroup extends HTMLElementBase {
 
   // Um `reset` do formulário devolve o grupo ao `value` do HTML (ou, sem um, cada rádio ao próprio `checked` do
   // HTML), sem `change`, depois de o navegador ter zerado os inputs ocultos. O grupo é o único dono disso: os rádios
-  // dentro dele não se restauram sozinhos. Só com `name` (o que vai ao formulário); um reset cancelado não muda nada.
+  // dentro dele não se restauram sozinhos. Só com `name` (o que vai ao formulário); um reset cancelado não muda nada, e o
+  // que o app gravou depois do `reset`, no grupo ou num rádio, fica.
   private readonly handleFormReset = (event: Event): void => {
     setTimeout(() => {
       const target = this.explicitDefaultValue !== undefined ? this.explicitDefaultValue : this.firstValue;
       if (event.defaultPrevented || !this.getAttribute("name") || target === undefined) return;
+      if (writtenSince(event, this, "value") || ArkRadio.chosenSince(event, this.radios)) return;
       if (target === null) {
         for (const radio of this.radios) ArkRadio.restoreDefault(radio);
         this.syncRadios(true);
@@ -145,6 +159,7 @@ export class ArkRadioGroup extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
+    if (!this.syncingValue) noteAttributeWrite(this, name);
     if (!this.labelEl || !this.isConnected) return;
     if (name === "value") {
       if (this.syncingValue) return;
@@ -167,6 +182,7 @@ export class ArkRadioGroup extends HTMLElementBase {
   }
 
   set value(value: string | null | undefined) {
+    notePropertyWrite(this, "value");
     reflectAttr(this, "value", value || null);
   }
 
@@ -259,6 +275,7 @@ export class ArkRadioGroup extends HTMLElementBase {
   };
 
   private writeValue(value: string | null): void {
+    settleInitialState(this);
     this.syncingValue = true;
     if (value === null) {
       if (this.hasAttribute("value")) this.removeAttribute("value");
@@ -300,7 +317,10 @@ export class ArkRadioGroup extends HTMLElementBase {
     // Marcar um desmarca os outros (o próprio rádio cuida disso), sem `change`. Sem rádio com esse valor ainda, o
     // `value` fica à espera dele.
     const target = radios.find((radio) => (radio.getAttribute("value") || "on") === wanted) ?? null;
-    if (target && !target.hasAttribute("checked")) target.setAttribute("checked", "");
+    if (!target || target.hasAttribute("checked")) return;
+    // Marcado pelo `value` do grupo: não é uma escolha do app, e o estado inicial do próprio rádio é o de antes.
+    settleInitialState(target);
+    withoutNoting(() => target.setAttribute("checked", ""));
   }
 
   private render(): void {

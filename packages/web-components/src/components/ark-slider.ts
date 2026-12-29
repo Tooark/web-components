@@ -12,6 +12,7 @@ import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { intlFormat } from "./intl-format";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { noteAttributeWrite, notePropertyWrite, trackInitialState, writtenSince } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -122,6 +123,9 @@ export class ArkSlider extends HTMLElementBase {
     this.addEventListener("click", this.handleHostClick);
     if (this.firstValue === null) this.firstValue = this.getAttribute("value");
     this.updateAppearance();
+    trackInitialState(this, () => {
+      this.firstValue = this.getAttribute("value");
+    });
     this.resetForm = this.inputEls[0]?.form ?? null;
     this.resetForm?.addEventListener("reset", this.handleFormReset);
   }
@@ -137,6 +141,7 @@ export class ArkSlider extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
+    noteAttributeWrite(this, name);
     if (!this.isConnected || !this.trackEl) return;
     if (name === "value" && this.syncingValue) return;
     this.updateAppearance();
@@ -230,6 +235,7 @@ export class ArkSlider extends HTMLElementBase {
   }
 
   set value(next: number | string | null | undefined) {
+    notePropertyWrite(this, "value");
     if (next === null || next === undefined || next === "") this.removeAttribute("value");
     else this.setAttribute("value", String(next));
   }
@@ -249,6 +255,7 @@ export class ArkSlider extends HTMLElementBase {
   }
 
   set values(next: number[] | string | null | undefined) {
+    notePropertyWrite(this, "value");
     if (next === null || next === undefined) this.removeAttribute("value");
     else this.setAttribute("value", Array.isArray(next) ? next.join(",") : String(next));
   }
@@ -333,7 +340,7 @@ export class ArkSlider extends HTMLElementBase {
     const next = values.join(",");
     if (next !== before) {
       this.syncingValue = true;
-      this.setAttribute("value", next);
+      this.value = next;
       this.syncingValue = false;
       this.updateAppearance();
     }
@@ -539,9 +546,10 @@ export class ArkSlider extends HTMLElementBase {
   };
 
   private readonly handleFormReset = (event: Event): void => {
-    // Depois do reset (o navegador mexe nos inputs depois do evento); um reset cancelado não muda nada.
+    // Depois do reset (o navegador mexe nos inputs depois do evento); um reset cancelado não muda nada, e o valor que o app
+    // gravou depois dele fica.
     setTimeout(() => {
-      if (event.defaultPrevented) return;
+      if (event.defaultPrevented || writtenSince(event, this, "value")) return;
       const target = this.defaultValue;
       if (target === null) this.removeAttribute("value");
       else this.setAttribute("value", target);

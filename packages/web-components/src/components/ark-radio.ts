@@ -4,6 +4,7 @@ import { clickOnInnerControl, labelContent, observeLabel, phraseClasses } from "
 import { HTMLElementBase } from "./html-element-base";
 import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
+import { noteAttributeWrite, notePropertyWrite, trackInitialState, withoutNoting, writtenSince } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -93,6 +94,10 @@ export class ArkRadio extends HTMLElementBase {
     this.groupRoot = this.resolveGroupRoot();
     if (this.checked) this.uncheckSiblings();
     this.syncTabStops();
+    trackInitialState(this, () => {
+      this.firstChecked = this.checked;
+      if (this.inputEl) this.inputEl.defaultChecked = this.defaultChecked;
+    });
     this.resetForm = this.inputEl?.form ?? null;
     this.resetForm?.addEventListener("reset", this.handleFormReset);
   }
@@ -114,6 +119,7 @@ export class ArkRadio extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
+    noteAttributeWrite(this, name);
     if (!this.boxEl || !this.isConnected) return;
     this.updateAppearance();
     if (name === "checked" && this.checked) this.uncheckSiblings();
@@ -125,6 +131,7 @@ export class ArkRadio extends HTMLElementBase {
   }
 
   set checked(value: boolean | string | null | undefined) {
+    notePropertyWrite(this, "checked");
     this.toggleAttribute("checked", coerceBooleanAttr(value));
   }
 
@@ -220,22 +227,31 @@ export class ArkRadio extends HTMLElementBase {
 
   // O navegador devolve o input oculto ao `defaultChecked` depois do evento `reset`, sem avisar; o rádio desenhado
   // segue junto, sem `change`. Só um rádio com `name` participa do formulário, e dentro de um ark-radio-group quem
-  // devolve o estado é o grupo (um dono só, senão a ordem dos dois decidiria). Um reset cancelado não muda nada.
+  // devolve o estado é o grupo (um dono só, senão a ordem dos dois decidiria). Um rádio que o app marcou depois do `reset`
+  // vale pelo grupo todo: devolver o inicial a outro o desmarcaria. Um reset cancelado não muda nada.
   private readonly handleFormReset = (event: Event): void => {
     setTimeout(() => {
       if (event.defaultPrevented) return;
-      if (!this.getAttribute("name")) {
-        if (this.inputEl) this.inputEl.checked = this.checked;
-        return;
+      if (this.getAttribute("name") && !this.closest("ark-radio-group")) {
+        const kept = writtenSince(event, this, "checked") || ArkRadio.chosenSince(event, this.members());
+        if (!kept) this.restoreDefault();
       }
-      if (this.closest("ark-radio-group")) return;
-      this.restoreDefault();
+      if (this.inputEl) this.inputEl.checked = this.checked;
     }, 0);
   };
 
+  /** Se o app marcou um destes rádios depois do começo do `reset`. */
+  static chosenSince(event: Event, radios: ArkRadio[]): boolean {
+    return radios.some((radio) => radio.checked && writtenSince(event, radio, "checked"));
+  }
+
   /** Volta ao `defaultChecked` (o dado pelo app, senão o do primeiro connect), sem `change`; nada antes de conectar. */
   private restoreDefault(): void {
-    if (this.explicitDefaultChecked !== null || this.firstChecked !== null) this.checked = this.defaultChecked;
+    if (this.explicitDefaultChecked === null && this.firstChecked === null) return;
+    // Com dois rádios marcados no HTML vale o último, como no nativo: a volta do primeiro não conta como escolha do app.
+    withoutNoting(() => {
+      this.checked = this.defaultChecked;
+    });
   }
 
   /**
