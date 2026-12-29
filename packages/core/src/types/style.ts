@@ -1780,7 +1780,7 @@ export type ArkToasterStyleOptions = {
   theme?: ArkTheme;
   /** Canto da tela onde a pilha é ancorada. Padrão: "bottom-right". */
   position?: ArkToastPosition;
-  /** Borda e fundo do card na cor do tipo; sem ele, só o caractere do ícone muda. */
+  /** Borda e fundo do card na cor do tipo; sem ele, só o ícone tem a cor. */
   richColors?: boolean;
   /** Mostra o botão de fechar em cada toast. Padrão: true. */
   closeButton?: boolean;

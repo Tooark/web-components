@@ -1,4 +1,6 @@
+import * as components from "@tooark/web-components";
 import { expect, userEvent, waitFor } from "storybook/test";
+import { withoutHiddenReset } from "./without-reset";
 
 const meta = {
   title: "Core/AppUtilities",
@@ -44,6 +46,50 @@ export const AppUtilityWinsOnHosts = {
     await expect(host("w-full").getBoundingClientRect().width).toBe(320);
     // Sem classe do app, as da lib valem como sempre.
     await expect(style("plain").display).toBe("inline-flex");
+  }
+};
+
+// `hidden` num host solto, sem o reset do app: o navegador esconde com a regra mais fraca que há, e o `display` do
+// componente a vencia. A classe de `display` do app continua vencendo, e o que `open` mostra, `hidden` não esconde.
+export const HiddenHostsLeaveThePage = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const root = canvasElement.firstElementChild as HTMLElement;
+    const display = (el: Element): string => getComputedStyle(el).display;
+    const tags = (Object.values(components) as unknown[]).flatMap((value) =>
+      typeof value === "function" && "tagName" in value ? [String(value.tagName)] : []
+    );
+    await expect(tags.length).toBeGreaterThan(65);
+    tags.push("ark-chart", "ark-diagram", "ark-wysiwyg-editor", "ark-wysiwyg-viewer");
+
+    await withoutHiddenReset(async () => {
+      const wrong: string[] = [];
+      for (const tag of tags) {
+        const host = document.createElement(tag);
+        // O gráfico só vira bloco quando desenha.
+        if (tag === "ark-chart") Object.assign(host, { option: { series: [] } });
+        root.append(host);
+        const before = display(host);
+        host.setAttribute("hidden", "");
+        if (display(host) !== "none") wrong.push(`${tag} na tela: ${display(host)}`);
+        host.removeAttribute("hidden");
+        if (display(host) !== before) wrong.push(`${tag} de volta: ${display(host)}, era ${before}`);
+        host.remove();
+      }
+      await expect(wrong).toEqual([]);
+
+      root.innerHTML = `
+        <button type="button" hidden class="flex">Nativo</button>
+        <ark-button hidden class="flex">Com a classe do app</ark-button>
+        <ark-drawer mode="inline" open hidden label="Gaveta"><p>Corpo</p></ark-drawer>
+        <ark-card hidden="until-found">A busca da página encontra</ark-card>`;
+      const [native, button, drawer, card] = root.children;
+      await expect(display(native)).toBe("flex");
+      await expect(display(button)).toBe("flex");
+      await expect(display(drawer)).toBe("flex");
+      await expect(display(card)).toBe("grid");
+    });
+    root.replaceChildren();
   }
 };
 

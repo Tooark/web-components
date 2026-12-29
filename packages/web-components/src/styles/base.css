@@ -185,3 +185,22 @@
     }
   }
 }
+
+/*
+ * `hidden` no próprio host. O navegador esconde com a regra mais fraca que existe, e o `display` do componente a vencia
+ * numa página sem reset: o ark-alert dispensado, por exemplo, deixava um vão com o botão ainda na ordem do Tab. Aqui só
+ * o `display` da lib recua, nas duas subcamadas em que ela o declara; a classe de `display` que o app puser no host
+ * continua vencendo, como num elemento nativo. Os painéis ficam de fora: fechados já se escondem, e para abrir quem
+ * manda é `open`.
+ */
+@layer components.ark-structure {
+  [hidden]:not([hidden="until-found"], ark-dialog, ark-drawer, ark-command-palette, ark-menu, ark-popover) {
+    display: revert-layer;
+  }
+}
+
+@layer components.ark-utilities {
+  [hidden]:not([hidden="until-found"], ark-dialog, ark-drawer, ark-command-palette, ark-menu, ark-popover) {
+    display: revert-layer;
+  }
+}

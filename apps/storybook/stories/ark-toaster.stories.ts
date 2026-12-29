@@ -414,9 +414,9 @@ export const TiposAcoesERichColors = {
 
     // A cor calculada, e não a classe: com duas classes de fundo no mesmo nó vale a que vem depois na folha. O tom do
     // tipo é uma imagem, que o `textContrast` não lê: o texto é medido num filho do card pintado com o mesmo tom.
-    const expectType = (title: string, icon: string, intent: string): void => {
+    const expectType = (title: string, type: string, intent: string): void => {
       const card = cardOf(canvasElement, title);
-      expect(card.querySelector("span")).toHaveTextContent(icon);
+      expect(card).toHaveAttribute("data-toast-type", type);
       const soft = `var(--ark-color-${intent}-soft)`;
       const sample = document.createElement("div");
       const text = document.createElement("span");
@@ -436,10 +436,10 @@ export const TiposAcoesERichColors = {
     // No escuro a página da story continua clara: um card translúcido perderia o texto.
     for (const theme of ["dark", "light"]) {
       toaster.setAttribute("theme", theme);
-      expectType("Upload concluido", "✓", "success");
-      expectType("Nova versão disponível", "i", "info");
-      expectType("Conexão instável", "!", "warning");
-      expectType("Falha ao publicar", "x", "danger");
+      expectType("Upload concluido", "success", "success");
+      expectType("Nova versão disponível", "info", "info");
+      expectType("Conexão instável", "warning", "warning");
+      expectType("Falha ao publicar", "error", "danger");
     }
 
     // Ação: emite ark-toast-action com o actionId e fecha o toast; a story responde com um toast informativo,
@@ -478,9 +478,67 @@ export const TiposAcoesERichColors = {
       "Conexão instável",
       "Nova versão disponível"
     ]);
-    expectType("Processando pagamento", "...", "info");
+    expectType("Processando pagamento", "loading", "info");
 
     await userEvent.click(canvas.getByRole("button", { name: "Dismiss all" }));
+    await waitFor(() => expect(titlesOf(canvasElement)).toHaveLength(0));
+  }
+};
+
+export const TipoNoIcone = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Interaction test: sem `rich-colors` o cartão fica neutro e o tipo aparece no ícone, pelo desenho e pela cor, nos dois temas; o `loading` gira. O cartão leva o tipo em `data-toast-type`."
+      }
+    }
+  },
+  args: {
+    duration: 0,
+    maxVisible: 7
+  },
+  render: renderToaster,
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const toaster = canvasElement.querySelector<ArkToaster>("ark-toaster")!;
+    const intents = {
+      default: "",
+      success: "success",
+      info: "info",
+      warning: "warning",
+      error: "danger",
+      loading: "info"
+    };
+    const types = Object.keys(intents) as (keyof typeof intents)[];
+    for (const type of types) toaster.toast({ title: `Aviso ${type}`, type });
+
+    for (const theme of ["dark", "light"]) {
+      toaster.setAttribute("theme", theme);
+      const drawings = types.map((type) => {
+        const card = cardOf(canvasElement, `Aviso ${type}`);
+        const icon = card.querySelector<HTMLElement>('span[aria-hidden="true"]')!;
+        expect(card).toHaveAttribute("data-toast-type", type);
+        expect(getComputedStyle(card).backgroundImage, type).toBe("none");
+        expect(icon, type).toHaveTextContent("");
+        const sample = document.createElement("span");
+        sample.style.color = `var(--ark-color-${intents[type] ? `${intents[type]}-soft-fg` : "fg-soft"})`;
+        card.append(sample);
+        expect(getComputedStyle(icon).color, type).toBe(getComputedStyle(sample).color);
+        sample.remove();
+        expect(textContrast(icon), type).toBeGreaterThanOrEqual(3);
+        expect(icon.querySelectorAll(".ark-animate-spin")).toHaveLength(type === "loading" ? 1 : 0);
+        return icon.innerHTML;
+      });
+      expect(new Set(drawings).size).toBe(types.length);
+    }
+    // Um tipo que não existe, de um evento montado à mão, fica com o ícone do padrão.
+    window.dispatchEvent(new CustomEvent("ark-toast", { detail: { title: "Aviso solto", type: "outro" } }));
+    const [unknown, plain] = ["solto", "default"].map((name) =>
+      cardOf(canvasElement, `Aviso ${name}`).querySelector('span[aria-hidden="true"]')
+    );
+    expect(unknown?.innerHTML).toBe(plain?.innerHTML);
+
+    toaster.dismiss();
     await waitFor(() => expect(titlesOf(canvasElement)).toHaveLength(0));
   }
 };

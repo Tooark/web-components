@@ -1,6 +1,7 @@
 import type { ArkAlertLive, ArkAlertVariant, ArkIntent, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { withoutHiddenReset } from "./without-reset";
 
 const meta = {
   title: "Core/ArkAlert",
@@ -225,6 +226,87 @@ export const Dismiss = {
   }
 };
 
+// Numa página sem reset o `display` do componente vencia o `hidden`: o alerta dispensado deixava um vão, com o botão
+// invisível ainda na ordem do Tab.
+export const DismissedLeavesNoGap = {
+  render: () => createAlert({ message: "Dispense este alerta.", dismissible: true, lang: "pt" }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const alert = canvasElement.querySelector("ark-alert") as AlertEl;
+    const button = within(alert).getByRole("button", { name: "Dispensar" });
+    await withoutHiddenReset(async () => {
+      await expect(alert.offsetHeight).toBeGreaterThan(30);
+      alert.dismiss();
+      await waitFor(() => expect(alert).toHaveAttribute("hidden"));
+      await expect(alert.offsetHeight).toBe(0);
+      button.focus();
+      await expect(button).not.toHaveFocus();
+    });
+    alert.removeAttribute("hidden");
+  }
+};
+
+// Dispensar não larga o foco no body: pelo teclado ele volta para onde a pessoa estava antes do alerta, com o mouse
+// ele nem sai do campo, e o app que tem um destino melhor o escolhe no `ark-dismiss`.
+export const FocusAfterDismiss = {
+  render: () => {
+    const field = document.createElement("input");
+    field.setAttribute("aria-label", "Nome");
+    field.className = "rounded border border-slate-400 px-2 py-1 text-sm";
+    const next = document.createElement("button");
+    next.type = "button";
+    next.textContent = "Continuar";
+    const alerts = ["Primeiro aviso.", "Segundo aviso."].map((message) =>
+      createAlert({ message, dismissible: true, lang: "pt" })
+    );
+    return column(field, ...alerts, next);
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const field = within(canvasElement).getByRole("textbox", { name: "Nome" });
+    const next = within(canvasElement).getByRole("button", { name: "Continuar" });
+    const [first, second] = canvasElement.querySelectorAll<AlertEl>("ark-alert");
+    const close = (alert: AlertEl): HTMLElement => within(alert).getByRole("button", { name: "Dispensar" });
+    const gone = (alert: AlertEl): Promise<void> => waitFor(() => expect(alert).toHaveAttribute("hidden"));
+
+    // Teclado, do segundo para o primeiro: cada um devolve o foco a quem o tinha, e o Tab continua dali.
+    field.focus();
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect(close(second)).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await gone(second);
+    await expect(close(first)).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await gone(first);
+    await expect(field).toHaveFocus();
+    await userEvent.tab();
+    await expect(next).toHaveFocus();
+
+    // Mouse: o foco fica no campo do começo ao fim.
+    first.hidden = false;
+    field.focus();
+    await userEvent.click(close(first));
+    await expect(field).toHaveFocus();
+    await gone(first);
+    await expect(field).toHaveFocus();
+
+    // O destino que o app escolhe no evento vale.
+    second.hidden = false;
+    second.addEventListener("ark-dismiss", () => next.focus(), { once: true });
+    close(second).focus();
+    await userEvent.keyboard("{Enter}");
+    await gone(second);
+    await expect(next).toHaveFocus();
+
+    // Dispensado por fora, com o foco em outro lugar: ele não sai de lá.
+    second.hidden = false;
+    second.dismiss();
+    await gone(second);
+    await expect(next).toHaveFocus();
+    first.hidden = false;
+    second.hidden = false;
+  }
+};
+
 // Texto solto flui entre o ícone e o botão de dispensar; a ação flutua à direita da primeira linha.
 export const Layout = {
   render: () =>
@@ -308,6 +390,77 @@ export const ActionBelowWrappedText = {
     const text = range.getBoundingClientRect();
     const box = action.getBoundingClientRect();
     await expect(Math.abs(box.top + box.height / 2 - (text.top + text.height / 2))).toBeLessThan(3);
+  }
+};
+
+// Num celular o título ocupa quase toda a largura e chega até em cima da ação: o deslocamento que a centra na primeira
+// linha punha a borda do botão sobre as letras do título.
+export const ActionBelowHeading = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.style.width = "358px";
+    const alert = createAlert({
+      heading: "Sua assinatura vence hoje",
+      message: "Renove para não perder o acesso aos pedidos.",
+      withAction: true,
+      actionLabel: "Renovar agora",
+      dismissible: true,
+      lang: "pt"
+    });
+    // Antes do texto, como o README pede, para ficar na primeira linha.
+    alert.insertBefore(alert.querySelector('[slot="action"]') as Node, alert.querySelector("p"));
+    wrap.appendChild(alert);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const alert = canvasElement.querySelector("ark-alert") as AlertEl;
+    const heading = alert.querySelector('[data-ark="alert-heading"]') as HTMLElement;
+    const action = alert.querySelector('[slot="action"]') as HTMLElement;
+    const gap = (): number => action.getBoundingClientRect().top - heading.getBoundingClientRect().bottom;
+    const titleEnd = document.createRange();
+    titleEnd.selectNodeContents(heading);
+    await expect(titleEnd.getBoundingClientRect().right).toBeGreaterThan(action.getBoundingClientRect().left);
+    await waitFor(() => expect(gap()).toBeGreaterThanOrEqual(0));
+
+    // Com o título ao lado da ação nada muda: ela segue centrada na primeira linha da mensagem.
+    (alert.parentElement as HTMLElement).style.width = "900px";
+    await waitFor(() => expect(gap()).toBeCloseTo(-4, 0));
+  }
+};
+
+// Dois botões que não cabem lado a lado (a letra a 200% num celular estreito) ficam um embaixo do outro. Numa linha só o
+// primeiro saía pela esquerda da tela, para onde o navegador não rola.
+export const TwoActionsLargeText = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.style.width = "288px";
+    const alert = createAlert({ message: "O pedido foi cancelado.", withAction: true, actionLabel: "Ver pedido" });
+    const undo = document.createElement("ark-button");
+    undo.setAttribute("size", "sm");
+    undo.textContent = "Desfazer";
+    (alert.querySelector('[slot="action"]') as HTMLElement).prepend(undo);
+    wrap.appendChild(alert);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const alert = canvasElement.querySelector("ark-alert") as AlertEl;
+    const boxes = (): DOMRect[] => [...alert.querySelectorAll("ark-button")].map((el) => el.getBoundingClientRect());
+    const [undo, see] = boxes();
+    await expect(undo.top).toBe(see.top);
+
+    const root = document.documentElement;
+    root.style.fontSize = "200%";
+    try {
+      const box = alert.getBoundingClientRect();
+      const [first, second] = boxes();
+      await expect(first.left).toBeGreaterThanOrEqual(box.left);
+      await expect(second.left).toBeGreaterThanOrEqual(box.left);
+      await expect(second.top).toBeGreaterThanOrEqual(first.bottom);
+      await expect(second.right).toBeCloseTo(first.right, 0);
+      await expect(second.right).toBeLessThanOrEqual(box.right);
+    } finally {
+      root.style.fontSize = "";
+    }
   }
 };
 

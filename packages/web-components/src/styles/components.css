@@ -805,9 +805,18 @@
     margin-block: -0.25rem 0;
   }
 
+  /* Vários botões que não cabem lado a lado ficam um embaixo do outro: numa linha só, com a letra grande num celular, o
+     primeiro saía pela esquerda da tela, para onde o navegador não rola. Só num recipiente: um botão sozinho ficaria
+     mais estreito que o próprio texto, e um grupo colado perderia os cantos. */
+  ark-alert > [slot="action"]:where(:not(ark-button, ark-copy-button, ark-button-group:not([spaced]), button, a)) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 100%;
+  }
+
   /* A ação que não ficou na primeira linha (veio depois de um parágrafo ou de um texto que quebrou, ou não coube ao
-     lado dele) desce sem o deslocamento negativo, que a fazia cobrir a linha de cima. O host marca o caso depois de
-     medir. */
+     lado dele), ou que tem o título por cima, vai sem o deslocamento negativo, que a fazia cobrir a linha de cima. O
+     host marca o caso depois de medir. */
   ark-alert[data-ark-action-below] > [slot="action"] {
     margin-block-start: 0;
   }

@@ -102,7 +102,8 @@ export class ArkChartElement extends HTMLElementBase {
       "testid",
       "aria-label",
       "aria-labelledby",
-      "aria-describedby"
+      "aria-describedby",
+      "hidden"
     ];
   }
 
@@ -208,8 +209,21 @@ export class ArkChartElement extends HTMLElementBase {
       return;
     }
 
+    if (name === "hidden") {
+      if (this.container) this.syncDisplay();
+      return;
+    }
+
     // theme / palette / renderer exigem reconstrução da instância.
     this.render();
+  }
+
+  // O host nasce inline e vira bloco pelo próprio `style`, que venceria o `hidden`: escondido, o bloco sai, e volta
+  // quando o app o reexibe. Outro `display` no `style` é do app, e fica.
+  private syncDisplay(): void {
+    const hidden = this.hasAttribute("hidden") && this.getAttribute("hidden") !== "until-found";
+    if (hidden && this.style.display === "block") this.style.display = "";
+    else if (!hidden && !this.style.display) this.style.display = "block";
   }
 
   private getTheme(): ArkChartTheme {
@@ -242,7 +256,7 @@ export class ArkChartElement extends HTMLElementBase {
 
     this.dropChart();
 
-    this.style.display = this.style.display || "block";
+    this.syncDisplay();
 
     const container = document.createElement("div");
     container.setAttribute("part", "canvas");
