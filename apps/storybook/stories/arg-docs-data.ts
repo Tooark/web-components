@@ -912,7 +912,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     },
     table: {
       description:
-        'Tabela de dados lida da `option` (barras e linhas num eixo de categorias ou num `dataset`, uma pizza): `sr-only` só para leitores de tela, `visible` embaixo do gráfico. Com ela o canvas fica `aria-hidden` e o host nomeado vira `role="figure"`.',
+        'Tabela de dados lida da `option` (barras e linhas num eixo de categorias ou num `dataset`, uma pizza): `sr-only` só para leitores de tela, `visible` embaixo do gráfico, numa área que rola e recebe o Tab quando não cabe. Com ela o canvas fica `aria-hidden` e o host nomeado vira `role="figure"`. Fica sem tabela a `option` que ela não sabe ler e a que muda o desenho sozinha (`timeline`, `options`, `media` que troca dados).',
       type: "sr-only | visible"
     },
     "aria-label":
@@ -1215,7 +1215,8 @@ export const PROPS: Record<string, Record<string, Doc>> = {
     "focusEdge(id)": "Foca a aresta (só se ela é clicável); `false` se ela não existe ou não é."
   },
   "ark-chart": {
-    option: "A `option` do ECharts.",
+    option:
+      "A `option` do ECharts, uma configuração de confiança: o que uma pessoa digitou só entra nela como nome, valor ou rótulo. Com movimento reduzido no sistema, a animação que ela não define vai desligada; o valor do app vence.",
     table: "Reflete o atributo `table`; `null` o tira.",
     chart: "A instância do ECharts (só leitura).",
     resolvedTheme: "O tema resolvido."

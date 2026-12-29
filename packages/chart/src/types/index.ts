@@ -39,6 +39,8 @@ export type ArkChartLabels = {
   value: string;
   /** Cabeçalho da coluna dos percentuais do gráfico de pizza. */
   percent: string;
+  /** Nome da área que rola em volta da tabela visível, quando o gráfico não tem nome nem título. */
+  table?: string;
 };
 
 export type ArkChartOptions = {

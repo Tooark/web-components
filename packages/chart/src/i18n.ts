@@ -3,9 +3,27 @@
 
 import type { ArkChartLabels, ArkChartLang } from "./types";
 
-const en: ArkChartLabels = { category: "Category", series: "Series {n}", value: "Value", percent: "Percent" };
-const pt: ArkChartLabels = { category: "Categoria", series: "Série {n}", value: "Valor", percent: "Percentual" };
-const es: ArkChartLabels = { category: "Categoría", series: "Serie {n}", value: "Valor", percent: "Porcentaje" };
+const en: ArkChartLabels = {
+  category: "Category",
+  series: "Series {n}",
+  value: "Value",
+  percent: "Percent",
+  table: "Data table"
+};
+const pt: ArkChartLabels = {
+  category: "Categoria",
+  series: "Série {n}",
+  value: "Valor",
+  percent: "Percentual",
+  table: "Tabela de dados"
+};
+const es: ArkChartLabels = {
+  category: "Categoría",
+  series: "Serie {n}",
+  value: "Valor",
+  percent: "Porcentaje",
+  table: "Tabla de datos"
+};
 
 const LOCALES: Record<Exclude<ArkChartLang, "custom">, ArkChartLabels> = { en, pt, es };
 

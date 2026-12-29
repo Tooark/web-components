@@ -19,10 +19,11 @@ let nextId = 0;
 
 // A tabela mora numa caixa própria: a largura de uma tabela é só um mínimo, então o `sr-only` (fora da tela, dentro da
 // árvore de acessibilidade) vai na caixa, que encolhe de fato; no modo visível a caixa rola na horizontal quando a
-// tabela é mais larga que o gráfico. O pacote não traz CSS, vai tudo pelo `style`.
+// tabela é mais larga que o gráfico, e o `contain` não deixa a tabela segurar aberta a coluna em que o gráfico está. O
+// pacote não traz CSS, vai tudo pelo `style`.
 const SR_ONLY =
   "position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
-const BOX_VISIBLE = "overflow-x:auto;margin-top:0.75rem";
+const BOX_VISIBLE = "overflow-x:auto;margin-top:0.75rem;contain:inline-size";
 const TABLE_VISIBLE = "width:100%;border-collapse:collapse;font-size:0.875rem;line-height:1.25rem";
 const CAPTION = "text-align:start;font-weight:600;padding-bottom:0.5rem";
 // A borda sai da cor do texto, então acompanha o tema da página sem token.
@@ -67,6 +68,8 @@ export class ArkChartElement extends HTMLElementBase {
   private disposeTheme: (() => void) | null = null;
   /** Para de seguir `setArkLocale()`; existe enquanto conectado. */
   private disposeLocale: (() => void) | null = null;
+  /** Para de ouvir a preferência de movimento reduzido; existe enquanto conectado. */
+  private disposeMotion: (() => void) | null = null;
   /** O `role` que o componente pôs no host (`img`, ou `figure` com tabela); sai com o nome. */
   private ownedRole: string | null = null;
   /** O `aria-describedby` do host foi posto pelo componente (descrição gerada pelo ECharts). */
@@ -83,6 +86,8 @@ export class ArkChartElement extends HTMLElementBase {
   private tableBox: HTMLDivElement | null = null;
   /** Assinatura do que a tabela mostra, para não redesenhar a mesma. */
   private tableKey = "";
+  /** Mede se a tabela visível cabe na caixa; só existe com ela. */
+  private tableObserver: ResizeObserver | null = null;
 
   static get observedAttributes(): string[] {
     return [
@@ -111,7 +116,6 @@ export class ArkChartElement extends HTMLElementBase {
     if (this.instance && value) {
       this.instance.setOption(value, { notMerge: true });
       this.syncTable();
-      this.syncDescription();
     } else if (value) {
       // Conectado sem instância (primeira option) monta agora; desconectado, o connectedCallback monta.
       this.render();
@@ -141,8 +145,8 @@ export class ArkChartElement extends HTMLElementBase {
 
   /**
    * Instância do ECharts (exportar com `getDataURL`/`renderToSVGString`, `dispatchAction`, eventos além do clique);
-   * `null` antes de renderizar. Troca quando o gráfico é recriado (`theme`, `palette`, `renderer` ou reconexão): leia
-   * na hora de usar, sem guardar.
+   * `null` antes de renderizar. Troca quando o gráfico é recriado (`theme`, `palette`, `renderer`, reconexão ou, em
+   * `auto`, a troca de tema da página): leia na hora de usar, sem guardar.
    */
   get chart(): EChartsType | null {
     return this.instance?.chart ?? null;
@@ -155,6 +159,7 @@ export class ArkChartElement extends HTMLElementBase {
     this.disposeLocale ??= observeArkLocale(() => {
       if (!this.hasAttribute("lang")) this.syncTable();
     });
+    this.disposeMotion ??= this.observeMotion();
     this.syncRole();
     if (!this.instance) this.render();
   }
@@ -162,6 +167,8 @@ export class ArkChartElement extends HTMLElementBase {
   disconnectedCallback(): void {
     this.disposeLocale?.();
     this.disposeLocale = null;
+    this.disposeMotion?.();
+    this.disposeMotion = null;
     this.teardown();
   }
 
@@ -197,6 +204,7 @@ export class ArkChartElement extends HTMLElementBase {
 
     if (name === "aria-label" || name === "aria-labelledby") {
       this.syncRole();
+      this.syncTableRegion();
       return;
     }
 
@@ -232,13 +240,17 @@ export class ArkChartElement extends HTMLElementBase {
     const lib = (this.constructor as typeof ArkChartElement).echarts;
     if (!lib) return;
 
-    this.teardown();
+    this.dropChart();
 
     this.style.display = this.style.display || "block";
 
     const container = document.createElement("div");
     container.setAttribute("part", "canvas");
     container.style.width = "100%";
+    // O desenho tem a largura em px e, sem isto, segura aberto o item de flex ou de grade em que está: o gráfico cresce
+    // com a coluna e não encolhe mais. Os 100px são os que o ECharts usa num contêiner sem largura.
+    container.style.contain = "inline-size";
+    container.style.setProperty("contain-intrinsic-inline-size", "100px");
     container.style.height = this.getHeight();
     this.prepend(container);
     this.container = container;
@@ -275,7 +287,6 @@ export class ArkChartElement extends HTMLElementBase {
     this.syncAutoResize();
     this.syncThemeObserver();
     this.syncTable();
-    this.syncDescription();
   }
 
   // Com nome, o gráfico inteiro é uma imagem para a tecnologia assistiva (o canvas não tem semântica própria); com a
@@ -344,7 +355,9 @@ export class ArkChartElement extends HTMLElementBase {
       this.tableEl = table;
       this.tableKey = key;
       this.applyHooks();
+      this.observeTable();
     }
+    this.syncTableRegion();
     // O canvas sai da árvore de acessibilidade: a tabela já diz o que ele mostra.
     if (this.container && this.container.getAttribute("aria-hidden") !== "true") {
       this.container.setAttribute("aria-hidden", "true");
@@ -392,7 +405,38 @@ export class ArkChartElement extends HTMLElementBase {
     return table;
   }
 
+  /** Mede de novo quando a caixa muda de largura ou a tabela muda de tamanho (dados, fonte que chegou depois). */
+  private observeTable(): void {
+    this.tableObserver?.disconnect();
+    this.tableObserver = null;
+    if (!this.tableBox || !this.tableEl || this.table !== "visible" || typeof ResizeObserver === "undefined") return;
+    this.tableObserver = new ResizeObserver(() => this.syncTableRegion());
+    this.tableObserver.observe(this.tableBox);
+    this.tableObserver.observe(this.tableEl);
+  }
+
+  // Enquanto a tabela visível não cabe na caixa, a caixa vira uma região com nome e entra na ordem do Tab: o WebKit não
+  // dá foco a uma área rolável por conta própria, e as colunas de fora ficariam longe do teclado.
+  private syncTableRegion(): void {
+    const box = this.tableBox;
+    if (!box) return;
+    const scrolls = this.table === "visible" && box.scrollWidth > box.clientWidth + 1;
+    const sync = (name: string, value: string | null | undefined): void => {
+      if (!scrolls || !value) box.removeAttribute(name);
+      else if (box.getAttribute(name) !== value) box.setAttribute(name, value);
+    };
+    // O nome é o do gráfico; sem ele, o título, e por fim um texto do idioma.
+    const labelledby = this.getAttribute("aria-labelledby");
+    const label = this.getAttribute("aria-label") || this.tableEl?.caption?.textContent || this.labels().table;
+    sync("tabindex", "0");
+    sync("role", "region");
+    sync("aria-labelledby", labelledby);
+    sync("aria-label", labelledby ? null : label);
+  }
+
   private removeTable(): void {
+    this.tableObserver?.disconnect();
+    this.tableObserver = null;
     this.tableBox?.remove();
     this.tableBox = null;
     this.tableEl = null;
@@ -457,13 +501,28 @@ export class ArkChartElement extends HTMLElementBase {
     }
   }
 
-  // Em `auto`, a troca de tema da página (classe/atributo em html ou body, preferência do sistema) re-resolve o
-  // tema do ECharts; com tema fixo não há o que observar.
+  // Em `auto`, a troca de tema da página (classe/atributo em html ou body, preferência do sistema) refaz o gráfico pelo
+  // mesmo caminho dos atributos, que liga de novo o clique; com tema fixo não há o que observar. Sem `option` o
+  // `render()` não age, e o gráfico que ficou na tela só troca de tema.
   private syncThemeObserver(): void {
     this.disposeTheme?.();
     this.disposeTheme = null;
     if (this.getTheme() !== "auto") return;
-    this.disposeTheme = observeColorScheme(this, () => this.instance?.setTheme("auto"));
+    this.disposeTheme = observeColorScheme(this, () => {
+      if (this.pendingOption) this.render();
+      else this.instance?.setTheme("auto");
+    });
+  }
+
+  // O engine lê a preferência ao aplicar a `option`: quando ela muda com a página aberta, aplica a mesma de novo.
+  private observeMotion(): (() => void) | null {
+    if (typeof window.matchMedia !== "function") return null;
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const reapply = (): void => {
+      this.option = this.pendingOption;
+    };
+    query.addEventListener?.("change", reapply);
+    return () => query.removeEventListener?.("change", reapply);
   }
 
   private syncAutoResize(): void {
@@ -480,6 +539,12 @@ export class ArkChartElement extends HTMLElementBase {
   }
 
   private teardown(): void {
+    this.dropChart();
+    this.removeTable();
+  }
+
+  // A tabela não sai junto quando o gráfico é refeito: ela diz o mesmo, e quem a lê ou rola perderia o lugar.
+  private dropChart(): void {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     this.disposeTheme?.();
@@ -492,6 +557,5 @@ export class ArkChartElement extends HTMLElementBase {
       this.container.remove();
       this.container = null;
     }
-    this.removeTable();
   }
 }

@@ -6,7 +6,7 @@ import {
   registerTooarkChart as registerCoreChart
 } from "@tooark/chart/core";
 import { setArkLocale } from "@tooark/tokens";
-import { BarChart } from "echarts/charts";
+import { BarChart, SankeyChart } from "echarts/charts";
 import { GridComponent } from "echarts/components";
 import * as echartsCore from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
@@ -19,7 +19,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Gráfico baseado em ECharts exposto como Custom Element <ark-chart>. As opções do ECharts são passadas pela propriedade `option` (objeto). Atributos: theme, palette, renderer, height e auto-resize. Funciona em projetos puros e nos frameworks via DOM nativo."
+          "Gráfico baseado em ECharts exposto como Custom Element <ark-chart>. As opções do ECharts são passadas pela propriedade `option` (objeto). Atributos: theme, palette, renderer, height e auto-resize. O desenho é mudo para o leitor de tela: dê um nome a ele com `aria-label` e, quando a forma da `option` permite, os números com `table`. Funciona em projetos puros e nos frameworks via DOM nativo."
       }
     }
   },
@@ -117,8 +117,18 @@ function sized<T extends HTMLElement>(el: T, width = 640): T {
   return el;
 }
 
+// Um canvas é mudo para o leitor de tela: todo gráfico leva um nome e, quando a forma da `option` permite, a tabela.
+const chartNames: Record<ChartType, string> = {
+  bar: "Receita e custo por mês",
+  line: "Receita e custo por mês",
+  pie: "Receita por mês",
+  scatter: "Receita em função do custo"
+};
+
 function renderChart(args: StoryArgs): HTMLElement {
   const el = document.createElement("ark-chart") as ArkChart;
+  el.setAttribute("aria-label", chartNames[args.type]);
+  if (args.type !== "scatter") el.setAttribute("table", "sr-only");
   el.setAttribute("theme", args.theme);
   if (args.palette === "tokens") el.setAttribute("palette", "tokens");
   el.setAttribute("renderer", args.renderer);
@@ -165,6 +175,70 @@ export const ScatterSvg = {
   render: renderChart
 };
 
+const trafficLinks = [
+  { source: "Busca", target: "Loja", value: 1200 },
+  { source: "Busca", target: "Blog", value: 400 },
+  { source: "Redes", target: "Loja", value: 500 },
+  { source: "Loja", target: "Compra", value: 900 }
+];
+const trafficOption: EChartsOption = {
+  tooltip: {},
+  series: [
+    {
+      type: "sankey",
+      data: ["Busca", "Redes", "Loja", "Blog", "Compra"].map((name) => ({ name })),
+      links: trafficLinks
+    }
+  ]
+};
+
+export const Sankey = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Qualquer série do ECharts vale na `option`, não só as dos exemplos acima. O atributo `table` não lê este tipo, então os mesmos `links` vão também para um `ark-data-view` ao lado: é por ele que os valores chegam ao leitor de tela."
+      }
+    }
+  },
+  render: () => {
+    const wrap = sized(document.createElement("div"));
+    wrap.className = "grid gap-4";
+    const chart = document.createElement("ark-chart") as ArkChart;
+    chart.setAttribute("height", "240px");
+    chart.setAttribute("palette", "tokens");
+    chart.setAttribute("aria-label", "Origem do tráfego");
+    chart.option = trafficOption;
+    const table = document.createElement("ark-data-view");
+    table.setAttribute("view", "table");
+    table.setAttribute("no-view-selector", "");
+    table.setAttribute("label", "Origem do tráfego, em tabela");
+    table.columns = [
+      { key: "source", label: "Origem", rowHeader: true },
+      { key: "target", label: "Destino" },
+      { key: "value", label: "Visitas" }
+    ];
+    table.rows = trafficLinks;
+    wrap.append(chart, table);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const chart = canvasElement.querySelector("ark-chart") as ArkChart;
+    await waitFor(() => expect(sankeyLabels(chart)).toEqual(["Blog", "Busca", "Compra", "Loja", "Redes"]));
+    await expect(chart).toHaveAttribute("role", "img");
+    await expect(await within(canvasElement).findByRole("row", { name: /Busca Loja 1200/ })).toBeTruthy();
+  }
+};
+
+// Os nomes dos nós que o ECharts desenhou no canvas.
+function sankeyLabels(chart: ArkChart): string[] {
+  const shapes = chart.chart?.getZr().storage.getDisplayList() ?? [];
+  const names = shapes.map((shape) =>
+    shape.type === "tspan" ? (shape as { style?: { text?: string } }).style?.text : ""
+  );
+  return names.filter((name): name is string => Boolean(name)).sort();
+}
+
 export const FollowsPageTheme = {
   args: {
     theme: "auto"
@@ -192,6 +266,69 @@ export const FollowsPageTheme = {
       await waitFor(() => expect(chart.resolvedTheme).toBe("light"));
       root.style.colorScheme = "light";
       chart.setAttribute("theme", "auto");
+      await waitFor(() => expect(chart.resolvedTheme).toBe("light"));
+    } finally {
+      root.style.colorScheme = before;
+    }
+  }
+};
+
+// Clique no meio da barra de uma categoria (a `option` precisa de uma série só e sem animação): o ECharts acha a barra
+// pelas coordenadas dos eventos no canvas.
+function clickBar(chart: ArkChart, category: string, value: number): void {
+  const [x, y] = chart.chart!.convertToPixel({ seriesIndex: 0 }, [category, value / 2]) as number[];
+  const canvas = chart.querySelector("canvas")!;
+  const { left, top } = canvas.getBoundingClientRect();
+  const init = { bubbles: true, clientX: left + x, clientY: top + y };
+  canvas.dispatchEvent(new PointerEvent("pointerdown", init));
+  canvas.dispatchEvent(new MouseEvent("mousedown", init));
+  canvas.dispatchEvent(new PointerEvent("pointerup", init));
+  canvas.dispatchEvent(new MouseEvent("mouseup", init));
+  canvas.dispatchEvent(new MouseEvent("click", init));
+}
+
+// A troca de tema da página refaz o ECharts em `theme="auto"`: o clique tem de continuar saindo, e a tabela, que não
+// muda, tem de continuar a mesma, porque quem a lê ou rola perderia o lugar.
+export const ClickAfterPageThemeChange = {
+  tags: ["!autodocs"],
+  render: () => {
+    const chart = document.createElement("ark-chart") as ArkChart;
+    chart.setAttribute("height", "240px");
+    chart.setAttribute("table", "visible");
+    chart.setAttribute("aria-label", "Receita por mês");
+    sized(chart);
+    chart.option = {
+      animation: false,
+      xAxis: { type: "category", data: categories },
+      yAxis: { type: "value" },
+      series: [{ name: "Receita", type: "bar", data: revenue }]
+    };
+    return chart;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const chart = canvasElement.querySelector("ark-chart") as ArkChart;
+    const clicks: string[] = [];
+    chart.addEventListener("ark-chart-click", (event) => clicks.push((event as CustomEvent).detail.name));
+    const root = document.documentElement;
+    const before = root.style.colorScheme;
+    try {
+      root.style.colorScheme = "light";
+      await waitFor(() => expect(chart.resolvedTheme).toBe("light"));
+      const table = chart.querySelector("table");
+      clickBar(chart, "Fev", revenue[1]);
+      await expect(clicks).toEqual(["Fev"]);
+
+      root.style.colorScheme = "dark";
+      await waitFor(() => expect(chart.resolvedTheme).toBe("dark"));
+      clickBar(chart, "Abr", revenue[3]);
+      await expect(clicks).toEqual(["Fev", "Abr"]);
+      await expect(chart.querySelector("table") === table).toBe(true);
+      await expect(table?.parentElement?.previousElementSibling).toBe(chart.querySelector('[part="canvas"]'));
+      await expect(chart.querySelector('[part="canvas"]')).toHaveAttribute("aria-hidden", "true");
+
+      // Sem `option` o gráfico que ficou na tela continua seguindo o tema da página.
+      chart.option = null;
+      root.style.colorScheme = "light";
       await waitFor(() => expect(chart.resolvedTheme).toBe("light"));
     } finally {
       root.style.colorScheme = before;
@@ -685,6 +822,234 @@ export const EngineAutoResize = {
   }
 };
 
+// O desenho tem a largura em px. Dentro de um item de flex ou de grade, que não encolhe abaixo do conteúdo, ele segurava
+// a coluna aberta: o gráfico crescia com a página e não voltava mais, e a página rolava de lado. A tabela visível fazia
+// o mesmo sem precisar crescer antes.
+export const ShrinksWithColumn = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = sized(document.createElement("div"), 360);
+    wrap.className = "grid gap-4";
+    // Só a caixa de fora tem largura: a grade de cada caso não passa do que a story manda.
+    wrap.style.gridTemplateColumns = "minmax(0, 1fr)";
+    const make = (table: boolean): ArkChart => {
+      const chart = document.createElement("ark-chart") as ArkChart;
+      chart.setAttribute("height", "120px");
+      chart.setAttribute("aria-label", "Receita e custo por mês");
+      if (table) chart.setAttribute("table", "visible");
+      chart.option = buildOption("bar");
+      return chart;
+    };
+    const box = (id: string, css: string, ...children: HTMLElement[]): void => {
+      const el = document.createElement("div");
+      el.dataset.case = id;
+      el.style.cssText = css;
+      el.append(...children);
+      wrap.append(el);
+    };
+    const content = document.createElement("div");
+    content.style.flex = "1";
+    content.append(make(false));
+    const menu = document.createElement("div");
+    menu.style.cssText = "width: 56px; flex: none; background: var(--ark-color-surface-muted);";
+    box("grid", "display: grid;", make(false));
+    box("columns", "display: grid; grid-template-columns: 1fr 1fr;", make(false), make(false));
+    box("menu", "display: flex;", menu, content);
+    box("table", "display: grid;", make(true));
+    // Um item de flex sem `flex` nem largura fica com os 100px que o ECharts dá a um contêiner sem largura.
+    box("bare", "display: flex;", make(false));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const wrap = canvasElement.firstElementChild as HTMLElement;
+    const boxes = Array.from(wrap.children) as HTMLElement[];
+    const drawn = (): Record<string, number | undefined> =>
+      Object.fromEntries(
+        boxes.map((box) => [box.dataset.case, (box.querySelector("ark-chart") as ArkChart).chart?.getWidth()])
+      );
+    const narrow = { grid: 360, columns: 180, menu: 304, table: 360, bare: 100 };
+    await waitFor(() => expect(drawn()).toEqual(narrow));
+    wrap.style.width = "600px";
+    await waitFor(() => expect(drawn()).toEqual({ grid: 600, columns: 300, menu: 544, table: 600, bare: 100 }));
+    wrap.style.width = "360px";
+    await waitFor(() => expect(drawn()).toEqual(narrow));
+    for (const box of boxes) await expect(box.scrollWidth, box.dataset.case).toBeLessThanOrEqual(box.clientWidth);
+  }
+};
+
+// Uma `option` com `media`: a consulta olha a largura do gráfico, e a última regra, sem `query`, devolve o que a estreita
+// mudou.
+const responsiveOption: EChartsOption = {
+  ...buildOption("bar"),
+  title: { text: "Receita e custo por mês" },
+  tooltip: { trigger: "axis", confine: true },
+  legend: {},
+  media: [
+    {
+      query: { maxWidth: 480 },
+      option: {
+        title: { textStyle: { fontSize: 14, lineHeight: 18, width: 260, overflow: "break" } },
+        legend: { orient: "vertical", left: 0, top: "auto", bottom: 0, itemGap: 6 },
+        grid: { bottom: 72 }
+      }
+    },
+    {
+      option: {
+        title: { textStyle: { fontSize: 18, lineHeight: 24, width: null, overflow: "none" } },
+        legend: { orient: "horizontal", left: "center", top: "auto", bottom: 0, itemGap: 10 },
+        grid: { bottom: 60 }
+      }
+    }
+  ]
+} as EChartsOption;
+
+export const ResponsiveMedia = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Um gráfico que muda com a largura usa o `media` do ECharts: com até 480 px a legenda vai para baixo, em coluna. A consulta olha a largura do gráfico, e não a da janela, e a última regra, sem `query`, é a que devolve o desenho largo quando ele volta a crescer. A tabela de dados continua, porque nenhuma regra troca os dados."
+      }
+    }
+  },
+  render: () => {
+    const wrap = sized(document.createElement("div"));
+    const chart = document.createElement("ark-chart") as ArkChart;
+    chart.setAttribute("height", "360px");
+    chart.setAttribute("aria-label", "Receita e custo por mês");
+    chart.setAttribute("table", "sr-only");
+    chart.option = responsiveOption;
+    wrap.append(chart);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const wrap = canvasElement.firstElementChild as HTMLElement;
+    const chart = wrap.querySelector("ark-chart") as ArkChart;
+    const layout = (): unknown[] => {
+      const option = chart.chart?.getOption() as { legend: { orient: string }[]; grid: { bottom: number }[] };
+      return [chart.chart?.getWidth(), option.legend[0].orient, option.grid[0].bottom];
+    };
+    await waitFor(() => expect(layout()).toEqual([640, "horizontal", 60]));
+    wrap.style.width = "360px";
+    await waitFor(() => expect(layout()).toEqual([360, "vertical", 72]));
+    await expect(tableOf(chart)[1]).toEqual(["Jan", "820", "620"]);
+    wrap.style.width = "640px";
+    await waitFor(() => expect(layout()).toEqual([640, "horizontal", 60]));
+  }
+};
+
+// A preferência de movimento reduzido do sistema, trocada só dentro do teste; `change()` avisa quem a escuta.
+function stubReducedMotion(): { change: (matches: boolean) => void; listeners: () => number; restore: () => void } {
+  const original = window.matchMedia;
+  const listeners = new Set<() => void>();
+  let matches = true;
+  window.matchMedia = (query: string): MediaQueryList => {
+    const list = original.call(window, query);
+    if (!query.includes("prefers-reduced-motion")) return list;
+    return Object.defineProperties(Object.create(list) as MediaQueryList, {
+      matches: { get: () => matches },
+      addEventListener: { value: (_: string, listener: () => void) => listeners.add(listener) },
+      removeEventListener: { value: (_: string, listener: () => void) => listeners.delete(listener) }
+    });
+  };
+  return {
+    change: (next) => {
+      matches = next;
+      for (const listener of listeners) listener();
+    },
+    listeners: () => listeners.size,
+    restore: () => {
+      window.matchMedia = original;
+    }
+  };
+}
+
+// Com movimento reduzido no sistema, o gráfico aparece pronto, a troca de dados não anima e a dica salta de um ponto ao
+// outro. O ECharts não consulta a preferência, então o que a `option` não diz sobre animação vai desligado; o que o app
+// escreveu vale, e o objeto dele não muda.
+export const ReducedMotion = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = sized(document.createElement("div"));
+    wrap.className = "grid gap-2";
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const wrap = canvasElement.firstElementChild as HTMLElement;
+    const make = (option: EChartsOption): ArkChart => {
+      const chart = document.createElement("ark-chart") as ArkChart;
+      chart.setAttribute("height", "120px");
+      chart.setAttribute("aria-label", "Receita e custo por mês");
+      chart.option = option;
+      wrap.append(chart);
+      return chart;
+    };
+    type Tooltip = { transitionDuration: number; axisPointer: { animation: unknown } };
+    const motion = (chart: { chart: ArkChart["chart"] }): unknown[] => {
+      const { animation, tooltip } = chart.chart!.getOption() as { animation: unknown; tooltip?: Tooltip[] };
+      return [animation, tooltip?.[0]?.transitionDuration, tooltip?.[0]?.axisPointer.animation];
+    };
+    const still = [false, 0, false];
+
+    // Sem a preferência (o Chromium dos testes roda sem ela) o gráfico anima como sempre.
+    const option = buildOption("bar");
+    const written = JSON.stringify(option);
+    const chart = make(option);
+    const animated = motion(chart);
+    await expect(animated[0]).not.toBe(false);
+    await expect(animated[1]).toBeGreaterThan(0);
+
+    const preference = stubReducedMotion();
+    try {
+      // Montado com a preferência ligada, também com `baseOption`, onde o que está ao lado dela é ignorado.
+      const quiet = make(option);
+      await expect(motion(quiet)).toEqual(still);
+      await expect(motion(make({ baseOption: buildOption("line") }))).toEqual(still);
+      // Sem `tooltip` na `option`, nenhum: a chave sozinha faria o balão aparecer.
+      await expect(motion(make({ ...option, tooltip: undefined }))).toEqual([false, undefined, undefined]);
+      // O objeto do app volta igual pelo getter, e o que ele escreveu vence.
+      await expect(quiet.option === option).toBe(true);
+      await expect(JSON.stringify(option)).toBe(written);
+      const own = { animation: true, tooltip: { transitionDuration: 1, axisPointer: { animation: true } } };
+      await expect(motion(make({ ...option, ...own }))).toEqual([true, 1, true]);
+      // Os dados novos entram pelo mesmo caminho, e a troca de tema também.
+      quiet.option = { ...option };
+      await expect(motion(quiet)).toEqual(still);
+      quiet.setAttribute("theme", "dark");
+      await expect(motion(quiet)).toEqual(still);
+
+      // A preferência que muda com a página aberta vale na hora, sem trocar a instância do ECharts.
+      const instance = quiet.chart;
+      preference.change(false);
+      await expect(motion(quiet)).toEqual(animated);
+      preference.change(true);
+      await expect(motion(quiet)).toEqual(still);
+      await expect(quiet.chart === instance).toBe(true);
+      const listeners = preference.listeners();
+      quiet.remove();
+      await expect(preference.listeners()).toBe(listeners - 1);
+
+      // O engine sem o elemento: ao criar e ao substituir a `option`; uma mescla vai como o app a escreveu.
+      const box = document.createElement("div");
+      box.style.height = "120px";
+      wrap.append(box);
+      const engine = createChart(box, { option });
+      try {
+        await expect(motion(engine)).toEqual(still);
+        engine.setOption({ animation: true });
+        await expect(motion(engine)).toEqual([true, 0, false]);
+        engine.setOption({ ...option }, { notMerge: true });
+        await expect(motion(engine)).toEqual(still);
+      } finally {
+        engine.destroy();
+        box.remove();
+      }
+    } finally {
+      preference.restore();
+    }
+  }
+};
+
 // Sem ResizeObserver (jsdom e outros ambientes de teste) o elemento monta e troca de tema como sempre, só sem
 // acompanhar o tamanho; antes a primeira `option` lançava ReferenceError e o tema `auto` ficava sem observador.
 export const WithoutResizeObserver = {
@@ -870,6 +1235,17 @@ export const GeneratedDescription = {
   }
 };
 
+// Oito filiais: a tabela fica mais larga do que uma coluna estreita.
+const branchesOption: EChartsOption = {
+  xAxis: { type: "category", data: categories },
+  yAxis: { type: "value" },
+  series: Array.from({ length: 8 }, (_, branch) => ({
+    name: `Filial ${branch + 1}`,
+    type: "bar" as const,
+    data: revenue.map((value) => value + branch * 25)
+  }))
+};
+
 // Tabela de dados (opt-in): `table="visible"` desenha ao lado do gráfico uma tabela lida da `option`, com as categorias
 // nas linhas e as séries nas colunas, os números no idioma do `lang` e o título do gráfico como `caption`. Com ela o
 // host nomeado vira `role="figure"` (o ARIA torna apresentacionais os filhos de uma imagem) e o canvas sai da árvore de acessibilidade.
@@ -900,6 +1276,71 @@ export const DataTable = {
     await expect(Array.from(april.children).map((cell) => cell.textContent)).toEqual(["Abr", "1.290", "910"]);
     // A tabela fica numa caixa própria logo depois do canvas, dentro do host.
     await expect(table.parentElement?.previousElementSibling).toBe(chart.querySelector('[part="canvas"]'));
+  }
+};
+
+// Tabela visível mais larga que o gráfico: a caixa que rola entra na ordem do Tab e vira uma região com nome, porque o
+// WebKit não dá foco a uma área rolável por conta própria. Quando a tabela cabe, a caixa volta a ser uma caixa.
+export const DataTableScrollRegion = {
+  render: () => {
+    const wrap = sized(document.createElement("div"), 360);
+    const chart = document.createElement("ark-chart") as ArkChart;
+    chart.setAttribute("height", "200px");
+    chart.setAttribute("table", "visible");
+    chart.setAttribute("lang", "pt-BR");
+    chart.setAttribute("aria-label", "Receita por filial");
+    chart.option = branchesOption;
+    wrap.append(chart);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const wrap = canvasElement.firstElementChild as HTMLElement;
+    const chart = wrap.querySelector("ark-chart") as ArkChart;
+    const box = await waitFor(() => canvas.getByRole("region", { name: "Receita por filial" }));
+    await expect(box).toBe(chart.querySelector("table")?.parentElement);
+    await expect(box).toHaveAttribute("tabindex", "0");
+    box.focus();
+    await expect(document.activeElement).toBe(box);
+
+    // O nome acompanha o do gráfico; sem ele, o título e, por fim, um texto no idioma da tabela.
+    const name = (): string | null => box.getAttribute("aria-label");
+    chart.setAttribute("aria-label", "Filiais");
+    await expect(name()).toBe("Filiais");
+    chart.setAttribute("aria-labelledby", "titulo-das-filiais");
+    await expect(box).toHaveAttribute("aria-labelledby", "titulo-das-filiais");
+    await expect(name()).toBeNull();
+    chart.removeAttribute("aria-labelledby");
+    chart.removeAttribute("aria-label");
+    await expect(name()).toBe("Tabela de dados");
+    chart.setAttribute("lang", "es");
+    await expect(name()).toBe("Tabla de datos");
+    chart.setAttribute("locale-json", '{"table":"Números"}');
+    await expect(name()).toBe("Números");
+    chart.setAttribute("lang", "en");
+    chart.removeAttribute("locale-json");
+    await expect(name()).toBe("Data table");
+    chart.option = { ...branchesOption, title: { text: "Primeiro semestre" } };
+    await expect(name()).toBe("Primeiro semestre");
+
+    // Cabe: nada de parada de Tab nem de região. A largura também muda sem o app tocar no gráfico.
+    const plain = (): boolean => ["tabindex", "role", "aria-label"].every((attr) => !box.hasAttribute(attr));
+    chart.option = buildOption("bar");
+    await expect(plain()).toBe(true);
+    wrap.style.width = "120px";
+    await waitFor(() => expect(box).toHaveAttribute("role", "region"));
+    wrap.style.width = "360px";
+    await waitFor(() => expect(plain()).toBe(true));
+
+    // Fora da tela a caixa tem 1px e não é parada de Tab.
+    chart.option = branchesOption;
+    await expect(box).toHaveAttribute("tabindex", "0");
+    chart.setAttribute("table", "sr-only");
+    await expect(plain()).toBe(true);
+
+    chart.setAttribute("table", "visible");
+    chart.setAttribute("aria-label", "Receita por filial");
+    await waitFor(() => expect(canvas.getByRole("region", { name: "Receita por filial" })).toBe(box));
   }
 };
 
@@ -1122,6 +1563,194 @@ export const DataTableShapes = {
   }
 };
 
+// Um gráfico com tabela para cada `option`, achado depois pelo `data-case`.
+function tableCases(cases: Record<string, unknown>): HTMLElement {
+  const wrap = sized(document.createElement("div"));
+  wrap.className = "grid gap-2";
+  for (const [id, option] of Object.entries(cases)) {
+    const chart = document.createElement("ark-chart") as ArkChart;
+    chart.dataset.case = id;
+    chart.setAttribute("height", "120px");
+    chart.setAttribute("table", "sr-only");
+    chart.setAttribute("lang", "en");
+    chart.setAttribute("aria-label", id);
+    chart.option = option as EChartsOption;
+    wrap.append(chart);
+  }
+  return wrap;
+}
+
+// Sem tabela o gráfico continua a imagem com nome de sempre, e o canvas não é escondido.
+async function expectNoTable(root: HTMLElement, ids: string[]): Promise<void> {
+  for (const id of ids) {
+    const chart = root.querySelector(`ark-chart[data-case="${id}"]`) as ArkChart;
+    await expect(chart.querySelector("table"), id).toBeNull();
+    await expect(chart, id).toHaveAttribute("role", "img");
+    await expect(chart.querySelector('[part="canvas"]')?.hasAttribute("aria-hidden"), id).toBe(false);
+  }
+}
+
+const months = ["Jan", "Fev", "Mar", "Abr"];
+const byMonth = (...series: unknown[][]): unknown => ({
+  xAxis: { type: "category", data: months },
+  yAxis: {},
+  series: series.map((data) => ({ type: "bar", data }))
+});
+const twoAxes = (second: string[], axis: object): unknown => ({
+  grid: [{ bottom: "60%" }, { top: "60%" }],
+  xAxis: [
+    { type: "category", data: months },
+    { type: "category", id: "baixo", gridIndex: 1, data: second }
+  ],
+  yAxis: [{}, { gridIndex: 1 }],
+  series: [
+    { type: "bar", data: [10, 20, 30, 40] },
+    { type: "bar", yAxisIndex: 1, data: [1, 2, 3, 4], ...axis }
+  ]
+});
+
+// Pares `[categoria, valor]`: a tabela põe cada valor na categoria que o par diz, como o desenho, e não pela ordem da
+// lista. Antes, com um mês faltando ou os pares fora de ordem, o leitor de tela ouvia o número certo no mês errado.
+export const DataTablePairs = {
+  tags: ["!autodocs"],
+  render: () =>
+    tableCases({
+      missing: byMonth([
+        ["Fev", 20],
+        ["Abr", 40]
+      ]),
+      shuffled: byMonth([
+        ["Mar", 30],
+        ["Jan", 10],
+        ["Abr", 40],
+        ["Fev", 20]
+      ]),
+      position: byMonth([
+        [1, 20],
+        [3, 40]
+      ]),
+      wrapped: byMonth([null, { value: ["Fev", 20] }, { value: ["Abr", 40] }]),
+      "off-axis": byMonth([
+        ["Mai", 50],
+        ["Abr", 40],
+        [9, 90]
+      ]),
+      mixed: byMonth(
+        [10, 20, 30, 40],
+        [
+          ["Abr", 4],
+          ["Fev", "-"]
+        ]
+      ),
+      horizontal: {
+        xAxis: { type: "value" },
+        yAxis: { type: "category", data: months },
+        series: [
+          {
+            type: "bar",
+            data: [
+              [20, "Fev"],
+              [40, "Abr"]
+            ]
+          }
+        ]
+      },
+      "same-names": twoAxes(months, { xAxisIndex: 1 }),
+      "other-axis": twoAxes(["Norte", "Sul", "Leste", "Oeste"], { xAxisIndex: 1 }),
+      "other-axis-id": twoAxes(["Norte", "Sul", "Leste", "Oeste"], { xAxisId: "baixo" }),
+      repeated: byMonth([
+        ["Fev", 20],
+        ["Fev", 25],
+        ["Abr", 40]
+      ]),
+      loose: byMonth([["Fev", 20], 40])
+    }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const values = (id: string): string[][] =>
+      tableOf(canvasElement.querySelector(`ark-chart[data-case="${id}"]`) as HTMLElement)
+        .slice(1)
+        .map((row) => row.slice(1));
+    await waitFor(() => expect(values("shuffled")).toEqual([["10"], ["20"], ["30"], ["40"]]));
+    for (const id of ["missing", "position", "wrapped", "horizontal"]) {
+      await expect(values(id), id).toEqual([[""], ["20"], [""], ["40"]]);
+    }
+    // O par de uma categoria que não está no eixo não é desenhado, e não aparece na linha de outra.
+    await expect(values("off-axis")).toEqual([[""], [""], [""], ["40"]]);
+    await expect(values("mixed")).toEqual([
+      ["10", ""],
+      ["20", ""],
+      ["30", ""],
+      ["40", "4"]
+    ]);
+    // Dois painéis com os mesmos meses cabem numa tabela só.
+    await expect(values("same-names")).toEqual([
+      ["10", "1"],
+      ["20", "2"],
+      ["30", "3"],
+      ["40", "4"]
+    ]);
+    await expectNoTable(canvasElement, ["other-axis", "other-axis-id", "repeated", "loose"]);
+  }
+};
+
+const visits = (...data: number[]): object => ({
+  title: { text: "Visitas" },
+  xAxis: { type: "category", data: ["Jan", "Fev", "Mar"] },
+  yAxis: {},
+  series: [{ type: "bar", name: "Total", data }]
+});
+const narrowLayout = [
+  { query: { maxWidth: 480 }, option: { grid: { bottom: 80 }, series: [{ barWidth: 8 }] } },
+  { option: { grid: { bottom: 32 }, series: [{ barWidth: "auto" }] } }
+];
+const steps = {
+  timeline: { data: ["2023", "2024"] },
+  options: [{ series: [{ data: [71, 72, 73] }] }, { series: [{ data: [81, 82, 83] }] }]
+};
+
+// A tabela diz o que está desenhado: com `baseOption` o ECharts ignora o que está ao lado dela, e a tabela também. Com
+// `timeline`, ou com uma regra de `media` que troca os dados, o desenho muda sozinho, e o gráfico fica sem tabela em vez
+// de dizer outros números.
+export const DataTableBaseOption = {
+  tags: ["!autodocs"],
+  render: () =>
+    tableCases({
+      root: visits(10, 20, 30),
+      base: { baseOption: visits(10, 20, 30) },
+      "base-and-root": { ...visits(1, 2, 3), baseOption: visits(10, 20, 30) },
+      "media-layout": { ...visits(10, 20, 30), media: narrowLayout },
+      "base-media-layout": { baseOption: visits(10, 20, 30), media: narrowLayout },
+      timeline: { ...visits(10, 20, 30), ...steps },
+      "timeline-in-base": { baseOption: { ...visits(10, 20, 30), timeline: steps.timeline }, options: steps.options },
+      "media-series": {
+        ...visits(10, 20, 30),
+        media: [{ query: { minWidth: 10 }, option: { series: [{ data: [41, 42, 43] }] } }]
+      },
+      "media-axis": {
+        ...visits(10, 20, 30),
+        media: [{ query: { minWidth: 10 }, option: { xAxis: { data: ["J", "F", "M"] } } }]
+      },
+      "media-dataset": {
+        ...visits(10, 20, 30),
+        media: [{ query: { minWidth: 10 }, option: { dataset: { source: [["Jan", 1]] } } }]
+      }
+    }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const chart = (id: string) => canvasElement.querySelector(`ark-chart[data-case="${id}"]`) as ArkChart;
+    await waitFor(() => expect(chart("root").querySelector("table")).not.toBeNull());
+    for (const id of ["root", "base", "base-and-root", "media-layout", "base-media-layout"]) {
+      await expect(tableOf(chart(id)), id).toEqual([
+        ["Category", "Total"],
+        ["Jan", "10"],
+        ["Fev", "20"],
+        ["Mar", "30"]
+      ]);
+      await expect(chart(id).querySelector("caption"), id).toHaveTextContent("Visitas");
+    }
+    await expectNoTable(canvasElement, ["timeline", "timeline-in-base", "media-series", "media-axis", "media-dataset"]);
+  }
+};
+
 // Textos da tabela: o `lang` próprio (com região), o `locale-json` por cima dele, `custom` sobre o inglês e, sem
 // `lang`, o padrão de `setArkLocale()`, que os gráficos já montados seguem.
 export const DataTableLocale = {
@@ -1204,7 +1833,7 @@ export const DataTableTestHooks = {
 export const CoreEntry = {
   tags: ["!autodocs"],
   render: () => {
-    echartsCore.use([BarChart, GridComponent, CanvasRenderer]);
+    echartsCore.use([BarChart, SankeyChart, GridComponent, CanvasRenderer]);
     if (!customElements.get("ark-chart-core-probe")) {
       customElements.define(
         "ark-chart-core-probe",
@@ -1245,6 +1874,11 @@ export const CoreEntry = {
     await expect(probe.querySelector("canvas")).not.toBeNull();
     await expect(probe.querySelector("table")).not.toBeNull();
     await expect(probe).toHaveAttribute("role", "figure");
+    // Um tipo sem tabela própria, com a série que o app registrou.
+    probe.option = trafficOption;
+    await expect(sankeyLabels(probe)).toEqual(["Blog", "Busca", "Compra", "Loja", "Redes"]);
+    await expect(probe.querySelector("table")).toBeNull();
+    await expect(probe).toHaveAttribute("role", "img");
 
     // Sem ECharts a classe não desenha (nem a tabela, que acompanha o gráfico) e não falha.
     const empty = canvasElement.querySelector("ark-chart-core-empty") as ArkChart;

@@ -60,6 +60,27 @@ export function resolveTokenColors<T extends string>(
   }
 }
 
+type Tooltip = { transitionDuration?: number; axisPointer?: object };
+
+// O ECharts desenha fora do alcance dos tokens de duração e não consulta a preferência de movimento reduzido: com ela,
+// o que a `option` não diz sobre animação vai desligado, numa cópia rasa, porque o objeto é do app. A dica desliza por
+// conta própria (o balão por uma transição de CSS, a linha do eixo por outro `animation`), e só ganha as chaves quando já
+// existe, porque uma chave sozinha a criaria.
+function withoutMotion(option: EChartsOption): EChartsOption {
+  if (typeof window.matchMedia !== "function") return option;
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) return option;
+  const still = (tooltip: Tooltip): Tooltip => ({
+    transitionDuration: 0,
+    ...tooltip,
+    axisPointer: { animation: false, ...tooltip.axisPointer }
+  });
+  // Com `baseOption` o ECharts ignora o que está ao lado dela.
+  const base = option.baseOption ?? option;
+  const quiet = { ...base, animation: base.animation ?? false };
+  if (base.tooltip) quiet.tooltip = Array.isArray(base.tooltip) ? base.tooltip.map(still) : still(base.tooltip);
+  return option.baseOption ? { ...option, baseOption: quiet } : quiet;
+}
+
 /** Cria o gráfico com o ECharts dado (`lib`); `createChart` das duas entradas chega aqui. */
 export function createChartWith(
   lib: ArkEChartsLib,
@@ -82,7 +103,7 @@ export function createChartWith(
 
   const init = (): EChartsType => {
     const instance = lib.init(container, themeFor(), { renderer });
-    instance.setOption(currentOption);
+    instance.setOption(withoutMotion(currentOption));
     return instance;
   };
 
@@ -103,7 +124,9 @@ export function createChartWith(
     },
     setOption: (option, opts) => {
       currentOption = option;
-      chart.setOption(option, { notMerge: opts?.notMerge ?? false });
+      // Uma mescla vai como veio: o que ela não diz já está decidido no gráfico.
+      const notMerge = opts?.notMerge ?? false;
+      chart.setOption(notMerge ? withoutMotion(option) : option, { notMerge });
     },
     setTheme: (theme) => {
       const next = resolveChartTheme(theme, container);

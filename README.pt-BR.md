@@ -849,6 +849,8 @@ import { registerTooarkChart } from "@tooark/chart"; // o ECharts é peer depend
 
 registerTooarkChart();
 const chart = document.querySelector("ark-chart")!;
+chart.setAttribute("aria-label", "Visitas por dia da semana"); // sem nome, o leitor de tela acha um desenho vazio
+chart.setAttribute("table", "sr-only"); // os mesmos números numa tabela, para leitores de tela
 chart.option = {
   xAxis: { type: "category", data: ["Seg", "Ter", "Qua"] },
   yAxis: {},
