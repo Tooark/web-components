@@ -18,6 +18,9 @@ const TYPEAHEAD_MS = 500;
 /** Controles do usuário dentro de um item (no `slot="trailing"`) que ficam com o próprio clique e teclado. */
 const OWN_CONTROLS = "a[href], button, input, select, textarea, [contenteditable], [role='button'], [role='link']";
 
+/** As peças que o item desenha (linha, chevron, caixa, ícone e rótulo). */
+const OWN_PIECES = "ark-tree-item > [data-ark-chrome]";
+
 /**
  * Árvore de itens (`role="tree"`). O PRÓPRIO host é a árvore: os
  * `ark-tree-item` do usuário ficam onde estão, aninhados como ele os declarou,
@@ -82,7 +85,12 @@ export class ArkTree extends HTMLElementBase {
     customElements.upgrade(this);
     if (!this.observer) {
       this.observer = new MutationObserver(this.handleMutations);
-      this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["expanded"] });
+      this.observer.observe(this, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["expanded", "checked"]
+      });
     }
     this.updateAppearance();
     this.syncItems();
@@ -233,10 +241,16 @@ export class ArkTree extends HTMLElementBase {
     return this.checkboxes && this.selection === "multiple";
   }
 
-  // Itens que entram ou saem (frameworks, carga de um `lazy`) refazem a estrutura; um `expanded` gravado direto no
-  // item (um "Recolher tudo" do app) pode ter escondido a linha com o foco ou com o tab stop.
+  // Itens, ícones e trailings que entram ou saem (frameworks, carga de um `lazy`) refazem a estrutura. O que o item
+  // redesenha nas próprias peças (o rótulo, a caixa, a pasta que abre) não mexe nela, e refazê-la a cada uma dessas
+  // mudanças trava uma árvore grande. Um `checked` gravado direto no item pelo app muda a caixa dos pais, e um
+  // `expanded` (um "Recolher tudo") pode ter escondido a linha com o foco ou com o tab stop.
   private readonly handleMutations = (records: MutationRecord[]): void => {
-    if (records.some((record) => record.type === "childList")) this.syncItems();
+    if (records.some(({ type, target }) => type === "childList" && !(target as Element).closest(OWN_PIECES))) {
+      this.syncItems();
+    } else if (records.some((record) => record.attributeName === "checked") && this.checkMode() && this.propagate) {
+      this.recomputeParents();
+    }
     this.leaveHiddenItems();
   };
 
@@ -263,18 +277,22 @@ export class ArkTree extends HTMLElementBase {
     const selectMode = this.selection !== "none" && !checkMode;
     const icons = this.icons || null;
     const iconColor = this.iconColorSet ? "" : null;
+    // Os irmãos saem de uma leitura só: refeitos a cada item, o trabalho cresceria com o quadrado deles.
+    const children = childrenByParent(items);
+    const placed = new Map<ArkTreeItem | null, number>();
     let inherited = false;
     for (const item of items) {
       const parent = item.parentItem;
-      const siblings = parent ? parent.childItems : items.filter((other) => other.parentItem === null);
+      const position = (placed.get(parent) ?? 0) + 1;
+      placed.set(parent, position);
       let level = 1;
       for (let p = parent; p; p = p.parentItem) level += 1;
       // Árvore plana para a acessibilidade: nível, tamanho do conjunto e posição vão explícitos na linha.
       const row = item.rowElement;
       if (row) {
         setAttr(row, "aria-level", String(level));
-        setAttr(row, "aria-setsize", String(siblings.length));
-        setAttr(row, "aria-posinset", String(siblings.indexOf(item) + 1));
+        setAttr(row, "aria-setsize", String(children.get(parent)?.length));
+        setAttr(row, "aria-posinset", String(position));
       }
       if (item.style.getPropertyValue("--ark-tree-depth") !== String(level - 1)) {
         item.style.setProperty("--ark-tree-depth", String(level - 1));
@@ -293,36 +311,36 @@ export class ArkTree extends HTMLElementBase {
       }
       item.syncStructure();
     }
-    if (checkMode && this.propagate) this.recomputeParents();
+    if (checkMode && this.propagate) this.recomputeParents(items, children);
     if (this.awaitingItems) {
       this.applyValue();
     } else if (inherited) {
       this.syncValue();
     }
-    this.syncTabStop();
+    this.syncTabStop(items);
   }
 
   // Um tab stop só: o que já o tinha, se visível; se ficou escondido, o ancestral visível mais próximo; senão o
   // primeiro selecionado visível, senão o primeiro visível.
-  private syncTabStop(): void {
-    const visible = this.visibleItems;
+  private syncTabStop(items = this.items): void {
+    const visible = items.filter((item) => this.isVisible(item));
     let stop: ArkTreeItem | null = null;
-    if (this.tabStop && this.items.includes(this.tabStop)) {
+    if (this.tabStop && items.includes(this.tabStop)) {
       stop = this.tabStop;
       while (stop && !visible.includes(stop)) stop = stop.parentItem;
     }
-    stop ??= this.firstChosen() ?? visible[0] ?? null;
-    this.setTabStop(stop);
+    stop ??= this.firstChosen(items) ?? visible[0] ?? null;
+    this.setTabStop(stop, items);
   }
 
   /** O primeiro escolhido à vista, por onde o Tab entra. */
-  private firstChosen(): ArkTreeItem | null {
-    return this.items.find((item) => (item.selected || item.checked === "true") && this.isVisible(item)) ?? null;
+  private firstChosen(items = this.items): ArkTreeItem | null {
+    return items.find((item) => (item.selected || item.checked === "true") && this.isVisible(item)) ?? null;
   }
 
-  private setTabStop(stop: ArkTreeItem | null): void {
+  private setTabStop(stop: ArkTreeItem | null, items = this.items): void {
     this.tabStop = stop;
-    for (const item of this.items) {
+    for (const item of items) {
       if (item.rowElement) setAttr(item.rowElement, "tabindex", item === stop ? "0" : "-1");
     }
   }
@@ -443,13 +461,11 @@ export class ArkTree extends HTMLElementBase {
   }
 
   // De baixo para cima: todos marcados, pai marcado; nenhum, pai desmarcado; parte (ou algum mixed), mixed.
-  private recomputeParents(): void {
-    const items = this.items;
+  private recomputeParents(items = this.items, children = childrenByParent(items)): void {
     for (let index = items.length - 1; index >= 0; index -= 1) {
       const item = items[index];
-      const children = item.childItems;
-      if (children.length === 0) continue;
-      const states = children.map((child) => child.checked);
+      const states = children.get(item)?.map((child) => child.checked);
+      if (!states) continue;
       const next = states.every((state) => state === "true")
         ? "true"
         : states.every((state) => state === "false")
@@ -652,6 +668,20 @@ function parseValues(raw: string): string[] {
   } catch {
     return [raw];
   }
+}
+
+/** Os filhos de cada item, em ordem de documento; os do primeiro nível ficam em `null`. */
+function childrenByParent(items: ArkTreeItem[]): Map<ArkTreeItem | null, ArkTreeItem[]> {
+  const children = new Map<ArkTreeItem | null, ArkTreeItem[]>();
+  for (const item of items) {
+    const siblings = children.get(item.parentItem);
+    if (siblings) {
+      siblings.push(item);
+    } else {
+      children.set(item.parentItem, [item]);
+    }
+  }
+  return children;
 }
 
 /** Escreve um atributo só quando muda (os observados reentrariam no attributeChangedCallback). */

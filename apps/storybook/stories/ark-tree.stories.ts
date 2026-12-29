@@ -1,6 +1,6 @@
 import type { ArkSize, ArkTreeIcons, ArkTreeSelection } from "@tooark/core";
 import type { ArkTree, ArkTreeItem } from "@tooark/web-components";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, spyOn, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
 
 const meta = {
@@ -165,6 +165,12 @@ export const Structure = {
     await expect(row("README.md")).toHaveAttribute("aria-describedby", badge.id);
     await expect(row("README.md")).toHaveAccessibleDescription("M");
     await expect(row("src").hasAttribute("aria-describedby")).toBe(false);
+    // Um badge que chega depois também descreve a linha.
+    const late = document.createElement("ark-badge");
+    late.slot = "trailing";
+    late.textContent = "2";
+    byValue(tree, "docs").append(late);
+    await waitFor(() => expect(row("docs")).toHaveAccessibleDescription("2"));
     // O filho continua filho do pai no DOM: nada foi movido.
     await expect(byValue(tree, "src/index.ts").parentElement).toBe(src);
     await expect(within(tree).getByRole("treeitem", { name: "components" })).toBe(row("src/components"));
@@ -176,6 +182,65 @@ export const Structure = {
     await userEvent.click(byValue(tree, "src/components").toggleElement!);
     await waitFor(() => expect(byValue(tree, "src/components/tree.ts")).toBeVisible());
     await expect(row("src/components")).toHaveAttribute("aria-expanded", "true");
+  }
+};
+
+/** Uma pasta aberta com `count` arquivos e outros `count` soltos no primeiro nível, com caixas e ícones. */
+function createSiblings(count: number): ArkTree {
+  const files = (prefix: string): Node[] =>
+    Array.from({ length: count }, (_, index) => ({
+      value: `${prefix}${index + 1}`,
+      label: `${prefix}${index + 1}.txt`
+    }));
+  return createTree({ selection: "multiple", checkboxes: true, propagate: true, icons: "files" }, [
+    { value: "pasta", label: "pasta", expanded: true, children: files("a") },
+    ...files("b")
+  ]);
+}
+
+/** Quantas vezes uma mudança procura um ancestral no DOM, até o observer da árvore terminar. */
+async function countSearches(change: () => void): Promise<number> {
+  const closest = spyOn(Element.prototype, "closest");
+  change();
+  await new Promise((resolve) => setTimeout(resolve));
+  const calls = closest.mock.calls.length;
+  closest.mockRestore();
+  return calls;
+}
+
+export const ManySiblings = {
+  tags: ["!autodocs"],
+  render: () => createSiblings(40),
+  // Centenas de itens no mesmo nível: o trabalho cresce com a árvore, e não com o quadrado dos irmãos, e o que muda num
+  // item só não percorre os outros. A conta é de buscas no DOM, que não dependem da velocidade da máquina.
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const tree = canvasElement.querySelector("ark-tree") as ArkTree;
+    const place = (value: string): (string | null)[] =>
+      ["aria-level", "aria-posinset", "aria-setsize"].map((name) => rowOf(tree, value).getAttribute(name));
+    await expect(place("a40")).toEqual(["2", "40", "40"]);
+    await expect(place("b40")).toEqual(["1", "41", "41"]);
+    byValue(tree, "a1").remove();
+    await waitFor(() => expect(place("a40")).toEqual(["2", "39", "39"]));
+    await expect(place("b40")).toEqual(["1", "41", "41"]);
+
+    const costs = async (count: number) => {
+      const other = createSiblings(count);
+      const cost = {
+        montar: await countSearches(() => tree.after(other)),
+        acrescentar: await countSearches(() => other.append(createNode({ value: "c", label: "c" }, true))),
+        marcar: await countSearches(() => byValue(other, "pasta").checkElement!.click()),
+        rotulo: await countSearches(() => byValue(other, "b1").setAttribute("label", "outro")),
+        recolher: await countSearches(() => other.toggleItem(byValue(other, "pasta"), false))
+      };
+      other.remove();
+      return cost;
+    };
+    const few = await costs(40);
+    const many = await costs(160);
+    for (const change of ["montar", "acrescentar", "marcar"] as const) {
+      await expect(many[change], change).toBeLessThan(few[change] * 5);
+    }
+    for (const change of ["rotulo", "recolher"] as const) await expect(many[change], change).toBe(few[change]);
   }
 };
 
@@ -592,6 +657,9 @@ export const CheckboxesAndLazy = {
     // Um desabilitado não marca.
     await userEvent.click(check("src/legacy.ts"));
     await expect(rowOf(tree, "src/legacy.ts")).toHaveAttribute("aria-checked", "false");
+    // Marcado direto no item pelo app, sem passar pelo `value`: a caixa do pai acompanha.
+    byValue(tree, "src/app/routes.ts").checked = true;
+    await waitFor(() => expect(rowOf(tree, "src/app")).toHaveAttribute("aria-checked", "true"));
   }
 };
 
