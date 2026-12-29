@@ -6,6 +6,7 @@ import { openFreshPage } from "./fresh-page";
 import type { VuePage } from "./fresh-page-vue";
 import {
   casesPage,
+  FORM_CARD,
   type HydrationNode,
   structures,
   WITH_CONTENT,
@@ -107,6 +108,42 @@ export const KeepsWhatWasTypedBeforeHydration = {
     await expect(input.value).toBe("Bia");
     await expect(input).toHaveFocus();
     const hydrated = await structures(container);
+    app.unmount();
+    mount({ vue, wrappers }, container, node, false);
+    await expect(hydrated).toEqual(await structures(container));
+  }
+};
+
+// Um wrapper com conteúdo num trecho desses: o elemento já criou os próprios nós, e o Vue tira os que não esperava. Com
+// `ArkDeferHydration` o servidor marca o host, e o elemento só se monta depois da hidratação.
+export const DeferredPartKeepsTheServerHtml = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const node: HydrationNode = [
+      "ArkDeferHydration",
+      {},
+      [casesPage({ ...WITHOUT_CONTENT, ...WITH_CONTENT, card: FORM_CARD })]
+    ];
+    const container = document.createElement("div");
+    container.innerHTML = await serverHtml(node);
+    const fromServer = [...container.querySelectorAll("*")];
+    canvasElement.append(container);
+    // Quem tem conteúdo espera; o campo, que não tem, já funciona dentro dele.
+    await expect(container.querySelector('[data-ark="card-heading"]')).toBeNull();
+    const [name, nickname] = container.querySelectorAll<HTMLInputElement>('[data-case="card"] input');
+    await userEvent.type(name, "Bia");
+    await userEvent.type(nickname, "Bi");
+
+    const { app, warnings } = mount({ vue, wrappers }, container, node, true);
+    await waitFor(() => expect(container.querySelector("[defer-hydration]")).toBeNull());
+    const hydrated = await structures(container);
+    await expect(warnings).toEqual([]);
+    await expect(fromServer.filter((element) => !element.isConnected).map((element) => element.outerHTML)).toEqual([]);
+    await expect(name).toHaveValue("Bia");
+    await expect(nickname).toHaveValue("Bi");
+    await expect(nickname).toHaveFocus();
+
+    // Igual à página montada só no cliente, em que ninguém espera.
     app.unmount();
     mount({ vue, wrappers }, container, node, false);
     await expect(hydrated).toEqual(await structures(container));

@@ -65,7 +65,24 @@ import { ArkButton, ArkDialog } from "@tooark/react/elements";
 
 **Renderização no servidor (Next.js).** Os wrappers funcionam em Client e em Server Components: cada módulo começa com `"use client"`, então uma página sem handlers pode importá-los direto, de `@tooark/react` ou de `@tooark/react/elements`. O servidor envia as tags `ark-*` com o seu conteúdo, e cada elemento monta as partes internas no navegador, depois que o React o hidratou. Dois casos dependem de você:
 
-- **Uma parte da página que hidrata depois** (o conteúdo de um `<Suspense>`, `lazy`, streaming) encontra os elementos já registrados pelo resto da página. Um wrapper sem `children` (`ArkInput`, `ArkSelect`, `ArkDataView`…) hidrata normalmente ali e mantém o que a pessoa já digitou. Um com `children` costuma fazer o React redesenhar aquela parte inteira no cliente: o resultado sai certo, mas o texto digitado ali se perde e o React avisa de um erro recuperável. Quando isso importa, renderize-o só no cliente (`dynamic(..., { ssr: false })` num Client Component, ou depois do primeiro efeito).
+- **Uma parte da página que hidrata depois** (o conteúdo de um `<Suspense>`, `lazy`, streaming) encontra os elementos já registrados pelo resto da página. Um wrapper sem `children` (`ArkInput`, `ArkSelect`, `ArkDataView`…) hidrata normalmente ali e mantém o que a pessoa já digitou. Um com `children` costuma fazer o React redesenhar aquela parte inteira no cliente: o resultado sai certo, mas o texto digitado ali se perde e o React avisa de um erro recuperável. Ponha `<ArkDeferHydration>` em volta do app para evitar isso:
+
+  ```tsx
+  // app/layout.tsx
+  import { ArkDeferHydration } from "@tooark/react";
+
+  export default function RootLayout({ children }: { children: React.ReactNode }) {
+    return (
+      <html lang="pt-BR">
+        <body>
+          <ArkDeferHydration>{children}</ArkDeferHydration>
+        </body>
+      </html>
+    );
+  }
+  ```
+
+  Dentro dele, os wrappers com `children` só montam as partes internas depois que o React os hidratou, em qualquer ponto da página. Até lá mostram só o seu conteúdo (um card sem o `heading`, uma caixa de seleção sem o quadrado), e por isso ele fica desligado se você não o puser.
 - **Tags `ark-*` cruas** (sem wrapper): num Server Component o navegador carrega o módulo de cada wrapper, e não a entrada principal, então só os elementos dos wrappers usados são registrados. Registre as tags cruas você mesmo num Client Component, dentro de um efeito, com o `registerTooarkElements` do `@tooark/web-components`.
 
 ---

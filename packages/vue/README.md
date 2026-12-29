@@ -74,7 +74,23 @@ import { ArkButton, ArkDialog } from "@tooark/vue/elements";
 
 **Server-side rendering (Nuxt).** The server sends the `ark-*` tags with your content, and each element builds its inner parts in the browser. On a page that Vue hydrates, the wrappers register the elements only when the app is mounted: registered earlier, they would add nodes that Vue does not expect and removes. Two cases need something from you:
 
-- **A part of the page that hydrates later** (an async component, a `<Suspense>` inside the page, `hydrate-on-*`) finds the elements already registered. Wrappers without a slot (`ArkInput`, `ArkSelect`, `ArkDataView`…) hydrate normally there; put the ones with slot content inside `<ClientOnly>`, or Vue logs a hydration mismatch. A Nuxt page with `await useFetch()` is not in this case: the wrappers already wait for it.
+- **A part of the page that hydrates later** (an async component, a `<Suspense>` inside the page, `hydrate-on-*`) finds the elements already registered. Wrappers without a slot (`ArkInput`, `ArkSelect`, `ArkDataView`…) hydrate normally there. One with slot content loses parts that the element had already built (the label of an `ArkRadioGroup`, the buttons of an `ArkStepper`), and Vue may draw your own content there again, without the text already typed. Put `<ArkDeferHydration>` around the app to avoid it, or those wrappers inside `<ClientOnly>`. A Nuxt page with `await useFetch()` is not in this case: the wrappers already wait for it.
+
+  ```vue
+  <!-- app.vue -->
+  <script setup>
+  import { ArkDeferHydration } from "@tooark/vue";
+  </script>
+
+  <template>
+    <ArkDeferHydration>
+      <NuxtPage />
+    </ArkDeferHydration>
+  </template>
+  ```
+
+  Inside it, the wrappers with slot content build their inner parts only after Vue has hydrated them, wherever they are on the page. Until then they show just your content (a card without its `heading`, a checkbox without its box), so it is off unless you add it.
+
 - **Raw `ark-*` tags** (without a wrapper): register them after hydration, not in the body of a client plugin. In Nuxt that is `onNuxtReady(() => registerTooarkComponents())`.
 
 ---

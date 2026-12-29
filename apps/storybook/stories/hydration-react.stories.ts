@@ -7,6 +7,7 @@ import { openFreshPage } from "./fresh-page";
 import type { ReactPage } from "./fresh-page-react";
 import {
   casesPage,
+  FORM_CARD,
   type HydrationNode,
   structures,
   WITH_CONTENT,
@@ -116,6 +117,65 @@ export const KeepsWhatWasTypedBeforeHydration = {
     mount(HERE, container, node, false);
     await waitFor(() => expect(container.querySelector("ark-toaster")).not.toBeNull());
     await expect(hydrated).toEqual(await structures(container));
+  }
+};
+
+// Um wrapper com conteúdo num trecho desses: o elemento já criou os próprios nós, e o React refaz o trecho inteiro. Com
+// `ArkDeferHydration` o servidor marca o host, e o elemento só se monta depois da hidratação.
+export const DeferredPartKeepsTheServerHtml = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const node: HydrationNode = [
+      "ArkDeferHydration",
+      {},
+      [casesPage({ ...WITHOUT_CONTENT, ...WITH_CONTENT, card: FORM_CARD })]
+    ];
+    const container = document.createElement("div");
+    container.innerHTML = serverHtml(node);
+    const fromServer = [...container.querySelectorAll("*")];
+    canvasElement.append(container);
+    // Quem tem conteúdo espera; o campo, que não tem, já funciona dentro dele.
+    await expect(container.querySelector('[data-ark="card-heading"]')).toBeNull();
+    const [name, nickname] = container.querySelectorAll<HTMLInputElement>('[data-case="card"] input');
+    await userEvent.type(name, "Bia");
+    await userEvent.type(nickname, "Bi");
+
+    const { root, errors } = mount(HERE, container, node, true);
+    await waitFor(() => expect(container.querySelector("[defer-hydration]")).toBeNull());
+    const hydrated = await structures(container);
+    await expect(errors).toEqual([]);
+    await expect(fromServer.filter((element) => !element.isConnected).map((element) => element.outerHTML)).toEqual([]);
+    await expect(name).toHaveValue("Bia");
+    await expect(nickname).toHaveValue("Bi");
+    await expect(nickname).toHaveFocus();
+
+    // Igual à página montada só no cliente, em que ninguém espera.
+    root.unmount();
+    mount(HERE, container, node, false);
+    await waitFor(() => expect(container.querySelector("ark-tree")).not.toBeNull());
+    await expect(hydrated).toEqual(await structures(container));
+  }
+};
+
+// Só os itens de um pai já montado hidratam depois (uma aba num <Suspense>): ele os encontra ainda esperando. Soltos, os de
+// dentro primeiro, tudo fica como se ninguém tivesse esperado. É assunto dos elementos: o Vue e o React soltam igual.
+export const LateItemsJoinALiveParent = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const html = serverHtml(casesPage({ ...WITHOUT_CONTENT, ...WITH_CONTENT }));
+    const draw = async (late: boolean) => {
+      const container = document.createElement("div");
+      container.innerHTML = html;
+      const items = [...container.querySelectorAll("[data-case] * *")].filter((el) => el.localName.startsWith("ark-"));
+      if (late) for (const item of items) item.setAttribute("defer-hydration", "");
+      canvasElement.append(container);
+      await structures(container);
+      for (const item of items.reverse()) item.removeAttribute("defer-hydration");
+      const done = await structures(container);
+      container.remove();
+      return done;
+    };
+    await expect(await draw(true)).toEqual(await draw(false));
   }
 };
 

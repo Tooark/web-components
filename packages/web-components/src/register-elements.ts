@@ -1,3 +1,5 @@
+import { defineElement } from "./define-element";
+
 // Registro por elemento: com o dist em um arquivo por módulo, uma página que importa só algumas classes leva só elas,
 // mas um componente composto cria outros por dentro (o datepicker cria input, calendário e relógio) e um contêiner
 // coordena os seus itens (as abas, o menu). Cada classe declara esses elementos em `dependencies`, e esta função os
@@ -22,7 +24,7 @@ export function registerTooarkElements(...elements: ArkElementClass[]): void {
     if (seen.has(element)) return;
     seen.add(element);
     for (const dependency of element.dependencies ?? []) define(dependency);
-    if (!customElements.get(element.tagName)) customElements.define(element.tagName, element);
+    defineElement(element);
   };
   for (const element of elements) define(element);
 }

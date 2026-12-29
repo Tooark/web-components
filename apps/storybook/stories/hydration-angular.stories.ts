@@ -22,6 +22,9 @@ const meta = {
 
 export default meta;
 
+/** Os casos com conteúdo do app, menos o `ArkDeferHydration`, que só existe em React e Vue. */
+const { deferHydration: _, ...CONTENT } = WITH_CONTENT;
+
 type Page = Window & typeof globalThis & AngularPage;
 type ServerPage = { html: string; state: string };
 /** Os membros do componente raiz, criados no contexto de injeção dele. */
@@ -108,7 +111,7 @@ const nodesOf = (cases: Record<string, string>): Record<string, string> =>
 export const KeepsTheServerHtml = {
   render: () => document.createElement("div"),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    const node = casesPage({ ...WITHOUT_CONTENT, ...WITH_CONTENT });
+    const node = casesPage({ ...WITHOUT_CONTENT, ...CONTENT });
     const template = templateOf(node);
     const server = await renderOnServer(canvasElement, template);
     const page = await openPage(canvasElement);

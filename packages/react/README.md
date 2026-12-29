@@ -65,7 +65,24 @@ import { ArkButton, ArkDialog } from "@tooark/react/elements";
 
 **Server-side rendering (Next.js).** The wrappers work in Client and Server Components: each module starts with `"use client"`, so a page without handlers can import them directly, from `@tooark/react` or `@tooark/react/elements`. The server sends the `ark-*` tags with your content, and each element builds its inner parts in the browser after React has hydrated it. Two cases need something from you:
 
-- **A part of the page that hydrates later** (the content of a `<Suspense>`, `lazy`, streaming) finds the elements already registered by the rest of the page. A wrapper without `children` (`ArkInput`, `ArkSelect`, `ArkDataView`…) hydrates normally there and keeps what the person has already typed. One with `children` usually makes React redraw that whole part on the client: the result is right, but the text typed there is lost and React reports a recoverable error. When that matters, render it only on the client (`dynamic(..., { ssr: false })` in a Client Component, or after the first effect).
+- **A part of the page that hydrates later** (the content of a `<Suspense>`, `lazy`, streaming) finds the elements already registered by the rest of the page. A wrapper without `children` (`ArkInput`, `ArkSelect`, `ArkDataView`…) hydrates normally there and keeps what the person has already typed. One with `children` usually makes React redraw that whole part on the client: the result is right, but the text typed there is lost and React reports a recoverable error. Put `<ArkDeferHydration>` around the app to avoid it:
+
+  ```tsx
+  // app/layout.tsx
+  import { ArkDeferHydration } from "@tooark/react";
+
+  export default function RootLayout({ children }: { children: React.ReactNode }) {
+    return (
+      <html lang="en">
+        <body>
+          <ArkDeferHydration>{children}</ArkDeferHydration>
+        </body>
+      </html>
+    );
+  }
+  ```
+
+  Inside it, the wrappers with `children` build their inner parts only after React has hydrated them, wherever they are on the page. Until then they show just your content (a card without its `heading`, a checkbox without its box), so it is off unless you add it.
 - **Raw `ark-*` tags** (without a wrapper): in a Server Component the browser loads the module of each wrapper and not the main entry, so only the elements of the wrappers you use are registered. Register the raw tags yourself in a Client Component, inside an effect, with `registerTooarkElements` from `@tooark/web-components`.
 
 ---

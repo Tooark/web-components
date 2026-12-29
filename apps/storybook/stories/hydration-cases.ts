@@ -129,6 +129,7 @@ export const WITH_CONTENT: Record<string, HydrationNode> = {
     ]
   ],
   copyButton: ["ArkCopyButton", { value: "abc" }, ["Copiar"]],
+  deferHydration: ["ArkDeferHydration", {}, [["ArkCard", { heading: "Título" }, [["p", {}, ["corpo"]]]]]],
   dialog: ["ArkDialog", { label: "Editar" }, [["div", {}, ["corpo"]]]],
   drawer: ["ArkDrawer", { label: "Filtros" }, [["div", {}, ["corpo"]]]],
   inputWithPrefix: ["ArkInput", { label: "Usuário", name: "usuario" }, [["span", { slot: "prefix" }, ["@"]]]],
@@ -232,6 +233,16 @@ export const WITH_CONTENT: Record<string, HydrationNode> = {
     ]
   ]
 };
+
+/** Um card com um campo do pacote e um nativo, para o teste do que a pessoa digita antes da hidratação. */
+export const FORM_CARD: HydrationNode = [
+  "ArkCard",
+  { heading: "Dados" },
+  [
+    ["ArkInput", { label: "Nome", name: "nome" }],
+    ["input", { name: "apelido", "aria-label": "Apelido" }]
+  ]
+];
 
 /** Uma página com todos os casos, cada um num `<section data-case>`. */
 export function casesPage(cases: Record<string, HydrationNode>): HydrationNode {
