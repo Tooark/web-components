@@ -331,6 +331,12 @@ export class ArkKvEditor extends HTMLElementBase {
     this.announceCount();
   }
 
+  /** O foco vai à chave da primeira linha ou, sem linhas, ao botão de adicionar; no modo em massa, ao texto. */
+  focus(options?: FocusOptions): void {
+    const first = this.rowEls.get(this.model[0]?.id);
+    (this.bulk ? this.bulkEl : first ? this.rowParts(first).key : this.addEl)?.focus(options);
+  }
+
   /** Texto do modo em massa no formato atual: `chave:valor` por linha (`#` nas desativadas) ou JSON. */
   get bulkText(): string {
     if (this.bulkFormat === "json") {

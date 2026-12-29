@@ -240,6 +240,11 @@ export class ArkRadioGroup extends HTMLElementBase {
     );
   }
 
+  /** O foco vai ao rádio que está na ordem do Tab: o marcado ou, sem um, o primeiro habilitado. */
+  focus(options?: FocusOptions): void {
+    this.radios.find((radio) => radio.querySelector('[role="radio"][tabindex="0"]'))?.focus(options);
+  }
+
   // O `change` do rádio não vaza; o grupo publica o próprio, consolidado. Imediata porque quem escuta no próprio host
   // (wrappers) foi registrado depois deste listener e ainda receberia o do rádio.
   private readonly handleRadioChange = (event: Event): void => {
@@ -365,8 +370,9 @@ export class ArkRadioGroup extends HTMLElementBase {
       this.appliedLabelledBy = null;
     }
 
+    // No `xs` a linha tem 16 px: com 8 de intervalo, os centros dos rádios ficam a 24 (WCAG 2.5.8).
     const sizes: Record<ArkSize, { label: string; gap: string }> = {
-      xs: { label: "ark:text-2xs", gap: "ark:gap-x-3 ark:gap-y-1.5" },
+      xs: { label: "ark:text-2xs", gap: "ark:gap-x-3 ark:gap-y-2" },
       sm: { label: "ark:text-xs", gap: "ark:gap-x-4 ark:gap-y-2" },
       md: { label: "ark:text-xs", gap: "ark:gap-x-4 ark:gap-y-2" },
       lg: { label: "ark:text-sm", gap: "ark:gap-x-5 ark:gap-y-2.5" },

@@ -470,3 +470,54 @@ export const TrackLabelContrast = {
     }
   }
 };
+
+/** As sombras de um anel: a cor de cada camada com espalhamento, da faixa junto do controle para fora. */
+function ringLayers(el: Element): string[] {
+  const layers = getComputedStyle(el).boxShadow.split(/,(?![^(]*\))/);
+  return layers.filter((layer) => /0px 0px 0px [1-9]/.test(layer)).map((layer) => layer.replace(/ 0px.*$/, "").trim());
+}
+
+// Entre o controle e o anel há uma faixa, que é da cor da superfície: sem a cor pedida ela nasce branca, e no tema escuro
+// parecia um segundo contorno em volta do ark-switch e dos eventos do ark-scheduler.
+export const GapUnderTheRing = {
+  // Cena de teste, com outros componentes ao lado: fica fora da Docs.
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-4 p-4";
+    wrap.style.colorScheme = "dark";
+    wrap.style.background = "var(--ark-color-surface)";
+    const events = `[{"id":"1","title":"Entrega","start":"2026-05-20T10:00","end":"2026-05-20T11:00"}]`;
+    wrap.innerHTML = [
+      '<ark-switch theme="dark" label="Avisos"></ark-switch>',
+      '<ark-checkbox theme="dark" label="Lembrar"></ark-checkbox>',
+      '<ark-radio theme="dark" label="Entregar"></ark-radio>',
+      ...["month", "week", "agenda"].map(
+        (view) =>
+          `<ark-scheduler theme="dark" lang="pt" view="${view}" date="2026-05-20" events='${events}'></ark-scheduler>`
+      )
+    ].join("");
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const wrap = canvasElement.firstElementChild as HTMLElement;
+    const controls = (): HTMLElement[] =>
+      Array.from(
+        wrap.querySelectorAll<HTMLElement>('[role="switch"], [role="checkbox"], [role="radio"], [data-event-id]')
+      );
+    await waitFor(() => expect(controls().length).toBe(6));
+    // Um Tab de verdade liga a modalidade de teclado, que o `:focus-visible` pede.
+    await userEvent.tab();
+    const surface = getComputedStyle(wrap).backgroundColor;
+    const wrong: string[] = [];
+    for (const control of controls()) {
+      control.style.transition = "none";
+      control.focus();
+      const [gap, ring] = ringLayers(control);
+      const name = control.closest("[view]")?.getAttribute("view") ?? control.getAttribute("role");
+      if (gap !== surface) wrong.push(`${name}: a faixa é ${gap}`);
+      if (!ring || ring === getComputedStyle(control).color) wrong.push(`${name}: o anel é ${ring}`);
+    }
+    await expect(wrong).toEqual([]);
+  }
+};

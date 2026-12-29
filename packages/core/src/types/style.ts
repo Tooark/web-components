@@ -791,7 +791,7 @@ export type ArkToggleGroupStyleOptions = {
   name?: string;
   /** `chip` troca a faixa de segmentos por pílulas soltas, gravado nos itens. Padrão: "default". */
   variant?: ArkToggleVariant;
-  /** Intenção semântica de cor, propagada aos itens. Padrão: "primary". */
+  /** Intenção semântica de cor, propagada aos itens; só dá cor com `variant="chip"`. Padrão: "primary". */
   intent?: ArkIntent;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
   theme?: ArkTheme;

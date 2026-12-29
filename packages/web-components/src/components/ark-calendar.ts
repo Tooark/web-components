@@ -360,6 +360,12 @@ export class ArkCalendar extends HTMLElementBase {
     return stop ? this.formatISO(stop) : null;
   }
 
+  /** O foco vai ao dia que está na ordem do Tab ou, sem um dia para escolher na tela, ao primeiro controle. */
+  focus(options?: FocusOptions): void {
+    const day = this.root?.querySelector<HTMLElement>('[data-date][tabindex="0"]');
+    (day ?? this.root?.querySelector<HTMLElement>("button:not(:disabled)"))?.focus(options);
+  }
+
   /** Seletor do controle do calendário com o foco, para achar o equivalente depois do rebuild. */
   private focusedControl(): string | null {
     const active = document.activeElement;

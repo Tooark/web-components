@@ -12,6 +12,7 @@ import {
   trapFocus,
   unlockScroll
 } from "@tooark/core";
+import { autofocusTarget } from "./autofocus-target";
 import { headingTag, retagHeading } from "./heading-level";
 import { HTMLElementBase } from "./html-element-base";
 import { isComposingKey } from "./key-press";
@@ -272,11 +273,12 @@ export class ArkDialog extends HTMLElementBase {
 
   /** Foco inicial: `autofocus`, senão o primeiro focável fora do cabeçalho, senão o botão de fechar, senão o painel. */
   private initialFocus(): HTMLElement {
-    const auto = this.querySelector<HTMLElement>("[autofocus]");
+    const stops = focusableElements(this);
+    const auto = autofocusTarget(this, stops);
     if (auto) return auto;
     // Só o cabeçalho deste host fica de fora. O controle de um ark-checkbox, ark-radio ou ark-file-input do corpo
     // também é `data-ark-chrome` (do componente dele), e descartar toda a marca pulava o primeiro controle do corpo.
-    const first = focusableElements(this).find((el) => !this.headerEl?.contains(el));
+    const first = stops.find((el) => !this.headerEl?.contains(el));
     return first ?? this.closeEl ?? this;
   }
 

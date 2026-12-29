@@ -140,6 +140,11 @@ export class ArkColorSwatches extends HTMLElementBase {
     this.dispatchEvent(new CustomEvent("change", { detail: { value }, bubbles: true, composed: true }));
   }
 
+  /** O foco vai à amostra que está na ordem do Tab: a escolhida ou, sem uma, a primeira. */
+  focus(options?: FocusOptions): void {
+    this.swatches.find((swatch) => swatch.tabIndex === 0)?.focus(options);
+  }
+
   // Setas movem o foco e selecionam (comportamento do radio nativo), dando a volta; Home/End vão às pontas.
   private readonly handleKeydown = (event: KeyboardEvent): void => {
     if (this.disabled || this.swatches.length === 0) return;

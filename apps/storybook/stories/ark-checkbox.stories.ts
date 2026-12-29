@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { textContrast } from "./contrast";
 
 const meta = {
   title: "Core/ArkCheckbox",
@@ -445,6 +446,55 @@ export const Card = {
     await expect(within(box).getByRole("checkbox")).toHaveAccessibleDescription(
       "Um resumo por e-mail toda segunda-feira."
     );
+  }
+};
+
+// No cartão marcado o fundo é o tom suave do intent, e a dica (o `helper`) é a descrição da opção escolhida: ela troca
+// para uma cor de texto que se lê nos sete tons, aqui e no ark-radio.
+export const CardHelperContrast = {
+  render: () => {
+    const wrap = document.createElement("div");
+    for (const theme of ["light", "dark"] as ArkTheme[]) {
+      const box = document.createElement("div");
+      box.className = "grid grid-cols-3 gap-2 p-2";
+      box.style.colorScheme = theme;
+      box.style.background = "var(--ark-color-surface)";
+      box.style.color = "var(--ark-color-fg)";
+      for (const intent of ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] as ArkIntent[]) {
+        for (const [tag, state] of [
+          ["ark-checkbox", "checked"],
+          ["ark-checkbox", "indeterminate"],
+          ["ark-radio", "checked"]
+        ]) {
+          const card = document.createElement(tag);
+          for (const [name, value] of Object.entries({
+            variant: "card",
+            helper: "Chega em dois dias úteis.",
+            theme,
+            intent
+          }))
+            card.setAttribute(name, value);
+          card.setAttribute(state, "");
+          // Cada rádio no próprio grupo, para todos ficarem marcados.
+          card.setAttribute("name", `${tag}-${theme}-${intent}-${state}`);
+          card.textContent = `${intent} ${state}`;
+          box.append(card);
+        }
+      }
+      wrap.append(box);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const helpers = Array.from(canvasElement.querySelectorAll('[data-ark-chrome="helper"]'));
+    await expect(helpers.length).toBe(42);
+    const low = helpers
+      .map((helper) => [helper.parentElement!, textContrast(helper)] as const)
+      .filter(([, ratio]) => ratio < 4.5)
+      .map(
+        ([card, ratio]) => `${card.localName} ${card.getAttribute("theme")} ${card.textContent}: ${ratio.toFixed(2)}`
+      );
+    await expect(low).toEqual([]);
   }
 };
 

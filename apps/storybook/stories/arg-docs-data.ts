@@ -1110,7 +1110,8 @@ export const PROPS: Record<string, Record<string, Doc>> = {
   "ark-radio-group": {
     defaultValue:
       "Valor que um `reset` do formulário devolve; sem ele, o `value` do primeiro connect. `null` volta a esse.",
-    radios: "Os `ark-radio` do grupo."
+    radios: "Os `ark-radio` do grupo.",
+    "focus()": "Foca o rádio marcado, senão o primeiro habilitado."
   },
   "ark-slider": {
     defaultValue:
@@ -1173,7 +1174,8 @@ export const PROPS: Record<string, Record<string, Doc>> = {
   "ark-toggle-group": {
     defaultValue:
       "Valor que um `reset` do formulário devolve; sem ele, o `value` do primeiro connect. `null` volta a esse.",
-    values: "Os valores selecionados (só leitura)."
+    values: "Os valores selecionados (só leitura).",
+    "focus()": "Foca o item pressionado, senão o primeiro habilitado."
   },
   "ark-tree": { values: "Os valores selecionados ou marcados." },
   "ark-tree-item": { parentItem: "O nó pai.", childItems: "Os subnós.", isBranch: "Tem filhos (ou `lazy`)." },
@@ -1213,7 +1215,8 @@ export const PROPS: Record<string, Record<string, Doc>> = {
   "ark-wysiwyg-viewer": { content: "JSON do Tiptap, sanitizado." },
   "ark-switch": {
     defaultChecked:
-      "Estado que um `reset` do formulário devolve; sem ele, o `checked` do primeiro connect. `null` volta a esse."
+      "Estado que um `reset` do formulário devolve; sem ele, o `checked` do primeiro connect. `null` volta a esse.",
+    "focus()": "Foca o trilho."
   },
   "ark-shape-picker": {
     defaultValue:

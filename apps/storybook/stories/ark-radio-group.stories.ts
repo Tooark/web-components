@@ -457,6 +457,38 @@ export const Sizes = {
   }
 };
 
+// Um alvo com menos de 24 px só passa na WCAG 2.5.8 com o centro a 24 px ou mais do centro do vizinho: na coluna, e na
+// fila que quebra numa tela estreita.
+export const SmallOptionsStayApart = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col items-start gap-6";
+    for (const size of ["xs", "sm"] as ArkSize[]) {
+      const row = createGroup({ label: `Fila ${size}`, size, orientation: "horizontal" });
+      row.style.width = "8rem";
+      wrap.append(createGroup({ label: `Coluna ${size}`, size }), row);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const close: string[] = [];
+    for (const group of canvasElement.querySelectorAll("ark-radio-group")) {
+      const centers = Array.from(group.querySelectorAll('[role="radio"]')).map((radio) => {
+        const { left, top, width, height } = radio.getBoundingClientRect();
+        return [left + width / 2, top + height / 2];
+      });
+      await expect(centers.length).toBe(PLANS.length);
+      centers.forEach(([x, y], i) => {
+        for (const [nextX, nextY] of centers.slice(i + 1)) {
+          const apart = Math.hypot(nextX - x, nextY - y).toFixed(1);
+          if (Number(apart) < 24) close.push(`${group.getAttribute("label")}: ${apart} px`);
+        }
+      });
+    }
+    await expect(close).toEqual([]);
+  }
+};
+
 export const TestHooks = {
   render: () => createGroup({ testid: "plano", helper: "Você pode trocar depois." }),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {

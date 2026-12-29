@@ -1,4 +1,5 @@
 import { type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
+import { clickOnInnerControl, labelContent, observeLabel, PHRASE_ICONS } from "./choice-label";
 import { HTMLElementBase } from "./html-element-base";
 import { OwnNodes } from "./own-nodes";
 import { applyTestHooks } from "./test-hooks";
@@ -15,6 +16,9 @@ type ArkSwitchPalette = {
 type ArkSwitchSizing = {
   track: string;
   trackLabels: string;
+  /** A altura e a largura do trilho, para uma frase no rótulo reservar o lugar dele. */
+  room: string;
+  roomLabels: string;
   thumb: string;
   translate: string;
   translateLabels: string;
@@ -98,11 +102,8 @@ export class ArkSwitch extends HTMLElementBase {
     if (!this.trackEl) {
       this.render();
     }
-    if (!this.observer) {
-      // Filhos que chegam depois (frameworks) passam a ser o rótulo, e os que saem deixam de ser.
-      this.observer = new MutationObserver(() => this.updateAppearance());
-      this.observer.observe(this, { childList: true });
-    }
+    // Filhos que chegam depois (frameworks) passam a ser o rótulo, e os que saem deixam de ser.
+    this.observer ??= observeLabel(this, () => this.updateAppearance());
 
     if (this.firstChecked === null) this.firstChecked = this.checked;
     this.updateAppearance();
@@ -179,6 +180,10 @@ export class ArkSwitch extends HTMLElementBase {
     );
   }
 
+  focus(options?: FocusOptions): void {
+    this.trackEl?.focus(options);
+  }
+
   // Clique nos filhos do usuário (o rótulo visível) alterna, como um <label>. O trilho já alterna sozinho; um
   // controle ou link dentro do rótulo fica com o próprio comportamento.
   private readonly handleHostClick = (event: MouseEvent): void => {
@@ -186,7 +191,7 @@ export class ArkSwitch extends HTMLElementBase {
     const target = event.target as HTMLElement | null;
     // Pelo caminho do evento, como no ark-checkbox: um nó clicado que o redesenho tira do DOM continua nele.
     if (!target || event.composedPath().includes(this.trackEl)) return;
-    if (target.closest("a, button, input, select, textarea, label, [contenteditable]") !== null) return;
+    if (clickOnInnerControl(event, this)) return;
     if (this.hasAttribute("disabled")) return;
     this.trackEl.focus();
     this.toggle();
@@ -295,6 +300,8 @@ export class ArkSwitch extends HTMLElementBase {
       xs: {
         track: "ark:h-3.5 ark:w-6",
         trackLabels: "ark:h-3.5 ark:w-10",
+        room: "ark:[--ark-switch-h:0.875rem] ark:[--ark-switch-w:1.5rem]",
+        roomLabels: "ark:[--ark-switch-h:0.875rem] ark:[--ark-switch-w:2.5rem]",
         thumb: "ark:h-2.5 ark:w-2.5",
         translate: "ark:translate-x-2.5",
         translateLabels: "ark:translate-x-[1.625rem]",
@@ -305,6 +312,8 @@ export class ArkSwitch extends HTMLElementBase {
       sm: {
         track: "ark:h-4 ark:w-7",
         trackLabels: "ark:h-4 ark:w-12",
+        room: "ark:[--ark-switch-h:1rem] ark:[--ark-switch-w:1.75rem]",
+        roomLabels: "ark:[--ark-switch-h:1rem] ark:[--ark-switch-w:3rem]",
         thumb: "ark:h-3 ark:w-3",
         translate: "ark:translate-x-3",
         translateLabels: "ark:translate-x-8",
@@ -315,6 +324,8 @@ export class ArkSwitch extends HTMLElementBase {
       md: {
         track: "ark:h-6 ark:w-11",
         trackLabels: "ark:h-6 ark:w-16",
+        room: "ark:[--ark-switch-h:1.5rem] ark:[--ark-switch-w:2.75rem]",
+        roomLabels: "ark:[--ark-switch-h:1.5rem] ark:[--ark-switch-w:4rem]",
         thumb: "ark:h-5 ark:w-5",
         translate: "ark:translate-x-5",
         translateLabels: "ark:translate-x-10",
@@ -325,6 +336,8 @@ export class ArkSwitch extends HTMLElementBase {
       lg: {
         track: "ark:h-7 ark:w-12",
         trackLabels: "ark:h-7 ark:w-20",
+        room: "ark:[--ark-switch-h:1.75rem] ark:[--ark-switch-w:3rem]",
+        roomLabels: "ark:[--ark-switch-h:1.75rem] ark:[--ark-switch-w:5rem]",
         thumb: "ark:h-6 ark:w-6",
         translate: "ark:translate-x-5",
         translateLabels: "ark:translate-x-[3.25rem]",
@@ -335,6 +348,8 @@ export class ArkSwitch extends HTMLElementBase {
       xl: {
         track: "ark:h-8 ark:w-14",
         trackLabels: "ark:h-8 ark:w-24",
+        room: "ark:[--ark-switch-h:2rem] ark:[--ark-switch-w:3.5rem]",
+        roomLabels: "ark:[--ark-switch-h:2rem] ark:[--ark-switch-w:6rem]",
         thumb: "ark:h-7 ark:w-7",
         translate: "ark:translate-x-6",
         translateLabels: "ark:translate-x-16",
@@ -402,17 +417,22 @@ export class ArkSwitch extends HTMLElementBase {
     const labelOffColor = "ark:text-fg-soft";
     // Rótulo antes do trilho (`label-position="start"`, a linha de uma tela de configurações); o padrão é depois.
     const start = (this.getAttribute("label-position") || "").toLowerCase() === "start";
-    const helper = this.syncHelper(sizing, start);
+    const content = labelContent(this, [this.trackEl, this.inputEl, this.helperEl]);
+    const phrase = content === "phrase";
+    const helper = this.syncHelper(sizing, start, phrase);
 
     this.trackEl.className = [
-      "ark:relative",
+      phrase ? "ark:absolute" : "ark:relative",
       start ? "ark:order-last" : "ark:order-first",
-      "ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:items-center ark:rounded-full ark:border-2 ark:border-transparent ark:transition-colors ark:focus:outline-none ark:focus-visible:ring-2 ark:focus-visible:ring-offset-2 ark:disabled:cursor-not-allowed ark:disabled:opacity-50",
+      "ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:items-center ark:rounded-full ark:border-2 ark:border-transparent ark:transition-colors ark:focus:outline-none ark:focus-visible:ring-2 ark:focus-visible:ring-offset-2 ark:ring-offset-surface ark:disabled:cursor-not-allowed ark:disabled:opacity-50",
       palette.focusRing,
       labels ? sizing.trackLabels : sizing.track,
       checked ? palette.onTrack : offTrack,
       // Com a dica o host é grid: o trilho na primeira linha, na coluna do lado escolhido.
-      helper ? (start ? "ark:col-start-2 ark:row-start-1" : "ark:col-start-1 ark:row-start-1") : ""
+      helper ? (start ? "ark:col-start-2 ark:row-start-1" : "ark:col-start-1 ark:row-start-1") : "",
+      // Ao lado de uma frase ele fica no meio da altura, como na linha; com a dica, na altura da primeira linha.
+      phrase ? (start ? "ark:end-0" : "ark:start-0") : "",
+      phrase ? (helper ? "ark:top-[max(0px,calc((1lh-var(--ark-switch-h))/2))]" : "ark:inset-y-0 ark:my-auto") : ""
     ]
       .filter(Boolean)
       .join(" ");
@@ -449,11 +469,28 @@ export class ArkSwitch extends HTMLElementBase {
     // clique, e com a dica uma grid de duas colunas (trilho numa, rótulo e dica empilhados na outra; os filhos do
     // usuário vão para a coluna do texto pelo components.css). Sem filhos e sem dica, nenhuma classe no host.
     const cursor = disabled ? "ark:cursor-not-allowed" : "ark:cursor-pointer";
-    if (helper) {
+    // Uma frase (texto com um link) corre como texto, com o lugar do trilho reservado ao lado. Como no ark-checkbox, a
+    // reserva é `!important`, porque o trilho depende dela, e `items-center` e `gap` só agem se o app devolver o flex.
+    if (phrase) {
+      this.applyOwnClasses(
+        [
+          "ark:relative ark:inline-block ark:items-center ark:gap-2 ark:max-w-full ark:break-words ark:select-none ark:min-h-(--ark-switch-h)",
+          PHRASE_ICONS,
+          labels ? sizing.roomLabels : sizing.room,
+          start ? "ark:pe-[calc(var(--ark-switch-w)+0.5rem)]!" : "ark:ps-[calc(var(--ark-switch-w)+0.5rem)]!",
+          helper ? "ark:pt-[max(0px,calc((var(--ark-switch-h)-1lh)/2))]" : "ark:content-center",
+          cursor
+        ]
+          .join(" ")
+          .split(" ")
+      );
+    } else if (helper) {
       this.applyOwnClasses([
         "ark:inline-grid",
         start ? "ark:grid-cols-[minmax(0,1fr)_auto]" : "ark:grid-cols-[auto_minmax(0,1fr)]",
         "ark:content-start",
+        "ark:max-w-full",
+        "ark:break-words",
         "ark:items-center",
         "ark:gap-x-2",
         "ark:gap-y-0.5",
@@ -464,7 +501,9 @@ export class ArkSwitch extends HTMLElementBase {
       // Com o rótulo antes, numa linha esticada (w-full) o trilho vai para a ponta.
       this.applyOwnClasses(
         ["ark:inline-flex", "ark:items-center", "ark:gap-2", "ark:select-none", cursor].concat(
-          start ? ["ark:justify-between"] : []
+          start ? ["ark:justify-between"] : [],
+          // Num elemento só, uma palavra mais larga que a tela quebra.
+          content === "element" ? ["ark:max-w-full", "ark:break-words", "ark:*:min-w-0"] : []
         )
       );
     } else {
@@ -529,7 +568,7 @@ export class ArkSwitch extends HTMLElementBase {
 
   // Dica própria: um <span> no fim do host, só enquanto `helper` existir, que descreve o trilho por aria-describedby;
   // devolve o nó (ou null). `order: 1` a mantém depois de um rótulo que um framework acrescente depois.
-  private syncHelper(sizing: ArkSwitchSizing, start: boolean): HTMLSpanElement | null {
+  private syncHelper(sizing: ArkSwitchSizing, start: boolean, phrase: boolean): HTMLSpanElement | null {
     if (!this.trackEl) return null;
     const text = this.getAttribute("helper");
     if (!text) {
@@ -548,11 +587,15 @@ export class ArkSwitch extends HTMLElementBase {
       this.helperEl = helper;
     }
     if (this.helperEl.textContent !== text) this.helperEl.textContent = text;
+    // Com uma frase o host não é grid, e a dica é o bloco que vem depois do texto: precisa ser o último nó.
+    if (phrase && this.lastChild !== this.helperEl) this.append(this.helperEl);
     this.helperEl.className = [
       start ? "ark:col-start-1" : "ark:col-start-2",
       "ark:order-1 ark:text-fg-muted",
       sizing.helper
-    ].join(" ");
+    ]
+      .concat(phrase ? ["ark:mt-0.5 ark:block"] : [])
+      .join(" ");
     this.trackEl.setAttribute("aria-describedby", this.helperEl.id);
     return this.helperEl;
   }
