@@ -401,7 +401,8 @@ export class ArkFileInput extends HTMLElementBase {
     }
     const selection = files.length ? files.map((file) => file.name).join(", ") : locale.noFile;
     announce([selection, ...this.notices(locale)].join(". "));
-    this.lastFiles = files;
+    // Uma cópia: a lista do evento é do app, que pode alterá-la, e esta volta ao campo se a próxima escolha for recusada.
+    this.lastFiles = files.slice();
     this.dispatchEvent(new CustomEvent("change", { detail: { files }, bubbles: true, composed: true }));
     // `transient`: o app cuida da lista (envio ao escolher); o campo entrega os arquivos e volta vazio, mantendo o
     // aviso dos recusados até a próxima seleção.
@@ -787,7 +788,8 @@ export class ArkFileInput extends HTMLElementBase {
     });
     for (const notice of notices) {
       const item = document.createElement("li");
-      item.className = "ark:text-danger-soft-fg";
+      // O nome de um arquivo recusado não tem onde quebrar, e o aviso, centralizado, saía pelos dois lados da tela.
+      item.className = "ark:max-w-full ark:wrap-anywhere ark:text-danger-soft-fg";
       item.textContent = notice;
       applyTestHooks(this, "file-input", item, "rejected");
       this.listEl.appendChild(item);
@@ -883,7 +885,9 @@ export class ArkFileInput extends HTMLElementBase {
     const labelText = this.getAttribute("label") || "";
     this.labelEl.textContent = labelText;
     this.labelEl.hidden = !labelText;
-    this.labelEl.className = ["ark:mb-1 ark:block ark:font-medium ark:text-fg-soft", sizing.label].join(" ");
+    this.labelEl.className = ["ark:mb-1 ark:block ark:font-medium ark:break-words ark:text-fg-soft", sizing.label].join(
+      " "
+    );
     if (labelText) {
       this.buttonEl.setAttribute("aria-labelledby", `${this.labelEl.id} ${this.buttonEl.id}`);
     } else {
@@ -898,7 +902,7 @@ export class ArkFileInput extends HTMLElementBase {
     this.messageEl.textContent = message;
     this.messageEl.hidden = !message;
     this.messageEl.className = [
-      "ark:mt-1 ark:text-xs",
+      "ark:mt-1 ark:text-xs ark:break-words",
       errorMessage ? "ark:text-danger-soft-fg" : "ark:text-fg-muted"
     ].join(" ");
     // A descrição diz também que o campo é obrigatório e, quando há seleção ou aviso, o que está na lista: quem volta ao
