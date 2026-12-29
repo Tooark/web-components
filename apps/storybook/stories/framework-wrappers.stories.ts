@@ -189,6 +189,7 @@ import { expectSelectFollowsState, type SelectState } from "./select-value-optio
 import { expectSliderWrapper, formatPercent } from "./slider-wrapper";
 import { expectStepperWrapper } from "./stepper-wrapper";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
+import { CELL_COLUMNS, CELL_ROWS, type CellRow, type CellScene, expectCellWrapper } from "./table-cell-wrapper";
 import { expectTimelineWrapper } from "./timeline-wrapper";
 import { expectTimerWrapper } from "./timer-wrapper";
 import { waitForElement } from "./wait-for-element";
@@ -1592,6 +1593,89 @@ export const ReactDataViewJsxCells = {
     await expect(errors).toEqual([]);
     root.unmount();
     await expect(canvasElement.querySelector(".corpo")).toBeNull();
+    await expect(errors).toEqual([]);
+  }
+};
+
+/** Um app com controles nas células (ou no corpo do card) em JSX: colunas inline, e uma lista nova a cada tecla. */
+function CellControlsApp({ scene, body }: { scene: CellScene; body: boolean }): ReactNode {
+  const [rows, setRows] = useState(CELL_ROWS);
+  const [view, setView] = useState<"table" | "cards">(body ? "cards" : "table");
+  scene.update = (change) => flushSync(() => setRows(change));
+  scene.show = (next) => flushSync(() => setView(next));
+  const patch = (id: number, change: Partial<CellRow>) =>
+    setRows((list) => list.map((row) => (row.id === id ? { ...row, ...change } : row)));
+  const controls: Record<string, (context: { row: CellRow }) => ReactNode> = {
+    active: ({ row }) =>
+      createElement(
+        "button",
+        {
+          key: "active",
+          type: "button",
+          "aria-label": `Ativo: ${row.name}`,
+          "aria-pressed": row.active,
+          onClick: () => patch(row.id, { active: !row.active })
+        },
+        "Ativo"
+      ),
+    team: ({ row }) =>
+      createElement("input", {
+        key: "team",
+        "aria-label": `Time de ${row.name}`,
+        value: row.team,
+        onChange: (event: { target: HTMLInputElement }) => patch(row.id, { team: event.target.value }),
+        onBlur: () => {
+          scene.blurs += 1;
+          setRows((list) => [...list]);
+        }
+      }),
+    draft: ({ row }) => createElement("input", { key: "draft", "aria-label": `Rascunho de ${row.name}` })
+  };
+  return createElement(ReactArkDataView<CellRow>, {
+    rows,
+    view,
+    lang: "pt",
+    label: "Pessoas",
+    columns: CELL_COLUMNS.map((column) => ({ ...column, render: controls[column.key] })),
+    cardRender: body ? (context) => Object.values(controls).map((control) => control(context)) : undefined
+  });
+}
+
+// O componente da célula é o mesmo a cada redesenho do elemento, com o foco, o cursor e o texto dele.
+export const ReactDataViewCellControls = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    for (const body of [false, true]) {
+      const scene: CellScene = { update: () => {}, show: () => {}, blurs: 0 };
+      const root = reactRoot(canvasElement, errors)(createElement(CellControlsApp, { scene, body }));
+      await expectCellWrapper(canvasElement, scene, body);
+      root.unmount();
+    }
+    await expect(errors).toEqual([]);
+  }
+};
+
+// Uma letra no meio de um campo controlado: o render que a tecla provoca já traz o texto novo, e o cursor fica depois
+// dela. Com o texto de antes, o React o regravaria no campo, e o cursor iria para o fim. O teclado é o de verdade, que
+// só existe na suíte: o do user-event devolve o cursor ao lugar por conta própria.
+export const ReactDataViewCellCaret = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const scene: CellScene = { update: () => {}, show: () => {}, blurs: 0 };
+    reactRoot(canvasElement, errors)(createElement(CellControlsApp, { scene, body: false }));
+    const team = await waitFor(
+      () => within(canvasElement).getByRole("textbox", { name: "Time de Bruno Reis" }) as HTMLInputElement
+    );
+    team.focus();
+    team.setSelectionRange(0, 0);
+    if ("__vitest_browser__" in globalThis) {
+      await (await import("vitest/browser")).userEvent.keyboard("Novo ");
+      await waitFor(() => expect(team).toHaveValue("Novo Produto"));
+      await expect(team.selectionStart).toBe(5);
+    }
+    await expect(team).toHaveFocus();
     await expect(errors).toEqual([]);
   }
 };

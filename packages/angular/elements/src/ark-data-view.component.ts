@@ -92,6 +92,9 @@ export class ArkDataViewCardDirective {
   }
 }
 
+/** View de um template, o template de onde ela veio e o nó que o elemento põe na célula (ou no corpo do card). */
+type Embedded = { view: EmbeddedViewRef<object>; template: TemplateRef<unknown>; node: HTMLElement };
+
 // Só os eventos deste data-view: os ark-* borbulham, e os de um componente dentro de uma célula ou de um slot
 // (outro data-view, um ark-tree com o mesmo ark-selection-change) chegariam aqui com o detail do outro.
 function ownEvents(handlers: Array<[string, EventListener]>): Array<[string, EventListener]> {
@@ -217,8 +220,11 @@ export class ArkDataViewComponent
   @ContentChildren(ArkDataViewCellDirective) cellTemplates: QueryList<ArkDataViewCellDirective> | undefined;
   @ContentChild(ArkDataViewCardDirective) cardTemplate: ArkDataViewCardDirective | undefined;
 
-  /** Views dos templates, pelo nó que o elemento recebeu no lugar do conteúdo da célula (ou do corpo do card). */
-  private readonly embedded = new Map<HTMLElement, EmbeddedViewRef<unknown>>();
+  /**
+   * Views dos templates, uma por linha e coluna (ou por linha, no corpo do card), com um nome feito das duas. A mesma
+   * serve a cada redesenho, na tabela e nos cards: o conteúdo da célula fica, com o texto digitado e o foco dele.
+   */
+  private readonly embedded = new Map<string, Embedded>();
   private templatesSubscription: { unsubscribe: () => void } | undefined;
   /** Template de card em uso no elemento, para regravar `cardRender` só quando ele entra, sai ou troca. */
   private appliedCard: TemplateRef<ArkDataViewCardTemplateContext> | undefined;
@@ -233,7 +239,7 @@ export class ArkDataViewComponent
   }
 
   private readonly handlers: Array<[string, EventListener]> = ownEvents([
-    // A cada redesenho do conteúdo o elemento troca os nós de célula: as views dos que saíram do DOM são destruídas.
+    // A cada redesenho do conteúdo os nós das linhas que saíram ficam fora do DOM: as views deles são destruídas.
     ["ark-render", () => this.pruneViews()],
     ["ark-query-change", (event) => this.arkQueryChange.emit(event as CustomEvent<ArkDataViewQueryChangeDetail>)],
     ["ark-view-change", (event) => this.arkViewChange.emit(event as CustomEvent<ArkDataViewViewChangeDetail>)],
@@ -276,27 +282,45 @@ export class ArkDataViewComponent
   ngOnDestroy(): void {
     this.templatesSubscription?.unsubscribe();
     for (const [name, handler] of this.handlers) this.viewRef?.nativeElement?.removeEventListener(name, handler);
-    for (const view of this.embedded.values()) view.destroy();
+    for (const { view } of this.embedded.values()) view.destroy();
     this.embedded.clear();
   }
 
-  // Instância um template para uma célula: a view fica no contêiner do wrapper (entra na detecção de mudanças do
-  // componente que declarou o template) e os nós dela vão para o nó que o elemento põe na célula.
-  private createView<Context>(template: TemplateRef<Context>, context: Context): HTMLElement {
+  // O nó com a view do template para uma célula (`place` é a coluna dela, ou o corpo do card): a da linha, com o
+  // contexto novo, ou uma criada agora. A view fica no contêiner do wrapper (entra na detecção de mudanças do componente
+  // que declarou o template) e os nós dela vão para o nó que o elemento põe na célula.
+  private viewFor<Context extends ArkDataViewCardContext>(
+    place: string,
+    template: TemplateRef<Context>,
+    context: Context
+  ): HTMLElement {
+    // A chave da linha como o elemento a lê: o campo `row-key` ou, sem um texto ou número nele, a posição.
+    const value = context.row[this.viewRef.nativeElement.rowKey];
+    const base = `${place}:${typeof value === "string" || typeof value === "number" ? value : context.index}`;
+    // Fora do documento, o nó já entrou no conteúdo que o elemento está montando: é outra linha com a mesma chave.
+    let name = base;
+    for (let copy = 2; this.embedded.get(name)?.node.isConnected === false; copy += 1) name = `${base}#${copy}`;
+    const kept = this.embedded.get(name);
+    if (kept?.template === template) {
+      Object.assign(kept.view.context, context);
+      kept.view.detectChanges();
+      return kept.node;
+    }
+    kept?.view.destroy();
     const view = this.viewContainer.createEmbeddedView(template, context);
     view.detectChanges();
     const node = document.createElement("span");
     node.style.display = "contents";
     for (const root of view.rootNodes as Node[]) node.appendChild(root);
-    this.embedded.set(node, view);
+    this.embedded.set(name, { view, template, node });
     return node;
   }
 
   private pruneViews(): void {
-    for (const [node, view] of Array.from(this.embedded)) {
+    for (const [name, { view, node }] of this.embedded) {
       if (node.isConnected) continue;
       view.destroy();
-      this.embedded.delete(node);
+      this.embedded.delete(name);
     }
   }
 
@@ -311,7 +335,8 @@ export class ArkDataViewComponent
       if (!template) return column;
       return {
         ...column,
-        render: (context: ArkDataViewCellContext) => this.createView(template, { $implicit: context.row, ...context })
+        render: (context: ArkDataViewCellContext) =>
+          this.viewFor(`cell:${column.key}`, template, { $implicit: context.row, ...context })
       };
     });
   }
@@ -344,7 +369,7 @@ export class ArkDataViewComponent
     const template = this.cardTemplate?.template;
     this.appliedCard = template;
     if (template) {
-      el.cardRender = (context) => this.createView(template, { $implicit: context.row, ...context });
+      el.cardRender = (context) => this.viewFor("card", template, { $implicit: context.row, ...context });
     } else if (this.cardRender || el.cardRender) {
       el.cardRender = this.cardRender ?? null;
     }

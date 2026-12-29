@@ -17,7 +17,7 @@ export type ArkPaginationProps = ArkDomProps<
     total?: number;
     /** Opções do seletor de itens por página; sem elas o seletor não aparece. */
     pageSizes?: number[];
-    /** Páginas vizinhas da atual, de cada lado. Padrão: 1. */
+    /** Páginas vizinhas da atual, de cada lado, até 5. Padrão: 1. */
     siblings?: number;
     disabled?: boolean;
     className?: string;

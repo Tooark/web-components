@@ -1573,6 +1573,54 @@
     grid-area: 6 / 1 / auto / -1;
   }
 
+  /* O seletor de ordenação divide a linha com a barra do app: ele guarda a largura do próprio rótulo, e é a barra que
+     quebra em mais linhas. Sem coluna ordenável ele está escondido, e a barra continua com a linha inteira. */
+  ark-data-view[data-ark-narrow]:not([data-ark-stacked]):has(> [data-ark-chrome="sort"]:not([hidden])) {
+    grid-template-columns: minmax(9rem, 1fr) auto auto auto;
+  }
+
+  ark-data-view[data-ark-narrow]:where(:has(> [data-ark-chrome="sort"]:not([hidden]))) > [slot="toolbar"] {
+    min-width: 0;
+  }
+
+  /* Letra grande num celular (data-ark-stacked, medido pelo componente): nem a busca cabe ao lado do seletor de
+     visualização. Cada peça ocupa uma linha, na ordem do DOM, que é a do Tab. */
+  ark-data-view[data-ark-stacked] > [data-ark-chrome="search"] {
+    grid-area: 1 / 1 / auto / -1;
+  }
+
+  ark-data-view[data-ark-stacked] > [data-ark-chrome="sort"] {
+    grid-area: 2 / 1 / auto / -1;
+    justify-self: stretch;
+  }
+
+  ark-data-view[data-ark-stacked] > [slot="toolbar"] {
+    grid-area: 3 / 1 / auto / -1;
+    justify-self: end;
+  }
+
+  ark-data-view[data-ark-stacked] > [data-ark-chrome="views"] {
+    grid-area: 4 / 1 / auto / -1;
+    justify-self: end;
+  }
+
+  ark-data-view[data-ark-stacked] > [data-ark-chrome="selection"] {
+    grid-area: 5 / 1 / auto / -1;
+  }
+
+  ark-data-view[data-ark-stacked] > [slot="selection"] {
+    grid-area: 6 / 1 / auto / -1;
+  }
+
+  ark-data-view[data-ark-stacked] > [data-ark-chrome="content"],
+  ark-data-view[data-ark-stacked] > [slot="empty"] {
+    grid-area: 7 / 1 / auto / -1;
+  }
+
+  ark-data-view[data-ark-stacked] > [data-ark-chrome="footer"] {
+    grid-area: 8 / 1 / auto / -1;
+  }
+
   /*
    * Reordenação: a marca de onde o registro vai entrar é uma linha na cor
    * primary. Na tabela, uma sombra interna nas células (num <tr> ela não

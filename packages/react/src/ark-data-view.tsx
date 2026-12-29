@@ -48,8 +48,8 @@ export type ArkDataViewProps<Row extends object = ArkDataViewRow> = PropsWithChi
       rows?: Row[];
       /**
        * Colunas (propriedade JS): qual campo aparece, onde e como, com `render` em JSX para o conteúdo da célula. Não
-       * precisa ser estável: o elemento só refaz as células quando os dados das colunas mudam, e o `render` é lido de
-       * novo a cada render do wrapper.
+       * precisa ser estável: um `render` novo não refaz a tabela, e é lido de novo a cada render do wrapper. O
+       * componente de uma célula continua montado, com o estado dele, enquanto a tabela mostra o registro.
        */
       columns?: ArkDataViewReactColumn<Row>[];
       /** Campo que identifica cada registro. Padrão: "id". */
@@ -108,12 +108,13 @@ export type ArkDataViewProps<Row extends object = ArkDataViewRow> = PropsWithChi
   >
 >;
 
-/** Um nó que o elemento recebeu no lugar do conteúdo de uma célula (ou do corpo de um card), onde o React desenha. */
-type Bridged =
-  | { id: number; kind: "cell"; key: string; context: ArkDataViewCellContext }
-  | { id: number; kind: "card"; context: ArkDataViewCardContext };
+/** O que desenhar numa célula (ou no corpo de um card): a coluna e o contexto que o elemento deu ao pedir. */
+type Content =
+  | { kind: "cell"; key: string; context: ArkDataViewCellContext }
+  | { kind: "card"; context: ArkDataViewCardContext };
 
-let hostSeq = 0;
+/** Um nó que o elemento recebeu no lugar do conteúdo de uma célula (ou do corpo de um card), onde o React desenha. */
+type Bridged = Content & { node: HTMLElement };
 
 // Assinatura das colunas sem as funções (só se existem): enquanto ela não muda o elemento fica com as colunas que
 // tem, e um `render` novo a cada render do app (colunas declaradas inline) não refaz a tabela.
@@ -166,8 +167,10 @@ const ArkDataViewBase = forwardRef<ArkDataViewElement, ArkDataViewProps>(
     } = props;
     const [ref, setRef] = useForwardedRef<ArkDataViewElement>(forwardedRef);
     const [, repaint] = useReducer((count: number) => count + 1, 0);
-    // Nós de célula entregues ao elemento, onde os portais desenham; quem cria e quem descarta é o elemento.
-    const hosts = useRef(new Map<HTMLElement, Bridged>());
+    // Nós de célula entregues ao elemento, onde os portais desenham, um por linha e coluna (ou por linha, no corpo do
+    // card), com um nome feito das duas. O mesmo nó serve a cada redesenho, na tabela e nos cards: o componente da
+    // célula continua montado, com o estado, o texto digitado e o foco dele.
+    const hosts = useRef(new Map<string, Bridged>());
     // O que o app passou no último render confirmado: as funções entregues ao elemento leem daqui, então continuam
     // as mesmas enquanto o `render` do app muda.
     const latest = useRef<{ columns?: ArkDataViewReactColumn[]; cardRender?: ArkDataViewReactCardRender }>({});
@@ -178,23 +181,31 @@ const ArkDataViewBase = forwardRef<ArkDataViewElement, ArkDataViewProps>(
       compare: (key: string, a: ArkDataViewRow, b: ArkDataViewRow) => number;
     } | null>(null);
     if (!bridge.current) {
-      const host = (entry: Bridged): HTMLElement => {
-        const node = document.createElement("span");
+      const host = (content: Content): HTMLElement => {
+        const { row, index } = content.context;
+        // A chave da linha como o elemento a lê: o campo `rowKey` ou, sem um texto ou número nele, a posição.
+        const value = row[ref.current?.rowKey ?? "id"];
+        const id = typeof value === "string" || typeof value === "number" ? value : index;
+        const base = `${content.kind === "cell" ? `cell:${content.key}` : "card"}:${id}`;
+        // Fora do documento, o nó já entrou no conteúdo que o elemento está montando: é outra linha com a mesma chave.
+        let name = base;
+        for (let copy = 2; hosts.current.get(name)?.node.isConnected === false; copy += 1) name = `${base}#${copy}`;
+        const node = hosts.current.get(name)?.node ?? document.createElement("span");
         node.style.display = "contents";
-        hosts.current.set(node, entry);
+        hosts.current.set(name, { ...content, node });
         return node;
       };
       bridge.current = {
         signature: null,
         cell: (key, context) => {
           const out = latest.current.columns?.find((column) => column.key === key)?.render?.(context);
-          return isDomNode(out) ? out : host({ id: ++hostSeq, kind: "cell", key, context });
+          return isDomNode(out) ? out : host({ kind: "cell", key, context });
         },
         card: (context) => {
           const out = latest.current.cardRender?.(context);
           // Sem JSX para este card, a grade de campos do elemento fica.
           if (out === null || out === undefined || isDomNode(out)) return out;
-          return host({ id: ++hostSeq, kind: "card", context });
+          return host({ kind: "card", context });
         },
         compare: (key, a, b) => latest.current.columns?.find((column) => column.key === key)?.compare?.(a, b) ?? 0
       };
@@ -208,26 +219,25 @@ const ArkDataViewBase = forwardRef<ArkDataViewElement, ArkDataViewProps>(
       latest.current = { columns, cardRender };
     });
 
-    // A cada redesenho do conteúdo o elemento troca os nós de célula: os que saíram do DOM são descartados e os
-    // portais dos novos são desenhados antes da pintura. Num microtask, porque o redesenho pode vir de dentro de um
-    // efeito do React, onde o flushSync não pode rodar.
+    // A cada redesenho do conteúdo os nós das linhas que saíram ficam fora do DOM e são descartados, e os portais dos
+    // outros são desenhados com o contexto novo antes da pintura. Num microtask, porque o redesenho pode vir de dentro
+    // de um efeito do React, onde o flushSync não pode rodar.
     useIsomorphicLayoutEffect(() => {
       const el = ref.current;
       if (!el) return;
       let alive = true;
       let queued = false;
+      let dropped = false;
       const flush = (): void => {
         queued = false;
-        if (!alive) return;
-        let dropped = false;
-        for (const node of Array.from(hosts.current.keys())) {
-          if (node.isConnected) continue;
-          hosts.current.delete(node);
-          dropped = true;
-        }
-        if (hosts.current.size > 0 || dropped) flushSync(repaint);
+        if (!alive || (hosts.current.size === 0 && !dropped)) return;
+        dropped = false;
+        flushSync(repaint);
       };
       const handleRender = (): void => {
+        for (const [name, { node }] of hosts.current) {
+          if (!node.isConnected) dropped = hosts.current.delete(name);
+        }
         if (queued) return;
         queued = true;
         queueMicrotask(flush);
@@ -348,13 +358,20 @@ const ArkDataViewBase = forwardRef<ArkDataViewElement, ArkDataViewProps>(
     // Um portal por nó de célula, com o `render` deste render do app: o conteúdo se atualiza como qualquer filho,
     // sem o elemento refazer a tabela.
     const portals: React.ReactPortal[] = [];
-    for (const [node, entry] of hosts.current) {
+    for (const [name, entry] of hosts.current) {
+      // O registro também é o deste render: o elemento só recebe `rows` depois, num efeito. Com o de antes, um campo
+      // controlado voltaria ao texto anterior à tecla, e o cursor iria para o fim dele.
+      const { row: drawn, index } = entry.context;
+      const next = rows?.[index];
+      const row = next && next[rowKey ?? "id"] === drawn[rowKey ?? "id"] ? next : drawn;
       const content =
         entry.kind === "cell"
-          ? columns?.find((column) => column.key === entry.key)?.render?.(entry.context)
-          : cardRender?.(entry.context);
+          ? columns
+              ?.find((column) => column.key === entry.key)
+              ?.render?.({ ...entry.context, row, value: entry.key in row ? row[entry.key] : entry.context.value })
+          : cardRender?.({ row, index });
       if (isDomNode(content)) continue;
-      portals.push(createPortal(content, node, String(entry.id)));
+      portals.push(createPortal(content, entry.node, name));
     }
 
     return createElement(Fragment, null, useArkHost("ark-data-view", attrs, children), portals);
