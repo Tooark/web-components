@@ -2,9 +2,9 @@ import commonjs from "@rollup/plugin-commonjs";
 import resolve from "@rollup/plugin-node-resolve";
 import typescript from "@rollup/plugin-typescript";
 import dts from "rollup-plugin-dts";
+import { external, ownCodeOnly } from "../../scripts/rollup-externals.mjs";
 
 const input = "src/index.ts";
-const isExternal = (id) => id === "@tooark/tokens" || id.startsWith("@tiptap/");
 
 export default [
   {
@@ -42,9 +42,10 @@ export default [
         declarationDir: undefined,
         // Erro de tipo derruba o build: por padrão o plugin só avisa e o rollup segue.
         noEmitOnError: true
-      })
+      }),
+      ownCodeOnly()
     ],
-    external: isExternal
+    external
   },
   {
     input,
@@ -54,7 +55,7 @@ export default [
       { file: "dist/index.d.ts", format: "esm" },
       { file: "dist/index.d.cts", format: "esm" }
     ],
-    plugins: [dts()],
-    external: isExternal
+    plugins: [dts(), ownCodeOnly()],
+    external
   }
 ];

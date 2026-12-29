@@ -35,12 +35,20 @@ for (const name of readdirSync(packagesDir)) {
 
   // Atualiza a versão do pacote para a versão raiz.
   const next = raw.replace(`"version": "${pkg.version}"`, `"version": "${version}"`);
+
+  // Confere no texto novo: num manifesto escrito de outro jeito a troca não acha nada, e o relato diria que trocou.
+  if (JSON.parse(next).version !== version) {
+    console.error(`${pkg.name}: "version" não foi trocada em ${path.relative(rootDir, pkgPath)}`);
+    process.exitCode = 1;
+    continue;
+  }
+
   writeFileSync(pkgPath, next);
   updated.push(`${pkg.name}: ${pkg.version} -> ${version}`);
 }
 
 // Verifica se houve pacotes atualizados e exibe o resultado.
-if (updated.length === 0) {
+if (updated.length === 0 && !process.exitCode) {
   console.log(`Todos os pacotes já estão em ${version}.`);
 } else {
   // Exibe os pacotes que foram atualizados.

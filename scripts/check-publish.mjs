@@ -11,15 +11,26 @@ import { gunzipSync } from "node:zlib";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const packagesDir = path.join(rootDir, "packages");
-const filter = new Set(process.argv.slice(2));
+const filter = process.argv.slice(2);
 const isWindows = process.platform === "win32";
 
-const packages = readdirSync(packagesDir).filter((name) => {
+const publishable = readdirSync(packagesDir).flatMap((name) => {
   const manifest = path.join(packagesDir, name, "package.json");
-  if (!existsSync(manifest)) return false;
+  if (!existsSync(manifest)) return [];
   const pkg = JSON.parse(readFileSync(manifest, "utf8"));
-  return !pkg.private && (filter.size === 0 || filter.has(name) || filter.has(pkg.name));
+  return pkg.private ? [] : [{ name, aliases: [name, pkg.name] }];
 });
+
+// Um nome errado não pode terminar em "ok" sem ter conferido nada.
+const unknown = filter.filter((wanted) => !publishable.some(({ aliases }) => aliases.includes(wanted)));
+if (unknown.length > 0) {
+  console.error(`check-publish: nenhum pacote publicável com o nome ${unknown.join(", ")}`);
+  process.exit(2);
+}
+
+const packages = publishable
+  .filter(({ aliases }) => filter.length === 0 || aliases.some((alias) => filter.includes(alias)))
+  .map(({ name }) => name);
 
 const out = mkdtempSync(path.join(tmpdir(), "tooark-pack-"));
 let failed = false;
@@ -84,6 +95,12 @@ for (const name of packages) {
   if (leaked.length > 0) {
     failed = true;
     console.log(`workspace: sobrou em ${leaked.join(", ")}`);
+  }
+
+  // Cada pacote tem a sua cópia do NOTICE, feita à mão: a que vai para o npm tem de ser igual à da raiz.
+  if (readFromTarball(tarball, "package/NOTICE") !== readFileSync(path.join(rootDir, "NOTICE"), "utf8")) {
+    failed = true;
+    console.log("NOTICE diferente do NOTICE da raiz");
   }
 
   const publint = run("pnpm", ["exec", "publint", tarball, "--strict"]);
