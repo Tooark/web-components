@@ -663,7 +663,7 @@
     margin: 0;
     border: 0;
     width: max-content;
-    max-width: 20rem;
+    max-width: min(20rem, calc(100vw - 1rem));
     padding: 0.375rem 0.625rem;
     border-radius: 0.375rem;
     font-size: 0.75rem;

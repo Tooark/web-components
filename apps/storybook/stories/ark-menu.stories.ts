@@ -211,6 +211,58 @@ export const ContextMenu = {
   }
 };
 
+// O menu de contexto devolve o foco à linha em que a pessoa estava, com Esc ou ao escolher um item: ninguém mais o faria,
+// porque não há gatilho. Na árvore, o botão direito leva antes o foco à linha clicada.
+export const ContextMenuReturnsTheFocus = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex max-w-xs flex-col gap-3";
+    const tree = document.createElement("ark-tree");
+    tree.setAttribute("label", "Arquivos");
+    for (const name of ["index.ts", "menu.ts", "tree.ts"]) {
+      const item = document.createElement("ark-tree-item");
+      item.setAttribute("value", name);
+      item.setAttribute("label", name);
+      tree.append(item);
+    }
+    const menu = createMenu({}, null, USER_MENU.slice(2));
+    menu.setAttribute("aria-label", "Ações do arquivo");
+    tree.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      menu.openAt(event.clientX, event.clientY);
+    });
+    wrap.append(tree, menu);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const menu = canvasElement.querySelector("ark-menu") as MenuEl;
+    const [first, second, third] = Array.from(canvasElement.querySelectorAll("ark-tree-item"));
+    const focused = (): Element | null | undefined => document.activeElement?.closest("ark-tree-item");
+    const rightClick = (item: Element): void => {
+      const { left, top } = item.getBoundingClientRect();
+      const at = { clientX: left + 30, clientY: top + 10 };
+      item.lastElementChild!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, ...at }));
+    };
+
+    await userEvent.click(within(canvasElement).getByText("index.ts"));
+    await expect(focused()).toBe(first);
+    for (const [item, key] of [
+      [second, "{Escape}"],
+      [third, "{Enter}"]
+    ] as const) {
+      rightClick(item);
+      await expect(menu).toHaveAttribute("popover", "manual");
+      expect(menu.contains(document.activeElement)).toBe(true);
+      await userEvent.keyboard(key);
+      await expect(menu).not.toHaveAttribute("open");
+      await expect(focused()).toBe(item);
+    }
+    // A árvore continua respondendo ao teclado dali.
+    await userEvent.keyboard("{ArrowUp}");
+    await expect(focused()).toBe(second);
+  }
+};
+
 export const DarkTheme = {
   render: () => {
     const wrap = document.createElement("div");
@@ -400,6 +452,46 @@ export const LateTriggerAndNativeClose = {
     menu.removeAttribute("open");
     expect(popoverOpen(menu)).toBe(false);
     expect(events).toEqual(["open", "close", "open", "close"]);
+  }
+};
+
+// Num menu que entra na página já aberto, os itens se montam depois dele, e só então aceitam o foco. Aberto pelo gatilho,
+// um openAt() o leva ao ponto como menu de contexto, e não só o muda de lugar.
+export const InsertedOpen = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.append(createTrigger("inserted-trigger", "Abrir"));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const wrap = canvasElement.querySelector("div")!;
+    const trigger = canvasElement.querySelector("#inserted-trigger") as HTMLElement;
+    trigger.focus();
+    wrap.insertAdjacentHTML(
+      "beforeend",
+      '<ark-menu for="inserted-trigger" open><ark-menu-item value="a">Editar</ark-menu-item><ark-menu-item value="b">Copiar</ark-menu-item></ark-menu>'
+    );
+    const menu = canvasElement.querySelector("ark-menu") as MenuEl;
+    const [edit, copy] = Array.from(menu.children);
+    await waitFor(() => expect(document.activeElement).toBe(edit));
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(document.activeElement).toBe(copy);
+
+    menu.openAt(60, 70);
+    await expect(menu).toHaveAttribute("popover", "manual");
+    await expect(menu.style.left).toBe("60px");
+    await userEvent.keyboard("{Escape}");
+    await expect(menu).not.toHaveAttribute("open");
+    await expect(document.activeElement).toBe(trigger);
+
+    // O app que leva o foco para fora do menu no `ark-open` fica com ele.
+    menu.addEventListener("ark-open", () => trigger.focus(), { once: true });
+    menu.show();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await expect(document.activeElement).toBe(trigger);
+    menu.hide();
   }
 };
 

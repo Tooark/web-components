@@ -1,21 +1,18 @@
-import { type ArkPopoverSide, type ArkPopoverTrigger, coerceBooleanAttr, positionAnchored } from "@tooark/core";
-import { forTarget, isWrapper, nameByTrigger } from "./for-target";
+import {
+  type ArkPopoverSide,
+  type ArkPopoverTrigger,
+  coerceBooleanAttr,
+  focusableElements,
+  isPopoverOpen,
+  positionAnchored
+} from "@tooark/core";
+import { forTarget, isForTarget, nameByTrigger, watchForTarget } from "./for-target";
 import { HTMLElementBase } from "./html-element-base";
 import { isComposingKey } from "./key-press";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
 let popoverSeq = 0;
-
-// O que dentro do painel recebe o foco ao abrir; sem nada, o próprio painel.
-const FOCUSABLE = [
-  "a[href]",
-  "button:not([disabled])",
-  'input:not([disabled]):not([type="hidden"])',
-  "select:not([disabled])",
-  "textarea:not([disabled])",
-  '[tabindex]:not([tabindex="-1"])'
-].join(", ");
 
 // Atraso do modo hover para abrir e para fechar (o ponteiro atravessa o vão entre o gatilho e o painel).
 const HOVER_OPEN_MS = 300;
@@ -34,8 +31,8 @@ export class ArkPopover extends HTMLElementBase {
 
   private ownClasses: string[] = [];
   private syncingClass = false;
-  /** Observa a raiz até o gatilho de `for` aparecer (frameworks montam em qualquer ordem). */
-  private triggerObserver: MutationObserver | null = null;
+  /** Para de esperar o gatilho de `for`, que pode montar depois ou ser refeito pelo app. */
+  private unwatchTrigger: (() => void) | null = null;
   /** Gatilho com o `aria-*` e os listeners do componente. */
   private triggerEl: HTMLElement | null = null;
   /** Estado real do popover; `open` é refletido a partir dele. */
@@ -73,15 +70,25 @@ export class ArkPopover extends HTMLElementBase {
   }
 
   disconnectedCallback(): void {
-    this.triggerObserver?.disconnect();
-    this.triggerObserver = null;
+    const wasOpen = this.isOpen;
+    this.isOpen = false;
+    this.unwatchTrigger?.();
+    this.unwatchTrigger = null;
     this.wireTrigger(null);
     this.clearHoverTimer();
     // Fora do DOM o navegador já escondeu o popover, sem eventos.
     this.disposePosition?.();
     this.disposePosition = null;
-    this.isOpen = false;
     this.connectedOnce = false;
+    if (!wasOpen) return;
+    // Quem só mudou de lugar já voltou no microtask, e segue aberto. Quem saiu da página (a tela que um roteador guarda)
+    // fecha: com o `open` nele, reabriria sozinho na volta e tomaria o foco.
+    queueMicrotask(() => {
+      if (this.isConnected) return;
+      this.hoverOpened = false;
+      this.removeAttribute("open");
+      this.dispatchEvent(new CustomEvent("ark-close", { bubbles: true, composed: true }));
+    });
   }
 
   attributeChangedCallback(name: string): void {
@@ -149,18 +156,25 @@ export class ArkPopover extends HTMLElementBase {
 
   /** Abre ancorado ao gatilho. */
   show(): void {
-    if (this.isOpen || !this.isConnected) return;
+    if (!this.isConnected || (this.isOpen && isPopoverOpen(this))) return;
+    // O navegador fecha o painel no clique fora e só avisa (`toggle`) depois do `click`: quem pede para abrir nesse meio
+    // tempo, de outro botão, o quer aberto ali. Para o app ele não fechou: nem `ark-close` nem outro `ark-open`.
+    const dismissed = this.isOpen;
     try {
       this.showPopover();
     } catch {
       return;
     }
     this.syncOpenState(true);
+    if (!dismissed) return;
+    this.hoverOpened = false;
+    this.place();
+    this.enter();
   }
 
   /** Fecha. */
   hide(): void {
-    if (!this.isOpen) return;
+    if (!this.isOpen && !isPopoverOpen(this)) return;
     try {
       this.hidePopover();
     } catch {
@@ -177,6 +191,11 @@ export class ArkPopover extends HTMLElementBase {
 
   /** Único ponto que muda o estado: chamado por show/hide e pelo `toggle` (light dismiss, Esc). */
   private syncOpenState(open: boolean): void {
+    // Aberto e fechado pelo navegador antes de avisar, o painel já foi posicionado sem nunca contar como aberto.
+    if (!open) {
+      this.disposePosition?.();
+      this.disposePosition = null;
+    }
     if (open === this.isOpen) return;
     this.isOpen = open;
     this.syncingOpen = true;
@@ -186,19 +205,11 @@ export class ArkPopover extends HTMLElementBase {
 
     if (open) {
       this.place();
-      // O foco entra no conteúdo depois que o navegador termina de abrir (o clique no gatilho ainda está em curso). Aberto
-      // pelo ponteiro, não: passar o mouse sobre um termo não pode tirar o foco de quem está digitando em outro lugar.
-      queueMicrotask(() => {
-        if (!this.isOpen || this.hoverOpened) return;
-        const first = this.querySelector<HTMLElement>(FOCUSABLE);
-        (first ?? this).focus({ preventScroll: true });
-      });
       this.dispatchEvent(new CustomEvent("ark-open", { bubbles: true, composed: true }));
+      this.enter();
       return;
     }
 
-    this.disposePosition?.();
-    this.disposePosition = null;
     // Foco de volta ao gatilho quando estava no painel (ou em lugar nenhum, depois de uma abertura que o moveu), como o
     // Esc nativo faria num menu. Um painel aberto pelo ponteiro e fechado sem que a pessoa entrasse nele deixa o foco.
     const active = document.activeElement;
@@ -211,6 +222,29 @@ export class ArkPopover extends HTMLElementBase {
     this.dispatchEvent(new CustomEvent("ark-close", { bubbles: true, composed: true }));
   }
 
+  /**
+   * Leva o foco para o conteúdo depois que o navegador termina de abrir (o clique no gatilho ainda está em curso). Aberto
+   * pelo ponteiro, não: passar o mouse sobre um termo não pode tirar o foco de quem está digitando em outro lugar.
+   */
+  private enter(): void {
+    // O que o app focou no `ark-open`: ao terminar a atualização que abriu o painel pela prop, o React devolve o foco a
+    // quem o tinha, e a escolha se perderia.
+    const chosen = document.activeElement;
+    queueMicrotask(() => {
+      if (isPopoverOpen(this) && !this.hoverOpened) this.focusInside(chosen);
+    });
+  }
+
+  /** O foco fica onde o app o pôs dentro do painel; senão vai para o primeiro focável ou, sem nenhum, para o painel. */
+  private focusInside(chosen: Element | null = null): void {
+    const inside = (el: Element | null): el is HTMLElement =>
+      el instanceof HTMLElement && el !== this && this.contains(el);
+    if (inside(document.activeElement)) return;
+    // O `:disabled` tira os controles de um <fieldset disabled>, que a lista do core ainda traz.
+    const target = inside(chosen) ? chosen : focusableElements(this).find((el) => !el.matches(":disabled"));
+    (target ?? this).focus({ preventScroll: true });
+  }
+
   // Esc fecha e é consumido: o navegador já fecha um popover auto, mas o evento ainda subiria até um dialog em volta,
   // que fecharia junto (e um Esc sem foco no painel não chega aqui, fica com o light dismiss nativo).
   private readonly handleKeydown = (event: KeyboardEvent): void => {
@@ -220,16 +254,25 @@ export class ArkPopover extends HTMLElementBase {
     this.hide();
   };
 
-  // O popover já está visível no microtask seguinte ao beforetoggle: mede e posiciona antes da primeira pintura.
+  // Posiciona antes da primeira pintura também quando quem abre é o navegador, e não show(). Com showPopover() o popover
+  // já está visível no microtask seguinte ao beforetoggle; com um botão popovertarget o microtask roda antes de o
+  // navegador o mostrar, e o quadro seguinte é o primeiro a encontrá-lo.
   private readonly handleBeforeToggle = (event: Event): void => {
     if ((event as ToggleEvent).newState !== "open") return;
     queueMicrotask(() => {
-      if (this.isOpen) this.place();
+      if (isPopoverOpen(this)) {
+        this.place();
+        return;
+      }
+      requestAnimationFrame(() => {
+        if (isPopoverOpen(this)) this.place();
+      });
     });
   };
 
+  // O aviso de que abriu pode chegar depois de o painel sair da página, onde ele já não está aberto.
   private readonly handleToggle = (event: Event): void => {
-    this.syncOpenState((event as ToggleEvent).newState === "open");
+    this.syncOpenState((event as ToggleEvent).newState === "open" && isPopoverOpen(this));
   };
 
   private place(): void {
@@ -246,17 +289,19 @@ export class ArkPopover extends HTMLElementBase {
     const found = id ? forTarget(this, id) : null;
     this.wireTrigger(found instanceof HTMLElement ? found : null);
 
-    // O gatilho ainda não montou, ou é um wrapper do Angular que entrou na página antes do `ark-*` dele.
-    if (id && (!found || isWrapper(found))) {
-      if (!this.triggerObserver) {
-        this.triggerObserver = new MutationObserver(() => this.resolveTrigger());
-        this.triggerObserver.observe(this.getRootNode(), { childList: true, subtree: true });
-      }
-      return;
+    // O gatilho pode montar depois do painel (frameworks), e o wrapper do Angular entra na página antes do `ark-*` dele.
+    // E o app pode refazê-lo, com o mesmo id, a cada vez que redesenha a tela: enquanto houver `for`, segue conferindo.
+    if (id) {
+      this.unwatchTrigger ??= watchForTarget(this, this.checkTrigger);
+    } else {
+      this.unwatchTrigger?.();
+      this.unwatchTrigger = null;
     }
-    this.triggerObserver?.disconnect();
-    this.triggerObserver = null;
   }
+
+  private readonly checkTrigger = (): void => {
+    if (!isForTarget(this.triggerEl, this.getAttribute("for"))) this.resolveTrigger();
+  };
 
   private wireTrigger(next: HTMLElement | null): void {
     const current = this.triggerEl;
@@ -274,6 +319,8 @@ export class ArkPopover extends HTMLElementBase {
     }
 
     this.triggerEl = next;
+    // Aberto, o painel segue ao lado do gatilho novo; sem nenhum, fica onde estava.
+    if (this.isOpen) this.place();
     if (!next) return;
 
     // Exceção ARIA das regras transversais: só aria-* (e um id quando faltar) no gatilho do usuário.
@@ -294,11 +341,13 @@ export class ArkPopover extends HTMLElementBase {
 
   private readonly handleTriggerClick = (): void => {
     this.clearHoverTimer();
-    // Um clique num painel aberto pelo ponteiro o torna um painel aberto de propósito: o foco entra nele.
+    // Um clique num painel aberto pelo ponteiro o torna um painel aberto de propósito: o foco entra nele. O clique do
+    // mouse já fez o navegador fechá-lo, por ser fora dele, e show() o reabre.
     if (this.isOpen && this.hoverOpened) {
       this.hoverOpened = false;
-      const first = this.querySelector<HTMLElement>(FOCUSABLE);
-      (first ?? this).focus({ preventScroll: true });
+      this.suppressTriggerClick = false;
+      this.show();
+      this.focusInside();
       return;
     }
     const suppress = this.suppressTriggerClick;
@@ -377,7 +426,7 @@ export class ArkPopover extends HTMLElementBase {
     // Redefine o que o UA dá a [popover]; left/top vêm do posicionamento e o display, com as transições, do
     // components.css.
     this.applyOwnClasses(
-      "ark:fixed ark:inset-auto ark:m-0 ark:max-w-xs ark:max-h-[calc(100vh-1rem)] ark:overflow-y-auto ark:overscroll-contain ark:rounded-lg ark:border ark:border-border ark:bg-surface ark:p-3 ark:text-start ark:text-sm ark:break-words ark:text-fg ark:shadow-lg ark:outline-none ark:focus-visible:ring-2 ark:focus-visible:ring-ring".split(
+      "ark:fixed ark:inset-auto ark:m-0 ark:w-max ark:max-w-[min(20rem,calc(100vw-1rem))] ark:max-h-[calc(100dvh-1rem)] ark:overflow-y-auto ark:overscroll-contain ark:rounded-lg ark:border ark:border-border ark:bg-surface ark:p-3 ark:text-start ark:text-sm ark:break-words ark:text-fg ark:shadow-lg ark:outline-none ark:focus-visible:ring-2 ark:focus-visible:ring-ring".split(
         " "
       )
     );

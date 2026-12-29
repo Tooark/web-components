@@ -151,6 +151,7 @@ import type {
   ArkDataView as ArkDataViewElement,
   ArkDialog as ArkDialogElement,
   ArkKvEditor as ArkKvEditorElement,
+  ArkPopover as ArkPopoverElement,
   ArkSwitch as ArkSwitchElement
 } from "@tooark/web-components";
 import { type CSSProperties, createElement, createRef, type ReactNode, useLayoutEffect, useRef, useState } from "react";
@@ -333,6 +334,97 @@ export const ReactControlledProps = {
     await expect(datepicker.value).toBe("2026-09-20");
     await expect(scheduler.events.map((event) => event.id)).toEqual(["a", "b"]);
     await waitFor(() => expect(menu.matches(":popover-open")).toBe(false));
+  }
+};
+
+// Aberto pela prop, o painel abre no meio da atualização do React, que ao terminar devolve o foco a quem o tinha. O foco
+// tem de acabar no painel: no primeiro item do menu, ou no que o app escolheu no `onOpen`.
+export const ReactOpenPropMovesTheFocus = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const searchRef = createRef<HTMLInputElement>();
+    const tree = (open: "menu" | "popover" | null): ReactNode => [
+      createElement("button", { key: "opener", type: "button" }, "Abrir pelo app"),
+      createElement(
+        ReactArkMenu,
+        { key: "menu", "aria-label": "Ações", open: open === "menu" },
+        createElement(ReactArkMenuItem, { value: "abrir" }, "Abrir"),
+        createElement(ReactArkMenuItem, { value: "copiar" }, "Copiar")
+      ),
+      createElement(
+        ReactArkPopover,
+        { key: "popover", label: "Filtros", open: open === "popover", onOpen: () => searchRef.current?.focus() },
+        createElement("button", { type: "button" }, "Limpar"),
+        createElement("input", { ref: searchRef, "aria-label": "Buscar" })
+      )
+    ];
+    render(tree(null));
+    const opener = canvasElement.querySelector("button")!;
+    const [first, second] = Array.from(canvasElement.querySelectorAll("ark-menu-item"));
+
+    opener.focus();
+    render(tree("menu"));
+    await waitFor(() => expect(document.activeElement).toBe(first));
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(document.activeElement).toBe(second);
+    render(tree(null));
+    await waitFor(() => expect(document.activeElement).toBe(opener));
+
+    render(tree("popover"));
+    await waitFor(() => expect(document.activeElement).toBe(searchRef.current));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await expect(document.activeElement).toBe(searchRef.current);
+    render(tree(null));
+    await expect(errors).toEqual([]);
+  }
+};
+
+/** Um popover para as linhas de uma lista, com a linha no estado: o clique troca o estado e chama show(). */
+function RowsWithOnePopover({ onClose }: { onClose: () => void }): ReactNode {
+  const [row, setRow] = useState(1);
+  const popoverRef = useRef<ArkPopoverElement>(null);
+  const show = (next: number): void => {
+    setRow(next);
+    popoverRef.current?.show();
+  };
+  return [
+    ...[1, 2].map((id) =>
+      createElement(
+        "button",
+        { key: id, id: `row-${id}`, type: "button", onClick: row === id ? undefined : () => show(id) },
+        `Linha ${id}`
+      )
+    ),
+    createElement(
+      ReactArkPopover,
+      { key: "popover", ref: popoverRef, htmlFor: `row-${row}`, label: "Detalhes", onClose },
+      createElement("a", { href: "#linha" }, `Detalhes da linha ${row}`)
+    )
+  ];
+}
+
+// Com o painel aberto na primeira linha, o navegador já o fechou quando o clique na segunda chega (aqui, o hidePopover()
+// faz a parte dele): o mesmo clique o reabre, com o conteúdo da segunda, e o app não recebe um `onClose`.
+export const ReactOnePopoverForManyRows = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    let closed = 0;
+    reactRoot(canvasElement, errors)(createElement(RowsWithOnePopover, { onClose: () => closed++ }));
+    const popover = canvasElement.querySelector("ark-popover")!;
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Linha 1" }));
+    await waitFor(() => expect(popover.matches(":popover-open")).toBe(true));
+
+    popover.hidePopover();
+    within(canvasElement).getByRole("button", { name: "Linha 2" }).click();
+    await waitFor(() => expect(document.activeElement).toHaveTextContent("Detalhes da linha 2"));
+    await expect(popover.matches(":popover-open")).toBe(true);
+    await expect(closed).toBe(0);
+    await expect(canvasElement.querySelector("#row-2")).toHaveAttribute("aria-expanded", "true");
+    popover.hide();
+    await expect(errors).toEqual([]);
   }
 };
 

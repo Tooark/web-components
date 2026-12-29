@@ -228,6 +228,82 @@ export const FocusOpensAndEscCloses = {
   }
 };
 
+/** Espera o navegador contar o elemento como visto: a saída da vista só vale a partir daí. */
+function onceSeen(el: Element): Promise<void> {
+  return new Promise((resolve) => {
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries[entries.length - 1].isIntersecting) return;
+      observer.disconnect();
+      resolve();
+    });
+    observer.observe(el);
+  });
+}
+
+// Aberta pelo foco ou pelo toque, a dica não fecha por o ponteiro sair: fecha quando a rolagem tira o botão da vista, da
+// janela ou de uma área com rolagem própria, em vez de ficar solta na borda.
+export const ClosesWhenTheTriggerScrollsAway = {
+  // Cena de teste: fica fora da Docs (a página não rola com a story), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.style.height = "300vh";
+    const area = document.createElement("div");
+    area.tabIndex = 0;
+    area.style.cssText = "height: 12rem; overflow: auto;";
+    area.append(createScene({ content: "Na área que rola" }, "Dentro"), document.createElement("div"));
+    (area.lastElementChild as HTMLElement).style.height = "60rem";
+    wrap.append(area, createScene({ content: "Na página" }, "Fora"));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [inside, outside] = Array.from(canvasElement.querySelectorAll<TooltipEl>("ark-tooltip"));
+    const area = canvasElement.querySelector<HTMLElement>("[tabindex]")!;
+    const scrolls: [TooltipEl, (top: number) => void][] = [
+      [inside, (top) => area.scrollTo(0, top)],
+      [outside, (top) => window.scrollTo(0, top)]
+    ];
+    for (const [tooltip, scrollTo] of scrolls) {
+      const button = tooltip.querySelector("ark-button") as HTMLElement;
+      button.focus();
+      await waitFor(() => expect(tooltip).toHaveAttribute("open"));
+      await onceSeen(button);
+      // Um pouco de rolagem, com o botão à vista, não fecha.
+      scrollTo(20);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await expect(tooltip).toHaveAttribute("open");
+      scrollTo(700);
+      await waitFor(() => expect(tooltip).not.toHaveAttribute("open"));
+      expect(popoverOpen(bubbleOf(tooltip))).toBe(false);
+      scrollTo(0);
+    }
+  }
+};
+
+// Com a letra grande, 20rem passam da largura de uma tela de celular: o balão para na tela, e o texto quebra em mais
+// linhas. Aqui a letra da raiz cresce até 20rem não caberem na janela.
+export const LongTextFitsTheWindow = {
+  render: () =>
+    createScene({ content: "Envia a requisição com o ambiente escolhido e guarda a resposta no histórico do projeto" }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const root = document.documentElement;
+    const tooltip = canvasElement.querySelector("ark-tooltip") as TooltipEl;
+    const bubble = bubbleOf(tooltip);
+    const before = root.style.fontSize;
+    try {
+      root.style.fontSize = `${root.clientWidth / 16}px`;
+      tooltip.show();
+      const box = bubble.getBoundingClientRect();
+      await expect(box.left).toBeGreaterThanOrEqual(0);
+      await expect(box.right).toBeLessThanOrEqual(root.clientWidth);
+      await expect(bubble.scrollWidth).toBeLessThanOrEqual(bubble.clientWidth);
+    } finally {
+      tooltip.hide();
+      root.style.fontSize = before;
+    }
+  }
+};
+
 export const RichContentIsTheBubble = {
   render: () => createScene({ side: "bottom", delay: 0 }, "Saude", createHealth()),
   // O filho slot="content" do usuário vira o próprio balão: popover, role, id e hook nele, sem mover nada.

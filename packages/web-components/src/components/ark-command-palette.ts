@@ -671,7 +671,7 @@ export class ArkCommandPalette extends HTMLElementBase {
 
     // Redefine o UA de [popover]; o display vem do components.css. Painel centrado no topo, rolável.
     this.applyOwnClasses(
-      "ark:fixed ark:inset-x-0 ark:top-[15vh] ark:bottom-auto ark:mx-auto ark:my-0 ark:w-[min(40rem,calc(100%-2rem))] ark:max-h-[min(60vh,32rem)] ark:overflow-y-auto ark:overscroll-contain ark:rounded-xl ark:border ark:border-border ark:bg-surface ark:p-0 ark:pb-2 ark:text-fg ark:shadow-xl ark:outline-none".split(
+      "ark:fixed ark:inset-x-0 ark:top-[15dvh] ark:bottom-auto ark:mx-auto ark:my-0 ark:w-[min(40rem,calc(100%-2rem))] ark:max-h-[min(60dvh,32rem)] ark:overflow-y-auto ark:overscroll-contain ark:rounded-xl ark:border ark:border-border ark:bg-surface ark:p-0 ark:pb-2 ark:text-fg ark:shadow-xl ark:outline-none".split(
         " "
       )
     );

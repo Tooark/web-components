@@ -68,6 +68,7 @@ export class ArkTree extends HTMLElementBase {
   constructor() {
     super();
     this.addEventListener("click", this.handleClick);
+    this.addEventListener("contextmenu", this.handleContextMenu, true);
     this.addEventListener("keydown", this.handleKeydown);
     this.addEventListener("focusin", this.handleFocusIn);
   }
@@ -500,6 +501,13 @@ export class ArkTree extends HTMLElementBase {
     }
     if (this.selection === "single") this.select(item);
     this.activate(item);
+  };
+
+  // O botão direito também leva o foco à linha, e na captura, antes de o app abrir o menu de contexto dele: é a quem tem
+  // o foco nessa hora que o menu o devolve ao fechar.
+  private readonly handleContextMenu = (event: Event): void => {
+    const hit = this.itemFromEvent(event);
+    if (hit) this.focusItem(hit.item);
   };
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
