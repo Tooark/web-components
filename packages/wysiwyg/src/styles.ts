@@ -10,6 +10,11 @@ ark-wysiwyg-editor,
 ark-wysiwyg-viewer {
   display: block;
 }
+/* Item de flex ou de grade nao encolhe abaixo da maior palavra, e um link comprido faria a pagina rolar de lado. Numa
+   camada e sem peso, para uma classe do app com min-width continuar valendo. */
+@layer base {
+  :where(ark-wysiwyg-editor, ark-wysiwyg-viewer) { min-width: 0; }
+}
 .ark-wysiwyg {
   display: flex;
   flex-direction: column;
@@ -73,9 +78,11 @@ ark-wysiwyg-viewer {
 .ark-wysiwyg__btn--text { padding: 0 10px; font-size: 13px; }
 .ark-wysiwyg__btn:hover { background: rgba(100, 116, 139, 0.15); }
 .ark-wysiwyg__btn:focus-visible { outline: 2px solid #6366f1; outline-offset: 1px; }
+/* Sem o reset do app, o display do botao venceria o atributo hidden. */
+.ark-wysiwyg__btn[hidden] { display: none; }
 .ark-wysiwyg__btn[aria-pressed="true"] {
   background: rgba(99, 102, 241, 0.16);
-  border-color: rgba(99, 102, 241, 0.5);
+  border-color: #6366f1;
 }
 .ark-wysiwyg__btn:disabled {
   opacity: 0.45;
@@ -95,6 +102,8 @@ ark-wysiwyg-viewer {
 }
 
 .ark-wysiwyg__select {
+  /* A seta e a do navegador, que um plugin de formularios do app tira. */
+  appearance: auto;
   height: 32px;
   padding: 0 8px;
   border: 1px solid #cbd5e1;
@@ -117,6 +126,8 @@ ark-wysiwyg-viewer {
 .ark-wysiwyg__popover {
   position: fixed;
   inset: auto;
+  box-sizing: border-box;
+  max-width: calc(100% - 16px);
   margin: 0;
   padding: 8px;
   border: 1px solid #e2e8f0;
@@ -154,12 +165,15 @@ ark-wysiwyg-viewer {
 .ark-wysiwyg__swatch:focus-visible { outline: 2px solid #6366f1; outline-offset: 1px; }
 .ark-wysiwyg__link {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
 .ark-wysiwyg__input {
+  box-sizing: border-box;
+  flex-grow: 1;
   width: 16rem;
-  max-width: 60vw;
+  max-width: 100%;
   height: 32px;
   padding: 0 8px;
   border: 1px solid #cbd5e1;
@@ -175,11 +189,13 @@ ark-wysiwyg-viewer {
   border-color: #475569;
   background: #0f172a;
 }
+.ark-wysiwyg[data-ark-theme="dark"] .ark-wysiwyg__input[aria-invalid="true"] { border-color: #f87171; }
 .ark-wysiwyg__error {
   margin: 6px 0 0;
   font-size: 12px;
   color: #dc2626;
 }
+.ark-wysiwyg[data-ark-theme="dark"] .ark-wysiwyg__error { color: #f87171; }
 
 /* ---------- Conteudo ---------- */
 .ark-wysiwyg__content {
@@ -191,8 +207,11 @@ ark-wysiwyg-viewer {
   border-color: #334155;
   background: #0f172a;
 }
+/* O anel do campo. O viewer nao e um campo: nele o foco e de um link do texto, que ja tem o seu. */
+.ark-wysiwyg__content:focus-within { outline: 2px solid #6366f1; outline-offset: 1px; }
 .ark-wysiwyg--viewer .ark-wysiwyg__content {
   border: none;
+  outline: none;
   background: transparent;
 }
 
@@ -253,6 +272,9 @@ ark-wysiwyg-viewer {
   height: auto;
   border-radius: 6px;
 }
+/* O ProseMirror deixa draggable="true" na midia tambem na leitura, e o Chromium tira da copia o que e arrastavel. */
+.ark-wysiwyg .ProseMirror[contenteditable="false"] img,
+.ark-wysiwyg .ProseMirror[contenteditable="false"] video { user-select: auto; }
 .ark-wysiwyg .ProseMirror img.ProseMirror-selectednode,
 .ark-wysiwyg .ProseMirror video.ProseMirror-selectednode {
   outline: 2px solid #6366f1;
@@ -266,8 +288,9 @@ ark-wysiwyg-viewer {
   float: left;
   height: 0;
   pointer-events: none;
-  color: #94a3b8;
+  color: #64748b;
 }
+.ark-wysiwyg[data-ark-theme="dark"] .ProseMirror p.is-editor-empty:first-child::before { color: #94a3b8; }
 `;
 
 /** Injeta o CSS base no <head> uma única vez. */

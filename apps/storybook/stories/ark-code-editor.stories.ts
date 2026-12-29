@@ -2081,6 +2081,135 @@ export const Properties = {
   }
 };
 
+// `focus()` rola a página até o editor, como num campo nativo, e a digitação segue do cursor.
+export const FocusMethod = {
+  tags: ["!autodocs"],
+  args: { language: "text", minHeight: "4rem", ariaLabel: "Nota", value: "abc" },
+  render: (args: StoryArgs) => {
+    const page = document.createElement("div");
+    const before = document.createElement("button");
+    before.textContent = "Antes";
+    before.style.cssText = "display: block; margin-bottom: 2000px";
+    page.append(before, createEditor(args));
+    return page;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const before = within(canvasElement).getByRole("button", { name: "Antes" });
+    const editor = canvasElement.querySelector("ark-code-editor") as ArkCodeEditor;
+    editor.view!.dispatch({ selection: { anchor: 2 } });
+    before.focus();
+    window.scrollTo(0, 0);
+
+    editor.focus({ preventScroll: true });
+    await expect(editor.view!.hasFocus).toBe(true);
+    await expect(window.scrollY).toBe(0);
+    before.focus();
+    editor.focus();
+    await expect(editor.getBoundingClientRect().top).toBeLessThan(window.innerHeight);
+    await userEvent.keyboard("X");
+    await waitFor(() => expect(editor.value).toBe("abXc"));
+    window.scrollTo(0, 0);
+  }
+};
+
+// Ao lado de um avatar o editor é o item da linha: uma linha comprida rola dentro dele, e a página não rola de lado.
+export const ShrinksInARow = {
+  args: { language: "text", readonly: true, minHeight: "4rem", ariaLabel: "Trecho" },
+  render: (args: StoryArgs) => {
+    const row = document.createElement("div");
+    row.style.cssText = "display: flex; gap: 12px; width: 280px";
+    const avatar = document.createElement("span");
+    avatar.style.cssText = "flex: none; width: 40px; height: 40px; border-radius: 50%; background: #cbd5e1";
+    const layer = document.createElement("style");
+    layer.textContent = "@layer utilities { .coluna-minima { min-width: 200px; } }";
+    const editor = createEditor({ ...args, value: "const caminho = buscarNoServidor(parametros).then(responder);" });
+    editor.style.flex = "1";
+    row.append(layer, avatar, editor);
+    return row;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-code-editor") as ArkCodeEditor;
+    const row = editor.parentElement!;
+    await expect(row.scrollWidth).toBe(row.clientWidth);
+    // Uma classe do app continua mandando na largura mínima.
+    editor.classList.add("coluna-minima");
+    await expect(getComputedStyle(editor).minWidth).toBe("200px");
+    editor.classList.remove("coluna-minima");
+  }
+};
+
+/** Desliga as regras da página que escondem `el`, como num app sem reset de CSS, e devolve quem as religa. */
+function withoutReset(el: HTMLElement): () => void {
+  const off: CSSStyleRule[] = [];
+  const visit = (rules: CSSRuleList | undefined): void => {
+    for (const rule of Array.from(rules ?? [])) {
+      if (rule instanceof CSSStyleRule && rule.style.display === "none" && el.matches(rule.selectorText))
+        off.push(rule);
+      visit((rule as CSSGroupingRule).cssRules);
+    }
+  };
+  for (const sheet of Array.from(document.styleSheets)) visit(sheet.cssRules);
+  for (const rule of off) rule.style.removeProperty("display");
+  return () => {
+    for (const rule of off) rule.style.setProperty("display", "none", "important");
+  };
+}
+
+// `hidden` esconde o editor também numa página sem reset, onde o `display` do próprio elemento venceria o do navegador.
+// Quando ele volta, o texto que recebeu escondido está desenhado, com cada número ao lado da sua linha.
+export const Hidden = {
+  tags: ["!autodocs"],
+  args: { language: "text", readonly: true, minHeight: "0", maxHeight: "12rem", ariaLabel: "Registro", value: "vazio" },
+  render: (args: StoryArgs) => createEditor(args),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-code-editor") as ArkCodeEditor;
+    const scroller = editor.querySelector(".cm-scroller") as HTMLElement;
+    const height = (): number => Math.round(editor.getBoundingClientRect().height);
+    const boxes = (selector: string): DOMRect[] =>
+      Array.from(editor.querySelectorAll(selector), (el) => el.getBoundingClientRect());
+    const fill = (count: number): void => {
+      editor.value = Array.from({ length: count }, (_, index) => `evento ${index + 1}`).join("\n");
+    };
+    /** As linhas desenhadas, quando cada uma está ao lado do seu número e a última chega ao fim do editor. */
+    const drawn = async (): Promise<DOMRect[]> => {
+      await waitFor(() => {
+        // O primeiro número é só o molde da largura da calha.
+        const numbers = boxes(".cm-lineNumbers .cm-gutterElement").slice(1);
+        const lines = boxes(".cm-line");
+        expect(numbers.map((box) => Math.round(box.top))).toEqual(lines.map((box) => Math.round(box.top)));
+        expect(lines[lines.length - 1].bottom).toBeGreaterThan(scroller.getBoundingClientRect().bottom - 10);
+      });
+      return boxes(".cm-line");
+    };
+
+    editor.hidden = true;
+    const restore = withoutReset(editor);
+    try {
+      await expect(getComputedStyle(editor).display).toBe("none");
+      await expect(height()).toBe(0);
+      fill(200);
+      editor.hidden = false;
+      await drawn();
+      await expect(height()).toBe(192);
+
+      editor.setAttribute("hidden", "");
+      await expect(getComputedStyle(editor).display).toBe("none");
+      fill(3);
+      editor.removeAttribute("hidden");
+      // O editor encolhe até as três linhas, sem sobra do texto anterior.
+      await expect(await drawn()).toHaveLength(3);
+      await expect(scroller.scrollHeight).toBe(scroller.clientHeight);
+
+      // `until-found` é do navegador, que mostra o elemento quando a busca da página acha o texto dele.
+      editor.setAttribute("hidden", "until-found");
+      await expect(getComputedStyle(editor).display).toBe("block");
+    } finally {
+      restore();
+      editor.removeAttribute("hidden");
+    }
+  }
+};
+
 // `aria-label` no host vira o nome do conteúdo editável, que é o `role="textbox"`; sem ele nada muda.
 export const AccessibleName = {
   args: { language: "json", minHeight: "4rem", ariaLabel: "Corpo da requisição", value: "{}" },

@@ -1,13 +1,16 @@
 import { setArkLocale } from "@tooark/core";
-import type {
-  ArkWysiwygContent,
-  ArkWysiwygEditor,
-  ArkWysiwygUploadError,
-  ArkWysiwygUploadResult,
-  ArkWysiwygViewer
+import type { ArkDialog } from "@tooark/web-components";
+import {
+  type ArkWysiwygContent,
+  type ArkWysiwygEditor,
+  type ArkWysiwygUploadError,
+  type ArkWysiwygUploadResult,
+  type ArkWysiwygViewer,
+  wysiwygCss
 } from "@tooark/wysiwyg";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, spyOn, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { colorContrast, textContrast } from "./contrast";
 import { waitForElement } from "./wait-for-element";
 
 const meta = {
@@ -134,6 +137,25 @@ function pasteInto(content: HTMLElement, fill: (data: DataTransfer) => void): vo
   Object.defineProperty(event, "clipboardData", { value: clipboardData });
   content.dispatchEvent(event);
 }
+
+/** A cópia de uma seleção que começa em `content`: se foi o editor que a montou, e com o quê. */
+function copyFrom(content: HTMLElement): { byEditor: boolean; text: string; images: number } {
+  const clipboardData = new DataTransfer();
+  const event = new Event("copy", { bubbles: true, cancelable: true });
+  Object.defineProperty(event, "clipboardData", { value: clipboardData });
+  content.dispatchEvent(event);
+  return {
+    byEditor: event.defaultPrevented,
+    text: clipboardData.getData("text/plain"),
+    images: clipboardData.getData("text/html").split("<img").length - 1
+  };
+}
+
+const paragraph = (text: string): ArkWysiwygContent => ({ type: "paragraph", content: [{ type: "text", text }] });
+
+const PHOTO: ArkWysiwygContent = { type: "image", attrs: { src: "/sample-image.svg", alt: "Foto" } };
+
+const LONG_URL = "https://exemplo.com.br/projetos/2026/relatorio-final-v2";
 
 /** Blocos do documento em texto: o de uma imagem é o `alt` entre colchetes. */
 const blocksOf = (editor: ArkWysiwygEditor): string[] =>
@@ -352,9 +374,134 @@ export const Links = {
 
     // Sem seleção, a URL é inserida como texto linkado.
     editor.editor?.chain().focus("end").run();
+    await nextFrame();
     await userEvent.click(canvas.getByRole("button", { name: "Link" }));
     await userEvent.type(canvas.getByRole("textbox", { name: "URL" }), "https://example.org/docs{Enter}");
     await waitFor(() => expect(content.querySelector("a")?.textContent).toBe("https://example.org/docs"));
+  }
+};
+
+// No celular em pé o painel de link quebra a linha e fica inteiro na tela, com o "Remover" à vista já na primeira vez.
+export const LinkPanelOnAPhone = {
+  tags: ["!autodocs"],
+  args: { toolbar: "marks,link" },
+  globals: { viewport: { value: "story" } },
+  parameters: {
+    layout: "fullscreen",
+    viewport: { options: { story: { name: "320 × 568", styles: { width: "320px", height: "568px" } } } }
+  },
+  render: (args: StoryArgs): HTMLElement => {
+    const wrap = document.createElement("div");
+    wrap.style.padding = "16px";
+    wrap.append(makeEditor(args));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const editor = canvasElement.querySelector("ark-wysiwyg-editor") as ArkWysiwygEditor;
+    const panel = editor.querySelector<HTMLElement>(".ark-wysiwyg__popover--link")!;
+    const openPanel = async (): Promise<HTMLElement> => {
+      await userEvent.click(canvas.getByRole("button", { name: "Link" }));
+      const url = await waitFor(() => canvas.getByRole("textbox", { name: "URL" }));
+      await waitFor(() => expect(url).toHaveFocus());
+      return url;
+    };
+    /** O que passa da margem de 8 px da tela, no painel e dentro dele. */
+    const cutOff = (): string[] =>
+      [panel, ...panel.querySelectorAll<HTMLElement>("input, button:not([hidden]), p:not([hidden])")]
+        .filter((el) => {
+          const box = el.getBoundingClientRect();
+          return box.left < 8 || box.right > window.innerWidth - 8;
+        })
+        .map((el) => el.textContent || el.localName);
+
+    await expect(window.innerWidth).toBe(320);
+    editor.editor?.state.doc.descendants((node, pos) => {
+      if (node.marks.some((mark) => mark.type.name === "link")) editor.editor?.commands.setTextSelection(pos + 1);
+    });
+    const url = await openPanel();
+    const remove = canvas.getByRole("button", { name: "Remover" });
+    await expect(remove).toBeVisible();
+    await expect(cutOff()).toEqual([]);
+
+    await userEvent.clear(url);
+    await userEvent.type(url, "javascript:alert(1){Enter}");
+    await expect(canvas.getByText("Informe um endereço http(s), mailto ou tel válido")).toBeVisible();
+    await expect(cutOff()).toEqual([]);
+    await userEvent.click(remove);
+    await waitFor(() => expect(contentOf(editor).querySelector("a")).toBeNull());
+    // O Tiptap repete o foco no quadro seguinte; sem esperar por ele, tiraria o foco do campo do painel reaberto.
+    await nextFrame();
+    await expect(contentOf(editor)).toHaveFocus();
+
+    // Um link novo não tem o que remover.
+    editor.editor?.commands.setTextSelection(1);
+    await openPanel();
+    await expect(canvas.queryByRole("button", { name: "Remover" })).toBeNull();
+    await expect(cutOff()).toEqual([]);
+    panel.hidePopover();
+
+    // Também numa página sem reset, onde o `display` do botão venceria o `hidden`.
+    const bare = document.createElement("iframe");
+    bare.title = "Página sem reset";
+    bare.srcdoc = `<style>${wysiwygCss}</style><button class="ark-wysiwyg__btn" hidden></button>`;
+    const loaded = new Promise((resolve) => bare.addEventListener("load", resolve, { once: true }));
+    canvasElement.append(bare);
+    await loaded;
+    const hidden = bare.contentDocument!.querySelector("button")!;
+    await expect(bare.contentWindow!.getComputedStyle(hidden).display).toBe("none");
+    bare.remove();
+  }
+};
+
+// Rolar a página ou girar o celular com o painel aberto: ele acompanha o botão e nunca sai da tela com o que se digitou.
+export const LinkPanelFollowsTheButton = {
+  tags: ["!autodocs"],
+  args: { toolbar: "marks,link" },
+  render: (args: StoryArgs): HTMLElement => {
+    const page = document.createElement("div");
+    page.style.padding = "150px 0 2000px 300px";
+    page.append(makeEditor(args));
+    return page;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const editor = canvasElement.querySelector("ark-wysiwyg-editor") as ArkWysiwygEditor;
+    const page = canvasElement.firstElementChild as HTMLElement;
+    const button = canvas.getByRole("button", { name: "Link" });
+    const panel = editor.querySelector<HTMLElement>(".ark-wysiwyg__popover--link")!;
+    /** Distância entre o painel e o canto de baixo do botão. */
+    const gap = (): number[] => {
+      const [from, to] = [button.getBoundingClientRect(), panel.getBoundingClientRect()];
+      return [Math.round(to.left - from.left), Math.round(to.top - from.bottom)];
+    };
+
+    await userEvent.click(button);
+    const url = await waitFor(() => canvas.getByRole("textbox", { name: "URL" }));
+    await waitFor(() => expect(url).toHaveFocus());
+    await expect(gap()).toEqual([0, 4]);
+    await userEvent.type(url, "tooark.com");
+
+    window.scrollTo(0, 100);
+    await waitFor(() => expect(gap()).toEqual([0, 4]));
+    page.style.paddingLeft = "0";
+    window.dispatchEvent(new Event("resize"));
+    await expect(gap()).toEqual([0, 4]);
+
+    // O botão saiu por cima: o painel para na borda.
+    window.scrollTo(0, 1500);
+    await waitFor(() => expect(button.getBoundingClientRect().bottom).toBeLessThan(0));
+    await waitFor(() => expect(panel.getBoundingClientRect().top).toBe(8));
+    await expect(url).toHaveValue("tooark.com");
+
+    // Refazer a barra tira da página o painel aberto, sem evento de fechamento: a janela deixa de o seguir.
+    const stopped = spyOn(window, "removeEventListener");
+    editor.setAttribute("lang", "en");
+    window.dispatchEvent(new Event("resize"));
+    const names = stopped.mock.calls.map(([name]) => name);
+    stopped.mockRestore();
+    await expect(names).toEqual(["resize", "scroll"]);
+    window.scrollTo(0, 0);
   }
 };
 
@@ -551,6 +698,61 @@ export const ToolbarKeyboard = {
   }
 };
 
+// WCAG: 4,5:1 no texto, 3:1 na borda que diz o estado e no anel de foco, nos dois temas.
+export const ContrastAndFocusRing = {
+  tags: ["!autodocs"],
+  args: { toolbar: "bold,link" },
+  render: (args: StoryArgs): HTMLElement => {
+    const wrap = document.createElement("div");
+    for (const theme of ["light", "dark"] as const) {
+      const side = document.createElement("div");
+      side.style.cssText = `padding: 16px; color-scheme: ${theme}; background: ${theme === "dark" ? "#0f172a" : "#fff"}`;
+      side.append(makeEditor({ ...args, theme }, null), makeViewer({ theme }));
+      wrap.append(side);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const wrap = canvasElement.firstElementChild as HTMLElement;
+    for (const side of Array.from(wrap.children) as HTMLElement[]) {
+      const canvas = within(side);
+      const editor = side.querySelector("ark-wysiwyg-editor") as ArkWysiwygEditor;
+      const content = contentOf(editor);
+      const empty = content.querySelector("p")!;
+      await expect(colorContrast(getComputedStyle(empty, "::before").color, empty)).toBeGreaterThanOrEqual(4.5);
+
+      const box = getComputedStyle(editor.querySelector(".ark-wysiwyg__content")!);
+      await expect(box.outlineStyle).toBe("none");
+      content.focus();
+      await expect(box.outlineStyle).toBe("solid");
+      await expect(colorContrast(box.outlineColor, side)).toBeGreaterThanOrEqual(3);
+
+      const bold = canvas.getByRole("button", { name: "Negrito" });
+      await userEvent.click(bold);
+      await expect(bold).toHaveAttribute("aria-pressed", "true");
+      const toolbar = canvas.getByRole("toolbar");
+      await waitFor(() =>
+        expect(colorContrast(getComputedStyle(bold).borderTopColor, toolbar)).toBeGreaterThanOrEqual(3)
+      );
+
+      await userEvent.click(canvas.getByRole("button", { name: "Link" }));
+      const url = await waitFor(() => canvas.getByRole("textbox", { name: "URL" }));
+      await waitFor(() => expect(url).toHaveFocus());
+      await userEvent.type(url, "javascript:alert(1){Enter}");
+      const message = canvas.getByText("Informe um endereço http(s), mailto ou tel válido");
+      await expect(textContrast(message)).toBeGreaterThanOrEqual(4.5);
+      const panel = editor.querySelector<HTMLElement>(".ark-wysiwyg__popover--link")!;
+      await expect(colorContrast(getComputedStyle(url).borderTopColor, panel)).toBeGreaterThanOrEqual(3);
+      panel.hidePopover();
+
+      // O viewer não é um campo: o foco num link do texto fica no link.
+      const viewer = side.querySelector("ark-wysiwyg-viewer")!;
+      viewer.querySelector("a")!.focus();
+      await expect(getComputedStyle(viewer.querySelector(".ark-wysiwyg__content")!).outlineStyle).toBe("none");
+    }
+  }
+};
+
 // O leitor de tela recebe o texto como o de uma página, e não como um campo de edição sem nome.
 export const Viewer = {
   render: (args: StoryArgs): HTMLElement => makeViewer(args),
@@ -562,6 +764,55 @@ export const Viewer = {
     await expect(canvas.getByRole("link", { name: "link" })).toBeVisible();
     // A tradução do navegador pula um editor; o texto de leitura ela alcança.
     await expect(canvasElement.querySelector(".ProseMirror")).toHaveAttribute("translate", "yes");
+  }
+};
+
+// Comentários em sequência: a cópia que sai de um deles leva o que está selecionado na tela, e não só a parte de dentro
+// ou um trecho selecionado antes.
+export const CopyOutsideTheText = {
+  tags: ["!autodocs"],
+  render: (args: StoryArgs): HTMLElement => {
+    const wrap = document.createElement("div");
+    const locked = makeEditor({ ...args, toolbar: "none" }, { type: "doc", content: [paragraph("Bia"), PHOTO] });
+    locked.setAttribute("editable", "false");
+    const footer = document.createElement("p");
+    footer.textContent = "Rodapé";
+    wrap.append(makeViewer(args, { type: "doc", content: [paragraph("Ana"), PHOTO] }), locked, footer);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const footer = canvasElement.firstElementChild!.lastElementChild!.firstChild!;
+    const select = (from: Node, to: Node): void =>
+      document.getSelection()!.setBaseAndExtent(from, 0, to, to.textContent!.length);
+
+    for (const content of canvasElement.querySelectorAll<HTMLElement>(".ProseMirror")) {
+      const name = content.querySelector("p")!.firstChild!;
+      // Toda dentro do texto, a cópia é do editor, que guarda a seleção um pouco depois da tela.
+      select(name, name);
+      await waitFor(() => expect(copyFrom(content)).toEqual({ byEditor: true, text: name.textContent, images: 0 }));
+      // Com uma ponta fora, nos dois sentidos, é do navegador.
+      for (const [from, to] of [
+        [name, footer],
+        [footer, name]
+      ]) {
+        select(from, to);
+        await nextFrame();
+        await expect(copyFrom(content)).toEqual({ byEditor: false, text: "", images: 0 });
+      }
+      // E leva as imagens: o Chromium tira da cópia o que é arrastável.
+      await expect(getComputedStyle(content.querySelector("img")!).userSelect).not.toBe("none");
+    }
+
+    // No editor liberado, a imagem volta a ser arrastável como outra qualquer.
+    const locked = canvasElement.querySelector("ark-wysiwyg-editor") as ArkWysiwygEditor;
+    locked.removeAttribute("editable");
+    const probe = document.createElement("span");
+    probe.draggable = true;
+    canvasElement.append(probe);
+    const image = contentOf(locked).querySelector("img")!;
+    await expect(getComputedStyle(image).userSelect).toBe(getComputedStyle(probe).userSelect);
+    probe.remove();
+    document.getSelection()!.removeAllRanges();
   }
 };
 
@@ -906,6 +1157,27 @@ export const StyleSelect = {
   }
 };
 
+// O @tailwindcss/forms tira a aparência nativa de todo `<select>` da página, e com ela a seta deste.
+export const StyleSelectKeepsItsArrow = {
+  tags: ["!autodocs"],
+  args: { toolbar: "style" },
+  render: (args: StoryArgs): HTMLElement => {
+    const wrap = document.createElement("div");
+    const plugin = document.createElement("style");
+    plugin.textContent = "@layer base { select { appearance: none; } }";
+    wrap.append(plugin, makeEditor(args));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const plain = document.createElement("select");
+    canvasElement.append(plain);
+    await expect(getComputedStyle(plain).appearance).toBe("none");
+    plain.remove();
+    const select = within(canvasElement).getByRole("combobox", { name: "Estilo do texto" });
+    await expect(getComputedStyle(select).appearance).not.toBe("none");
+  }
+};
+
 // Travar e destravar a edição não é uma edição: um app que salva a cada `ark-wysiwyg-change` entraria em laço.
 export const EditableEmitsNoChange = {
   args: { toolbar: "marks" },
@@ -926,6 +1198,102 @@ export const EditableEmitsNoChange = {
     await userEvent.click(content);
     await userEvent.keyboard("a");
     await waitFor(() => expect(changes).toBe(1));
+  }
+};
+
+// `editable="false"` é um campo só de leitura: o leitor de tela diz isso, o Tab chega ao texto, e Ctrl+A com Ctrl+C
+// levam o documento inteiro e nada da página.
+export const ReadOnlyEditor = {
+  args: { toolbar: "none" },
+  render: (args: StoryArgs): HTMLElement => {
+    const wrap = document.createElement("div");
+    const before = document.createElement("button");
+    before.textContent = "Antes";
+    const editor = makeEditor(args, { type: "doc", content: [PHOTO, paragraph("Contrato"), PHOTO] });
+    editor.setAttribute("editable", "false");
+    const after = document.createElement("p");
+    after.textContent = "Depois";
+    wrap.append(before, editor, after);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const editor = canvasElement.querySelector("ark-wysiwyg-editor") as ArkWysiwygEditor;
+    const content = canvas.getByRole("textbox", { name: "Texto" });
+    const selectAllKeys = /Mac|iP/.test(navigator.platform) ? "{Meta>}a{/Meta}" : "{Control>}a{/Control}";
+    await expect(content).toHaveAttribute("aria-readonly", "true");
+
+    canvas.getByRole("button", { name: "Antes" }).focus();
+    await userEvent.tab();
+    await expect(content).toHaveFocus();
+    await userEvent.keyboard(selectAllKeys);
+    // O Firefox conta também o texto alternativo das imagens.
+    await expect(document.getSelection()!.toString().replaceAll("Foto", "").trim()).toBe("Contrato");
+    await expect(copyFrom(content)).toEqual({ byEditor: true, text: expect.stringContaining("Contrato"), images: 2 });
+    // O `selectionchange` chega depois, e não pode encolher a seleção de volta ao texto.
+    await nextFrame();
+    await nextFrame();
+    await expect(copyFrom(content).images).toBe(2);
+
+    editor.removeAttribute("editable");
+    await expect(content).not.toHaveAttribute("aria-readonly");
+    await expect(content).toHaveAttribute("tabindex", "0");
+    editor.setAttribute("editable", "false");
+    await expect(content).toHaveAttribute("aria-readonly", "true");
+    // O viewer é um trecho da página: nada disso vale nele.
+    const viewer = makeViewer({});
+    canvasElement.append(viewer);
+    await expect(viewer.querySelector(".ProseMirror")).not.toHaveAttribute("aria-readonly");
+    await expect(viewer.querySelector(".ProseMirror")).not.toHaveAttribute("tabindex");
+    viewer.remove();
+  }
+};
+
+// `focus()` no elemento leva ao texto, como num campo nativo: a página rola até ele, e a digitação segue do cursor.
+export const FocusMethod = {
+  tags: ["!autodocs"],
+  args: { toolbar: "marks" },
+  render: (args: StoryArgs): HTMLElement => {
+    const page = document.createElement("div");
+    const before = document.createElement("button");
+    before.textContent = "Antes";
+    before.style.cssText = "display: block; margin-bottom: 2000px";
+    page.append(before, makeEditor(args, { type: "doc", content: [paragraph("abc")] }));
+    return page;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const before = within(canvasElement).getByRole("button", { name: "Antes" });
+    const editor = canvasElement.querySelector("ark-wysiwyg-editor") as ArkWysiwygEditor;
+    const content = contentOf(editor);
+    editor.editor?.commands.setTextSelection(3);
+    before.focus();
+    window.scrollTo(0, 0);
+
+    editor.focus({ preventScroll: true });
+    await expect(content).toHaveFocus();
+    await expect(window.scrollY).toBe(0);
+    before.focus();
+    editor.focus();
+    await userEvent.keyboard("X");
+    await waitFor(() => expect(content).toHaveTextContent("abXc"));
+    await expect(content.getBoundingClientRect().top).toBeLessThan(window.innerHeight);
+
+    // Com `autofocus` num diálogo, a primeira palavra entra no texto. No botão de fechar, o espaço fecharia tudo.
+    const dialog = document.createElement("ark-dialog") as ArkDialog;
+    dialog.setAttribute("label", "Nota");
+    const note = makeEditor({}, null);
+    note.setAttribute("autofocus", "");
+    dialog.append(note);
+    canvasElement.append(dialog);
+    dialog.show();
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    await userEvent.keyboard("uma nota");
+    await waitFor(() => expect(contentOf(note)).toHaveTextContent("uma nota"));
+    await expect(dialog.open).toBe(true);
+    dialog.close();
+    await waitFor(() => expect(dialog).not.toHaveAttribute("data-ark-state"));
+    dialog.remove();
+    window.scrollTo(0, 0);
   }
 };
 
@@ -1035,6 +1403,38 @@ export const HostWidth = {
       const el = canvasElement.querySelector(tag) as HTMLElement;
       await waitFor(() => expect(getComputedStyle(el).display).toBe("block"));
       await expect(Math.round(el.getBoundingClientRect().width)).toBe(420);
+    }
+  }
+};
+
+// Ao lado de um avatar o host é o item da linha: um link comprido quebra dentro dele, e a página não rola de lado.
+export const ShrinksInARow = {
+  render: (): HTMLElement => {
+    const wrap = document.createElement("div");
+    const layer = document.createElement("style");
+    layer.textContent = "@layer utilities { .coluna-minima { min-width: 200px; } }";
+    wrap.append(layer);
+    const content: ArkWysiwygContent = { type: "doc", content: [paragraph(LONG_URL)] };
+    for (const host of [makeViewer({}, content), makeEditor({ toolbar: "none" }, content)]) {
+      const row = document.createElement("div");
+      row.style.cssText = "display: flex; gap: 12px; width: 280px; margin-bottom: 16px";
+      const avatar = document.createElement("span");
+      avatar.style.cssText = "flex: none; width: 40px; height: 40px; border-radius: 50%; background: #cbd5e1";
+      host.style.flex = "1";
+      row.append(avatar, host);
+      wrap.append(row);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const host of canvasElement.querySelectorAll<HTMLElement>("ark-wysiwyg-viewer, ark-wysiwyg-editor")) {
+      const row = host.parentElement!;
+      await expect(host).toHaveTextContent(LONG_URL);
+      await expect(row.scrollWidth).toBe(row.clientWidth);
+      // Uma classe do app continua mandando na largura mínima.
+      host.className = "coluna-minima";
+      await expect(getComputedStyle(host).minWidth).toBe("200px");
+      host.className = "";
     }
   }
 };

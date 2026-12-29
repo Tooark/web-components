@@ -1,6 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import { ARK_SIZE_CSS, type ArkSize, type ArkThemeSelected, observeColorScheme } from "@tooark/tokens";
 import { type ArkCodeEditorInstance, boundaryText, createCodeEditor, lineEndingOf } from "../engine";
+import { ensureHostStyles } from "../host-styles";
 import type {
   ArkCodeCompletion,
   ArkCodeCompletionSource,
@@ -379,6 +380,7 @@ export class ArkCodeEditor extends HTMLElementBase {
 
   connectedCallback(): void {
     upgradeProperties(this);
+    ensureHostStyles();
     // O atributo `value` só dá o texto inicial; depois a propriedade manda.
     if (!this.instance && !this.pendingValue && this.hasAttribute("value")) {
       this.pendingValue = this.getAttribute("value") ?? "";
@@ -416,9 +418,9 @@ export class ArkCodeEditor extends HTMLElementBase {
     if (name === "testid") this.applyHooks();
   }
 
-  /** Foca o editor. */
-  focus(): void {
-    this.instance?.focus();
+  /** Foca o editor, com o cursor onde estava. A página rola até ele, salvo com `{ preventScroll: true }`. */
+  focus(options?: FocusOptions): void {
+    this.instance?.focus(options);
   }
 
   /**
