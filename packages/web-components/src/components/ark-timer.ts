@@ -1,5 +1,15 @@
-import { type ArkLocale, type ArkSize, announce, coerceBooleanAttr, getArkLocale, resolveLocale } from "@tooark/core";
+import {
+  type ArkLocale,
+  type ArkSize,
+  announce,
+  coerceBooleanAttr,
+  en,
+  getArkLocale,
+  resolveIntlLocale,
+  resolveLocale
+} from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { intlFormat } from "./intl-format";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -33,10 +43,11 @@ function parseDuration(value: string | null): number | null {
 
 /**
  * Temporizador: o PRÓPRIO host é um `role="timer"` com o tempo em `mm:ss` (`h:mm:ss` a partir de uma hora). Com
- * `duration` (segundos, `mm:ss` ou `hh:mm:ss`) ou `deadline` (uma hora absoluta, para o app sincronizar com o servidor)
- * conta para trás e para em zero com `ark-expire`; sem os dois, conta para cima (cronômetro). `running` liga e desliga
- * (refletido), `warn-at` (segundos) muda a cor perto do fim, e `announce-at` (segundos separados por vírgula; padrão o
- * `warn-at`) anuncia o que falta nesses marcos, nunca a cada segundo. Emite `ark-tick` a cada segundo.
+ * `duration` (segundos, `mm:ss` ou `hh:mm:ss`) ou `deadline` (uma hora absoluta, para o app sincronizar com o servidor;
+ * vazia ou inválida, vale como ausente) conta para trás e para em zero com `ark-expire`, também quando já começa em zero;
+ * sem os dois, conta para cima (cronômetro). `running` liga e desliga (refletido), `warn-at` (segundos) muda a cor perto
+ * do fim, e `announce-at` (segundos separados por vírgula; padrão o `warn-at`) anuncia o que falta ao passar por esses
+ * marcos, nunca a cada segundo. Emite `ark-tick` a cada segundo mostrado.
  */
 export class ArkTimer extends HTMLElementBase {
   static readonly tagName = "ark-timer";
@@ -150,8 +161,14 @@ export class ArkTimer extends HTMLElementBase {
 
   // --- Tempo ---
 
+  /** O `deadline` em ms; null sem ele. Vazio ou inválido (o que um formulário manda quando não há prazo) é sem ele. */
+  private deadlineMs(): number | null {
+    const at = Date.parse(this.getAttribute("deadline") ?? "");
+    return Number.isFinite(at) ? at : null;
+  }
+
   private countsDown(): boolean {
-    return this.getAttribute("deadline") !== null || this.duration !== null;
+    return this.deadlineMs() !== null || this.duration !== null;
   }
 
   private elapsedMs(): number {
@@ -160,11 +177,8 @@ export class ArkTimer extends HTMLElementBase {
 
   /** Milissegundos mostrados: os que faltam na regressiva, os que passaram no cronômetro. */
   private currentMs(): number {
-    const deadline = this.getAttribute("deadline");
-    if (deadline !== null) {
-      const at = Date.parse(deadline);
-      return Number.isFinite(at) ? Math.max(0, at - Date.now()) : 0;
-    }
+    const deadline = this.deadlineMs();
+    if (deadline !== null) return Math.max(0, deadline - Date.now());
     const duration = this.duration;
     if (duration !== null) return Math.max(0, duration * 1000 - this.elapsedMs());
     return this.elapsedMs();
@@ -173,7 +187,7 @@ export class ArkTimer extends HTMLElementBase {
   private syncRunning(): void {
     if (this.running && !this.expired) {
       if (this.startedAt === null) this.startedAt = Date.now();
-      if (this.interval === null) this.interval = setInterval(() => this.render(), TICK_MS);
+      if (this.interval === null) this.interval = setInterval(this.tick, TICK_MS);
     } else {
       if (this.startedAt !== null) this.accumulated += Date.now() - this.startedAt;
       this.startedAt = null;
@@ -182,9 +196,26 @@ export class ArkTimer extends HTMLElementBase {
     this.render();
   }
 
+  // Uma contagem que já começa em zero (prazo vencido, `duration="0"`) não passa por uma mudança de segundo: quem a
+  // encerra é o tique. No connectedCallback seria cedo demais, porque um wrapper só ouve o elemento depois de montar.
+  private readonly tick = (): void => {
+    this.render();
+    if (this.running && this.countsDown() && this.currentMs() === 0) this.expire();
+  };
+
   private stopInterval(): void {
     if (this.interval !== null) clearInterval(this.interval);
     this.interval = null;
+  }
+
+  // O fim da contagem regressiva, uma vez só até o próximo `reset()`.
+  private expire(): void {
+    if (this.expired) return;
+    this.expired = true;
+    this.setRunning(false);
+    this.syncRunning();
+    announce(this.getLocale().timeUp, "assertive");
+    this.dispatchEvent(new CustomEvent("ark-expire", { bubbles: true, composed: true }));
   }
 
   private setRunning(next: boolean): void {
@@ -205,28 +236,31 @@ export class ArkTimer extends HTMLElementBase {
     return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
   }
 
-  // O tempo por extenso para o anúncio ("5 minutos", "1 minuto e 30 segundos"), no idioma do componente.
-  private spokenDuration(totalSeconds: number): string {
-    const lang = this.getAttribute("lang") || getArkLocale().lang || "en";
-    const locale = lang === "custom" ? undefined : lang;
+  // O tempo por extenso para o anúncio ("5 minutos", "1 minuto e 30 segundos"), no idioma da frase em que ele entra. A
+  // frase sai em inglês num idioma sem tabela (`fr`) e sem frase do app: a duração em francês faria duas línguas numa só.
+  private spokenDuration(totalSeconds: number, phrase: string): string {
+    const lang = this.getAttribute("lang") || getArkLocale().lang;
+    const tag = resolveIntlLocale(lang);
+    // `custom` com a frase do app: a duração segue o idioma do navegador.
+    let locale = lang === "custom" ? undefined : tag;
+    if (phrase === en.timeRemaining) locale = /^en\b/.test(tag) ? tag : "en";
     const units: Array<[Intl.NumberFormatOptions["unit"], number]> = [
       ["hour", Math.floor(totalSeconds / 3600)],
       ["minute", Math.floor((totalSeconds % 3600) / 60)],
       ["second", totalSeconds % 60]
     ];
-    const parts = units
-      .filter(([, amount]) => amount > 0)
-      .map(([unit, amount]) =>
-        new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "long" }).format(amount)
-      );
-    if (parts.length === 0)
-      return new Intl.NumberFormat(locale, { style: "unit", unit: "second", unitDisplay: "long" }).format(0);
-    // Intl.ListFormat é ES2021, fora do `lib` do build: lido com tipo local, e sem ele as partes vão separadas.
-    const ListFormat = (Intl as unknown as { ListFormat?: ArkListFormatConstructor }).ListFormat;
     try {
-      return ListFormat ? new ListFormat(locale, { type: "conjunction" }).format(parts) : parts.join(" ");
+      const parts = units
+        .filter(([, amount]) => amount > 0)
+        .map(([unit, amount]) =>
+          intlFormat(Intl.NumberFormat, locale, { style: "unit", unit, unitDisplay: "long" }).format(amount)
+        );
+      // Intl.ListFormat é ES2021, fora do `lib` do build: lido com tipo local, e sem ele as partes vão separadas.
+      const ListFormat = (Intl as unknown as { ListFormat?: ArkListFormatConstructor }).ListFormat;
+      return ListFormat ? intlFormat(ListFormat, locale, { type: "conjunction" }).format(parts) : parts.join(" ");
     } catch {
-      return parts.join(" ");
+      // Um Intl sem as unidades (um polyfill): o aviso sai com o tempo do relógio, em vez de se perder.
+      return this.formatClock(totalSeconds);
     }
   }
 
@@ -270,17 +304,15 @@ export class ArkTimer extends HTMLElementBase {
     if (!this.running) return;
     this.dispatchEvent(new CustomEvent("ark-tick", { detail: { seconds: second }, bubbles: true, composed: true }));
     if (!down || previous === null) return;
-    const locale = this.getLocale();
-    if (second === 0 && !this.expired) {
-      this.expired = true;
-      this.setRunning(false);
-      this.syncRunning();
-      announce(locale.timeUp, "assertive");
-      this.dispatchEvent(new CustomEvent("ark-expire", { bubbles: true, composed: true }));
+    if (second === 0) {
+      this.expire();
       return;
     }
-    if (this.announceAt().includes(second)) {
-      announce(locale.timeRemaining.replace("{time}", this.spokenDuration(second)), "polite");
+    // O marco conta quando é cruzado: depois de um salto do relógio (o computador voltou da suspensão, a página travou) o
+    // segundo dele não é mostrado, e o aviso diz o tempo que falta de verdade.
+    if (this.announceAt().some((mark) => previous > mark && mark >= second)) {
+      const phrase = this.getLocale().timeRemaining;
+      announce(phrase.replace("{time}", this.spokenDuration(second, phrase)), "polite");
     }
   }
 

@@ -1,9 +1,11 @@
-import { type ArkTimeFormat, getArkLocale } from "@tooark/core";
+import { type ArkTimeFormat, getArkLocale, resolveIntlLocale } from "@tooark/core";
 import { parseLocalDateTime } from "./date-utils";
 import { HTMLElementBase } from "./html-element-base";
+import { intlFormat } from "./intl-format";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
+import { followClock, refreshIn, unfollowClock } from "./time-clock";
 import { upgradeProperties } from "./upgrade-properties";
 
 const SECOND = 1000;
@@ -44,6 +46,15 @@ function startOfDay(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
+// Só o que mudou vai ao DOM: a cada segundo, quase tudo num ark-time continua igual.
+function syncAttr(el: Element, name: string, value: string | null): void {
+  if (el.getAttribute(name) !== value) reflectAttr(el, name, value);
+}
+
+function syncText(el: Element, text: string): void {
+  if (el.textContent !== text) el.textContent = text;
+}
+
 /**
  * Data e hora formatadas pelo idioma (`Intl`), relativas a agora ("há 3 minutos", "ontem") ou absolutas. O
  * conteúdo é um `<time datetime>` próprio, com a data completa no `title`; no formato relativo o texto se atualiza
@@ -55,7 +66,6 @@ export class ArkTime extends HTMLElementBase {
   static readonly tagName = "ark-time";
 
   private timeEl: HTMLTimeElement | null = null;
-  private timer: number | null = null;
 
   static get observedAttributes(): string[] {
     return ["datetime", "format", "lang", "testid"];
@@ -69,14 +79,13 @@ export class ArkTime extends HTMLElementBase {
       this.appendChild(time);
       this.timeEl = time;
     }
-    document.addEventListener("visibilitychange", this.handleVisibility);
+    followClock(this.update);
     this.update();
   }
 
   disconnectedCallback(): void {
     unfollowArkLocale(this);
-    document.removeEventListener("visibilitychange", this.handleVisibility);
-    this.clearTimer();
+    unfollowClock(this.update);
   }
 
   attributeChangedCallback(): void {
@@ -119,31 +128,12 @@ export class ArkTime extends HTMLElementBase {
 
   /** Tag de idioma para o Intl: o `lang` próprio, senão o de setArkLocale(); uma que o Intl não conheça vira "en". */
   private locale(): string {
-    const tag = this.getAttribute("lang") || getArkLocale().lang;
-    try {
-      return Intl.DateTimeFormat.supportedLocalesOf(tag).length > 0 ? tag : "en";
-    } catch {
-      return "en";
-    }
-  }
-
-  private readonly handleVisibility = (): void => {
-    if (!this.isConnected) return;
-    if (document.hidden) {
-      this.clearTimer();
-    } else {
-      this.update();
-    }
-  };
-
-  private clearTimer(): void {
-    if (this.timer !== null) window.clearTimeout(this.timer);
-    this.timer = null;
+    return resolveIntlLocale(this.getAttribute("lang") || getArkLocale().lang);
   }
 
   // Texto relativo e quando ele muda: o valor é truncado na unidade, então muda na próxima fronteira dela.
   private relative(parsed: ParsedTime, locale: string): { text: string; next: number } {
-    const format = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+    const format = intlFormat(Intl.RelativeTimeFormat, locale, { numeric: "auto" });
     const now = Date.now();
     if (parsed.dateOnly) {
       const days = Math.round((startOfDay(parsed.date) - startOfDay(new Date(now))) / DAY);
@@ -163,10 +153,10 @@ export class ArkTime extends HTMLElementBase {
     return { text: format.format(Math.trunc(diff / size), unit), next };
   }
 
-  private update(): void {
+  private readonly update = (): void => {
     const time = this.timeEl;
     if (!time) return;
-    this.clearTimer();
+    refreshIn(this.update, Number.POSITIVE_INFINITY);
     const parsed = parseTime(this.getAttribute("datetime"));
     const locale = this.locale();
 
@@ -174,24 +164,21 @@ export class ArkTime extends HTMLElementBase {
     applyTestHooks(this, "time", time, "value");
 
     if (!parsed) {
-      time.textContent = "";
-      time.removeAttribute("datetime");
-      time.removeAttribute("title");
+      syncText(time, "");
+      syncAttr(time, "datetime", null);
+      syncAttr(time, "title", null);
       return;
     }
 
     const raw = this.getAttribute("datetime")?.trim() || "";
-    time.setAttribute("datetime", parsed.dateOnly ? raw : parsed.date.toISOString());
-    const full = new Intl.DateTimeFormat(
+    syncAttr(time, "datetime", parsed.dateOnly ? raw : parsed.date.toISOString());
+    const full = intlFormat(
+      Intl.DateTimeFormat,
       locale,
       parsed.dateOnly ? { dateStyle: "full" } : { dateStyle: "full", timeStyle: "short" }
     ).format(parsed.date);
     // O title do próprio host vence: o da data completa só entra sem ele.
-    if (this.hasAttribute("title")) {
-      time.removeAttribute("title");
-    } else {
-      time.setAttribute("title", full);
-    }
+    syncAttr(time, "title", this.hasAttribute("title") ? null : full);
 
     const format = this.format;
     if (format !== "relative") {
@@ -201,16 +188,14 @@ export class ArkTime extends HTMLElementBase {
           : format === "time"
             ? { timeStyle: "short" }
             : { dateStyle: "medium", timeStyle: "short" };
-      time.textContent = new Intl.DateTimeFormat(locale, options).format(parsed.date);
+      syncText(time, intlFormat(Intl.DateTimeFormat, locale, options).format(parsed.date));
       return;
     }
 
     const { text, next } = this.relative(parsed, locale);
-    time.textContent = text;
-    // Fora do documento ou com a aba oculta não agenda: a volta (connectedCallback, visibilitychange) atualiza.
-    if (!this.isConnected || document.hidden) return;
-    this.timer = window.setTimeout(() => this.update(), Math.min(Math.max(next, SECOND), HOUR));
-  }
+    syncText(time, text);
+    refreshIn(this.update, Math.min(Math.max(next, SECOND), HOUR));
+  };
 }
 
 export default ArkTime;

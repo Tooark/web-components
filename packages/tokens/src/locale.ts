@@ -75,3 +75,21 @@ export function observeArkLocale(onChange: (setting: ArkLocaleSetting) => void):
   window.addEventListener(CHANGE_EVENT, listener);
   return () => window.removeEventListener(CHANGE_EVENT, listener);
 }
+
+/**
+ * Tag de idioma pronta para o `Intl`, que lança com o sublinhado de `pt_BR` (a forma de Java, PHP e gettext) e troca uma
+ * tag desconhecida pelo idioma do navegador. O sublinhado vira hífen; uma tag que o `Intl` não aceita ou não conhece vale
+ * pelo idioma base dela (`pt_BR.UTF-8` vira `pt`, como nas strings) e, sem ele, por "en". Nunca lança.
+ */
+export function resolveIntlLocale(lang: string | null | undefined): string {
+  const tag = (lang ?? "").trim().replace(/_/g, "-");
+  for (const candidate of [tag, tag.split("-")[0]]) {
+    try {
+      const [known] = Intl.DateTimeFormat.supportedLocalesOf(candidate);
+      if (known) return known;
+    } catch {
+      // Tag malformada: vale a tentativa seguinte.
+    }
+  }
+  return "en";
+}

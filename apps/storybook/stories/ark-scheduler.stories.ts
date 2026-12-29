@@ -1,4 +1,5 @@
 import type { ArkIntent, ArkSchedulerEvent, ArkSchedulerView, ArkTheme } from "@tooark/core";
+import type { ArkScheduler } from "@tooark/web-components";
 import { expect, spyOn, userEvent, waitFor } from "storybook/test";
 import { withDocs } from "./arg-docs";
 import { textContrast } from "./contrast";
@@ -596,6 +597,146 @@ export const AnnouncesPeriod = {
     await userEvent.click(canvasElement.querySelector('[data-ark="scheduler-next"]')!);
     await expect(titleText()).not.toBe(before);
     await waitFor(() => expect(announcer()).toContain(titleText()));
+  }
+};
+
+// A mesma terça com cinco eventos (no mês, dois ficam no "+2"), um deles sem `id`, e uma viagem de quatro dias.
+const BUSY_WEEK: ArkSchedulerEvent[] = [
+  { id: "trip", title: "Viagem", start: "2026-03-09", end: "2026-03-12", allDay: true },
+  { id: "plan", title: "Planejamento", start: "2026-03-10T09:00", end: "2026-03-10T10:00" },
+  { title: "Sem id", start: "2026-03-10T11:00", end: "2026-03-10T12:00" },
+  { id: "review", title: "Revisão", start: "2026-03-10T13:00", end: "2026-03-10T14:00" },
+  { id: "retro", title: "Retrospectiva", start: "2026-03-10T15:00", end: "2026-03-10T16:00" }
+];
+
+// Cada período e cada visão refazem a agenda inteira, e o foco segue no botão acionado: o segundo Enter avança de novo,
+// sem voltar ao botão com o Tab. O teclado é o de verdade, porque o foco muda no meio da tecla.
+export const NavigationKeepsFocus = {
+  render: () => createScheduler({ view: "week", date: "2026-03-10", events: BUSY_WEEK }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const { userEvent: real } = await import("vitest/browser");
+    const scheduler = canvasElement.querySelector("ark-scheduler") as ArkScheduler;
+    const part = (name: string): HTMLElement =>
+      scheduler.querySelector(`[data-ark="scheduler-${name}"]`) as HTMLElement;
+    const shown = (): string => `${scheduler.view} ${scheduler.date}`;
+    const press = async (key: string, from: string, now: string, focused = from): Promise<void> => {
+      await real.keyboard(key);
+      const active = document.activeElement;
+      await expect(
+        { now: shown(), focused: active?.getAttribute("data-ark"), ring: active?.matches(":focus-visible") },
+        `${key} em ${from}`
+      ).toEqual({ now, focused: `scheduler-${focused}`, ring: true });
+      await expect(active).toBe(part(focused));
+    };
+
+    part("next").focus();
+    await press("{Enter}", "next", "week 2026-03-17");
+    await press("{Enter}", "next", "week 2026-03-24");
+    part("prev").focus();
+    await press("[Space]", "prev", "week 2026-03-17");
+    await press("[Space]", "prev", "week 2026-03-10");
+    part("view-month").focus();
+    await press("{Enter}", "view-month", "month 2026-03-10");
+    // O "+2" não existe na visão do dia: o foco vai ao botão dela.
+    part("event-more").focus();
+    await press("{Enter}", "event-more", "day 2026-03-10", "view-day");
+    part("view-agenda").focus();
+    await press("[Space]", "view-agenda", "agenda 2026-03-10");
+    part("today").focus();
+    await press("{Enter}", "today", `agenda ${day(0)}`);
+
+    // Sem a visão do dia no seletor, sobra o botão de hoje.
+    scheduler.setAttribute("views", "month");
+    scheduler.view = "month";
+    scheduler.date = "2026-03-10";
+    part("event-more").focus();
+    await press("{Enter}", "event-more", "day 2026-03-10", "today");
+  }
+};
+
+// Uma lista nova de `events` com o foco num evento: ele segue no mesmo evento, também sem `id`, no mesmo dia de um evento
+// longo e no número do dia. O app que carrega cada período pelo `ark-range-change` faz essa troca a cada passo.
+export const NewEventsKeepFocus = {
+  render: () => {
+    const wrap = document.createElement("div");
+    const outside = document.createElement("button");
+    outside.type = "button";
+    outside.textContent = "Fora da agenda";
+    wrap.append(createScheduler({ view: "week", date: "2026-03-10", events: BUSY_WEEK }), outside);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const scheduler = canvasElement.querySelector("ark-scheduler") as ArkScheduler;
+    const named = (name: string): HTMLElement[] =>
+      Array.from(scheduler.querySelectorAll<HTMLElement>("button")).filter((el) =>
+        el.getAttribute("aria-label")?.startsWith(name)
+      );
+    // Nome da peça com o foco, com a posição dela entre as de mesmo nome.
+    const focused = (): string => {
+      const active = document.activeElement as HTMLElement;
+      const label = active.getAttribute("aria-label");
+      return label ? `${label} (${named(label).indexOf(active)})` : (active.getAttribute("data-ark") ?? active.tagName);
+    };
+    /** Troca `events` com o foco na peça de nome `name` e diz onde ele estava e onde ficou. */
+    const swap = (name: string, events: ArkSchedulerEvent[], nth = 0): { before: string; after: string } => {
+      scheduler.events = BUSY_WEEK;
+      named(name)[nth].focus();
+      const before = focused();
+      scheduler.events = events;
+      return { before, after: focused() };
+    };
+    // Entra antes dos outros do dia, e empurra a posição de todos.
+    const early = { id: "early", title: "Café", start: "2026-03-10T08:00", end: "2026-03-10T08:30" };
+
+    for (const view of ["week", "day", "agenda"] as const) {
+      scheduler.view = view;
+      for (const title of ["Revisão", "Sem id"]) {
+        const { before, after } = swap(title, [early, ...BUSY_WEEK]);
+        await expect(before).toContain(title);
+        await expect(after, view).toBe(before);
+      }
+    }
+    // Quatro dias na faixa de dia inteiro da semana e quatro células no mês, onde o número do dia também recebe o foco.
+    scheduler.view = "week";
+    await expect(swap("Viagem", [early, ...BUSY_WEEK], 2)).toEqual({
+      before: "Viagem, Dia inteiro (2)",
+      after: "Viagem, Dia inteiro (2)"
+    });
+    scheduler.view = "month";
+    await expect(swap("Viagem", [early, ...BUSY_WEEK], 2).after).toBe("Viagem, Dia inteiro (2)");
+    await expect(swap("18 Março", []).after).toBe("18 Março 2026 (0)");
+
+    // O evento que saiu dá o foco ao que ficou no lugar dele; sem nenhum no dia, ele vai ao botão da visão atual.
+    scheduler.view = "day";
+    const without = BUSY_WEEK.filter((event) => event.title !== "Sem id");
+    await expect(swap("Sem id", without).after).toContain("Revisão");
+    await expect(swap("Sem id", []).after).toBe("scheduler-view-day");
+
+    // O app que carrega cada período troca os eventos no meio da navegação.
+    scheduler.addEventListener("ark-range-change", () => {
+      scheduler.events = BUSY_WEEK;
+    });
+    const next = scheduler.querySelector('[data-ark="scheduler-next"]') as HTMLElement;
+    next.focus();
+    next.click();
+    await expect(document.activeElement).toHaveAttribute("data-ark", "scheduler-next");
+
+    // Com o foco fora da agenda, ela não o toma.
+    const outside = scheduler.nextElementSibling as HTMLElement;
+    outside.focus();
+    scheduler.events = BUSY_WEEK.slice(0, 1);
+    await expect(document.activeElement).toHaveTextContent("Fora da agenda");
+
+    // Dentro de um shadow root, o elemento com o foco é o dele, e não o do documento.
+    const shadow = document.createElement("div").attachShadow({ mode: "open" });
+    canvasElement.append(shadow.host);
+    shadow.append(createScheduler({ view: "week", date: "2026-03-10", events: BUSY_WEEK }));
+    const inner = shadow.querySelector('[data-ark="scheduler-next"]') as HTMLElement;
+    inner.focus();
+    inner.click();
+    await expect(inner.isConnected).toBe(false);
+    await expect(shadow.activeElement).toHaveAttribute("data-ark", "scheduler-next");
+    shadow.host.remove();
   }
 };
 

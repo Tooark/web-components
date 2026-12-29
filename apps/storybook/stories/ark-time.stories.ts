@@ -1,6 +1,6 @@
 import type { ArkTimeFormat } from "@tooark/core";
 import type { ArkTime } from "@tooark/web-components";
-import { expect, waitFor } from "storybook/test";
+import { expect, spyOn, waitFor } from "storybook/test";
 import { withDocs } from "./arg-docs";
 import { controlClock } from "./clock";
 
@@ -241,6 +241,81 @@ export const RelativeUpdates = {
       clock.restore();
       delete (document as { hidden?: boolean }).hidden;
       expect(Object.getOwnPropertyDescriptor(Document.prototype, "hidden")).toEqual(descriptor);
+    }
+  }
+};
+
+// Uma lista com muitas datas divide os formatadores do `Intl`, o timer e o ouvinte da aba: um de cada, e não um por data.
+export const ManyDatesShareTheWork = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const list = canvasElement.firstElementChild as HTMLElement;
+    const clock = controlClock();
+    const real = {
+      DateTimeFormat: Intl.DateTimeFormat,
+      RelativeTimeFormat: Intl.RelativeTimeFormat,
+      setTimeout: window.setTimeout,
+      getTimezoneOffset: Date.prototype.getTimezoneOffset
+    };
+    let calls: string[] = [];
+    const counted = <T extends object>(name: string, target: T): T =>
+      new Proxy(target, {
+        construct: (Constructor, args, newTarget) => {
+          calls.push(name);
+          return Reflect.construct(Constructor as never, args, newTarget);
+        }
+      });
+    const listen = spyOn(document, "addEventListener");
+    const unlisten = spyOn(document, "removeEventListener");
+    const tabListeners = (spy: typeof listen | typeof unlisten): number =>
+      spy.mock.calls.filter(([type]) => type === "visibilitychange").length;
+    // O que muda na página durante `change`: os formatadores montados e os timers.
+    const during = (change: () => void): string[] => {
+      calls = [];
+      Object.assign(window, {
+        setTimeout: (run: () => void, ms: number) => {
+          calls.push("setTimeout");
+          return real.setTimeout.call(window, run, ms);
+        }
+      });
+      change();
+      Object.assign(window, { setTimeout: real.setTimeout });
+      return calls.sort();
+    };
+    const ages = Array.from({ length: 30 }, (_, index) => index + 1);
+    const shown = (): string[] => Array.from(list.children, text);
+    const secondsAgo = (extra: number): string[] =>
+      ages.map((age) => (age + extra === 1 ? "1 second ago" : `${age + extra} seconds ago`));
+    try {
+      Object.assign(Intl, {
+        DateTimeFormat: counted("DateTimeFormat", real.DateTimeFormat),
+        RelativeTimeFormat: counted("RelativeTimeFormat", real.RelativeTimeFormat)
+      });
+      const mounted = during(() => list.append(...ages.map((age) => createTime(ago(age * 1000), { lang: "en" }))));
+      await expect(shown()).toEqual(secondsAgo(0));
+      await expect(mounted).toEqual(["DateTimeFormat", "RelativeTimeFormat", "setTimeout"]);
+      await expect(tabListeners(listen)).toBe(1);
+
+      // O mesmo timer atualiza todas.
+      clock.advance(5000);
+      await waitFor(() => expect(shown()).toEqual(secondsAgo(5)), { timeout: 3000 });
+
+      // Uma troca de fuso com a página aberta pede formatadores novos: os guardados seguem o fuso antigo.
+      Date.prototype.getTimezoneOffset = () => 754;
+      const moved = during(() => list.firstElementChild?.setAttribute("format", "datetime"));
+      Date.prototype.getTimezoneOffset = real.getTimezoneOffset;
+      await expect(moved.filter((name) => name === "DateTimeFormat")).toHaveLength(2);
+
+      list.replaceChildren();
+      await expect(tabListeners(unlisten)).toBe(1);
+    } finally {
+      const { setTimeout, getTimezoneOffset, ...formats } = real;
+      Object.assign(Intl, formats);
+      Object.assign(window, { setTimeout });
+      Date.prototype.getTimezoneOffset = getTimezoneOffset;
+      listen.mockRestore();
+      unlisten.mockRestore();
+      clock.restore();
     }
   }
 };
