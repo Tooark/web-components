@@ -114,7 +114,7 @@
     "@tooark/code": ">=1.6.0",
     "@tooark/diagram": ">=1.12.0",
     "@tooark/wysiwyg": ">=1.0.0",
-    "vue": ">=3"
+    "vue": ">=3.2"
   },
   "peerDependenciesMeta": {
     "@tooark/chart": {

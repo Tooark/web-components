@@ -124,6 +124,7 @@ export class ArkButton extends HTMLElementBase {
       "color",
       "text-color",
       "class",
+      "tabindex",
       "rounded",
       "loading",
       "status",
@@ -204,8 +205,9 @@ export class ArkButton extends HTMLElementBase {
       return;
     }
 
-    // Se o elemento ainda não estiver conectado ao DOM, não atualiza a aparência.
-    if (!this.isConnected) {
+    // Se o elemento ainda não estiver conectado ao DOM, não atualiza a aparência. Do `tabindex` só interessa a saída:
+    // quando o app tira o dele, o do botão volta, e ele não some da ordem do Tab.
+    if (!this.isConnected || (name === "tabindex" && newValue !== null)) {
       return;
     }
 
@@ -825,15 +827,6 @@ export class ArkButton extends HTMLElementBase {
   private syncHostSemantics(): void {
     const disabled = this.isDisabled();
 
-    if (this.anchorEl) {
-      // O <a> é o controle acessível; o host vira só o "corpo" visual.
-      this.removeAttribute("role");
-      this.removeAttribute("tabindex");
-    } else {
-      this.setAttribute("role", "button");
-      this.setAttribute("tabindex", disabled && !this.isSoftDisabled() ? "-1" : "0");
-    }
-
     if (disabled) {
       this.setAttribute("aria-disabled", "true");
     } else {
@@ -844,6 +837,17 @@ export class ArkButton extends HTMLElementBase {
       this.setAttribute("aria-busy", "true");
     } else {
       this.removeAttribute("aria-busy");
+    }
+
+    // O `tabindex` por último: gravar um atributo observado roda aqui mesmo o que o navegador tinha na fila, como o
+    // `formDisabledCallback` de um `disabled` que acabou de sair, e o que viesse depois usaria o estado de antes.
+    if (this.anchorEl) {
+      // O <a> é o controle acessível; o host vira só o "corpo" visual.
+      this.removeAttribute("role");
+      this.removeAttribute("tabindex");
+    } else {
+      this.setAttribute("role", "button");
+      this.setAttribute("tabindex", disabled && !this.isSoftDisabled() ? "-1" : "0");
     }
   }
 

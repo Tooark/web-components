@@ -36,7 +36,19 @@ export class ArkMenuItem extends HTMLElementBase {
   private readonly ownNodes = new OwnNodes(this, () => ({ end: [this.checkEl] }));
 
   static get observedAttributes(): string[] {
-    return ["value", "disabled", "intent", "divider", "checked", "static", "size", "theme", "class", "testid"];
+    return [
+      "value",
+      "disabled",
+      "intent",
+      "divider",
+      "checked",
+      "static",
+      "size",
+      "theme",
+      "class",
+      "testid",
+      "tabindex"
+    ];
   }
 
   constructor() {
@@ -61,7 +73,8 @@ export class ArkMenuItem extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
-    if (!this.isConnected) return;
+    // O `tabindex` do app fica; quando ele o tira, volta o do componente.
+    if (!this.isConnected || (name === "tabindex" && this.hasAttribute(name))) return;
     this.updateAppearance();
   }
 
@@ -235,8 +248,6 @@ export class ArkMenuItem extends HTMLElementBase {
       this.removeAttribute("aria-checked");
     } else {
       this.setAttribute("role", checkbox ? "menuitemcheckbox" : "menuitem");
-      // Fora da ordem de Tab: o ark-menu move o foco por setas.
-      this.setAttribute("tabindex", "-1");
       if (this.disabled) {
         this.setAttribute("aria-disabled", "true");
       } else {
@@ -256,6 +267,9 @@ export class ArkMenuItem extends HTMLElementBase {
     // Hook principal no host (testid sem sufixo): menu-item, menu-divider ou menu-static.
     applyTestHooks(this, kind === "item" ? "menu-item" : `menu-${kind}`, this);
     if (this.checkEl) applyTestHooks(this, "menu-item", this.checkEl, "check");
+    // Fora da ordem de Tab: o ark-menu move o foco por setas. Por último: gravar um atributo observado roda aqui mesmo o
+    // que o navegador tinha na fila.
+    if (this.kind() === "item") this.setAttribute("tabindex", "-1");
   }
 }
 

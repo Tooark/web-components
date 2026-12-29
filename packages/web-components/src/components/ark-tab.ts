@@ -73,7 +73,8 @@ export class ArkTab extends HTMLElementBase {
       "locale-json",
       "data-ark-tabstop",
       "class",
-      "testid"
+      "testid",
+      "tabindex"
     ];
   }
 
@@ -103,7 +104,8 @@ export class ArkTab extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
-    if (!this.isConnected) return;
+    // O `tabindex` do app fica; quando ele o tira, volta o do componente.
+    if (!this.isConnected || (name === "tabindex" && this.hasAttribute(name))) return;
     this.updateAppearance();
   }
 
@@ -431,8 +433,6 @@ export class ArkTab extends HTMLElementBase {
 
     this.setAttribute("role", "tab");
     this.setAttribute("aria-selected", selected ? "true" : "false");
-    // Roving tabindex: a aba ativa é a parada de Tab; sem aba ativa o ark-tabs elege uma via data-ark-tabstop.
-    this.setAttribute("tabindex", !disabled && (selected || this.hasAttribute("data-ark-tabstop")) ? "0" : "-1");
     if (disabled) {
       this.setAttribute("aria-disabled", "true");
     } else {
@@ -444,6 +444,9 @@ export class ArkTab extends HTMLElementBase {
     } else {
       this.removeAttribute("aria-controls");
     }
+    // Roving tabindex: a aba ativa é a parada de Tab; sem aba ativa o ark-tabs elege uma via data-ark-tabstop. Depois
+    // dos outros: gravar um atributo observado roda aqui mesmo o que o navegador tinha na fila.
+    this.setAttribute("tabindex", !disabled && (selected || this.hasAttribute("data-ark-tabstop")) ? "0" : "-1");
 
     const classes = this.computeClasses();
     this.applyOwnClasses(classes.host);

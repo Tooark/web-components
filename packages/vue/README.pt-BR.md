@@ -44,7 +44,7 @@ pnpm add @tooark/vue @tooark/web-components
 
 O `@tooark/vue` já depende de `@tooark/web-components`, `@tooark/core` e `@tooark/tokens`, mas o pnpm não expõe dependências transitivas ao seu app, e o import da folha de estilo abaixo vem do `@tooark/web-components`: instale-o diretamente. O `toast` é reexportado pelo `@tooark/vue`.
 
-Peer dependency: `vue` ≥ 3.
+Peer dependency: `vue` ≥ 3.2.
 
 ---
 
@@ -236,7 +236,7 @@ Instaladas automaticamente, salvo as marcadas como peer, que ficam por sua conta
 | -------------------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------- |
 | [`@tooark/core`](https://www.npmjs.com/package/@tooark/core)                     | ^1.13.1                  | Tipos, i18n, serviços de toast/announce, motion e helpers de overlay |
 | [`@tooark/web-components`](https://www.npmjs.com/package/@tooark/web-components) | ^1.13.1                  | Os Custom Elements `ark-*` e a folha de estilo deles                 |
-| [`vue`](https://www.npmjs.com/package/vue)                                       | >=3 (peer)               | Vue 3                                                                |
+| [`vue`](https://www.npmjs.com/package/vue)                                       | >=3.2 (peer)             | Vue 3                                                                |
 | [`@tooark/chart`](https://www.npmjs.com/package/@tooark/chart)                   | >=1.0.0 (peer opcional)  | ark-chart, para as subpaths `/chart` e `/chart-core`                 |
 | [`@tooark/code`](https://www.npmjs.com/package/@tooark/code)                     | >=1.6.0 (peer opcional)  | ark-code-editor, para a subpath `/code`                              |
 | -------------------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------- |

@@ -56,7 +56,8 @@ export class ArkNavItem extends HTMLElementBase {
       "theme",
       "data-ark-rail",
       "class",
-      "testid"
+      "testid",
+      "tabindex"
     ];
   }
 
@@ -83,7 +84,8 @@ export class ArkNavItem extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
-    if (!this.isConnected) return;
+    // O `tabindex` do app fica; quando ele o tira, volta o do componente.
+    if (!this.isConnected || (name === "tabindex" && this.hasAttribute(name))) return;
     this.updateAppearance();
   }
 
@@ -387,7 +389,6 @@ export class ArkNavItem extends HTMLElementBase {
     }
 
     this.setAttribute("role", "button");
-    this.setAttribute("tabindex", this.disabled ? "-1" : "0");
     if (this.disabled) {
       this.setAttribute("aria-disabled", "true");
     } else {
@@ -398,6 +399,8 @@ export class ArkNavItem extends HTMLElementBase {
     } else {
       this.removeAttribute("aria-current");
     }
+    // Por último: gravar um atributo observado roda aqui mesmo o que o navegador tinha na fila.
+    this.setAttribute("tabindex", this.disabled ? "-1" : "0");
   }
 
   private applyOwnClasses(next: string[]): void {
@@ -417,8 +420,8 @@ export class ArkNavItem extends HTMLElementBase {
     this.syncLabel(this.getAttribute("label"), classes.label);
     this.syncAnchor();
     this.syncTitle();
-    this.syncHostSemantics();
     this.applyOwnClasses(classes.host);
+    this.syncHostSemantics();
 
     // Hook principal no host (testid sem sufixo): nav-item ou nav-divider.
     applyTestHooks(this, this.divider ? "nav-divider" : "nav-item", this);

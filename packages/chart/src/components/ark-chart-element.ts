@@ -197,9 +197,12 @@ export class ArkChartElement extends HTMLElementBase {
       return;
     }
 
-    // Um `aria-describedby` gravado pelo app passa a ser dele: o componente não o troca nem o tira.
+    // Um `aria-describedby` gravado pelo app passa a ser dele: o componente não o troca nem o tira. Tirado, volta a
+    // descrição do ECharts: o Angular o remove ao montar quando a entrada do wrapper está vazia.
     if (name === "aria-describedby") {
-      if (!this.writingDescription) this.ownsDescription = false;
+      if (this.writingDescription) return;
+      this.ownsDescription = false;
+      if (!this.hasAttribute(name)) this.syncDescription();
       return;
     }
 

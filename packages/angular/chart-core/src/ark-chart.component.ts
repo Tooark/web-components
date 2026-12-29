@@ -21,6 +21,8 @@ import type { ArkChart as ArkChartElement, EChartsOption } from "@tooark/chart";
     [attr.lang]="lang"
     [attr.locale-json]="localeJson"
     [attr.aria-label]="ariaLabel"
+    [attr.aria-labelledby]="ariaLabelledby"
+    [attr.aria-describedby]="ariaDescribedby"
     [option]="option"
     (ark-chart-click)="clickHandler($event)"></ark-chart>`
 })
@@ -52,6 +54,10 @@ export class ArkChartComponent {
   @Input() localeJson: string | undefined;
   /** Nome do gráfico (`role="img"`, ou `role="figure"` com a tabela). */
   @Input() ariaLabel: string | undefined;
+  /** Id do texto da página que dá nome ao gráfico, no lugar de `ariaLabel`. */
+  @Input() ariaLabelledby: string | undefined;
+  /** Id do texto que descreve o gráfico, no lugar da descrição do ECharts (`option.aria`). */
+  @Input() ariaDescribedby: string | undefined;
   /** Clique numa série, com os params nativos do ECharts em `detail`. */
   @Output() chartClick = new EventEmitter<CustomEvent>();
 

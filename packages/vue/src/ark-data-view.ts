@@ -47,6 +47,7 @@ export type ArkDataViewVueCardRender<Row extends object = ArkDataViewRow> = {
 }["render"];
 
 type DataViewElement = HTMLElement & {
+  rowKey: string;
   rows: ArkDataViewRow[];
   columns: ArkDataViewColumn[];
   selected: ArkDataViewKey[];
@@ -55,12 +56,13 @@ type DataViewElement = HTMLElement & {
   rowIntentLabel: ArkDataViewRowIntentLabel | null;
 };
 
-/** Um nó que o elemento recebeu no lugar do conteúdo de uma célula (ou do corpo de um card), onde o Vue desenha. */
-type Bridged =
-  | { id: number; kind: "cell"; key: string; context: ArkDataViewCellContext }
-  | { id: number; kind: "card"; context: ArkDataViewCardContext };
+/** O que desenhar numa célula (ou no corpo de um card): a coluna e o contexto que o elemento deu ao pedir. */
+type Content =
+  | { kind: "cell"; key: string; context: ArkDataViewCellContext }
+  | { kind: "card"; context: ArkDataViewCardContext };
 
-let hostSeq = 0;
+/** Um nó que o elemento recebeu no lugar do conteúdo de uma célula (ou do corpo de um card), onde o Vue desenha. */
+type Bridged = Content & { node: HTMLElement };
 
 function isDomNode(value: unknown): value is Node {
   return typeof Node !== "undefined" && value instanceof Node;
@@ -119,16 +121,26 @@ export const ArkDataView = defineComponent({
   setup(props, { attrs, slots, emit }) {
     ensureTooarkElementsRegistered(ArkDataViewElement);
     const elRef = ref<DataViewElement | null>(null);
-    // Nós de célula entregues ao elemento, onde os Teleports desenham; quem cria e quem descarta é o elemento, fora
-    // da reatividade, então `version` avisa o render deste componente.
-    const hosts = new Map<HTMLElement, Bridged>();
+    // Nós de célula entregues ao elemento, onde os Teleports desenham, um por linha e coluna (ou por linha, no corpo do
+    // card), com um nome feito das duas. O mesmo nó serve a cada redesenho, na tabela e nos cards: o componente da
+    // célula continua montado, com o estado, o texto digitado e o foco dele. Mudam fora da reatividade, então `version`
+    // avisa o render deste componente.
+    const hosts = new Map<string, Bridged>();
     const version = ref(0);
     let appliedColumns: string | null = null;
 
-    const host = (entry: Bridged): HTMLElement => {
-      const node = document.createElement("span");
+    const host = (content: Content): HTMLElement => {
+      const { row, index } = content.context;
+      // A chave da linha como o elemento a lê: o campo `rowKey` ou, sem um texto ou número nele, a posição.
+      const value = row[elRef.value?.rowKey ?? "id"];
+      const id = typeof value === "string" || typeof value === "number" ? value : index;
+      const base = `${content.kind === "cell" ? `cell:${content.key}` : "card"}:${id}`;
+      // Fora do documento, o nó já entrou no conteúdo que o elemento está montando: é outra linha com a mesma chave.
+      let name = base;
+      for (let copy = 2; hosts.get(name)?.node.isConnected === false; copy += 1) name = `${base}#${copy}`;
+      const node = hosts.get(name)?.node ?? document.createElement("span");
       node.style.display = "contents";
-      hosts.set(node, entry);
+      hosts.set(name, { ...content, node });
       return node;
     };
     const columnOf = (key: string) => props.columns?.find((column) => column.key === key);
@@ -141,14 +153,14 @@ export const ArkDataView = defineComponent({
         const out = columnOf(key)?.render?.(context);
         if (!isVNodes(out)) return out;
       }
-      return host({ id: ++hostSeq, kind: "cell", key, context });
+      return host({ kind: "cell", key, context });
     };
     const renderCard: ArkDataViewCardRender = (context) => {
       if (!slots.card) {
         const out = props.cardRender?.(context);
         if (!isVNodes(out)) return out;
       }
-      return host({ id: ++hostSeq, kind: "card", context });
+      return host({ kind: "card", context });
     };
 
     // As colunas só são regravadas quando os dados delas mudam (ou os slots de célula): uma lista declarada inline
@@ -210,12 +222,12 @@ export const ArkDataView = defineComponent({
     };
     watch(() => [props.rowIntent, props.rowIntentLabel], syncRowIntent);
 
-    // A cada redesenho do conteúdo o elemento troca os nós de célula: os que saíram do DOM são descartados e o
-    // render deste componente teleporta o conteúdo para os novos.
+    // A cada redesenho do conteúdo os nós das linhas que saíram ficam fora do DOM e são descartados, e o render deste
+    // componente redesenha os outros com o contexto novo.
     const renderHandler = () => {
       const before = hosts.size;
-      for (const node of Array.from(hosts.keys())) {
-        if (!node.isConnected) hosts.delete(node);
+      for (const [name, { node }] of hosts) {
+        if (!node.isConnected) hosts.delete(name);
       }
       if (before > 0 || hosts.size > 0) version.value++;
     };
@@ -247,6 +259,10 @@ export const ArkDataView = defineComponent({
       syncCardRender();
     });
     onBeforeUnmount(() => {
+      // Num `<Transition>` a tabela continua na tela até a saída terminar, e o Vue tira na hora o conteúdo de um
+      // Teleport: as células esvaziariam no meio da animação. O nó da célula é daqui e segura o que há nele até a tabela
+      // sair, junto com ele.
+      for (const { node } of hosts.values()) node.removeChild = (child) => child;
       elRef.value?.removeEventListener("ark-render", renderHandler);
       for (const [name, handler] of handlers) elRef.value?.removeEventListener(name, handler);
     });
@@ -256,55 +272,68 @@ export const ArkDataView = defineComponent({
       // Lido para o render depender dele: os nós de célula mudam fora da reatividade.
       void version.value;
       const teleports: VNode[] = [];
-      for (const [node, entry] of hosts) {
+      for (const [name, entry] of hosts) {
+        // O registro também é o deste render: enquanto a pessoa compõe um acento ou uma palavra num campo da célula, o
+        // elemento não se redesenha, e o registro de antes apagaria o que ela digitou.
+        const { row: drawn, index } = entry.context;
+        const next = props.rows?.[index];
+        const row = next && next[props.rowKey ?? "id"] === drawn[props.rowKey ?? "id"] ? next : drawn;
         let content: unknown;
         if (entry.kind === "cell") {
+          const context = { ...entry.context, row, value: entry.key in row ? row[entry.key] : entry.context.value };
           const slot = slots[`cell-${entry.key}`];
-          content = slot ? slot(entry.context) : columnOf(entry.key)?.render?.(entry.context);
+          content = slot ? slot(context) : columnOf(entry.key)?.render?.(context);
         } else {
-          content = slots.card ? slots.card(entry.context) : props.cardRender?.(entry.context);
+          const context = { row, index };
+          content = slots.card ? slots.card(context) : props.cardRender?.(context);
         }
         if (isDomNode(content)) continue;
         const children = Array.isArray(content) ? content : content === null || content === undefined ? [] : [content];
-        teleports.push(h(Teleport, { to: node, key: entry.id }, children as VNodeChild[]));
+        teleports.push(h(Teleport, { to: entry.node, key: name }, children as VNodeChild[]));
       }
+      // A raiz é uma só, para o `v-show` e o `<Transition>` do app a acharem: os Teleports vão dentro do elemento, depois
+      // dos filhos do app, num nó escondido e com a marca dos nós do componente. Soltos entre os filhos, seriam conteúdo
+      // novo do app, e a tabela se refaria sem parar. Sem célula para desenhar (no servidor e ao hidratar, sempre) vai
+      // só o que o app deu, e `undefined` quando ele não deu nada: uma lista vazia faria o Vue esvaziar o elemento.
+      const own = slots.default?.();
+      const children =
+        hosts.size > 0
+          ? [...(own ?? []), h("span", { key: "ark-cells", hidden: "", "data-ark-chrome": "vue" }, teleports)]
+          : own;
 
-      return [
-        h(
-          "ark-data-view",
-          {
-            ...attrs,
-            testid: props.testid,
-            ref: elRef,
-            "row-key": props.rowKey,
-            view: props.view,
-            "no-view-selector": props.noViewSelector ? "" : undefined,
-            breakpoint: props.breakpoint !== undefined ? String(props.breakpoint) : undefined,
-            mode: props.mode,
-            page: props.page !== undefined ? String(props.page) : undefined,
-            "page-size": props.pageSize !== undefined ? String(props.pageSize) : undefined,
-            "page-sizes": props.pageSizes && props.pageSizes.length > 0 ? props.pageSizes.join(",") : undefined,
-            total: props.total !== undefined ? String(props.total) : undefined,
-            sort: sort && typeof sort === "object" ? `${sort.key}:${sort.direction}` : sort || undefined,
-            search: props.search || undefined,
-            searchable: props.searchable ? "" : undefined,
-            "search-placeholder": props.searchPlaceholder,
-            "search-debounce": props.searchDebounce !== undefined ? String(props.searchDebounce) : undefined,
-            selectable: props.selectable ? "" : undefined,
-            reorderable: props.reorderable ? "" : undefined,
-            clickable: props.clickable ? "" : undefined,
-            loading: props.loading ? "" : undefined,
-            "card-columns": props.cardColumns !== undefined ? String(props.cardColumns) : undefined,
-            label: props.label,
-            size: props.size,
-            theme: props.theme,
-            lang: props.lang,
-            "locale-json": props.localeJson
-          },
-          slots.default?.()
-        ),
-        ...teleports
-      ];
+      return h(
+        "ark-data-view",
+        {
+          ...attrs,
+          testid: props.testid,
+          ref: elRef,
+          "row-key": props.rowKey,
+          view: props.view,
+          "no-view-selector": props.noViewSelector ? "" : undefined,
+          breakpoint: props.breakpoint !== undefined ? String(props.breakpoint) : undefined,
+          mode: props.mode,
+          page: props.page !== undefined ? String(props.page) : undefined,
+          "page-size": props.pageSize !== undefined ? String(props.pageSize) : undefined,
+          "page-sizes": props.pageSizes && props.pageSizes.length > 0 ? props.pageSizes.join(",") : undefined,
+          total: props.total !== undefined ? String(props.total) : undefined,
+          sort: sort && typeof sort === "object" ? `${sort.key}:${sort.direction}` : sort || undefined,
+          search: props.search || undefined,
+          searchable: props.searchable ? "" : undefined,
+          "search-placeholder": props.searchPlaceholder,
+          "search-debounce": props.searchDebounce !== undefined ? String(props.searchDebounce) : undefined,
+          selectable: props.selectable ? "" : undefined,
+          reorderable: props.reorderable ? "" : undefined,
+          clickable: props.clickable ? "" : undefined,
+          loading: props.loading ? "" : undefined,
+          "card-columns": props.cardColumns !== undefined ? String(props.cardColumns) : undefined,
+          label: props.label,
+          size: props.size,
+          theme: props.theme,
+          lang: props.lang,
+          "locale-json": props.localeJson
+        },
+        children
+      );
     };
   }
 });

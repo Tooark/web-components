@@ -1981,6 +1981,56 @@ export const ChartCore = {
   }
 };
 
+class PageNamesHost {
+  chart = { ...CHART_CORE_OPTION, aria: { enabled: true } };
+  spec = SAMPLE_SPEC;
+  note: string | undefined;
+}
+
+// Nome e descrição tirados de um texto da página, no gráfico e no diagrama. Com a entrada vazia fica a descrição que o
+// componente gera: o Angular tira o atributo ao montar, e ela ia junto.
+export const NamesFromThePage = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkChartComponent, ArkDiagramComponent],
+      template: `
+        <h2 id="angular-vendas">Vendas do mês</h2>
+        <h2 id="angular-rede">Rede da loja</h2>
+        <p id="angular-nota">Dados de janeiro.</p>
+        <ark-chart-wrapper [option]="chart" ariaLabelledby="angular-vendas" [ariaDescribedby]="note" height="160px"></ark-chart-wrapper>
+        <ark-diagram-wrapper [spec]="spec" ariaLabelledby="angular-rede" [ariaDescribedby]="note" lang="pt"></ark-diagram-wrapper>`
+    })(PageNamesHost);
+
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    const chart = canvasElement.querySelector("ark-chart") as HTMLElement;
+    const diagram = canvasElement.querySelector("ark-diagram") as HTMLElement;
+    await expect(chart).toHaveAccessibleName("Vendas do mês");
+    await expect(diagram).toHaveAccessibleName("Rede da loja");
+    const described = (el: HTMLElement) => document.getElementById(el.getAttribute("aria-describedby") ?? "");
+    const generated = async () => {
+      for (const el of [chart, diagram]) {
+        await waitFor(() => expect(described(el)?.textContent).not.toBeFalsy());
+        await expect(el.contains(described(el))).toBe(true);
+      }
+    };
+    await generated();
+    host.note = "angular-nota";
+    detect();
+    await expect(chart).toHaveAccessibleDescription("Dados de janeiro.");
+    await expect(diagram).toHaveAccessibleDescription("Dados de janeiro.");
+    host.note = undefined;
+    detect();
+    await generated();
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
 class RowIntentHost {
   rows = ROW_INTENT_ROWS;
   columns = ROW_INTENT_COLUMNS;
