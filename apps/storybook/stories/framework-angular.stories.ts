@@ -1678,6 +1678,215 @@ export const FormDefaults = {
   }
 };
 
+const PEOPLE_OPTIONS = [
+  { value: "a", label: "Ana" },
+  { value: "b", label: "Bia" }
+];
+
+class FormResetHost {
+  people = PEOPLE_OPTIONS;
+  colors = [
+    { name: "Grafite", value: "#111111" },
+    { name: "Carvão", value: "#222222" }
+  ];
+}
+
+/** O que o formulário envia. */
+const sentBy = (scope: HTMLElement): Record<string, FormDataEntryValue> =>
+  Object.fromEntries(new FormData(scope.querySelector("form") as HTMLFormElement));
+
+// `reset` com os 14 controles que têm `name`, sem `defaultChecked` nem `defaultValue`. O Angular insere o elemento vazio e
+// grava os atributos depois, e sete deles guardavam esse vazio como o valor inicial. Num componente de rota, que a segunda
+// montagem imita, os atributos só chegam na detecção de mudanças seguinte, em outra tarefa.
+export const FormResetReturnsInitialValues = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [
+        ArkCheckboxComponent,
+        ArkSwitchComponent,
+        ArkRadioComponent,
+        ArkRadioGroupComponent,
+        ArkSliderComponent,
+        ArkComboboxComponent,
+        ArkDatepickerComponent,
+        ArkInputComponent,
+        ArkTextareaComponent,
+        ArkSelectComponent,
+        ArkColorSwatchesComponent,
+        ArkShapePickerComponent,
+        ArkToggleGroupComponent,
+        ArkToggleComponent,
+        ArkOtpInputComponent
+      ],
+      template: `
+        <form>
+          <ark-checkbox-wrapper name="aceite" value="sim" label="Aceito" [checked]="true"></ark-checkbox-wrapper>
+          <ark-switch-wrapper name="avisos" value="sim" label="Avisos" [checked]="true"></ark-switch-wrapper>
+          <ark-radio-wrapper name="plano" value="a" label="Plano A" [checked]="true"></ark-radio-wrapper>
+          <ark-radio-wrapper name="plano" value="b" label="Plano B"></ark-radio-wrapper>
+          <ark-radio-group-wrapper name="envio" value="b" label="Envio">
+            <ark-radio-wrapper value="a" label="Retirar"></ark-radio-wrapper>
+            <ark-radio-wrapper value="b" label="Entregar"></ark-radio-wrapper>
+          </ark-radio-group-wrapper>
+          <ark-slider-wrapper name="volume" value="30" label="Volume"></ark-slider-wrapper>
+          <ark-combobox-wrapper name="pessoa" value="b" label="Pessoa" [options]="people"></ark-combobox-wrapper>
+          <ark-datepicker-wrapper name="dia" value="2026-12-10" label="Dia" mode="date" [input]="true"></ark-datepicker-wrapper>
+          <ark-input-wrapper name="nome" value="Ana" label="Nome"></ark-input-wrapper>
+          <ark-textarea-wrapper name="notas" value="Primeira" label="Notas"></ark-textarea-wrapper>
+          <ark-select-wrapper name="chefe" value="b" label="Chefe" [options]="people"></ark-select-wrapper>
+          <ark-color-swatches-wrapper name="cor" value="#111111" label="Cor" [colors]="colors"></ark-color-swatches-wrapper>
+          <ark-shape-picker-wrapper name="forma" value="circle" label="Forma"></ark-shape-picker-wrapper>
+          <ark-toggle-group-wrapper name="vista" value="lista">
+            <ark-toggle-wrapper value="lista">Lista</ark-toggle-wrapper>
+            <ark-toggle-wrapper value="grade">Grade</ark-toggle-wrapper>
+          </ark-toggle-group-wrapper>
+          <ark-otp-input-wrapper name="codigo" value="123456" label="Código"></ark-otp-input-wrapper>
+        </form>`
+    })(FormResetHost);
+    const initial = {
+      aceite: "sim",
+      avisos: "sim",
+      plano: "a",
+      envio: "b",
+      volume: "30",
+      pessoa: "b",
+      dia: "2026-12-10",
+      nome: "Ana",
+      notas: "Primeira",
+      chefe: "b",
+      cor: "#111111",
+      forma: "circle",
+      vista: "lista",
+      codigo: "123456"
+    };
+    // Outro valor em cada controle: a caixa e o switch desmarcados saem do envio. Nos campos de texto e no select, no campo
+    // de dentro, como quem digita.
+    const changes: Array<[selector: string, change: Record<string, unknown>]> = [
+      ["ark-checkbox", { checked: false }],
+      ["ark-switch", { checked: false }],
+      ['ark-radio[name="plano"][value="b"]', { checked: true }],
+      ["ark-radio-group", { value: "a" }],
+      ["ark-slider", { value: 70 }],
+      ["ark-combobox", { value: "a" }],
+      ["ark-datepicker", { value: "2026-01-05" }],
+      ['ark-input[name="nome"] input', { value: "Bia" }],
+      ["ark-textarea textarea", { value: "Segunda" }],
+      ["ark-select select", { value: "a" }],
+      ["ark-color-swatches", { value: "#222222" }],
+      ["ark-shape-picker", { value: "square" }],
+      ["ark-toggle-group", { value: "grade" }],
+      ["ark-otp-input", { value: "654321" }]
+    ];
+    const expectReset = async (scope: HTMLElement): Promise<void> => {
+      await waitFor(() => expect(sentBy(scope)).toEqual(initial));
+      for (const [selector, change] of changes) Object.assign(scope.querySelector(selector) as HTMLElement, change);
+      await expect(sentBy(scope)).toEqual({
+        plano: "b",
+        envio: "a",
+        volume: "70",
+        pessoa: "a",
+        dia: "2026-01-05",
+        nome: "Bia",
+        notas: "Segunda",
+        chefe: "a",
+        cor: "#222222",
+        forma: "square",
+        vista: "grade",
+        codigo: "654321"
+      });
+      (scope.querySelector("form") as HTMLFormElement).reset();
+      // O código de uso único esvazia no `reset`, por decisão documentada.
+      await waitFor(() => expect(sentBy(scope)).toEqual({ ...initial, codigo: "" }));
+    };
+
+    const { app, ref } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectReset(canvasElement.lastElementChild as HTMLElement);
+
+    const hostElement = document.createElement("div");
+    canvasElement.append(hostElement);
+    const routed = createComponent(Host, { environmentInjector: app.injector, hostElement });
+    app.attachView(routed.hostView);
+    await Promise.resolve();
+    await expect(hostElement.querySelector("ark-checkbox")?.hasAttribute("name")).toBe(false);
+    await expectReset(hostElement);
+    await expect(errors).toEqual([]);
+    routed.destroy();
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class FormResetHandlerHost {
+  people = PEOPLE_OPTIONS;
+  aceite = true;
+  avisos = false;
+  envio: string | undefined = "b";
+  volume = "30";
+  pessoa: string | undefined = "b";
+  dia = "2026-12-10";
+
+  /** O próximo registro, gravado no `reset`: uns campos mudam e outros esvaziam. */
+  next(): void {
+    this.aceite = false;
+    this.avisos = true;
+    this.envio = undefined;
+    this.volume = "70";
+    this.pessoa = undefined;
+    this.dia = "2026-01-05";
+  }
+}
+
+// Um componente que troca o próprio estado no `(reset)`: o que o Angular grava a partir dali fica, e o controle não volta ao
+// inicial por cima.
+export const FormResetHandlerKeepsNewValues = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [
+        ArkCheckboxComponent,
+        ArkSwitchComponent,
+        ArkRadioComponent,
+        ArkRadioGroupComponent,
+        ArkSliderComponent,
+        ArkComboboxComponent,
+        ArkDatepickerComponent
+      ],
+      template: `
+        <form (reset)="next()">
+          <ark-checkbox-wrapper name="aceite" value="sim" label="Aceito" [checked]="aceite"></ark-checkbox-wrapper>
+          <ark-switch-wrapper name="avisos" value="sim" label="Avisos" [checked]="avisos"></ark-switch-wrapper>
+          <ark-radio-group-wrapper name="envio" label="Envio" [value]="envio">
+            <ark-radio-wrapper value="a" label="Retirar"></ark-radio-wrapper>
+            <ark-radio-wrapper value="b" label="Entregar"></ark-radio-wrapper>
+          </ark-radio-group-wrapper>
+          <ark-slider-wrapper name="volume" label="Volume" [value]="volume"></ark-slider-wrapper>
+          <ark-combobox-wrapper name="pessoa" label="Pessoa" [value]="pessoa" [options]="people"></ark-combobox-wrapper>
+          <ark-datepicker-wrapper name="dia" label="Dia" mode="date" [input]="true" [value]="dia"></ark-datepicker-wrapper>
+        </form>`
+    })(FormResetHandlerHost);
+
+    const { app, ref } = await mount(canvasElement, Host, errors);
+    const scope = canvasElement.lastElementChild as HTMLElement;
+    await waitFor(() =>
+      expect(sentBy(scope)).toEqual({ aceite: "sim", envio: "b", volume: "30", pessoa: "b", dia: "2026-12-10" })
+    );
+    (scope.querySelector("form") as HTMLFormElement).reset();
+    await waitFor(() => expect(scope.querySelector("ark-switch")?.hasAttribute("checked")).toBe(true));
+    // Depois das respostas ao `reset`, que são adiadas.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await expect(sentBy(scope)).toEqual({ avisos: "sim", volume: "70", pessoa: "", dia: "2026-01-05" });
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
 class ChartCoreHost {
   option = CHART_CORE_OPTION;
 }

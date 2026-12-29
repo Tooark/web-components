@@ -2,6 +2,7 @@ import { type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import { clickOnInnerControl, labelContent, observeLabel, PHRASE_ICONS } from "./choice-label";
 import { HTMLElementBase } from "./html-element-base";
 import { OwnNodes } from "./own-nodes";
+import { noteAttributeWrite, notePropertyWrite, trackInitialState, writtenSince } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -107,6 +108,10 @@ export class ArkSwitch extends HTMLElementBase {
 
     if (this.firstChecked === null) this.firstChecked = this.checked;
     this.updateAppearance();
+    trackInitialState(this, () => {
+      this.firstChecked = this.checked;
+      if (this.inputEl) this.inputEl.defaultChecked = this.defaultChecked;
+    });
     this.resetForm = this.inputEl?.form ?? null;
     this.resetForm?.addEventListener("reset", this.handleFormReset);
   }
@@ -121,15 +126,13 @@ export class ArkSwitch extends HTMLElementBase {
 
   // O navegador devolve o input oculto ao `defaultChecked` depois do evento `reset`, sem avisar; o trilho segue
   // junto, sem `change`. Só um controle com `name` participa do formulário; um reset cancelado não muda nada.
-  // Sem `name` o trilho fica como estava e o input oculto volta a acompanhá-lo.
+  // Sem `name`, ou com um valor que o app gravou depois do `reset`, o trilho fica como está e o input oculto volta a
+  // acompanhá-lo.
   private readonly handleFormReset = (event: Event): void => {
     setTimeout(() => {
       if (event.defaultPrevented) return;
-      if (!this.getAttribute("name")) {
-        if (this.inputEl) this.inputEl.checked = this.checked;
-        return;
-      }
-      this.checked = this.defaultChecked;
+      if (this.getAttribute("name") && !writtenSince(event, this, "checked")) this.checked = this.defaultChecked;
+      if (this.inputEl) this.inputEl.checked = this.checked;
     }, 0);
   };
 
@@ -151,6 +154,7 @@ export class ArkSwitch extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
+    noteAttributeWrite(this, name);
     if (!this.trackEl) return;
     this.updateAppearance();
   }
@@ -160,6 +164,7 @@ export class ArkSwitch extends HTMLElementBase {
   }
 
   set checked(value: boolean | string | null | undefined) {
+    notePropertyWrite(this, "checked");
     if (coerceBooleanAttr(value)) {
       this.setAttribute("checked", "");
     } else {
@@ -167,8 +172,14 @@ export class ArkSwitch extends HTMLElementBase {
     }
   }
 
+  /** Cobre o atributo e o `<fieldset disabled>`, que desabilita o trilho nativamente. */
+  private isDisabled(): boolean {
+    return this.trackEl ? this.trackEl.matches(":disabled") : this.hasAttribute("disabled");
+  }
+
+  /** Alterna o estado como um clique e emite `change`. Desabilitado, também por um fieldset, não faz nada. */
   toggle(): void {
-    if (this.hasAttribute("disabled")) return;
+    if (this.isDisabled()) return;
 
     this.checked = !this.checked;
     this.dispatchEvent(

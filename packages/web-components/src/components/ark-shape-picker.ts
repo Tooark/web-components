@@ -4,6 +4,7 @@ import { ARK_MARK_SHAPES, ArkMark, normalizeMarkShape } from "./ark-mark";
 import { FormValue } from "./form-value";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { noteAttributeWrite, notePropertyWrite } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -91,6 +92,7 @@ export class ArkShapePicker extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
+    noteAttributeWrite(this, name);
     if (!this.rendered || !this.isConnected) return;
     if (name === "name") {
       this.formValue.sync();
@@ -128,6 +130,7 @@ export class ArkShapePicker extends HTMLElementBase {
   }
 
   set value(value: ArkMarkShape | "") {
+    notePropertyWrite(this, "value");
     if (value) {
       this.setAttribute("value", value);
     } else {

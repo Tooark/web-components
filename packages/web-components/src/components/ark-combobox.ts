@@ -16,6 +16,7 @@ import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { noteAttributeWrite, notePropertyWrite, trackInitialState, writtenSince } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -186,6 +187,9 @@ export class ArkCombobox extends HTMLElementBase {
     if (this.defaultValue === undefined) this.defaultValue = this.getAttribute("value");
     this.updateAppearance();
     this.syncText();
+    trackInitialState(this, () => {
+      this.defaultValue = this.getAttribute("value");
+    });
     this.resetForm = this.inputEl?.form ?? null;
     this.resetForm?.addEventListener("reset", this.handleFormReset);
   }
@@ -199,6 +203,7 @@ export class ArkCombobox extends HTMLElementBase {
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
+    noteAttributeWrite(this, name);
     if (oldValue === newValue || !this.inputEl) return;
     this.updateAppearance();
     if (name === "value" && !this.committing) {
@@ -244,6 +249,7 @@ export class ArkCombobox extends HTMLElementBase {
   }
 
   set value(next: string | null | undefined) {
+    notePropertyWrite(this, "value");
     if (next) {
       this.setAttribute("value", next);
     } else {
@@ -483,11 +489,12 @@ export class ArkCombobox extends HTMLElementBase {
   };
 
   // O formulário limpa o campo de texto sem evento. A escolha volta ao `value` do HTML (o do primeiro connect), sem
-  // `change`, como nos outros campos, e o texto ao rótulo dela; um reset cancelado não muda nada.
+  // `change`, como nos outros campos, ou fica a que o app gravou depois do `reset`, e o texto é o rótulo dela; um reset
+  // cancelado não muda nada.
   private readonly handleFormReset = (event: Event): void => {
     setTimeout(() => {
       if (event.defaultPrevented) return;
-      if (this.defaultValue !== undefined) this.value = this.defaultValue;
+      if (this.defaultValue !== undefined && !writtenSince(event, this, "value")) this.value = this.defaultValue;
       this.query = null;
       this.syncText();
     }, 0);

@@ -3,6 +3,7 @@ import { objectItems } from "./data-items";
 import { FormValue } from "./form-value";
 import { HTMLElementBase } from "./html-element-base";
 import { reflectAttr } from "./reflect-attr";
+import { noteAttributeWrite, notePropertyWrite } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -58,6 +59,7 @@ export class ArkColorSwatches extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
+    noteAttributeWrite(this, name);
     if (!this.isConnected) return;
     if (name === "name") {
       this.formValue.sync();
@@ -120,6 +122,7 @@ export class ArkColorSwatches extends HTMLElementBase {
   }
 
   set value(value: string | null | undefined) {
+    notePropertyWrite(this, "value");
     reflectAttr(this, "value", value);
   }
 

@@ -4,6 +4,7 @@ import { clickOnInnerControl, labelContent, observeLabel, phraseClasses } from "
 import { HTMLElementBase } from "./html-element-base";
 import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
+import { noteAttributeWrite, notePropertyWrite, trackInitialState, writtenSince } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -94,6 +95,10 @@ export class ArkCheckbox extends HTMLElementBase {
     this.observer ??= observeLabel(this, () => this.updateAppearance());
     if (this.firstChecked === null) this.firstChecked = this.checked;
     this.updateAppearance();
+    trackInitialState(this, () => {
+      this.firstChecked = this.checked;
+      if (this.inputEl) this.inputEl.defaultChecked = this.defaultChecked;
+    });
     this.resetForm = this.inputEl?.form ?? null;
     this.resetForm?.addEventListener("reset", this.handleFormReset);
   }
@@ -108,17 +113,16 @@ export class ArkCheckbox extends HTMLElementBase {
 
   // O navegador devolve o input oculto ao `defaultChecked` depois do evento `reset`, sem avisar; a caixa desenhada
   // segue junto, sem `change` (como no input nativo). Só um controle com `name` participa do formulário: sem ele, a
-  // caixa fica com o estado que tinha (as caixas internas de um componente composto espelham o estado dele) e o input
-  // oculto volta a acompanhá-la. Um reset cancelado não muda nada.
+  // caixa fica com o estado que tinha (as caixas internas de um componente composto espelham o estado dele). O que o app
+  // gravou depois do `reset` também fica, e o input oculto volta a acompanhar a caixa. Um reset cancelado não muda nada.
   private readonly handleFormReset = (event: Event): void => {
     setTimeout(() => {
       if (event.defaultPrevented) return;
-      if (!this.getAttribute("name")) {
-        if (this.inputEl) this.inputEl.checked = this.checked;
-        return;
+      if (this.getAttribute("name")) {
+        if (!writtenSince(event, this, "indeterminate")) this.removeAttribute("indeterminate");
+        if (!writtenSince(event, this, "checked")) this.checked = this.defaultChecked;
       }
-      this.removeAttribute("indeterminate");
-      this.checked = this.defaultChecked;
+      if (this.inputEl) this.inputEl.checked = this.checked;
     }, 0);
   };
 
@@ -140,6 +144,7 @@ export class ArkCheckbox extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
+    noteAttributeWrite(this, name);
     if (!this.boxEl || !this.isConnected) return;
     this.updateAppearance();
   }
@@ -149,6 +154,7 @@ export class ArkCheckbox extends HTMLElementBase {
   }
 
   set checked(value: boolean | string | null | undefined) {
+    notePropertyWrite(this, "checked");
     this.toggleAttribute("checked", coerceBooleanAttr(value));
   }
 
@@ -158,6 +164,7 @@ export class ArkCheckbox extends HTMLElementBase {
   }
 
   set indeterminate(value: boolean | string | null | undefined) {
+    notePropertyWrite(this, "indeterminate");
     this.toggleAttribute("indeterminate", coerceBooleanAttr(value));
   }
 

@@ -4,6 +4,7 @@ import { ArkToggle } from "./ark-toggle";
 import { FormValue } from "./form-value";
 import { stampGroupAttr } from "./group-attrs";
 import { HTMLElementBase } from "./html-element-base";
+import { noteAttributeWrite, notePropertyWrite } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { TrackedChildren } from "./tracked-children";
 import { upgradeProperties } from "./upgrade-properties";
@@ -87,6 +88,7 @@ export class ArkToggleGroup extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
+    noteAttributeWrite(this, name);
     // No upgrade os atributos chegam antes do connectedCallback, que lê todos com os itens prontos.
     if (!this.isConnected || !this.observer) return;
     if (name === "name") {
@@ -110,6 +112,7 @@ export class ArkToggleGroup extends HTMLElementBase {
   }
 
   set value(next: string) {
+    notePropertyWrite(this, "value");
     if (next) {
       this.setAttribute("value", next);
     } else {

@@ -3,7 +3,10 @@
 //
 // O valor entra pelo evento `formdata` do formulário (o envio e `new FormData(form)` o disparam), lido na hora, uma
 // entrada por valor: nenhum campo oculto entra num host que guarda os filhos do app, e o que vai é sempre o estado
-// do momento. No `reset` o seletor volta, sem `change`, ao `value` com que se conectou a primeira vez com `name`.
+// do momento. No `reset` o seletor volta, sem `change`, ao `value` com que se conectou a primeira vez com `name`, a não
+// ser que o app já tenha gravado outro depois dele (o host anota as gravações do `value` com o reset-state.ts).
+
+import { listenToResets, writtenSince } from "./reset-state";
 
 /** Liga um seletor com `name` ao `<form>` que o contém: valores no `FormData` e o valor inicial no `reset`. */
 export class FormValue {
@@ -21,6 +24,7 @@ export class FormValue {
 
   /** Chamar no connectedCallback e quando `name` muda: escuta o formulário atual, ou nenhum sem `name`. */
   sync(): void {
+    if (this.host.isConnected) listenToResets(this.host);
     const named = this.host.isConnected && this.host.hasAttribute("name");
     if (named && this.initial === undefined) this.initial = this.host.getAttribute("value");
     const form = named ? this.host.closest("form") : null;
@@ -60,6 +64,7 @@ export class FormValue {
     setTimeout(() => {
       const target = this.explicit !== undefined ? this.explicit : this.initial;
       if (event.defaultPrevented || target === undefined || !this.host.hasAttribute("name")) return;
+      if (writtenSince(event, this.host, "value")) return;
       this.restore(target);
     }, 0);
   };
