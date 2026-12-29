@@ -9,6 +9,7 @@ import {
 import { forTarget, isForTarget, nameByTrigger, watchForTarget } from "./for-target";
 import { HTMLElementBase } from "./html-element-base";
 import { isComposingKey } from "./key-press";
+import { noteReturn } from "./return-focus";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -204,6 +205,7 @@ export class ArkPopover extends HTMLElementBase {
     this.triggerEl?.setAttribute("aria-expanded", open ? "true" : "false");
 
     if (open) {
+      noteReturn(this, this.triggerEl);
       this.place();
       this.dispatchEvent(new CustomEvent("ark-open", { bubbles: true, composed: true }));
       this.enter();
@@ -329,6 +331,7 @@ export class ArkPopover extends HTMLElementBase {
     next.setAttribute("aria-expanded", this.isOpen ? "true" : "false");
     next.setAttribute("aria-controls", this.id);
     this.syncName();
+    if (this.isOpen) noteReturn(this, next);
     next.addEventListener("click", this.handleTriggerClick);
     next.addEventListener("pointerdown", this.handleTriggerPointerdown);
     next.addEventListener("pointerenter", this.handleTriggerEnter);

@@ -1,5 +1,5 @@
 export type { ArkFocusTrapOptions } from "./focus-trap";
-export { trapFocus } from "./focus-trap";
+export { hasPopoverAbove, markPopoversBelow, returnFocus, setFocusReturn, trapFocus } from "./focus-trap";
 export { focusableElements } from "./focusable";
 export type { ArkPopoverOptions } from "./popover";
 export { closePopover, isPopoverOpen, openPopover } from "./popover";

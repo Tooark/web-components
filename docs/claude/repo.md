@@ -20,6 +20,8 @@ No JSDoc tags — `@param`/`@returns`/`@example` appear nowhere in the repo and 
 
 No JSDoc tags — `@param`/`@returns`/`@example` appear nowhere in the repo and the TS signature already states the shapes. Prose only, in Portuguese, on one line (`/** ... */`) when it fits the 120-column limit. Option types state defaults inline per property (`/** Intervalo entre itens em ms. Padrão: 60. */`), as in `packages/motion/src/types.ts`. There is no typedoc/api-extractor, so the whole payoff is the tooltip and the `.d.ts` the consumer gets; Biome has no rule for this, so it is convention plus review.
 
+Text that reaches the app at run time (a `console.warn`, the message of an error) is in English and starts with the tag or the function it is about (`[ark-dialog] ...`, `setArkLocale: ...`): the packages are public, and their main README is in English.
+
 ## Commands
 
 ```bash

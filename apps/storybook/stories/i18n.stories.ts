@@ -349,7 +349,7 @@ export const DefaultLocaleRules = {
       await expect(label("spanish")).toBe(resolveLocale("es").loading);
       // JSON inválido falha na chamada, sem mudar o padrão.
       await expect(() => setArkLocale("custom", "{nope")).toThrow();
-      await expect(() => setArkLocale("custom", "[1]")).toThrow(TypeError);
+      await expect(() => setArkLocale("custom", "[1]")).toThrow("setArkLocale: localeJson must be a JSON object");
       await expect(getArkLocale()).toEqual({ lang: "custom", localeJson: { loading: "Espere" } });
 
       setArkLocale(null);

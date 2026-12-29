@@ -3,6 +3,8 @@ import {
   announce,
   closePopover,
   coerceBooleanAttr,
+  hasPopoverAbove,
+  markPopoversBelow,
   openPopover,
   resolveLocale,
   trapFocus,
@@ -14,6 +16,7 @@ import { ArkInput } from "./ark-input";
 import { HTMLElementBase } from "./html-element-base";
 import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { warnUnnamedPanel } from "./panel-name";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { timerDelay } from "./timer-delay";
@@ -457,6 +460,8 @@ export class ArkCommandPalette extends HTMLElementBase {
         break;
       }
       case "Escape":
+        // Nem o Esc que um controle do app na paleta já usou, nem o de um popover por cima, que o navegador fecha.
+        if (event.defaultPrevented || hasPopoverAbove(this)) break;
         event.preventDefault();
         event.stopPropagation();
         this.close();
@@ -533,6 +538,7 @@ export class ArkCommandPalette extends HTMLElementBase {
     // foco nessa hora. Reaberta com o foco ainda dentro (na saída), vale quem abriu da primeira vez.
     const focused = document.activeElement;
     if (focused instanceof HTMLElement && !this.contains(focused)) this.opener = focused;
+    markPopoversBelow(this);
 
     void openPopover(this, "scale", { lockScroll: !this.noScrollLock });
     this.inputEl?.inputElement?.setAttribute("aria-expanded", "true");
@@ -588,13 +594,7 @@ export class ArkCommandPalette extends HTMLElementBase {
   // Numa microtarefa: no Angular o `open` chega antes do `label`, e a conferência na hora acusaria um nome que já vem.
   private warnWithoutName(): void {
     queueMicrotask(() => {
-      if (this.warned || this.state !== "open" || this.hasAttribute("label") || this.hasAttribute("aria-label")) return;
-      if (this.hasAttribute("aria-labelledby")) return;
-      this.warned = true;
-      console.warn(
-        "[ark-command-palette] sem `label`, `aria-label` ou `aria-labelledby`: a paleta fica sem nome acessível.",
-        this
-      );
+      if (!this.warned && this.state === "open") this.warned = warnUnnamedPanel(this, "palette");
     });
   }
 

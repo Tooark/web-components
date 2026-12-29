@@ -9,8 +9,12 @@ import {
   closePopover,
   coerceBooleanAttr,
   focusableElements,
+  hasPopoverAbove,
+  markPopoversBelow,
   openPopover,
   resolveLocale,
+  returnFocus,
+  setFocusReturn,
   trapFocus,
   unlockScroll
 } from "@tooark/core";
@@ -19,7 +23,9 @@ import { HTMLElementBase } from "./html-element-base";
 import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { OwnNodes } from "./own-nodes";
+import { warnUnnamedPanel } from "./panel-name";
 import { reflectAttr } from "./reflect-attr";
+import { StickyBands } from "./sticky-bands";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -86,6 +92,8 @@ export class ArkDrawer extends HTMLElementBase {
   private appliedLabelledBy: string | null = null;
   /** Cabeçalho (título e fechar) volta ao início quando um texto trocado pelo framework o apaga. */
   private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.headerEl] }));
+  /** Altura do cabeçalho e do rodapé presos, para o campo que recebe o foco não parar atrás deles. */
+  private readonly bands = new StickyBands(this);
 
   static get observedAttributes(): string[] {
     return [
@@ -125,6 +133,7 @@ export class ArkDrawer extends HTMLElementBase {
 
   disconnectedCallback(): void {
     this.ownNodes.disconnect();
+    this.bands.disconnect();
     unfollowArkLocale(this);
     this.observer?.disconnect();
     this.observer = null;
@@ -247,20 +256,22 @@ export class ArkDrawer extends HTMLElementBase {
     this.updateAppearance();
     this.warnWithoutName();
 
+    // Quem abriu é quem tem o foco agora, antes de o navegador mostrar o painel: um campo do corpo com `autofocus` leva
+    // o foco nessa hora. Reaberta com o foco ainda dentro (na saída), vale quem abriu da primeira vez.
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && !this.contains(focused)) this.opener = focused;
+
     const overlay = this.mode === "overlay";
     if (overlay) {
+      markPopoversBelow(this);
       // Percorre a própria largura/altura: entra de fora da viewport. Overlay é modal: a página para de rolar.
       void openPopover(this, this.preset(), { distance: "100%", easing: "sheet", lockScroll: !this.noScrollLock });
     } else {
+      setFocusReturn(this, this.opener);
       // No fluxo o espaço já existe: um deslocamento curto (token) basta; a saída anterior fica preenchida.
       for (const animation of this.getAnimations()) animation.cancel();
       void arkEnter(this, this.preset(), { easing: "sheet" });
     }
-
-    // Quem abriu é quem tem o foco agora, antes de qualquer coisa mexer nele. Reaberta com o foco ainda dentro (na
-    // saída), vale quem abriu da primeira vez.
-    const focused = document.activeElement;
-    if (focused instanceof HTMLElement && !this.contains(focused)) this.opener = focused;
 
     // O trap, o foco inicial e o ark-open esperam um microtask, sempre, como no ark-dialog. Um framework que grava
     // `open` dentro da própria atualização ainda mexe no foco antes de terminar (o React refoca, ao fim do commit, o
@@ -276,6 +287,7 @@ export class ArkDrawer extends HTMLElementBase {
         // O foco que já está no painel (o app focou o próprio campo logo depois de abrir) não é movido.
         const current = document.activeElement;
         const chosen = current instanceof HTMLElement && current !== this && this.contains(current) ? current : null;
+        this.bands.measure();
         this.releaseTrap?.();
         this.releaseTrap = trapFocus(this, {
           initial: chosen ?? this.initialFocus(),
@@ -300,6 +312,15 @@ export class ArkDrawer extends HTMLElementBase {
     this.setAttribute("data-ark-state", "closing");
     this.releaseTrap?.();
     this.releaseTrap = null;
+    // No fluxo não há trap para devolver o foco, que ia ao body quando o botão de fechar sumia com a gaveta. Como nele, só
+    // depois da atualização em curso do framework, e se o app não o levou a outro lugar nesse meio tempo.
+    if (this.mode === "inline" && this.contains(document.activeElement)) {
+      queueMicrotask(() => {
+        const active = document.activeElement;
+        const free = !active || active === document.body || this.contains(active);
+        if (free && this.state !== "open") returnFocus(this.opener);
+      });
+    }
 
     this.dispatchEvent(new CustomEvent("ark-close", { detail: { reason }, bubbles: true, composed: true }));
 
@@ -327,18 +348,15 @@ export class ArkDrawer extends HTMLElementBase {
   // Numa microtarefa: no Angular o `open` chega antes do `label`, e a conferência na hora acusaria um nome que já vem.
   private warnWithoutName(): void {
     queueMicrotask(() => {
-      if (this.warned || this.state !== "open" || this.hasAttribute("label") || this.hasAttribute("aria-label")) return;
-      if (this.hasAttribute("aria-labelledby")) return;
-      this.warned = true;
-      console.warn(
-        "[ark-drawer] sem `label`, `aria-label` ou `aria-labelledby`: a gaveta fica sem nome acessível.",
-        this
-      );
+      if (!this.warned && this.state === "open") this.warned = warnUnnamedPanel(this, "drawer");
     });
   }
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
     if (event.key !== "Escape" || isComposingKey(event) || this.state !== "open" || this.mode !== "overlay") return;
+    // Não é do painel o Esc que um componente de dentro já usou (uma lista de sugestões, uma busca), nem o de um popover
+    // aberto por cima, que o navegador fecha.
+    if (event.defaultPrevented || hasPopoverAbove(this)) return;
     event.preventDefault();
     event.stopPropagation();
     if (!this.persistent) this.close("escape");
@@ -464,6 +482,7 @@ export class ArkDrawer extends HTMLElementBase {
   private syncFooter(): void {
     const footer = this.querySelector<HTMLElement>(':scope > [slot="footer"]');
     if (footer) applyTestHooks(this, "drawer", footer, "footer");
+    this.bands.observe(this.headerEl, footer);
   }
 
   // Passa a medir o filho `slot="actions"` atual (ou nenhum). Sem ResizeObserver (SSR, jsdom) o título não reserva
