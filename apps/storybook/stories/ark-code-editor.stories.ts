@@ -23,7 +23,7 @@ import type {
   ArkCodeVariable
 } from "@tooark/code";
 import { createCodeEditor } from "@tooark/code";
-import type { ArkSize } from "@tooark/core";
+import { type ArkSize, setArkLocale } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
 
@@ -44,6 +44,7 @@ type StoryArgs = {
   indentSize: number;
   lineEnding: ArkCodeLineEnding;
   tabIndent: boolean;
+  tabHint: boolean;
   autocomplete: boolean;
   variableKeys: string[];
   completions: ArkCodeCompletion[];
@@ -303,6 +304,7 @@ function attributesOf(args: Partial<StoryArgs>): Array<[string, string]> {
   if (args.indentSize && args.indentSize !== 2) attributes.push(["indent-size", String(args.indentSize)]);
   if (args.lineEnding && args.lineEnding !== "auto") attributes.push(["line-ending", args.lineEnding]);
   if (args.tabIndent === false) attributes.push(["tab-indent", "false"]);
+  if (args.tabHint) attributes.push(["tab-hint", ""]);
   if (args.autocomplete === false) attributes.push(["autocomplete", "false"]);
   if (args.markUnknownVariables) attributes.push(["mark-unknown-variables", ""]);
   if (args.singleLine) attributes.push(["single-line", ""]);
@@ -411,7 +413,7 @@ const meta = {
           "- **Linguagens**: `json`, `javascript`, `yaml` e `text`, com realce, dobra, busca (Ctrl+F), pares e linha ativa.",
           "- **Completions**: as da linguagem, `variableKeys` depois de `{{`, `completions` em qualquer linguagem e `completionSource` com contexto.",
           "- **Formatação**: `format()` e Shift+Alt+F; JSON de fábrica, outras linguagens pelo `formatter` do app.",
-          "- **Opcionais**, desligados até o app pedir: `variables` pinta cada `{{chave}}` pelo intent da variável (escopo livre, com tooltip), `mark-unknown-variables` marca a chave desconhecida, `single-line` vira um campo de uma linha na altura dos controles (`size`), com Enter emitindo `ark-submit`, e `extensions` soma extensões do CodeMirror do app (gramáticas que a lib não traz, calhas, decorações).",
+          "- **Opcionais**, desligados até o app pedir: `variables` pinta cada `{{chave}}` pelo intent da variável (escopo livre, com tooltip), `mark-unknown-variables` marca a chave desconhecida, `tab-hint` mostra como sair do editor pelo teclado, `single-line` vira um campo de uma linha na altura dos controles (`size`), com Enter emitindo `ark-submit`, e `extensions` soma extensões do CodeMirror do app (gramáticas que a lib não traz, calhas, decorações).",
           "- **Tema**: `auto` segue o color-scheme da página e acompanha a troca em tempo de execução; o chrome usa os tokens `--ark-color-*` com fallback.",
           "",
           'O **Playground** tem todos os parâmetros nos controles, agrupados como na tabela (as propriedades JS `variableKeys`, `variables` e `completions` se editam em JSON; `completionSource`, `formatter` e `extensions` ligam um exemplo). Abaixo do editor ficam os botões de `format()` e `focus()` e o registro dos eventos; "Show code" de cada story mostra o HTML e o JS equivalentes.'
@@ -526,6 +528,13 @@ const meta = {
       control: "boolean",
       description: 'Tab recua e Shift+Tab desfaz; Esc e depois Tab sai do editor. `"false"` deixa o Tab só navegar.',
       table: row(INDENT, "boolean", "true")
+    },
+    tabHint: {
+      name: "tab-hint",
+      control: "boolean",
+      description:
+        "Mostra embaixo do editor como sair dele enquanto o Tab recua. O leitor de tela lê a frase com ou sem ela na tela, no idioma de `setArkLocale()` (chave `tabHint` do JSON dele).",
+      table: row(INDENT, "boolean", "false")
     },
     autocomplete: {
       control: "boolean",
@@ -646,6 +655,7 @@ const meta = {
     indentSize: 2,
     lineEnding: "auto",
     tabIndent: true,
+    tabHint: false,
     autocomplete: true,
     variableKeys: [],
     completions: [],
@@ -890,6 +900,68 @@ export const SearchSendsNoChange = {
     await expect(received).toEqual([{ value: '{ "porta": 9090 }' }]);
     canvasElement.removeEventListener("change", listen);
     await userEvent.click(editor.querySelector<HTMLButtonElement>('.cm-search button[name="close"]')!);
+  }
+};
+
+// Numa coluna de celular os controles da busca quebram em várias linhas.
+export const SearchPanelInALowEditor = {
+  tags: ["!autodocs"],
+  args: { language: "json", minHeight: "8rem", maxHeight: "200px", ariaLabel: "Corpo" },
+  parameters: {
+    // Alarme falso: o texto editável dentro do scroller recebe o foco e rola com as setas, mas o axe não o conta.
+    a11y: { config: { rules: [{ id: "scrollable-region-focusable", enabled: false }] } }
+  },
+  render: (args: StoryArgs) => {
+    const wrap = document.createElement("div");
+    wrap.style.width = "328px";
+    const after = document.createElement("p");
+    after.textContent = "O campo seguinte do formulário";
+    const editor = createEditor(args);
+    editor.value = Array.from({ length: 30 }, (_, index) => `"linha${index + 1}": ${index + 1},`).join("\n");
+    wrap.append(editor, after);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-code-editor") as ArkCodeEditor;
+    const root = editor.view!.dom;
+    const scroller = editor.view!.scrollDOM;
+    const box = (el: Element): DOMRect => el.getBoundingClientRect();
+    const openSearch = async (): Promise<HTMLElement> => {
+      await userEvent.click(editor.view!.contentDOM);
+      await userEvent.keyboard("{Control>}f{/Control}");
+      return waitFor(() => {
+        const panel = editor.querySelector<HTMLElement>(".cm-panel.cm-search");
+        expect(panel).not.toBeNull();
+        return panel!;
+      });
+    };
+
+    // O painel fica dentro do editor, com código à vista.
+    const panel = await openSearch();
+    await expect(box(panel).height).toBeGreaterThan(48);
+    await expect(Math.round(box(root).height)).toBe(200);
+    await expect(box(panel).bottom).toBeLessThanOrEqual(box(root).bottom);
+    await expect(scroller.clientHeight).toBeGreaterThan(30);
+
+    // Fechar tem o tamanho de um alvo de toque e uma coluna só dele.
+    const close = panel.querySelector<HTMLButtonElement>('button[name="close"]')!;
+    await expect(Math.min(box(close).width, box(close).height)).toBeGreaterThanOrEqual(24);
+    const beside = Array.from(panel.querySelectorAll("input, button, label")).filter(
+      (el) => el !== close && box(el).right > box(close).left
+    );
+    await expect(beside.map((el) => el.textContent)).toEqual([]);
+    await userEvent.click(close);
+    await expect(editor.querySelector(".cm-panel.cm-search")).toBeNull();
+    await expect(scroller.clientHeight).toBe(root.clientHeight);
+
+    // Num texto curto, e com espaço de sobra, o painel vai para o fim do editor.
+    editor.minHeight = "20rem";
+    editor.maxHeight = null;
+    editor.value = "{}";
+    const bottom = await openSearch();
+    await waitFor(() => expect(box(root).bottom - box(bottom).bottom).toBeLessThan(3));
+    await expect(scroller.clientHeight).toBeGreaterThan(100);
+    await userEvent.keyboard("{Escape}");
   }
 };
 
@@ -1226,7 +1298,7 @@ export const VariableHints = {
     docs: {
       description: {
         story:
-          "Passar o mouse sobre uma variável com `scope` ou `value` mostra um tooltip com o escopo (na cor do intent) e o valor; a completion depois de `{{` traz o escopo como detalhe e o valor como info. Todo o texto é do app: quem não deve expor um valor (um token, uma senha) só não manda `value`. O tooltip complementa a cor, que sozinha não informa o escopo a quem não distingue cores."
+          "Passar o mouse sobre uma variável com `scope` ou `value` mostra um tooltip com o escopo (na cor do intent) e o valor; a completion depois de `{{` traz o escopo como detalhe e o valor como info. Todo o texto é do app: quem não deve expor um valor (um token, uma senha) só não manda `value`. O tooltip complementa a cor, que sozinha não informa o escopo a quem não distingue cores. Ele depende do mouse: numa tela de toque, o valor aparece na lista de completions."
       }
     }
   },
@@ -1270,6 +1342,89 @@ export const VariableHints = {
     expect(option.querySelector(".cm-completionLabel")).toHaveTextContent("token");
     expect(option.querySelector(".cm-completionDetail")).toHaveTextContent("environment");
     await userEvent.keyboard("{Escape}");
+  }
+};
+
+// No celular não cabe nada ao lado da lista: o valor da variável marcada vai para fora dela, e não por cima das outras
+// opções, que o dedo não alcançaria.
+export const CompletionDetailOnAPhone = {
+  tags: ["!autodocs"],
+  args: {
+    language: "json",
+    minHeight: "3rem",
+    value: "",
+    ariaLabel: "Corpo",
+    variables: [
+      {
+        key: "apiUrl",
+        value: "https://api.homologacao.exemplo.com.br/v2/clientes/1234567890/enderecos/principal?formato=completo"
+      },
+      { key: "baseUrl", value: "https://exemplo.com.br" },
+      { key: "clienteId", value: "42" },
+      { key: "token", scope: "ambiente" }
+    ]
+  },
+  globals: { viewport: { value: "story" } },
+  parameters: {
+    layout: "fullscreen",
+    viewport: { options: { story: { name: "360 × 640", styles: { width: "360px", height: "640px" } } } }
+  },
+  render: (args: StoryArgs) => {
+    const wrap = document.createElement("div");
+    wrap.style.padding = "16px";
+    wrap.append(createEditor(args));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-code-editor") as ArkCodeEditor;
+    const wrap = editor.parentElement!;
+    const options = (): HTMLElement[] =>
+      Array.from(editor.querySelectorAll<HTMLElement>(".cm-tooltip-autocomplete li"));
+    /** O que um toque no meio da opção acerta. */
+    const hit = (option: HTMLElement): Element | null => {
+      const box = option.getBoundingClientRect();
+      return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    };
+    const covered = (): string[] =>
+      options()
+        .filter((option) => !option.contains(hit(option)))
+        .map((option) => option.textContent ?? "");
+    /** Abre a lista e devolve o detalhe da primeira opção, já posicionado. */
+    const openList = async (): Promise<HTMLElement> => {
+      editor.value = "";
+      await userEvent.click(editor.view!.contentDOM);
+      await userEvent.keyboard("{{{{");
+      return waitFor(() => {
+        const detail = editor.querySelector<HTMLElement>(".cm-completionInfo[class*='narrow']");
+        expect(detail).toHaveTextContent("api.homologacao");
+        return detail!;
+      });
+    };
+    const list = (): DOMRect => editor.querySelector(".cm-tooltip-autocomplete > ul")!.getBoundingClientRect();
+
+    await expect(window.innerWidth).toBe(360);
+    const below = await openList();
+    await expect(options()).toHaveLength(4);
+    await waitFor(() => expect(covered()).toEqual([]));
+    await expect(below.getBoundingClientRect().top).toBeGreaterThan(list().bottom - 1);
+
+    // O endereço inteiro cabe na tela.
+    await expect(below.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
+    await expect(below.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
+    await expect(below.scrollWidth).toBeLessThanOrEqual(below.clientWidth);
+
+    // Tocar na segunda opção insere a segunda.
+    await userEvent.click(hit(options()[1])!);
+    await expect(editor.value).toBe("{{baseUrl}}");
+
+    // Perto do fim da tela a lista abre acima do cursor, e o detalhe vai para cima dela.
+    wrap.style.paddingTop = "560px";
+    const above = await openList();
+    await waitFor(() => expect(covered()).toEqual([]));
+    await expect(above.getBoundingClientRect().bottom).toBeLessThan(list().top + 1);
+    await expect(above.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+    await userEvent.keyboard("{Escape}");
+    wrap.style.paddingTop = "16px";
   }
 };
 
@@ -1503,6 +1658,102 @@ export const IndentationAndLineEndings = {
     await userEvent.click(content);
     await userEvent.keyboard("{Control>}{End}{/Control}{Enter}r");
     await expect(changes.at(-1)).toBe("p\r\nq\r\nr");
+  }
+};
+
+export const TabHint = {
+  args: { language: "json", minHeight: "6rem", tabHint: true, ariaLabel: "Corpo" },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Um campo que prende o Tab tem de dizer como se sai dele (WCAG 2.1.2). O leitor de tela lê a frase como descrição do campo, no idioma de `setArkLocale()`; `tab-hint` a mostra também embaixo do editor. Onde o Tab segue adiante (`tab-indent="false"`, `readonly` e `single-line`) não há aviso.'
+      }
+    }
+  },
+  render: (args: StoryArgs) => createEditor(args),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-code-editor") as ArkCodeEditor;
+    const parent = editor.parentElement!;
+    const content = (): HTMLElement => editor.view!.contentDOM;
+    const hint = (): HTMLElement | null =>
+      canvasElement.querySelector<HTMLElement>('[data-ark="code-editor-tab-hint"]');
+    const mac = /Mac/.test(navigator.platform);
+    const key = mac ? "Shift+Alt+M" : "Ctrl+M";
+    const text = editor.value;
+    const english = `Tab indents. To leave, press Esc or ${key}, then Tab.`;
+
+    // Na tela, embaixo do editor, e na descrição do campo.
+    await expect(content()).toHaveAccessibleDescription(english);
+    await expect(hint()).toHaveTextContent(english);
+    await expect(hint()).toBeVisible();
+    await expect(hint()!.getBoundingClientRect().top).toBeGreaterThan(editor.view!.dom.getBoundingClientRect().bottom);
+
+    // Sem `tab-hint` ela sai da tela, e só dela.
+    editor.tabHint = false;
+    await expect(hint()).not.toBeVisible();
+    await expect(content()).toHaveAccessibleDescription(english);
+
+    // No idioma do app, também com o editor já na página.
+    try {
+      setArkLocale("pt-BR");
+      await expect(content()).toHaveAccessibleDescription(`Tab recua. Para sair, aperte Esc ou ${key} e depois Tab.`);
+      setArkLocale("es");
+      await expect(content()).toHaveAccessibleDescription(
+        `Tab aplica sangría. Para salir, pulsa Esc o ${key} y luego Tab.`
+      );
+      setArkLocale("fr", { tabHint: "Tab indente. Pour sortir, Échap ou {key}, puis Tab." });
+      await expect(content()).toHaveAccessibleDescription(`Tab indente. Pour sortir, Échap ou ${key}, puis Tab.`);
+    } finally {
+      setArkLocale(null);
+    }
+
+    // Com texto selecionado, o primeiro Esc só desfaz a seleção; a outra tecla da frase solta o Tab na primeira vez.
+    const press = (init: KeyboardEventInit & { keyCode: number }): boolean =>
+      content().dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+    const tab = (): boolean => press({ key: "Tab", keyCode: 9 });
+    const release = { key: "m", keyCode: 77, ...(mac ? { shiftKey: true, altKey: true } : { ctrlKey: true }) };
+    content().focus();
+    editor.view!.dispatch({ selection: { anchor: 0, head: 5 } });
+    press({ key: "Escape", keyCode: 27 });
+    await expect(tab()).toBe(false);
+    editor.view!.dispatch({ selection: { anchor: 0, head: 5 } });
+    press(release);
+    await expect(tab()).toBe(true);
+    press(release);
+
+    // Onde o Tab segue adiante não há do que avisar.
+    for (const [name, value] of [
+      ["tab-indent", "false"],
+      ["readonly", ""],
+      ["single-line", ""]
+    ]) {
+      editor.setAttribute(name, value);
+      await expect(content()).not.toHaveAttribute("aria-describedby");
+      await expect(hint()).toBeNull();
+      editor.removeAttribute(name);
+      await expect(content()).toHaveAccessibleDescription(english);
+    }
+
+    // Uma descrição do app, por `extensions`, continua valendo.
+    const help = document.createElement("p");
+    help.id = "ajuda-do-app";
+    help.textContent = "Um objeto JSON";
+    parent.append(help);
+    editor.extensions = EditorView.contentAttributes.of({ "aria-describedby": help.id });
+    await expect(content()).toHaveAccessibleDescription("Um objeto JSON");
+    editor.extensions = null;
+    help.remove();
+    await expect(content()).toHaveAccessibleDescription(english);
+
+    // Fora da página nada sobra, e de volta a frase é uma só.
+    editor.value = text;
+    editor.remove();
+    await expect(editor.childElementCount).toBe(0);
+    editor.tabHint = true;
+    parent.append(editor);
+    await expect(canvasElement.querySelectorAll('[data-ark="code-editor-tab-hint"]')).toHaveLength(1);
+    await expect(hint()).toBeVisible();
   }
 };
 
@@ -1922,6 +2173,7 @@ export const Properties = {
     expect(editor.indentSize).toBe(2);
     expect(editor.lineEnding).toBe("auto");
     expect(editor.tabIndent).toBe(true);
+    expect(editor.tabHint).toBe(false);
     expect(editor.autocomplete).toBe(true);
     expect(editor.language).toBe("json");
     expect(editor.readonly).toBe(false);
@@ -1957,6 +2209,10 @@ export const Properties = {
     expect(editor.tabIndent).toBe(false);
     editor.tabIndent = "";
     expect(editor.tabIndent).toBe(true);
+    editor.tabHint = "";
+    await expect(editor).toHaveAttribute("tab-hint", "");
+    editor.tabHint = "false";
+    expect(editor.tabHint).toBe(false);
     editor.autocomplete = "false";
     expect(editor.autocomplete).toBe(false);
     editor.autocomplete = true;

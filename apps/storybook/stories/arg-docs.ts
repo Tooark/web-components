@@ -96,6 +96,7 @@ const BOOLEAN = new Set([
   "fold",
   "line-numbers",
   "tab-indent",
+  "tab-hint",
   "autocomplete",
   "mark-unknown-variables",
   "single-line",
