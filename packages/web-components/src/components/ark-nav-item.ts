@@ -338,15 +338,17 @@ export class ArkNavItem extends HTMLElementBase {
       anchor.removeAttribute("aria-current");
     }
 
-    // Âncora não tem "disabled": remove o href e sinaliza via aria.
+    // Âncora não tem "disabled": remove o href e sinaliza via aria. Sem href, é o role que a mantém anunciada como link.
     if (this.disabled) {
       anchor.removeAttribute("href");
       anchor.setAttribute("aria-disabled", "true");
       anchor.setAttribute("tabindex", "-1");
+      anchor.setAttribute("role", "link");
     } else {
       anchor.setAttribute("href", this.getAttribute("href") || "");
       anchor.removeAttribute("aria-disabled");
       anchor.removeAttribute("tabindex");
+      anchor.removeAttribute("role");
     }
   }
 

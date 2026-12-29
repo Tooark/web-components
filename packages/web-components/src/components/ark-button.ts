@@ -805,18 +805,13 @@ export class ArkButton extends HTMLElementBase {
       anchor.removeAttribute("download");
     }
 
-    // Âncora não tem "disabled": remove o href e sinaliza via aria. Com `soft-disabled` ela fica no Tab, e sem href
-    // precisa do role para continuar anunciada como link.
+    // Âncora não tem "disabled": remove o href e sinaliza via aria. Sem href ela não é um link para o leitor de tela, e
+    // o role a mantém anunciada como tal. Com `soft-disabled` ela fica no Tab.
     if (disabled) {
-      const soft = this.isSoftDisabled();
       anchor.removeAttribute("href");
       anchor.setAttribute("aria-disabled", "true");
-      anchor.setAttribute("tabindex", soft ? "0" : "-1");
-      if (soft) {
-        anchor.setAttribute("role", "link");
-      } else {
-        anchor.removeAttribute("role");
-      }
+      anchor.setAttribute("tabindex", this.isSoftDisabled() ? "0" : "-1");
+      anchor.setAttribute("role", "link");
     } else {
       anchor.setAttribute("href", this.getAttribute("href") || "");
       anchor.removeAttribute("aria-disabled");

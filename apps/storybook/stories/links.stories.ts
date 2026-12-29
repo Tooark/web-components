@@ -1,4 +1,4 @@
-import { expect } from "storybook/test";
+import { expect, within } from "storybook/test";
 
 const meta = {
   title: "Core/Links",
@@ -69,6 +69,41 @@ export const PlainClickOnly = {
       await expect(click(link)).toBe(0);
       host.removeAttribute("target");
       await expect(link).not.toHaveAttribute("target");
+    }
+  }
+};
+
+// Desabilitar tira o `href` do `<a>`, e sem ele o leitor de tela recebia só um texto. O papel de link fica, seja qual for
+// o caminho que desabilitou, e com o `href` de volta quem o dá é o próprio `<a>`.
+export const DisabledIsStillALink = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid justify-items-start gap-3";
+    wrap.innerHTML = `
+      <ark-button href="#destino" disabled>Relatório</ark-button>
+      <ark-button href="#destino" loading>Exportar</ark-button>
+      <fieldset disabled><ark-button href="#destino">Anexo</ark-button></fieldset>
+      <ark-nav-item href="#destino" label="Equipes" disabled></ark-nav-item>`;
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const names = ["Relatório", "Exportar", "Anexo", "Equipes"];
+    const links = names.map((name) => within(canvasElement).getByRole("link", { name }));
+    for (const link of links) {
+      await expect(link).toHaveAttribute("aria-disabled", "true");
+      await expect(link).toHaveAttribute("tabindex", "-1");
+      await expect(link).not.toHaveAttribute("href");
+    }
+
+    for (const el of Array.from(canvasElement.querySelectorAll("[disabled], [loading]"))) {
+      el.removeAttribute("disabled");
+      el.removeAttribute("loading");
+    }
+    for (const link of links) {
+      await expect(link).toHaveAttribute("href", "#destino");
+      await expect(link).not.toHaveAttribute("role");
+      await expect(link).not.toHaveAttribute("aria-disabled");
+      await expect(link).not.toHaveAttribute("tabindex");
     }
   }
 };
