@@ -488,6 +488,55 @@ export const LongNamesFit = {
   }
 };
 
+// O nome de um arquivo recusado é lido inteiro: quebra em vez de sair pelos dois lados da zona, e o começo dele ficava
+// fora da tela do celular. O rótulo e a mensagem do campo também quebram.
+export const LongRefusedNameFits = {
+  render: () => {
+    const email = "maria.fernanda.de.souza.albuquerque@exemplo.com.br";
+    const host = createFileInput({ label: email, helper: email, accept: ".pdf", lang: "pt" });
+    host.setAttribute("strict-accept", "");
+    host.style.width = "14rem";
+    return host;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const host = canvasElement.querySelector("ark-file-input") as FileInputEl;
+    const name = "comprovante_de_residencia_atualizado_dezembro_2026.txt";
+    host.inputElement.files = fileList(name);
+    host.inputElement.dispatchEvent(new Event("change", { bubbles: true }));
+
+    const notice = host.querySelector('[data-ark="file-input-rejected"]') as HTMLElement;
+    await expect(notice).toHaveTextContent(`Tipo de arquivo não aceito: ${name}`);
+    const zone = (host.querySelector('[data-ark="file-input-zone"]') as HTMLElement).getBoundingClientRect();
+    const box = notice.getBoundingClientRect();
+    await expect(box.left).toBeGreaterThanOrEqual(zone.left);
+    await expect(box.right).toBeLessThanOrEqual(zone.right);
+    for (const part of [notice, ...host.querySelectorAll('[data-ark$="-label"], [data-ark$="-helper"]')]) {
+      await expect(part.scrollWidth).toBeLessThanOrEqual(part.clientWidth);
+    }
+  }
+};
+
+// A lista do `change` é do app: esvaziá-la não muda a seleção guardada, que volta quando a escolha seguinte só tem
+// arquivos recusados.
+export const ChangeListIsTheApps = {
+  render: () => {
+    const host = createFileInput({ label: "PDFs", accept: ".pdf", lang: "pt" });
+    host.setAttribute("strict-accept", "");
+    return host;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const host = canvasElement.querySelector("ark-file-input") as FileInputEl;
+    host.addEventListener("change", (event) => {
+      (event as CustomEvent<{ files: File[] }>).detail.files.length = 0;
+    });
+    for (const name of ["contrato.pdf", "nota.txt"]) {
+      host.inputElement.files = fileList(name);
+      host.inputElement.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    await expect(host.files.map((file) => file.name)).toEqual(["contrato.pdf"]);
+  }
+};
+
 export const TestHooks = {
   render: () => createFileInput({ label: "Hooks", helper: "Ajuda", lang: "pt", testid: "meu-arquivo" }),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
