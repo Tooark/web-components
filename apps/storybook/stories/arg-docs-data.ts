@@ -593,12 +593,13 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     value: { description: "`value` (ou `href`) do item atual; o componente grava `current` nele.", type: "string" },
     collapsed: "Recolhido: a sidebar vira um trilho de ícones; a navbar fica só com ícones.",
     collapsible: {
-      description: "Botão próprio de recolher: trilho de ícones, ou tudo escondido menos o cabeçalho.",
-      type: "rail | hidden"
+      description:
+        "Botão próprio de recolher: trilho de ícones, ou tudo escondido menos o cabeçalho. Sem o atributo, ou com `false`, não há botão.",
+      type: "rail | hidden | false"
     },
-    label: "Nome do landmark (`aria-label`).",
-    size: { description: "Tamanho dos itens.", type: SIZES, default: "md" },
-    intent: { description: "Cor do item atual e do foco.", type: INTENTS, default: "primary" }
+    label: "Nome do landmark: vira o `aria-label` e vence o que o app pôs nele.",
+    size: { description: "Tamanho dos itens; vence o de cada um.", type: SIZES, default: "md" },
+    intent: { description: "Cor do item atual e do foco; vence a de cada item.", type: INTENTS, default: "primary" }
   },
   "ark-nav-item": {
     label: "Texto do item, desenhado pelo componente.",
@@ -606,6 +607,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     href: 'Link real esticado sobre o item; sem ele o host é `role="button"`.',
     current: 'Item atual (`aria-current="page"`).',
     divider: 'Vira um separador (`role="separator"`).',
+    intent: { description: "Cor do item; a do nav vence enquanto ele a tem.", type: INTENTS, default: "primary" },
     variant: { description: "Propagado pelo nav.", type: "sidebar | navbar | tabbar" }
   },
   "ark-nav-group": {

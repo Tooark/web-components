@@ -354,12 +354,9 @@ export const GroupPropagation = {
 
     group.setAttribute("disabled", "");
     await expect(left).toHaveAttribute("aria-disabled", "true");
-    await expect(left).toHaveAttribute("data-group-disabled", "true");
-    // O "Right" já era desabilitado por conta própria: não leva a marca do grupo.
-    expect(right.hasAttribute("data-group-disabled")).toBe(false);
     group.removeAttribute("disabled");
     expect(left.hasAttribute("disabled")).toBe(false);
-    expect(left.hasAttribute("data-group-disabled")).toBe(false);
+    // O "Right" já era desabilitado por conta própria e continua assim.
     await expect(right).toHaveAttribute("aria-disabled", "true");
 
     group.className = "outra";

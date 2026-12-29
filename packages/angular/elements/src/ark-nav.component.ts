@@ -46,8 +46,9 @@ export class ArkNavComponent {
   }
 
   @Input() testid: string | undefined;
+  // Sem padrão em variant, size, intent e theme: só o que o app der ao nav é gravado nos itens.
   /** sidebar (coluna), navbar (barra) ou tabbar (abas de rodapé). Padrão: "sidebar". */
-  @Input() variant: ArkNavVariant = "sidebar";
+  @Input() variant: ArkNavVariant | undefined;
   /** Borda em que a sidebar encosta. Padrão: "left". */
   @Input() side: ArkNavSide = "left";
   /** `value` (ou `href`) do item atual; sem ele cada item mantém o próprio `current`. */
@@ -58,9 +59,9 @@ export class ArkNavComponent {
   @Input() collapsible: boolean | ArkNavCollapsible = false;
   /** Vira aria-label da navegação. */
   @Input() label: string | undefined;
-  @Input() size: ArkSize = "md";
-  @Input() intent: ArkIntent = "primary";
-  @Input() theme: ArkTheme = "auto";
+  @Input() size: ArkSize | undefined;
+  @Input() intent: ArkIntent | undefined;
+  @Input() theme: ArkTheme | undefined;
   @Input() lang: ArkLang | undefined;
   @Input() localeJson: string | undefined;
   /** O botão de recolher foi acionado; detail.collapsed é o novo estado, para o app guardar. */

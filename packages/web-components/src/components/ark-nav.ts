@@ -15,7 +15,9 @@ import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
+import { StickyBands } from "./sticky-bands";
 import { applyTestHooks } from "./test-hooks";
+import { TrackedChildren } from "./tracked-children";
 import { upgradeProperties } from "./upgrade-properties";
 
 /** Atributos do nav propagados a cada item e grupo. */
@@ -53,6 +55,9 @@ export class ArkNav extends HTMLElementBase {
   private toggleLabelEl: HTMLSpanElement | null = null;
   private ownClasses: string[] = [];
   private syncingClass = false;
+  private readonly tracked = new TrackedChildren(this, PROPAGATED_ATTRS);
+  /** Alturas do cabeçalho e do rodapé da sidebar, para o `scroll-padding` (components.css). */
+  private readonly bands = new StickyBands(this);
   /** `aria-label` que o próprio componente escreveu a partir de `label`, para não apagar um do usuário. */
   private appliedLabel: string | null = null;
 
@@ -79,8 +84,9 @@ export class ArkNav extends HTMLElementBase {
     this.addEventListener("focusin", this.handleFocusIn);
   }
 
-  // Navbar e tabbar mais largas que o contêiner rolam por dentro (overflow-x). O foco por Tab chega a um item cortado
-  // sem o Chromium rolar a faixa (o link esticado do item é absoluto), então o item focado é trazido para a vista.
+  // A navbar mais larga que o contêiner rola por dentro; o tabbar só com o overflow-x que o app puser, porque os itens
+  // dividem a largura. O foco por Tab chega a um item cortado sem o Chromium rolar a faixa (o link esticado do item é
+  // absoluto), então o item focado é trazido para a vista.
   private readonly handleFocusIn = (event: FocusEvent): void => {
     if (this.variant === "sidebar") return;
     const item = (event.target as Element | null)?.closest?.("ark-nav-item, ark-nav-group");
@@ -103,6 +109,7 @@ export class ArkNav extends HTMLElementBase {
     unfollowArkLocale(this);
     this.observer?.disconnect();
     this.observer = null;
+    this.bands.disconnect();
   }
 
   attributeChangedCallback(name: string): void {
@@ -152,18 +159,22 @@ export class ArkNav extends HTMLElementBase {
     this.toggleAttribute("collapsed", coerceBooleanAttr(value));
   }
 
-  /** Botão de recolher e o que resta recolhida: "rail" (ícones) ou "hidden" (só o logo). `null` sem o atributo. */
+  /**
+   * Botão de recolher e o que resta recolhida: "rail" (ícones) ou "hidden" (só o logo). `null` sem o atributo ou com
+   * `"false"` escrito nele.
+   */
   get collapsible(): ArkNavCollapsible | null {
-    if (!this.hasAttribute("collapsible")) return null;
-    return (this.getAttribute("collapsible") || "").toLowerCase() === "hidden" ? "hidden" : "rail";
+    const value = this.getAttribute("collapsible")?.toLowerCase();
+    if (value === undefined || value === "false") return null;
+    return value === "hidden" ? "hidden" : "rail";
   }
 
   set collapsible(value: ArkNavCollapsible | boolean | string | null | undefined) {
-    // true/"" ligam o trilho (como o atributo vazio); false e null tiram o botão.
-    if (value === null || value === undefined || value === false) {
-      this.removeAttribute("collapsible");
-    } else {
+    // true/"" ligam o trilho (como o atributo vazio); false, "false" e null tiram o botão.
+    if (coerceBooleanAttr(value)) {
       this.setAttribute("collapsible", value === true ? "" : String(value));
+    } else {
+      this.removeAttribute("collapsible");
     }
   }
 
@@ -219,16 +230,10 @@ export class ArkNav extends HTMLElementBase {
     const rail = this.isRail();
     const value = this.getAttribute("value");
     const items = this.getItems();
+    const children = [...items, ...this.getGroups()];
 
-    for (const el of [...items, ...this.getGroups()]) {
-      for (const name of PROPAGATED_ATTRS) {
-        const next = this.getAttribute(name);
-        if (next === null) {
-          el.removeAttribute(name);
-        } else if (el.getAttribute(name) !== next) {
-          el.setAttribute(name, next);
-        }
-      }
+    this.tracked.sync(children);
+    for (const el of children) {
       if (el.hasAttribute("data-ark-rail") !== rail) el.toggleAttribute("data-ark-rail", rail);
     }
 
@@ -245,6 +250,9 @@ export class ArkNav extends HTMLElementBase {
     if (header) applyTestHooks(this, "nav", header, "header");
     const footer = this.querySelector<HTMLElement>(':scope > [slot="footer"]');
     if (footer) applyTestHooks(this, "nav", footer, "footer");
+    // Só na sidebar os dois ficam presos por cima dos itens que rolam.
+    const pinned = this.variant === "sidebar";
+    this.bands.observe(pinned ? header : null, pinned ? footer : null);
   }
 
   // --- Aparência ---

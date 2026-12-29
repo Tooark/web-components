@@ -296,6 +296,64 @@ export const Tabbar = {
   }
 };
 
+// O contador na barra de abas, como o README ensina: ela mostra só o ícone e o rótulo, então o badge vai dentro do
+// `slot="icon"`, por cima do ícone, e continua no nome do link. O do `slot="trailing"` não aparece.
+export const TabbarCounter = {
+  render: () => {
+    const nav = createNav({ variant: "tabbar", value: "/", label: "Principal" }, MOBILE);
+    const icon = nav.querySelector<HTMLElement>('[href="/notifications"] > [slot="icon"]')!;
+    icon.style.position = "relative";
+    icon.insertAdjacentHTML(
+      "beforeend",
+      '<ark-badge intent="danger" size="xs" style="position: absolute; inset-block-start: -6px; inset-inline-start: 14px">12</ark-badge>'
+    );
+    return createPage(nav, { position: "bottom", width: "w-80" });
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const nav = canvasElement.querySelector("ark-nav")!;
+    const [counter, trailing] = Array.from(nav.querySelectorAll('ark-nav-item[href="/notifications"] ark-badge'));
+    await expect(within(canvasElement).getByRole("link", { name: "Avisos 12" })).toBeInTheDocument();
+    await expect(trailing).not.toBeVisible();
+    const badge = counter.getBoundingClientRect();
+    const bar = nav.getBoundingClientRect();
+    await expect(badge.width).toBeGreaterThan(0);
+    await expect(badge.top).toBeGreaterThanOrEqual(bar.top);
+  }
+};
+
+// Os itens da barra de abas dividem a largura e cortam o nome que não cabe. As duas regras de CSS do README fazem a faixa
+// rolar, com os nomes inteiros, e o item que recebe o foco vem para a vista.
+export const TabbarThatScrolls = {
+  render: () => {
+    const names = ["Início", "Pedidos", "Mensagens", "Favoritos", "Relatórios", "Clientes", "Agenda", "Perfil"];
+    const specs = names.map((label) => ({ href: `/${label}`, label, icon: ICONS.home }));
+    const page = createPage(createNav({ variant: "tabbar", label: "Principal" }, specs), {
+      position: "bottom",
+      width: "w-80"
+    });
+    page.classList.add("scrolling-tabbar");
+    const style = document.createElement("style");
+    style.textContent = `
+      .scrolling-tabbar ark-nav[variant="tabbar"] { overflow-x: auto; }
+      .scrolling-tabbar ark-nav[variant="tabbar"] ark-nav-item { min-width: max-content; }
+    `;
+    page.prepend(style);
+    return page;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const nav = canvasElement.querySelector("ark-nav")!;
+    await expect(nav.scrollWidth).toBeGreaterThan(nav.clientWidth);
+    for (const label of Array.from(nav.querySelectorAll('[data-ark="nav-item-label"]'))) {
+      await expect(label.scrollWidth, label.textContent ?? "").toBeLessThanOrEqual(label.clientWidth);
+    }
+    const last = nav.querySelector("ark-nav-item:last-of-type")!;
+    last.querySelector("a")!.focus({ preventScroll: true });
+    await waitFor(() =>
+      expect(last.getBoundingClientRect().right).toBeLessThanOrEqual(nav.getBoundingClientRect().right + 1)
+    );
+  }
+};
+
 export const PinnedEnds = {
   render: () => {
     const specs: ItemSpec[] = Array.from({ length: 18 }, (_, index) => ({
@@ -334,6 +392,63 @@ export const PinnedEnds = {
     nav.scrollTop = nav.scrollHeight;
     await waitFor(() => expect(nav.scrollTop + nav.clientHeight).toBeGreaterThanOrEqual(nav.scrollHeight - 1));
     await pinned();
+  }
+};
+
+// Para o navegador, um item atrás do cabeçalho ou do rodapé já está à vista: o Tab parava nele sem rolar a coluna, e a
+// pessoa não via onde estava. As teclas são as de verdade, pelo Playwright, porque quem rola até o foco é o navegador.
+export const FocusStaysClearOfThePinnedEnds = {
+  render: PinnedEnds.render,
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const keyboard = (await import("vitest/browser")).userEvent;
+    const nav = canvasElement.querySelector("ark-nav")!;
+    const header = nav.querySelector('[slot="header"]')!;
+    const footer = nav.querySelector('[slot="footer"]')!;
+    const links = Array.from(nav.querySelectorAll("a"));
+    /** Parte do item com o foco que fica entre o cabeçalho e o rodapé, de 0 a 1. */
+    const inSight = (): number => {
+      const item = document.activeElement!.getBoundingClientRect();
+      const top = Math.max(item.top, header.getBoundingClientRect().bottom);
+      const bottom = Math.min(item.bottom, footer.getBoundingClientRect().top);
+      return (bottom - top) / item.height;
+    };
+
+    links[0].focus();
+    for (const shift of [false, true]) {
+      const path = shift ? links.slice(0, -1).reverse() : links.slice(1);
+      for (const link of path) {
+        await keyboard.tab({ shift });
+        await expect(link).toHaveFocus();
+        // O WebKit rola até o foco um instante depois da tecla.
+        const where = `${shift ? "Shift+Tab" : "Tab"}, ${link.getAttribute("href")}`;
+        await waitFor(() => expect(inSight(), where).toBeGreaterThan(0.5));
+      }
+    }
+  }
+};
+
+// O contrário: um controle do cabeçalho, do rodapé ou o próprio botão de recolher está sempre à vista, e o foco nele não
+// tira os itens do lugar.
+export const FocusOnThePinnedEndsKeepsThePlace = {
+  render: () => {
+    const wrap = PinnedEnds.render();
+    for (const slot of ["header", "footer"]) {
+      const link = document.createElement("button");
+      link.type = "button";
+      link.textContent = slot;
+      wrap.querySelector(`[slot="${slot}"]`)!.append(link);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const nav = canvasElement.querySelector("ark-nav")!;
+    nav.scrollTop = 120;
+    for (const end of ['[slot="header"] button', '[slot="footer"] button', '[data-ark="nav-toggle"]']) {
+      nav.querySelector<HTMLElement>(end)!.focus();
+      // A rolagem até o foco chega ao WebKit um instante depois.
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await expect(nav.scrollTop, end).toBe(120);
+    }
   }
 };
 
@@ -569,6 +684,95 @@ export const CollapseToHidden = {
     await expect(requests).toBeVisible();
     await expect(footer).toBeVisible();
     await expect(requests).not.toHaveAttribute("data-ark-rail");
+  }
+};
+
+export const CollapsibleFalse = {
+  render: () => {
+    const nav = createNav({ value: "/requests", lang: "pt", label: "Principal" });
+    nav.setAttribute("collapsible", "false");
+    return nav;
+  },
+  // O texto "false" não liga o botão de recolher, no HTML (é o que um binding que grava o booleano como texto escreve) e
+  // na propriedade; `rail`, `hidden`, vazio e `true` ligam.
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const nav = canvasElement.querySelector<HTMLElement & { collapsible: unknown }>("ark-nav")!;
+    const toggle = () => nav.querySelector('[data-ark="nav-toggle"]');
+    await expect(toggle()).toBeNull();
+    await expect(nav.collapsible).toBeNull();
+    for (const on of ["", "rail", "hidden", true]) {
+      nav.collapsible = on;
+      await expect(toggle(), String(on)).not.toBeNull();
+      nav.collapsible = "false";
+      await expect(toggle()).toBeNull();
+      await expect(nav).not.toHaveAttribute("collapsible");
+    }
+  }
+};
+
+// Tela estreita: o ark-nav não troca de apresentação sozinho, e quem o põe numa gaveta é o app. Três declarações de CSS o
+// fazem ocupar o painel, e um listener fecha a gaveta ao navegar: o foco volta ao botão que a abriu, ou fica no conteúdo
+// quando o app o leva para lá depois de fechar.
+export const InsideADrawer = {
+  render: () => {
+    const page = document.createElement("div");
+    page.className = "drawer-app flex w-80 items-center gap-3";
+    page.innerHTML = `
+      <style>.drawer-app ark-drawer ark-nav { --ark-nav-width: 100%; border: 0; padding-inline: 0; }</style>
+      <ark-button variant="ghost" icon-only aria-label="Abrir menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </ark-button>
+      <ark-drawer side="left" size="sm" label="Menu" lang="pt"></ark-drawer>
+      <main tabindex="-1">Rota atual: /requests</main>`;
+    const drawer = page.querySelector<HTMLElement & { show(): void; close(): void }>("ark-drawer")!;
+    const main = page.querySelector("main")!;
+    const nav = createNav({ value: "/requests", lang: "pt", label: "Principal" });
+    drawer.append(nav);
+    page.querySelector("ark-button")!.addEventListener("click", () => drawer.show());
+    nav.addEventListener("ark-navigate", (event) => {
+      event.preventDefault();
+      const { value } = (event as CustomEvent<{ value: string }>).detail;
+      nav.setAttribute("value", value);
+      main.textContent = `Rota atual: ${value}`;
+      drawer.close();
+      // Depois de fechar: com a gaveta aberta o foco não sai dela.
+      if (value === "/settings") main.focus();
+    });
+    return page;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const opener = canvas.getByRole("button", { name: "Abrir menu" });
+    const drawer = canvasElement.querySelector("ark-drawer")!;
+    const nav = canvasElement.querySelector("ark-nav")!;
+    const main = canvasElement.querySelector("main")!;
+    const navigate = async (name: string): Promise<void> => {
+      await userEvent.click(opener);
+      await waitFor(() => expect(drawer.contains(document.activeElement)).toBe(true));
+      await userEvent.click(within(drawer).getByRole("link", { name }));
+      await waitFor(() => expect(drawer).not.toHaveAttribute("data-ark-state"));
+    };
+
+    await userEvent.click(opener);
+    await waitFor(() => expect(drawer).toHaveAttribute("data-ark-state", "open"));
+    const panel = getComputedStyle(drawer);
+    const room = drawer.clientWidth - Number.parseFloat(panel.paddingLeft) - Number.parseFloat(panel.paddingRight);
+    await expect(Math.round(nav.getBoundingClientRect().width)).toBe(Math.round(room));
+    await expect(getComputedStyle(nav).borderRightWidth).toBe("0px");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(drawer).not.toHaveAttribute("data-ark-state"));
+
+    await navigate("Variáveis");
+    await expect(main).toHaveTextContent("Rota atual: /variables");
+    await waitFor(() => expect(opener).toHaveFocus());
+
+    await navigate("Configurações");
+    await expect(main).toHaveFocus();
+
+    // A folga do foco sai das pontas do próprio nav: a altura de um cabeçalho em volta dele não conta.
+    canvasElement.style.setProperty("--ark-panel-header", "200px");
+    await expect(getComputedStyle(nav).scrollPaddingTop).toBe("14px");
+    canvasElement.style.removeProperty("--ark-panel-header");
   }
 };
 

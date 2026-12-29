@@ -2,9 +2,14 @@ import type { ArkOrientation, ArkToggleVariant } from "@tooark/core";
 import type { ArkElementClass } from "../register-elements";
 import { ArkToggle } from "./ark-toggle";
 import { FormValue } from "./form-value";
+import { stampGroupAttr } from "./group-attrs";
 import { HTMLElementBase } from "./html-element-base";
 import { applyTestHooks } from "./test-hooks";
+import { TrackedChildren } from "./tracked-children";
 import { upgradeProperties } from "./upgrade-properties";
+
+/** Atributos do grupo propagados a cada item; `variant` e `disabled` descem à parte. */
+const PROPAGATED_ATTRS = ["size", "intent", "theme"];
 
 /**
  * Segmented control de ark-toggle. O PRÓPRIO host é o container
@@ -151,8 +156,11 @@ export class ArkToggleGroup extends HTMLElementBase {
     return this.hasAttribute("multiple");
   }
 
+  /** Os itens deste grupo, em ordem de documento; os de outro grupo posto dentro dele são do outro. */
   private getToggles(): ArkToggle[] {
-    return Array.from(this.querySelectorAll("ark-toggle")) as ArkToggle[];
+    return Array.from(this.querySelectorAll<ArkToggle>("ark-toggle")).filter(
+      (toggle) => toggle.closest("ark-toggle-group") === this
+    );
   }
 
   private readonly handleToggleChange = (event: Event): void => {
@@ -204,40 +212,18 @@ export class ArkToggleGroup extends HTMLElementBase {
     return values.every((value) => toggles.some((toggle) => toggle.value === value));
   }
 
-  /** Propaga size/intent/theme/disabled do grupo para os itens. */
-  private syncToggles(): void {
-    const size = this.getAttribute("size");
-    const intent = this.getAttribute("intent");
-    const theme = this.getAttribute("theme");
-    const disabled = this.hasAttribute("disabled");
-    const chip = this.variant === "chip";
+  private readonly tracked = new TrackedChildren(this, PROPAGATED_ATTRS);
 
-    this.getToggles().forEach((toggle) => {
-      // A variante do grupo vai nos itens, que se desenham; só o que o grupo gravou sai quando ele deixa de ser chip.
-      if (chip) {
-        if (toggle.getAttribute("variant") !== "chip") {
-          toggle.setAttribute("variant", "chip");
-          toggle.dataset.groupVariant = "true";
-        }
-      } else if (toggle.dataset.groupVariant) {
-        toggle.removeAttribute("variant");
-        delete toggle.dataset.groupVariant;
-      }
-      if (size) toggle.setAttribute("size", size);
-      if (intent) toggle.setAttribute("intent", intent);
-      if (theme) toggle.setAttribute("theme", theme);
-      if (disabled) {
-        // Um item já desabilitado por conta própria não leva a marca do grupo, senão ela apagaria o individual.
-        if (!toggle.hasAttribute("disabled")) {
-          toggle.setAttribute("disabled", "");
-          toggle.dataset.groupDisabled = "true";
-        }
-      } else if (toggle.dataset.groupDisabled) {
-        // Só remove o "disabled" que o próprio grupo aplicou; preserva o individual.
-        toggle.removeAttribute("disabled");
-        delete toggle.dataset.groupDisabled;
-      }
-    });
+  /** Propaga size/intent/theme, a variante `chip` (os itens se desenham) e o `disabled` do grupo para os itens. */
+  private syncToggles(): void {
+    const variant = this.variant === "chip" ? "chip" : null;
+    const disabled = this.hasAttribute("disabled") ? "" : null;
+    const toggles = this.getToggles();
+    this.tracked.sync(toggles);
+    for (const toggle of toggles) {
+      stampGroupAttr(toggle, "variant", variant);
+      stampGroupAttr(toggle, "disabled", disabled);
+    }
 
     if (this.hasAttribute("value")) {
       this.applyValueToToggles();

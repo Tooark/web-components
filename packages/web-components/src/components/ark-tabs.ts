@@ -5,6 +5,7 @@ import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { syncTabPanels } from "./tab-panels";
 import { applyTestHooks } from "./test-hooks";
+import { TrackedChildren } from "./tracked-children";
 import { upgradeProperties } from "./upgrade-properties";
 
 /** Atributos do grupo propagados a cada aba. */
@@ -31,6 +32,7 @@ export class ArkTabs extends HTMLElementBase {
   private syncingValue = false;
   private ownClasses: string[] = [];
   private syncingClass = false;
+  private readonly tracked = new TrackedChildren(this, PROPAGATED_ATTRS);
   /** `aria-label` que o próprio componente escreveu a partir de `label`, para não apagar um do usuário. */
   private appliedLabel: string | null = null;
   /** Posição da última aba ativa, para eleger a vizinha quando ela é removida. */
@@ -124,8 +126,9 @@ export class ArkTabs extends HTMLElementBase {
     return variant === "chips" || variant === "editor" ? variant : "underline";
   }
 
+  /** As abas desta faixa, em ordem de documento; as de outra faixa posta dentro dela são da outra. */
   private getTabs(): HTMLElement[] {
-    return Array.from(this.querySelectorAll<HTMLElement>("ark-tab"));
+    return Array.from(this.querySelectorAll<HTMLElement>("ark-tab")).filter((tab) => tab.closest("ark-tabs") === this);
   }
 
   private isEnabled(tab: HTMLElement): boolean {
@@ -159,7 +162,7 @@ export class ArkTabs extends HTMLElementBase {
   // Setas, Home e End movem o foco entre abas habilitadas e já selecionam (ativação automática).
   private readonly handleKeydown = (event: KeyboardEvent): void => {
     const current = (event.target as HTMLElement | null)?.closest<HTMLElement>("ark-tab");
-    if (!current || !this.contains(current)) return;
+    if (current?.closest("ark-tabs") !== this) return;
 
     const all = this.getTabs();
     const tabs = all.filter((tab) => this.isEnabled(tab));
@@ -182,7 +185,8 @@ export class ArkTabs extends HTMLElementBase {
   // --- Foco ---
 
   private readonly handleFocusIn = (event: FocusEvent): void => {
-    this.focusedTab = (event.target as HTMLElement).closest<HTMLElement>("ark-tab");
+    const tab = (event.target as HTMLElement).closest<HTMLElement>("ark-tab");
+    this.focusedTab = tab?.closest("ark-tabs") === this ? tab : null;
   };
 
   // Remover o elemento com o foco também dispara `focusout` no Chromium: só esquece a aba que continua na faixa.
@@ -241,17 +245,7 @@ export class ArkTabs extends HTMLElementBase {
    */
   private syncTabs(settled = false): void {
     const tabs = this.getTabs();
-
-    for (const tab of tabs) {
-      for (const name of PROPAGATED_ATTRS) {
-        const value = this.getAttribute(name);
-        if (value === null) {
-          tab.removeAttribute(name);
-        } else if (tab.getAttribute(name) !== value) {
-          tab.setAttribute(name, value);
-        }
-      }
-    }
+    this.tracked.sync(tabs);
 
     const actions = this.getActionsEl();
     if (actions) applyTestHooks(this, "tabs", actions, "actions");

@@ -55,15 +55,16 @@ export class ArkTabsComponent implements AfterViewInit, OnDestroy {
   @Input() testid: string | undefined;
   /** Value da aba ativa; sem ele a primeira habilitada assume. */
   @Input() value: string | undefined;
-  @Input() variant: ArkTabsVariant = "underline";
-  @Input() size: ArkSize = "md";
-  @Input() intent: ArkIntent = "primary";
+  // Sem padrão em variant, size, intent e theme: só o que o app der ao conjunto é gravado nas abas.
+  @Input() variant: ArkTabsVariant | undefined;
+  @Input() size: ArkSize | undefined;
+  @Input() intent: ArkIntent | undefined;
   /** Cantos das abas; em editor só o topo. Padrão: "full" em chips, "none" nas outras. */
   @Input() rounded: ArkRounded | undefined;
   /** Pintura da aba ativa. Padrão: "soft" em chips, "none" nas outras. */
   @Input() fill: ArkTabsFill | undefined;
-  @Input() theme: ArkTheme = "auto";
-  /** Vira aria-label da faixa. */
+  @Input() theme: ArkTheme | undefined;
+  /** Nome da faixa: vira o `aria-label` e vence o que o app pôs nele. */
   @Input() label: string | undefined;
   @Input() lang: ArkLang | undefined;
   @Input() localeJson: string | undefined;

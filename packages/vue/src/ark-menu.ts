@@ -19,8 +19,9 @@ export const ArkMenu = defineComponent({
     open: { type: Boolean, default: false },
     align: { type: String as PropType<ArkMenuAlign>, default: "start" },
     direction: { type: String as PropType<ArkMenuDirection>, default: "down" },
-    size: { type: String as PropType<ArkSize>, default: "md" },
-    theme: { type: String as PropType<ArkTheme>, default: "auto" }
+    // Sem padrão: só o que o app der ao menu é gravado nos itens.
+    size: { type: String as PropType<ArkSize>, default: undefined },
+    theme: { type: String as PropType<ArkTheme>, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {
     ensureTooarkElementsRegistered(ArkMenuElement);
