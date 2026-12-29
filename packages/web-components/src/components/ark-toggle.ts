@@ -242,8 +242,8 @@ export class ArkToggle extends HTMLElementBase {
   private computeClasses(): string[] {
     const base =
       this.variant === "chip"
-        ? "ark:inline-flex ark:items-center ark:justify-center ark:gap-1.5 ark:rounded-full ark:border ark:font-medium ark:transition ark:select-none ark:cursor-pointer ark:outline-none ark:focus-visible:ring-2 ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50 ark:aria-disabled:pointer-events-none"
-        : "ark:inline-flex ark:items-center ark:justify-center ark:gap-2 ark:rounded-md ark:border ark:font-semibold ark:transition ark:select-none ark:cursor-pointer ark:outline-none ark:focus-visible:ring-2 ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50 ark:aria-disabled:pointer-events-none";
+        ? "ark:inline-flex ark:items-center ark:justify-center ark:gap-1.5 ark:rounded-full ark:border ark:text-center ark:font-medium ark:transition ark:select-none ark:cursor-pointer ark:outline-none ark:focus-visible:ring-2 ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50 ark:aria-disabled:pointer-events-none"
+        : "ark:inline-flex ark:items-center ark:justify-center ark:gap-2 ark:rounded-md ark:border ark:text-center ark:font-semibold ark:transition ark:select-none ark:cursor-pointer ark:outline-none ark:focus-visible:ring-2 ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50 ark:aria-disabled:pointer-events-none";
     const size = (this.getAttribute("size") || "md").toLowerCase() as ArkSize;
     const palette = this.getPalette(this.getIntent());
 

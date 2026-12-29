@@ -12,6 +12,7 @@ import { HTMLElementBase } from "./html-element-base";
 import { clickOnKeys, isComposingKey } from "./key-press";
 import { isRoutableClick, syncLinkTarget } from "./link-rule";
 import { OwnNodes } from "./own-nodes";
+import { OwnStyle } from "./own-style";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -92,6 +93,10 @@ export class ArkButton extends HTMLElementBase {
   private ownClasses: string[] = [];
   private syncingClass = false;
   private formDisabled = false;
+  /** Já está na página, com os atributos iniciais lidos: daqui em diante um `status` novo é um resultado. */
+  private settled = false;
+  /** As cores de `color` e `text-color`, gravadas no `style` do host. */
+  private readonly ownStyle = new OwnStyle(this);
 
   /** Listener único de Enter no documento, instalado pelo primeiro botão conectado. */
   private static implicitSubmitInstalled = false;
@@ -127,6 +132,8 @@ export class ArkButton extends HTMLElementBase {
       "target",
       "download",
       "testid",
+      // Com `href` a descrição passa ao <a>, que é quem recebe o foco (um ark-tooltip em volta a grava no host).
+      "aria-describedby",
       // Gravados pelo ark-button-group nos botões colados (ver computeClasses).
       "data-ark-group-pos",
       "data-ark-group-dir"
@@ -165,9 +172,15 @@ export class ArkButton extends HTMLElementBase {
     this.ownNodes.connect();
     ArkButton.installImplicitSubmit();
     this.updateAppearance();
+    // Os atributos iniciais também podem chegar com o botão já na página (innerHTML, registro tardio, Angular): até o
+    // fim do código em andamento eles são o estado de partida, e não um resultado a anunciar.
+    queueMicrotask(() => {
+      this.settled = this.isConnected;
+    });
   }
 
   disconnectedCallback(): void {
+    this.settled = false;
     this.ownNodes.disconnect();
   }
 
@@ -195,7 +208,7 @@ export class ArkButton extends HTMLElementBase {
     }
 
     // Status que vira success/error é anunciado ao leitor de tela pela live region única do core.
-    if (name === "status" && newValue !== oldValue) {
+    if (name === "status" && newValue !== oldValue && this.settled) {
       this.announceStatus(newValue);
     }
 
@@ -507,7 +520,8 @@ export class ArkButton extends HTMLElementBase {
     const palettes: Record<ArkIntent, ArkButtonPalette> = {
       primary: {
         focusRing: "ark:ring-primary-ring",
-        solid: "ark:bg-primary ark:text-primary-fg ark:border-transparent ark:hover:bg-primary-hover",
+        solid:
+          "ark:bg-primary ark:text-primary-fg ark:border-transparent ark:hover:bg-primary-hover ark:outline-primary-ring",
         outline: "ark:bg-transparent ark:text-primary-soft-fg ark:border-primary-border ark:hover:bg-primary-soft",
         ghost: "ark:bg-transparent ark:text-primary-soft-fg ark:border-transparent ark:hover:bg-primary-soft",
         soft: "ark:bg-primary-soft ark:text-primary-soft-fg ark:border-transparent ark:hover:border-primary-border"
@@ -523,35 +537,39 @@ export class ArkButton extends HTMLElementBase {
       },
       success: {
         focusRing: "ark:ring-success-ring",
-        solid: "ark:bg-success ark:text-success-fg ark:border-transparent ark:hover:bg-success-hover",
+        solid:
+          "ark:bg-success ark:text-success-fg ark:border-transparent ark:hover:bg-success-hover ark:outline-success-ring",
         outline: "ark:bg-transparent ark:text-success-soft-fg ark:border-success-border ark:hover:bg-success-soft",
         ghost: "ark:bg-transparent ark:text-success-soft-fg ark:border-transparent ark:hover:bg-success-soft",
         soft: "ark:bg-success-soft ark:text-success-soft-fg ark:border-transparent ark:hover:border-success-border"
       },
       warning: {
         focusRing: "ark:ring-warning-ring",
-        solid: "ark:bg-warning ark:text-warning-fg ark:border-transparent ark:hover:bg-warning-hover",
+        solid:
+          "ark:bg-warning ark:text-warning-fg ark:border-transparent ark:hover:bg-warning-hover ark:outline-warning-ring",
         outline: "ark:bg-transparent ark:text-warning-soft-fg ark:border-warning-border ark:hover:bg-warning-soft",
         ghost: "ark:bg-transparent ark:text-warning-soft-fg ark:border-transparent ark:hover:bg-warning-soft",
         soft: "ark:bg-warning-soft ark:text-warning-soft-fg ark:border-transparent ark:hover:border-warning-border"
       },
       danger: {
         focusRing: "ark:ring-danger-ring",
-        solid: "ark:bg-danger ark:text-danger-fg ark:border-transparent ark:hover:bg-danger-hover",
+        solid:
+          "ark:bg-danger ark:text-danger-fg ark:border-transparent ark:hover:bg-danger-hover ark:outline-danger-ring",
         outline: "ark:bg-transparent ark:text-danger-soft-fg ark:border-danger-border ark:hover:bg-danger-soft",
         ghost: "ark:bg-transparent ark:text-danger-soft-fg ark:border-transparent ark:hover:bg-danger-soft",
         soft: "ark:bg-danger-soft ark:text-danger-soft-fg ark:border-transparent ark:hover:border-danger-border"
       },
       info: {
         focusRing: "ark:ring-info-ring",
-        solid: "ark:bg-info ark:text-info-fg ark:border-transparent ark:hover:bg-info-hover",
+        solid: "ark:bg-info ark:text-info-fg ark:border-transparent ark:hover:bg-info-hover ark:outline-info-ring",
         outline: "ark:bg-transparent ark:text-info-soft-fg ark:border-info-border ark:hover:bg-info-soft",
         ghost: "ark:bg-transparent ark:text-info-soft-fg ark:border-transparent ark:hover:bg-info-soft",
         soft: "ark:bg-info-soft ark:text-info-soft-fg ark:border-transparent ark:hover:border-info-border"
       },
       neutral: {
         focusRing: "ark:ring-neutral-ring",
-        solid: "ark:bg-neutral ark:text-neutral-fg ark:border-transparent ark:hover:bg-neutral-hover",
+        solid:
+          "ark:bg-neutral ark:text-neutral-fg ark:border-transparent ark:hover:bg-neutral-hover ark:outline-neutral-ring",
         outline: "ark:bg-transparent ark:text-neutral-soft-fg ark:border-neutral-border ark:hover:bg-neutral-soft",
         ghost: "ark:bg-transparent ark:text-neutral-soft-fg ark:border-transparent ark:hover:bg-neutral-soft",
         soft: "ark:bg-neutral-soft ark:text-neutral-soft-fg ark:border-transparent ark:hover:border-neutral-border"
@@ -592,10 +610,7 @@ export class ArkButton extends HTMLElementBase {
     const isLink = this.anchorEl !== null;
     const base = [
       this.hasAttribute("full-width") ? "ark:flex ark:w-full" : "ark:inline-flex",
-      "ark:relative ark:items-center ark:justify-center ark:gap-2 ark:border ark:font-semibold ark:transition ark:select-none ark:cursor-pointer ark:outline-none ark:ring-offset-0",
-      // Botão: anel no próprio host quando focado via teclado. Link: o foco
-      // está no <a> esticado, então o anel vem de focus-within.
-      isLink ? "ark:focus-within:ring-2" : "ark:focus-visible:ring-2",
+      "ark:relative ark:items-center ark:justify-center ark:gap-2 ark:border ark:text-center ark:font-semibold ark:transition ark:select-none ark:cursor-pointer ark:outline-none ark:ring-offset-0",
       // Com `soft-disabled` o ponteiro chega (um tooltip diz o motivo); o clique segue bloqueado na captura.
       this.isSoftDisabled()
         ? "ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50"
@@ -670,7 +685,17 @@ export class ArkButton extends HTMLElementBase {
     // No meio os quatro cantos ficam retos: o `rounded` sai em vez de disputar com o rounded-none.
     const roundedClass = position === "middle" && corner ? "" : (roundedMap[rounded] ?? roundedMap.md);
 
-    return [base, roundedClass, groupClasses, palette.focusRing, variantClasses[styleVariant], sizeClasses]
+    // Botão: anel no próprio host quando focado via teclado. Link: o foco está no <a> esticado, então vem de
+    // focus-within. No solid de cor, o anel colado tem quase a cor do botão e não se via no tema escuro: ali o foco é um
+    // contorno afastado, com o fundo da página no vão. O `outline-solid` desfaz o `outline-none` da base, e o `ring-0`
+    // não deixa o anel de uma regra de foco do app (na layer base) aparecer junto.
+    const focusRing = isLink ? "ark:focus-within:ring-2" : "ark:focus-visible:ring-2";
+    const focusOutline = isLink
+      ? "ark:focus-within:ring-0 ark:focus-within:outline-2 ark:focus-within:outline-offset-2 ark:focus-within:outline-solid"
+      : "ark:focus-visible:ring-0 ark:focus-visible:outline-2 ark:focus-visible:outline-offset-2 ark:focus-visible:outline-solid";
+    const focus = styleVariant === "solid" && !bordered ? focusOutline : `${focusRing} ${palette.focusRing}`;
+
+    return [base, roundedClass, groupClasses, focus, variantClasses[styleVariant], sizeClasses]
       .join(" ")
       .split(/\s+/)
       .filter(Boolean);
@@ -690,25 +715,13 @@ export class ArkButton extends HTMLElementBase {
   }
 
   private applyCustomColors(): void {
-    this.style.backgroundColor = "";
-    this.style.borderColor = "";
-    this.style.color = "";
+    const color = this.getAttribute("color")?.trim() ?? "";
+    const solid = this.resolveVariantAndIntent().styleVariant === "solid";
+    const textColor = this.getAttribute("text-color")?.trim() || (solid ? "#ffffff" : color);
 
-    const color = this.getAttribute("color")?.trim();
-    if (!color) return;
-
-    const textColor = this.getAttribute("text-color")?.trim();
-    const { styleVariant } = this.resolveVariantAndIntent();
-
-    if (styleVariant === "solid") {
-      this.style.backgroundColor = color;
-      this.style.borderColor = color;
-      this.style.color = textColor || "#ffffff";
-      return;
-    }
-
-    this.style.borderColor = color;
-    this.style.color = textColor || color;
+    this.ownStyle.set("background-color", solid ? color : "");
+    this.ownStyle.set("border-color", color);
+    this.ownStyle.set("color", color ? textColor : "");
   }
 
   private syncLoading(): void {
@@ -779,6 +792,7 @@ export class ArkButton extends HTMLElementBase {
     const anchor = this.anchorEl;
     const disabled = this.isDisabled();
     anchor.setAttribute("aria-labelledby", this.ensureId());
+    reflectAttr(anchor, "aria-describedby", this.getAttribute("aria-describedby"));
 
     syncLinkTarget(anchor, this.getAttribute("target"));
 

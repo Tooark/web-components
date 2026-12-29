@@ -107,7 +107,8 @@ const BUTTON: Record<string, Doc> = {
     default: "solid"
   },
   type: {
-    description: "Tipo no formulário, como no `<button>`.",
+    description:
+      "Tipo no formulário, como no `<button>`. Só dispara o envio ou o reset: `formaction`, `formnovalidate`, `name` e `value` não têm efeito.",
     type: "button | submit | reset",
     default: "button"
   },
@@ -123,7 +124,8 @@ const BUTTON: Record<string, Doc> = {
     default: "idle"
   },
   "status-label": {
-    description: "Texto anunciado ao leitor de tela quando `status` vira `success` ou `error`.",
+    description:
+      "Texto anunciado ao leitor de tela quando `status` vira `success` ou `error`; o `status` com que o botão é montado não é anunciado.",
     type: "string"
   },
   "text-color": { description: "Cor CSS do texto, com `color`.", type: "color" },
@@ -817,7 +819,8 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   },
   "ark-button-group": {
     spaced: "Botões separados pelo gap do `size`, em vez de colados.",
-    "full-width": "O grupo ocupa a largura toda e reparte entre os botões.",
+    "full-width":
+      "O grupo ocupa a largura toda e reparte entre os botões; na vertical, cada um tem a altura do próprio rótulo.",
     label: "Nome do grupo (`aria-label`).",
     variant: { description: "Gravado em cada botão.", type: "solid | outline | ghost | soft | <intent>" },
     rounded: { description: "Cantos externos do grupo.", type: ROUNDED, default: "md" }

@@ -10,19 +10,24 @@ let tooltipSeq = 0;
 /** Tolerância para o ponteiro atravessar o espaço entre gatilho e balão sem fechar a dica. */
 const HIDE_GRACE_MS = 100;
 
+/** O que recebe foco, inclusive desabilitado ou fora da ordem do Tab. */
+const FOCUSABLE = "a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]";
+
 /**
  * Dica de contexto. O host envolve o gatilho do usuário (primeiro filho sem
  * `slot`) sem movê-lo e cria o balão: `role="tooltip"` com `popover="manual"`,
  * para escapar de `overflow` e ficar no top layer. O texto vem de `content`;
  * conteúdo rico vem num filho `slot="content"`, que então É o balão (o
  * componente só escreve `popover`, `role`, `id` e o hook nele; o visual vem do
- * components.css). O gatilho recebe `aria-describedby` do balão e precisa ser
- * focável por conta própria.
+ * components.css). O gatilho recebe `aria-describedby` do balão, e também o
+ * elemento de dentro dele que está com o foco; precisa ser focável por conta
+ * própria.
  *
- * Abre em hover (depois de `delay`) e em foco (na hora); fecha ao sair (com
- * uma tolerância para o ponteiro chegar ao balão, que mantém a dica aberta),
- * ao perder o foco, com Esc e no pointerdown. Posicionado por `positionAnchored`
- * de core, com flip quando não cabe. Entrada `fade` quick, sem saída animada.
+ * Abre em hover (depois de `delay`) e em foco (na hora). Aberta pelo ponteiro,
+ * fecha quando ele sai (com uma tolerância para chegar ao balão, que mantém a
+ * dica aberta); aberta pelo foco, quando ele sai. Esc e o pointerdown fecham
+ * sempre. Posicionado por `positionAnchored` de core, com flip quando não cabe.
+ * Entrada `fade` quick, sem saída animada.
  */
 export class ArkTooltip extends HTMLElementBase {
   static readonly tagName = "ark-tooltip";
@@ -42,6 +47,11 @@ export class ArkTooltip extends HTMLElementBase {
   private syncingOpen = false;
   /** Clique em andamento no gatilho: o foco que ele dá não reabre a dica que o pointerdown acabou de dispensar. */
   private pointerPressed = false;
+  /** A dica foi aberta pelo foco: sair com o ponteiro não a fecha. */
+  private openedByFocus = false;
+  /** Elemento de dentro do gatilho com o foco, que leva a descrição do balão enquanto isso. */
+  private described: Element | null = null;
+  private warned = false;
   private readonly bubbleId = `ark-tooltip-${++tooltipSeq}`;
 
   static get observedAttributes(): string[] {
@@ -80,6 +90,8 @@ export class ArkTooltip extends HTMLElementBase {
     this.disposePosition?.();
     this.disposePosition = null;
     this.isOpen = false;
+    this.openedByFocus = false;
+    this.describeFocused(null);
     this.wireTrigger(null);
   }
 
@@ -142,6 +154,7 @@ export class ArkTooltip extends HTMLElementBase {
   hide(): void {
     this.clearTimer();
     this.cancelHide();
+    this.openedByFocus = false;
     if (!this.isOpen) return;
 
     this.isOpen = false;
@@ -240,11 +253,12 @@ export class ArkTooltip extends HTMLElementBase {
     if (this.isInside(event.relatedTarget)) return;
     // Voltou (ao gatilho ou ao balão) dentro da tolerância: a dica fica.
     this.cancelHide();
+    this.warnWithoutFocus();
     this.scheduleShow();
   };
 
   private readonly handlePointerOut = (event: PointerEvent): void => {
-    if (this.isInside(event.relatedTarget)) return;
+    if (this.openedByFocus || this.isInside(event.relatedTarget)) return;
     this.scheduleHide();
   };
 
@@ -258,16 +272,19 @@ export class ArkTooltip extends HTMLElementBase {
     this.pointerPressed = false;
   };
 
-  private readonly handleFocusIn = (): void => {
+  private readonly handleFocusIn = (event: FocusEvent): void => {
+    this.describeFocused(event.target as Element);
     this.clearTimer();
     if (this.pointerPressed) {
       this.pointerPressed = false;
       return;
     }
+    this.openedByFocus = true;
     this.show();
   };
 
   private readonly handleFocusOut = (event: FocusEvent): void => {
+    this.describeFocused(null);
     if (this.isInside(event.relatedTarget)) return;
     this.hide();
   };
@@ -283,22 +300,49 @@ export class ArkTooltip extends HTMLElementBase {
 
   private wireTrigger(next: HTMLElement | null): void {
     const current = this.trigger;
-    if (current && (current !== next || !this.bubble)) {
-      const ids = (current.getAttribute("aria-describedby") || "")
-        .split(/\s+/)
-        .filter((id) => id && id !== this.bubbleId);
-      if (ids.length > 0) {
-        current.setAttribute("aria-describedby", ids.join(" "));
-      } else {
-        current.removeAttribute("aria-describedby");
-      }
-    }
+    if (current && (current !== next || !this.bubble)) this.undescribe(current);
     this.trigger = next;
-    if (!next || !this.bubble) return;
-
     // Exceção ARIA das regras transversais: só aria-* no gatilho do usuário.
-    const ids = (next.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
-    if (!ids.includes(this.bubble.id)) next.setAttribute("aria-describedby", [...ids, this.bubble.id].join(" "));
+    if (next) this.describe(next);
+  }
+
+  /** Soma o id do balão ao `aria-describedby`; `false` se não há balão ou se ele já estava lá. */
+  private describe(el: Element): boolean {
+    const ids = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+    if (!this.bubble || ids.includes(this.bubble.id)) return false;
+    el.setAttribute("aria-describedby", [...ids, this.bubble.id].join(" "));
+    return true;
+  }
+
+  private undescribe(el: Element): void {
+    const ids = (el.getAttribute("aria-describedby") || "")
+      .split(/\s+/)
+      .filter((id) => id && id !== this.bubbleId && id !== this.bubble?.id);
+    if (ids.length > 0) {
+      el.setAttribute("aria-describedby", ids.join(" "));
+    } else {
+      el.removeAttribute("aria-describedby");
+    }
+  }
+
+  // O leitor de tela lê a descrição de quem tem o foco, que num link do ark-button, num ark-switch ou num ark-slider é
+  // um elemento de dentro do gatilho: enquanto tem o foco, ele também aponta para o balão.
+  private describeFocused(el: Element | null): void {
+    if (this.described) this.undescribe(this.described);
+    this.described = null;
+    if (el && el !== this.trigger && this.trigger?.contains(el) && this.describe(el)) this.described = el;
+  }
+
+  // Sem nada que receba foco no gatilho, a dica só existe para quem usa o mouse. Conferido na passagem do ponteiro, com
+  // os filhos já desenhados.
+  private warnWithoutFocus(): void {
+    if (this.warned || !this.trigger || this.trigger.matches(FOCUSABLE) || this.trigger.querySelector(FOCUSABLE))
+      return;
+    this.warned = true;
+    console.warn(
+      "[ark-tooltip] the trigger cannot take the focus: the tooltip does not reach keyboard and screen reader users.",
+      this
+    );
   }
 
   // O balão é o filho slot="content" do usuário quando existe; senão o nó próprio, criado com o texto de content.

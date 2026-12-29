@@ -1,5 +1,6 @@
 import type { ArkMarkShape } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { OwnStyle } from "./own-style";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -60,6 +61,7 @@ export class ArkMark extends HTMLElementBase {
   private syncingClass = false;
   private svgEl: SVGSVGElement | null = null;
   private pathEl: SVGPathElement | null = null;
+  private readonly ownStyle = new OwnStyle(this);
 
   static get observedAttributes(): string[] {
     return ["shape", "color", "size", "label", "theme", "class", "testid"];
@@ -120,7 +122,7 @@ export class ArkMark extends HTMLElementBase {
     const size = cssLength(this.getAttribute("size")) ?? "16px";
     this.svgEl.style.width = size;
     this.svgEl.style.height = size;
-    this.style.color = this.getAttribute("color")?.trim() || "";
+    this.ownStyle.set("color", this.getAttribute("color")?.trim() ?? "");
 
     this.applyOwnClasses([
       "ark:inline-flex",

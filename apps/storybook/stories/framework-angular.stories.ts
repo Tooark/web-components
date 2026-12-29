@@ -65,6 +65,7 @@ import {
   ArkTimerComponent,
   ArkToggleComponent,
   ArkToggleGroupComponent,
+  ArkTooltipComponent,
   ArkTreeComponent,
   ArkTreeItemComponent,
   setArkLocale as angularSetArkLocale
@@ -807,6 +808,40 @@ export const OverlayEventsAreItsOwn = {
   }
 };
 
+// No Angular o gatilho da dica é o wrapper, e quem recebe o foco é o elemento dentro dele: a descrição vai a esse
+// elemento enquanto ele tem o foco.
+export const TooltipDescription = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkTooltipComponent, ArkButtonComponent, ArkToggleComponent],
+      template: `
+        <ark-tooltip-wrapper content="Envia a requisição">
+          <ark-button-wrapper>Enviar</ark-button-wrapper>
+        </ark-tooltip-wrapper>
+        <ark-tooltip-wrapper content="Mantém no topo da lista">
+          <ark-toggle-wrapper>Fixar</ark-toggle-wrapper>
+        </ark-tooltip-wrapper>`
+    })(class {});
+
+    const { app, ref } = await mount(canvasElement, Host, errors);
+    const canvas = within(canvasElement);
+    for (const [name, description] of [
+      ["Enviar", "Envia a requisição"],
+      ["Fixar", "Mantém no topo da lista"]
+    ]) {
+      const button = canvas.getByRole("button", { name });
+      button.focus();
+      await expect(button).toHaveAccessibleDescription(description);
+    }
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
 class ContainerEventsHost {
   log: string[] = [];
   rows = [{ id: 1, name: "Ana" }];
@@ -1391,7 +1426,7 @@ export const MoreOptInAttributes = {
       template: `
         <ark-toggle-group-wrapper orientation="vertical">
           <ark-toggle-wrapper value="a">A</ark-toggle-wrapper>
-          <ark-toggle-wrapper value="b">B</ark-toggle-wrapper>
+          <ark-toggle-wrapper value="b">Semana inteira</ark-toggle-wrapper>
           <ark-toggle-wrapper value="c">C</ark-toggle-wrapper>
         </ark-toggle-group-wrapper>
         <ark-radio-group-wrapper label="Plano" variant="card">
@@ -1416,6 +1451,10 @@ export const MoreOptInAttributes = {
     const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectMoreOptInAttributes(canvasElement, host.log);
+    // No grupo vertical todo item fica da largura do maior, também com o elemento do wrapper entre ele e o grupo.
+    const toggles = Array.from(canvasElement.querySelectorAll("ark-toggle"));
+    const [short, long, other] = toggles.map((toggle) => Math.round(toggle.getBoundingClientRect().width));
+    await expect([short, other]).toEqual([long, long]);
     ref.destroy();
     app.destroy();
   }

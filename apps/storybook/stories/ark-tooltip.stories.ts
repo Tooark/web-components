@@ -1,5 +1,5 @@
 import type { ArkTheme, ArkTooltipSide } from "@tooark/core";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, spyOn, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
 
 const meta = {
@@ -192,6 +192,65 @@ export const HoverReachesTheBubble = {
     pointer("pointerout", bubble, document.body);
     await expect(popoverOpen(bubble)).toBe(true);
     await waitFor(() => expect(popoverOpen(bubble)).toBe(false));
+  }
+};
+
+// O foco costuma ir a um elemento de dentro do gatilho (o link do ark-button, o trilho do ark-switch, a alça do
+// ark-slider): a descrição vai com ele e sai com ele. Aberta pelo foco, a dica não fecha quando o ponteiro só passa; um
+// clique a dispensa, e daí em diante vale de novo o ponteiro.
+export const DescriptionFollowsTheFocus = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid justify-items-start gap-8 p-12";
+    wrap.innerHTML = [
+      '<ark-button href="#exportar">Exportar</ark-button>',
+      '<ark-nav-item href="#relatorios">Relatórios</ark-nav-item>',
+      "<ark-switch>Avisos</ark-switch>",
+      '<ark-slider aria-label="Volume" value="3" max="10"></ark-slider>',
+      '<span class="underline">Sem foco</span>'
+    ]
+      .map((html) => `<ark-tooltip content="Até 10 mil linhas" delay="0">${html}</ark-tooltip>`)
+      .join("");
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const tooltips = Array.from(canvasElement.querySelectorAll("ark-tooltip")) as TooltipEl[];
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      for (const tooltip of tooltips.slice(0, 4)) {
+        const trigger = tooltip.firstElementChild as HTMLElement;
+        const bubble = bubbleOf(tooltip);
+        const inner = trigger.querySelector<HTMLElement>("a, [role='switch'], [role='slider']")!;
+        const before = inner.getAttribute("aria-describedby");
+        inner.focus();
+        await expect(inner).toHaveAccessibleDescription("Até 10 mil linhas");
+        await userEvent.hover(trigger);
+        await userEvent.unhover(trigger);
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        await expect(popoverOpen(bubble)).toBe(true);
+        inner.blur();
+        await expect(popoverOpen(bubble)).toBe(false);
+        await expect(inner.getAttribute("aria-describedby")).toBe(before);
+      }
+      const [, , tooltip] = tooltips;
+      const track = tooltip.querySelector<HTMLElement>('[role="switch"]')!;
+      await userEvent.click(track);
+      await userEvent.unhover(track);
+      await userEvent.hover(track);
+      await waitFor(() => expect(popoverOpen(bubbleOf(tooltip))).toBe(true));
+      await userEvent.unhover(track);
+      await waitFor(() => expect(popoverOpen(bubbleOf(tooltip))).toBe(false));
+      await expect(warn).not.toHaveBeenCalled();
+
+      // Um gatilho que não recebe foco avisa uma vez só.
+      for (let i = 0; i < 2; i++) {
+        await userEvent.hover(tooltips[4].firstElementChild!);
+        await userEvent.unhover(tooltips[4].firstElementChild!);
+      }
+      await expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
   }
 };
 

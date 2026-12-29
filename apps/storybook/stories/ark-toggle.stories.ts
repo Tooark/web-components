@@ -399,6 +399,58 @@ export const GroupVertical = {
   }
 };
 
+// O item é o próprio botão, então a descrição vai nele: uma segunda linha ligada por `aria-labelledby` e
+// `aria-describedby`, ou um `ark-tooltip` em volta. Na coluna, o item com o tooltip no meio tem a largura dos outros.
+export const GroupWithDescriptions = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col items-start gap-4";
+    const rich = document.createElement("ark-toggle-group");
+    rich.setAttribute("aria-label", "Revisão");
+    rich.innerHTML = `
+      <ark-toggle value="um" aria-labelledby="revisao-um" aria-describedby="revisao-um-nota">
+        <span><span id="revisao-um">Uma pessoa</span><br><small id="revisao-um-nota">Mais rápido</small></span>
+      </ark-toggle>
+      <ark-toggle value="duas" aria-labelledby="revisao-duas" aria-describedby="revisao-duas-nota">
+        <span><span id="revisao-duas">Duas pessoas</span><br><small id="revisao-duas-nota">Para produção</small></span>
+      </ark-toggle>`;
+    const tips = document.createElement("ark-toggle-group");
+    tips.setAttribute("aria-label", "Período");
+    tips.setAttribute("orientation", "vertical");
+    for (const [value, label, note] of [
+      ["dia", "Dia", "Um dia por vez"],
+      ["semana", "Semana inteira", "De segunda a domingo"],
+      ["mes", "Mês", "O mês em grade"]
+    ]) {
+      const tooltip = document.createElement("ark-tooltip");
+      tooltip.setAttribute("content", note);
+      tooltip.setAttribute("side", "right");
+      tooltip.appendChild(createToggle(label, { value }));
+      tips.appendChild(tooltip);
+    }
+    wrap.append(rich, tips);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const two = canvas.getByRole("button", { name: "Duas pessoas" });
+    await expect(two).toHaveAccessibleDescription("Para produção");
+
+    const day = canvas.getByRole("button", { name: "Dia" });
+    await waitFor(() => expect(day).toHaveAccessibleDescription("Um dia por vez"));
+    const group = day.closest("ark-toggle-group")!;
+    const widths = (): number[] =>
+      Array.from(group.querySelectorAll("ark-toggle"), (item) => Math.round(item.getBoundingClientRect().width));
+    await expect(new Set(widths()).size).toBe(1);
+
+    // O tooltip no meio não tira o item do grupo, e na faixa cada um volta à largura do próprio texto.
+    await userEvent.click(day);
+    await expect(group).toHaveAttribute("value", "dia");
+    group.removeAttribute("orientation");
+    await waitFor(() => expect(widths()[0]).toBeLessThan(widths()[1]));
+  }
+};
+
 // Dentro de um <fieldset disabled> o clique e as teclas não alternam e o host esmaece, sozinho ou num grupo; ligado de
 // novo, volta a responder (antes o toggle só olhava o próprio atributo `disabled`).
 export const FieldsetDisabled = {
