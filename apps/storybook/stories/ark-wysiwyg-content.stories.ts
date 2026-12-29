@@ -12,8 +12,8 @@ import { expect, userEvent, waitFor } from "storybook/test";
 
 const meta = {
   title: "Wysiwyg/Untrusted Content",
-  // Cenas de teste: ficam fora da Docs, continuam na suíte e na sidebar.
-  tags: ["!autodocs"],
+  // Só testes: rodam na suíte, mas ficam fora da barra lateral e da página de docs.
+  tags: ["!dev", "!autodocs"],
   parameters: { layout: "padded" }
 };
 

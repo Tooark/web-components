@@ -1,16 +1,12 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+// As mensagens da biblioteca têm marcadores (`{label}`, `{files}`, `{column}`) que dão lugar a um dado do app. O dado
+// entra como está escrito, também com `$&`, `$$` ou outro marcador dentro dele.
 const meta = {
   title: "Core/MessageMarkers",
-  parameters: {
-    layout: "padded",
-    docs: {
-      description: {
-        component:
-          "As mensagens da biblioteca têm marcadores (`{label}`, `{files}`, `{column}`) que dão lugar a um dado do app. O dado entra como está escrito, também com `$&`, `$$` ou outro marcador dentro dele."
-      }
-    }
-  }
+  // Só teste: roda na suíte, mas fica fora da barra lateral e da página de docs.
+  tags: ["!dev", "!autodocs"],
+  parameters: { layout: "padded" }
 };
 
 export default meta;
