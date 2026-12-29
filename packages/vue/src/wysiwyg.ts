@@ -22,7 +22,9 @@ export const ArkWysiwygEditor = defineComponent({
      * Conteúdo como JSON do Tiptap. Atribuído só quando a referência muda e fora do histórico de desfazer: o objeto
      * que o `ark-wysiwyg-change` entregou, repassado, não reescreve o editor.
      */
-    content: { type: Object as PropType<ArkWysiwygContent | null>, default: undefined },
+    // Sem `default`, aqui e no viewer: com ele o TypeScript escreve o tipo por extenso no `.d.ts`, que passaria a citar
+    // o Tiptap, que o pacote não declara.
+    content: { type: Object as PropType<ArkWysiwygContent | null> },
     /** Gancho de upload; sem ele não há botões de mídia e arquivos colados são recusados. */
     uploadFile: { type: Function as PropType<ArkWysiwygUploader | null>, default: undefined },
     toolbar: { type: String, default: undefined },
@@ -101,7 +103,7 @@ export const ArkWysiwygViewer = defineComponent({
   props: {
     testid: { type: String, default: undefined },
     /** Conteúdo como JSON do Tiptap, sanitizado ao entrar. */
-    content: { type: Object as PropType<ArkWysiwygContent | null>, default: undefined },
+    content: { type: Object as PropType<ArkWysiwygContent | null> },
     theme: { type: String as PropType<"auto" | "light" | "dark">, default: undefined }
   },
   setup(props, { attrs }) {

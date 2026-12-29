@@ -22,6 +22,8 @@ import { registerTooarkChart } from "@tooark/chart";
     [attr.lang]="lang"
     [attr.locale-json]="localeJson"
     [attr.aria-label]="ariaLabel"
+    [attr.aria-labelledby]="ariaLabelledby"
+    [attr.aria-describedby]="ariaDescribedby"
     [option]="option"
     (ark-chart-click)="clickHandler($event)"></ark-chart>`
 })

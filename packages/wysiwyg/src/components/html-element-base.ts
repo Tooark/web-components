@@ -2,12 +2,12 @@
 // HTMLElement, e um `extends HTMLElement` no topo do módulo derrubaria o import de quem só renderiza o HTML; lá a
 // base é uma classe vazia, e os elementos só passam a existir no cliente, quando registerTooark*() os define.
 
-// Propriedades globais do HTML guardadas como texto. Num custom element o React 19 grava a propriedade em vez do
-// atributo, e o navegador transforma em texto o que receber: um `title` que volta a `undefined` virava a dica
-// "undefined", um `lang` assim passava o componente para o inglês, e `translate="no"` virava "yes". Numa tag nativa o
-// React usa o atributo; aqui a ausência o remove, e um texto vai para ele como veio. O `tabIndex` fica de fora: os
-// controles gravam o próprio `tabindex` no host, e removê-lo os tiraria da ordem do Tab.
-const GLOBAL_TEXT_PROPS = [
+// Propriedades globais do HTML. Num custom element o React 19 grava a propriedade em vez do atributo, e o navegador
+// converte o que receber: um `title` que volta a `undefined` virava a dica "undefined", um `lang` assim passava o
+// componente para o inglês, `translate="no"` virava "yes", e um `tabIndex` ausente virava 0, com o cartão que deixou de
+// ser focável ainda no Tab. Numa tag nativa o React usa o atributo; aqui a ausência o remove, e um texto vai para ele
+// como veio. Um controle que grava o próprio `tabindex` no host observa o atributo e o repõe.
+const GLOBAL_PROPS = [
   "accessKey",
   "dir",
   "draggable",
@@ -16,6 +16,7 @@ const GLOBAL_TEXT_PROPS = [
   "inputMode",
   "lang",
   "slot",
+  "tabIndex",
   "title",
   "translate"
 ];
@@ -24,7 +25,7 @@ function createBase(): typeof HTMLElement {
   if (typeof HTMLElement === "undefined") return class {} as unknown as typeof HTMLElement;
 
   class Base extends HTMLElement {}
-  for (const name of GLOBAL_TEXT_PROPS) {
+  for (const name of GLOBAL_PROPS) {
     const native =
       Object.getOwnPropertyDescriptor(HTMLElement.prototype, name) ??
       Object.getOwnPropertyDescriptor(Element.prototype, name);

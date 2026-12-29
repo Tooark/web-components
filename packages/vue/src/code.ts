@@ -59,11 +59,13 @@ export const ArkCodeEditor = defineComponent({
     size: { type: String as PropType<ArkSize>, default: undefined },
     variableKeys: { type: Array as PropType<string[]>, default: undefined },
     variables: { type: Array as PropType<ArkCodeVariable[]>, default: undefined },
-    completions: { type: Array as PropType<ArkCodeCompletion[]>, default: undefined },
+    // Sem `default` aqui e em `extensions`: com ele o TypeScript escreve o tipo por extenso no `.d.ts`, que passaria a
+    // citar o CodeMirror, que o pacote não declara.
+    completions: { type: Array as PropType<ArkCodeCompletion[]> },
     completionSource: { type: Function as PropType<ArkCodeCompletionSource>, default: undefined },
     formatter: { type: Function as PropType<ArkCodeFormatter>, default: undefined },
     /** Extensões do CodeMirror do app; mantenha a referência estável (markRaw), uma nova reconfigura o editor. */
-    extensions: { type: [Object, Array] as PropType<ArkCodeExtension>, default: undefined }
+    extensions: { type: [Object, Array] as PropType<ArkCodeExtension> }
   },
   setup(props, { attrs, emit }) {
     registerTooarkCode();

@@ -28,6 +28,8 @@ import {
     [attr.lang]="lang"
     [attr.locale-json]="localeJson"
     [attr.aria-label]="ariaLabel"
+    [attr.aria-labelledby]="ariaLabelledby"
+    [attr.aria-describedby]="ariaDescribedby"
     [spec]="spec"
     [highlight]="highlight"
     (ark-select)="selectHandler($event)"
@@ -70,6 +72,10 @@ export class ArkDiagramComponent {
   @Input() localeJson: string | undefined;
   /** Nome do diagrama. */
   @Input() ariaLabel: string | undefined;
+  /** Id do texto da página que dá nome ao diagrama, no lugar de `ariaLabel`. */
+  @Input() ariaLabelledby: string | undefined;
+  /** Id do texto que descreve o diagrama, no lugar da descrição gerada. */
+  @Input() ariaDescribedby: string | undefined;
   /** O usuário selecionou um nó ou uma aresta (`detail.kind`), ou limpou com Esc (`detail.id` nulo). Só com `interactive`. */
   @Output() arkSelect = new EventEmitter<CustomEvent<ArkDiagramSelectDetail>>();
   /** O nó sob o ponteiro (nos dois modos) ou com o foco (com `interactive`) mudou. */

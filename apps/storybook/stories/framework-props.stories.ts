@@ -490,6 +490,8 @@ const GLOBAL_PROPS: Array<[prop: string, value: unknown, text: string]> = [
   ["inputMode", "numeric", "numeric"],
   ["lang", "pt-BR", "pt-BR"],
   ["slot", "footer", "footer"],
+  ["tabIndex", 0, "0"],
+  ["tabIndex", -1, "-1"],
   ["title", "Preencha o nome", "Preencha o nome"],
   ["title", "", ""],
   ["title", 3, "3"],
@@ -497,9 +499,19 @@ const GLOBAL_PROPS: Array<[prop: string, value: unknown, text: string]> = [
   ["translate", false, "no"]
 ];
 
-// `title`, `lang` e as outras propriedades globais são do navegador, que transforma em texto o que recebe: o React 19
-// grava `undefined` quando a prop deixa de valer, e a dica do botão virava "undefined", em todo ark-*, dos cinco
-// pacotes. A ausência remove o atributo, como numa tag nativa.
+// Os controles que gravam o próprio `tabindex` no host: sem o do app, volta o deles.
+const OWN_TABINDEX = [
+  "ark-button",
+  "ark-copy-button",
+  "ark-menu-item",
+  "ark-nav-item",
+  "ark-tab",
+  "ark-toggle"
+] as const;
+
+// `title`, `lang` e as outras propriedades globais são do navegador, que converte o que recebe: o React 19 grava
+// `undefined` quando a prop deixa de valer, e a dica do botão virava "undefined" e o `tabIndex` virava 0, em todo
+// ark-*, dos cinco pacotes. A ausência remove o atributo, como numa tag nativa, ou devolve o `tabindex` do controle.
 export const GlobalPropsTakeAnAbsentValue = {
   render: () => document.createElement("div"),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
@@ -508,15 +520,17 @@ export const GlobalPropsTakeAnAbsentValue = {
     for (const tag of TAGS) {
       const el = document.createElement(tag) as HTMLElement & Record<string, unknown>;
       host.append(el);
+      const ownTabindex = OWN_TABINDEX.some((name) => name === tag) ? el.getAttribute("tabindex") : null;
       for (const [prop, value, text] of GLOBAL_PROPS) {
         // O WebKit de mesa não tem `enterKeyHint`: sem a propriedade, o React usa o atributo.
         if (!(prop in HTMLElement.prototype)) continue;
         const read = () => el.getAttribute(prop.toLowerCase());
+        const rest = prop === "tabIndex" ? ownTabindex : null;
         for (const absent of [undefined, null]) {
           el[prop] = value;
           if (read() !== text) problems.push(`${tag}.${prop} = ${String(value)}: ${read()}`);
           el[prop] = absent;
-          if (read() !== null) problems.push(`${tag}.${prop} = ${absent}: ${read()}`);
+          if (read() !== rest) problems.push(`${tag}.${prop} = ${absent}: ${read()}`);
         }
       }
       el.remove();

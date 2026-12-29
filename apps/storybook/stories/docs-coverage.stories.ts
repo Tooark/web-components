@@ -87,8 +87,8 @@ export const EveryObservedAttributeIsDocumented = {
     const missing: string[] = [];
     for (const element of classes) {
       for (const attr of element.observedAttributes ?? []) {
-        // Implementação, não parâmetro: a classe do host e os atributos que um pai grava nos filhos.
-        if (attr === "class" || attr.startsWith("data-ark")) continue;
+        // Implementação, não parâmetro: a classe e o `tabindex` do host, e os atributos que um pai grava nos filhos.
+        if (attr === "class" || attr === "tabindex" || attr.startsWith("data-ark")) continue;
         const doc = ATTRS[element.tagName]?.[attr] ?? SHARED[attr];
         const text = typeof doc === "string" ? doc : doc?.description;
         if (!text) missing.push(`${element.tagName}: ${attr}`);

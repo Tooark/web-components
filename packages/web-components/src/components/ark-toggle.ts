@@ -33,7 +33,7 @@ export class ArkToggle extends HTMLElementBase {
   static readonly formAssociated = true;
 
   static get observedAttributes(): string[] {
-    return ["pressed", "disabled", "variant", "size", "intent", "theme", "value", "class", "testid"];
+    return ["pressed", "disabled", "variant", "size", "intent", "theme", "value", "class", "testid", "tabindex"];
   }
 
   constructor() {
@@ -59,7 +59,8 @@ export class ArkToggle extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
-    if (!this.isConnected) return;
+    // O `tabindex` do app fica; quando ele o tira, volta o do componente.
+    if (!this.isConnected || (name === "tabindex" && this.hasAttribute(name))) return;
     this.updateAppearance();
   }
 
@@ -279,7 +280,6 @@ export class ArkToggle extends HTMLElementBase {
     const disabled = this.isDisabled();
     this.setAttribute("role", "button");
     this.setAttribute("aria-pressed", this.pressed ? "true" : "false");
-    this.setAttribute("tabindex", disabled ? "-1" : "0");
     if (disabled) {
       this.setAttribute("aria-disabled", "true");
     } else {
@@ -287,6 +287,9 @@ export class ArkToggle extends HTMLElementBase {
     }
     this.applyOwnClasses(this.computeClasses());
     applyTestHooks(this, "toggle", this);
+    // Por último, com o estado de agora: gravar um atributo observado roda aqui mesmo o que o navegador tinha na fila,
+    // como o `formDisabledCallback` de um `disabled` que acabou de sair.
+    this.setAttribute("tabindex", this.isDisabled() ? "-1" : "0");
   }
 }
 

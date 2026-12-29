@@ -18,8 +18,8 @@ type ArgType = {
   [key: string]: unknown;
 };
 
-/** Atributos de implementação, que não são parâmetros do usuário. */
-const HIDDEN = new Set(["class"]);
+/** Atributos do HTML que alguns componentes observam para cuidar dos próprios: não são parâmetros deles. */
+const HIDDEN = new Set(["class", "tabindex"]);
 
 const kebab = (s: string): string => s.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
 const camel = (s: string): string => s.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());

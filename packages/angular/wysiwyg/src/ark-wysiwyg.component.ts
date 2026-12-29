@@ -92,7 +92,8 @@ export class ArkWysiwygEditorComponent implements AfterViewInit {
   @Input() maxFileSize: number | undefined;
   @Input() ariaLabel: string | undefined;
   /** Cada edição, com o JSON do Tiptap em `detail`. */
-  @Output() changed = new EventEmitter<CustomEvent<ArkWysiwygContent>>();
+  // O tipo é escrito: deduzido, sairia por extenso no `.d.ts` e citaria o Tiptap, que o pacote não declara.
+  @Output() changed: EventEmitter<CustomEvent<ArkWysiwygContent>> = new EventEmitter<CustomEvent<ArkWysiwygContent>>();
   /** Arquivo recusado ou upload que falhou, com o motivo em `detail`. */
   @Output() uploadError = new EventEmitter<CustomEvent<ArkWysiwygUploadError>>();
 
