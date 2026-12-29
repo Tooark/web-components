@@ -32,7 +32,7 @@ O pacote `@tooark/chart` fornece:
 - `ark-chart-click` (`bubbles`, `composed`) com os params nativos do ECharts em `detail`;
 - engine `createChart(container, options)`: `setOption`, `setTheme`, `setPalette`, `resize`, `resolvedTheme`, `resolvedPalette`, `destroy` e a instância `chart` crua;
 - `table` (`sr-only` | `visible`, opt-in): uma tabela de dados lida da `option`, para a tecnologia assistiva ou na tela, com os cabeçalhos no idioma do elemento;
-- o ECharts é peer dependency: a versão é sua. A entrada principal importa o pacote `echarts` inteiro, sem tree-shaking; `@tooark/chart/core` recebe o ECharts que você monta com `echarts/core` só com os gráficos e componentes que usa (um app com um gráfico de barras, feito de `BarChart`, `GridComponent`, `TooltipComponent` e `CanvasRenderer`, foi de 1.157 kB para 526 kB minificado, de 388 kB para 179 kB com gzip).
+- o ECharts é peer dependency: a versão é sua. A entrada principal importa o pacote `echarts` inteiro, sem tree-shaking; `@tooark/chart/core` recebe o ECharts que você monta com `echarts/core` só com os gráficos e componentes que usa (um app com um gráfico de barras, feito de `BarChart`, `GridComponent`, `TooltipComponent` e `CanvasRenderer`, foi de 1.160 kB para 529 kB minificado, de 389 kB para 180 kB com gzip).
 
 ---
 
@@ -299,7 +299,7 @@ Instaladas automaticamente, salvo as marcadas como peer, que ficam por sua conta
 
 | Pacote                                                           | Versão     | Descrição                                                  |
 | ---------------------------------------------------------------- | ---------- | ---------------------------------------------------------- |
-| [`@tooark/tokens`](https://www.npmjs.com/package/@tooark/tokens) | ^1.13.1    | Design tokens (cores, tamanhos, motion) e tipos primitivos |
+| [`@tooark/tokens`](https://www.npmjs.com/package/@tooark/tokens) | ^1.14.0    | Design tokens (cores, tamanhos, motion) e tipos primitivos |
 | [`tslib`](https://www.npmjs.com/package/tslib)                   | ^2.9.1     | Helpers de runtime do TypeScript                           |
 | [`echarts`](https://www.npmjs.com/package/echarts)               | >=5 (peer) | Motor de gráficos                                          |
 

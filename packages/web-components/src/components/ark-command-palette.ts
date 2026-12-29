@@ -10,13 +10,13 @@ import {
   trapFocus,
   unlockScroll
 } from "@tooark/core";
-import { OwnNodes } from "../components/own-nodes";
 import type { ArkElementClass } from "../register-elements";
 import { ArkCommandItem } from "./ark-command-item";
 import { ArkInput } from "./ark-input";
 import { HTMLElementBase } from "./html-element-base";
 import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { OwnNodes } from "./own-nodes";
 import { warnUnnamedPanel } from "./panel-name";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
