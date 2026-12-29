@@ -48,7 +48,7 @@ export class ArkClockComponent implements AfterViewInit, OnDestroy {
   @Input() value: string | undefined;
   /** Idioma das strings; sem ele, o de setArkLocale(), senão "en". */
   @Input() lang: ArkDatepickerLang | undefined;
-  /** JSON com strings próprias (hours, minutes, seconds), mesclado sobre o inglês, quando lang é "custom". */
+  /** JSON com textos do app (hours, minutes, seconds), trocados chave a chave por cima de qualquer idioma. */
   @Input() localeJson: string | undefined;
   @Input() theme: ArkTheme = "auto";
   @Input() intent: ArkIntent = "primary";

@@ -6,7 +6,7 @@
 export type ArkLocaleSetting = {
   /** Tag do idioma como foi dada (`pt-BR` continua `pt-BR`; cada componente reduz ao idioma das tabelas). */
   lang: string;
-  /** Strings do app, já lidas do JSON, para o `lang` "custom" (mescladas sobre o inglês). */
+  /** Textos do app, já lidos do JSON, trocados chave a chave por cima do idioma de `lang` (`custom` parte do inglês). */
   localeJson?: Record<string, unknown>;
 };
 

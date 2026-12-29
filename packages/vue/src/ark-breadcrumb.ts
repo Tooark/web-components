@@ -21,7 +21,7 @@ export const ArkBreadcrumb = defineComponent({
     separator: { type: String as PropType<ArkBreadcrumbSeparator>, default: undefined },
     theme: { type: String as PropType<ArkTheme>, default: undefined },
     lang: { type: String as PropType<ArkLang>, default: undefined },
-    /** Strings customizadas (JSON) quando lang é "custom". */
+    /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
     localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs, slots, emit }) {

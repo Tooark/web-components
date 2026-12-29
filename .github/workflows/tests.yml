@@ -35,6 +35,11 @@ jobs:
       - name: Lint (Biome)
         run: pnpm exec biome ci .
 
+      # A tabela de dependências de cada README com o package.json do pacote, e o formato de todas as tabelas, que o
+      # Biome não acusa. Quem muda um intervalo de versão no manifesto muda também a tabela, nas duas línguas.
+      - name: Check the README tables
+        run: node scripts/check-readme-tables.mjs
+
       # Tipos das stories (tsc --noEmit com os pacotes resolvidos para o src, como os aliases da Storybook): o Vite
       # só tira os tipos, então um erro de tipo numa story passaria pela suíte.
       - name: Type-check the stories

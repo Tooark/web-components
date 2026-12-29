@@ -11,7 +11,7 @@ export type ArkClockProps = ArkDomProps<
   ArkClockStyleOptions & {
     value?: string;
     lang?: ArkDatepickerLang;
-    /** JSON com strings próprias (hours, minutes, seconds), mesclado sobre o inglês, quando lang é "custom". */
+    /** JSON com textos do app (hours, minutes, seconds), trocados chave a chave por cima de qualquer idioma. */
     localeJson?: string;
     className?: string;
     onChange?: (detail: { value: string }) => void;

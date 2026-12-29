@@ -55,7 +55,7 @@ import { registerTooarkWysiwyg } from "@tooark/wysiwyg";
 registerTooarkWysiwyg();
 ```
 
-In React, Vue or Angular use the tag directly (the framework READMEs show how); a JS property the framework assigns before this call, such as `content` bound on the tag, is applied when the element upgrades, so the order does not matter.
+In React, Vue or Angular use the wrappers in the subpath of each package (`@tooark/react/wysiwyg`, `@tooark/vue/wysiwyg`, `@tooark/angular/wysiwyg`), which register the elements for you. The tag also works directly (the framework READMEs show how). In plain JavaScript and in Angular the order does not matter: a `content` or `uploadFile` assigned before this call is applied when the element upgrades. In React and Vue, call it before the app mounts: on a tag that is not registered yet they write the `content` as text, and the editor and the viewer stay empty. On a server-rendered page, where the registration waits for the hydration, use the wrapper (or, in Vue, `:content.prop`, which works in any order).
 
 Pick the toolbar groups per instance with `toolbar` and, to enable images and videos, assign the `uploadFile` property (a function that stores the file and resolves `{ src, alt?, title?, poster? }`; it may be a new one on every render).
 
@@ -65,18 +65,32 @@ Pick the toolbar groups per instance with `toolbar` and, to enable images and vi
 
 ### `ark-wysiwyg-editor`
 
-- Attributes: `toolbar` (groups and/or items, comma-separated; `all`; `none`; default `style,marks,lists,link,blocks,clear,history`), `theme` (`auto` | `light` | `dark`), `placeholder`, `editable="false"`, `lang` (`en` | `pt` | `es`, also with a region such as `pt-BR`, or `custom` with `locale-json`; without it, the default of `setArkLocale()` from `@tooark/core` or `@tooark/tokens`, followed at runtime, with the element's `locale-json` on top), `colors`/`highlights` (JSON arrays of CSS colors: hex, a color name or `rgb()`/`hsl()`; others, such as `oklch()` or `var()`, are dropped), `max-file-size` (bytes, default 10 MiB), `aria-label` (names the editable content, Tiptap's `role="textbox"`), `testid`.
+- Attributes: `toolbar` (groups and/or items, comma-separated; `all`; `none`; default `style,marks,lists,link,blocks,clear,history`), `theme` (`auto` | `light` | `dark`), `placeholder`, `editable="false"` (a read-only field: Tab reaches the text, a screen reader says that it cannot be changed, and Ctrl/Cmd+A selects only the document), `lang` (`en` | `pt` | `es`, also with a region such as `pt-BR`, or `custom`, which starts from English; without it, the default of `setArkLocale()` from `@tooark/core` or `@tooark/tokens`, followed at runtime), `locale-json` (a JSON of labels, replaced key by key over any of these languages), `colors`/`highlights` (JSON arrays of CSS colors: hex, a color name or `rgb()`/`hsl()`; others, such as `oklch()` or `var()`, are dropped), `max-file-size` (bytes, default 10 MiB), `aria-label` (names the editable content, Tiptap's `role="textbox"`), `testid`.
 - Toolbar items, to mix with the groups in `toolbar` (unknown names are ignored; `image`/`video` only with `uploadFile`): `heading` (block style select), `heading-1` to `heading-4`, `bold`, `italic`, `underline`, `strike`, `code`, `text-color`, `highlight`, `align-left`, `align-center`, `align-right`, `align-justify`, `bullet-list`, `ordered-list`, `outdent`, `indent`, `link`, `image`, `video`, `blockquote`, `horizontal-rule`, `clear-format`, `undo`, `redo`.
-- Properties: `content` (Tiptap JSON, sanitized; setting it does not emit `ark-wysiwyg-change` and stays out of the undo history), `uploadFile`, `colors`, `highlights` (an array, or the attribute's JSON string, which is what a framework assigns), `resolvedTheme`, `editor` (the Tiptap instance); `insertFile(file)`.
+- Properties: `content` (Tiptap JSON, sanitized; setting it does not emit `ark-wysiwyg-change` and stays out of the undo history), `uploadFile`, `colors`, `highlights` (an array, or the attribute's JSON string, which is what a framework assigns), `resolvedTheme`, `editor` (the Tiptap instance); methods `insertFile(file)` and `focus()` (goes to the text, with the cursor where it was; `autofocus` in an `ark-dialog` or `ark-drawer` gets there too).
 - Events: `ark-wysiwyg-change` (`detail` = JSON), `ark-wysiwyg-upload-error` (`detail: { reason, file, error? }`, reasons `no-uploader`, `unsupported-type`, `too-large`, `invalid-src`, `failed`, which also covers an editor removed from the page during the upload).
 - Hooks: the root carries `data-ark="wysiwyg-editor"`, the toolbar `wysiwyg-editor-toolbar` and the editable content `wysiwyg-editor-content`; with `testid`, `data-testid` is the testid and `<testid>-toolbar`/`<testid>-content`.
-- Layout: the host is `display: block` (the package's own stylesheet sets it, for the viewer too), so a `width` on it sizes the editor.
+- Layout: the host is `display: block` (the package's own stylesheet sets it, for the viewer too), so a `width` on it sizes the editor. Both hosts shrink as a flex or grid item. An element of yours around them needs `min-width: 0` in a flex row, or a `minmax(0, 1fr)` column in a grid; without it, a long URL in the text makes the page scroll sideways on a phone:
+
+  ```css
+  .comment {
+    display: flex;
+    gap: 12px;
+  }
+  .comment > .body {
+    flex: 1;
+    min-width: 0;
+  }
+  ```
+
+- Keyboard: in a list, Tab indents the item and Shift+Tab takes it out, and Tab at the start of the paragraph right after a list pulls it in. With nothing left to change, both move the focus, as in the rest of the text. WCAG 2.1.2 asks that a person be told how to leave a field that keeps Tab: if your text has lists, say it near the editor.
 
 ### `ark-wysiwyg-viewer`
 
 - Attributes: `theme`, `testid`. Properties: `content`, `resolvedTheme`.
 - Hooks: the root carries `data-ark="wysiwyg-viewer"` and the content `wysiwyg-viewer-content`, with the `testid` as in the editor.
 - Accessibility: a screen reader gets the headings, lists and links of a page, not an edit field, and browser translation reaches the text.
+- What it is for: running text written in `ark-wysiwyg-editor`. Markdown turned into HTML and then into Tiptap JSON loses content here, with no warning: a table becomes one paragraph with its cells glued together, a task list loses its boxes, headings 5 and 6 become paragraphs, a code block has no colors, a link such as `lesson-3.md` (without `./`) keeps only its text, and an image with such a path is dropped. Tables and tasks in the JSON of another editor are dropped whole. Every link opens in a new tab, and `generateJSON` of Tiptap needs a DOM in Node. To show Markdown, use the parser your app already has.
 
 ### Engine and helpers
 

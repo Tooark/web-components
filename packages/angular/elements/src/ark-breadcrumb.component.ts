@@ -55,7 +55,7 @@ export class ArkBreadcrumbComponent {
   @Input() intent: ArkIntent | undefined;
   @Input() theme: ArkTheme | undefined;
   @Input() lang: ArkLang | undefined;
-  /** Strings customizadas (JSON) quando lang é "custom". */
+  /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   @Input() localeJson: string | undefined;
   /** Clique simples num link deste breadcrumb, cancelável: `preventDefault()` e roteie pelo app. */
   @Output() arkNavigate = new EventEmitter<CustomEvent<ArkBreadcrumbNavigateDetail>>();

@@ -29,7 +29,7 @@
 O pacote `@tooark/code` fornece:
 
 - `language` json / javascript / yaml / text, numeração, dobra, busca (Ctrl+F), pares de colchetes, linha ativa, placeholder, `readonly`, `wrap`, `min-height` e `max-height` (rolagem interna acima dele);
-- Tab recua (Shift+Tab desfaz; Esc e depois Tab sai do editor), `indent-style` espaços ou tabulação, `indent-size`, `line-ending` `auto`/`lf`/`crlf` convertido na fronteira do valor;
+- Tab recua (Shift+Tab desfaz; Esc ou Ctrl+M e depois Tab sai do editor, e o leitor de tela é avisado disso), `indent-style` espaços ou tabulação, `indent-size`, `line-ending` `auto`/`lf`/`crlf` convertido na fronteira do valor;
 - completions: as da linguagem, `variableKeys` depois de `{{`, `completions` (palavras em qualquer linguagem) e `completionSource`; `autocomplete="false"` desliga;
 - opcionais, desligados até você passá-los: `variables` pinta cada `{{chave}}` pelo intent da variável (escopo livre, tooltip com escopo e valor), `mark-unknown-variables` marca as chaves não definidas, `single-line` faz do editor um campo de uma linha na altura dos controles (`size`), com Enter emitindo `ark-submit`, e `extensions` soma extensões do CodeMirror suas depois das da biblioteca (uma gramática que ela não traz, uma calha de blame, decorações);
 - `format()` e Shift+Alt+F: JSON de fábrica com o recuo configurado, mudando só os espaços, outras linguagens pelo gancho `formatter` (o Prettier fica no app);
@@ -59,7 +59,7 @@ import { registerTooarkCode } from "@tooark/code";
 registerTooarkCode();
 ```
 
-Em React, Vue ou Angular use a tag diretamente (os READMEs dos wrappers mostram como); uma propriedade JS que o framework atribui antes desta chamada, como `value` ligada na tag, é aplicada quando o elemento faz o upgrade, então a ordem não importa.
+Em React, Vue ou Angular use o wrapper da subpath de cada pacote (`@tooark/react/code`, `@tooark/vue/code`, `@tooark/angular/code`), que registra o elemento por você. A tag também funciona diretamente (os READMEs dos wrappers mostram como). Em JavaScript direto e no Angular a ordem não importa: uma propriedade atribuída antes desta chamada é aplicada quando o elemento faz o upgrade. No React e no Vue, chame antes de montar o app: numa tag que ainda não foi registrada eles gravam texto, então o `value` chega, mas `variables`, `formatter` e as outras listas e funções se perdem. Numa página renderizada no servidor, onde o registro espera a hidratação, use o wrapper (ou, no Vue, `:variables.prop`, que vale em qualquer ordem).
 
 ---
 
@@ -67,11 +67,24 @@ Em React, Vue ou Angular use a tag diretamente (os READMEs dos wrappers mostram 
 
 ### `ark-code-editor`
 
-- Atributos: `language` (`json` | `javascript` | `yaml` | `text`), `readonly` (sem edição; o texto recebe o foco, então o teclado rola, seleciona, copia, busca e dobra), `placeholder`, `min-height` (padrão `8rem`), `max-height` (desligado por padrão; acima dele o conteúdo rola dentro do editor com as calhas; o `min-height` vence quando maior, `single-line` o ignora), `line-numbers` e `fold` (ligados; `"false"` desliga), `wrap`, `indent-style` (`space` | `tab`), `indent-size` (1 a 16, padrão 2), `line-ending` (`auto` | `lf` | `crlf`), `tab-indent` e `autocomplete` (ligados; `"false"` desliga), `mark-unknown-variables`, `single-line`, `size` (`xs` … `xl`, padrão `md`: fonte e recuo lateral, e a altura em `single-line`), `theme`, `aria-label` (nomeia o conteúdo editável, o `role="textbox"` do CodeMirror), `testid`.
-- Propriedades: `value`, `variableKeys`, `variables`, `completions`, `completionSource`, `formatter`, `extensions`, `canFormat`, `resolvedLineEnding`, `resolvedTheme`, `view` (o `EditorView`), e uma por atributo exceto `aria-label` e `testid`; métodos `format()`, `focus()`.
+- Atributos: `language` (`json` | `javascript` | `yaml` | `text`), `readonly` (sem edição; o texto recebe o foco, então o teclado rola, seleciona, copia, busca e dobra), `placeholder`, `min-height` (padrão `8rem`), `max-height` (desligado por padrão, de preferência em `rem`, para crescer com a letra de quem lê; acima dele o conteúdo rola dentro do editor com as calhas; o `min-height` vence quando maior, `single-line` o ignora), `line-numbers` e `fold` (ligados; `"false"` desliga), `wrap`, `indent-style` (`space` | `tab`), `indent-size` (1 a 16, padrão 2), `line-ending` (`auto` | `lf` | `crlf`), `tab-indent` e `autocomplete` (ligados; `"false"` desliga), `tab-hint` (mostra embaixo do editor como sair dele enquanto o Tab recua), `mark-unknown-variables`, `single-line`, `size` (`xs` … `xl`, padrão `md`: fonte e recuo lateral, e a altura em `single-line`), `theme`, `aria-label` (nomeia o conteúdo editável, o `role="textbox"` do CodeMirror), `testid`.
+- Propriedades: `value`, `variableKeys`, `variables`, `completions`, `completionSource`, `formatter`, `extensions`, `canFormat`, `resolvedLineEnding`, `resolvedTheme`, `view` (o `EditorView`), e uma por atributo exceto `aria-label` e `testid`; métodos `format()`, `focus()` (rola a página até o editor, como num campo nativo; `focus({ preventScroll: true })` não rola).
 - Eventos: `change` (`detail: { value }`, só edições do usuário), `ark-format-error` (`detail: { error }`), `ark-submit` (`detail: { value }`, Enter em `single-line`).
-- Teclas: Ctrl/Cmd+F busca, Ctrl/Cmd+Z desfazer, Ctrl+Y refazer (Cmd+Shift+Z no macOS), Ctrl+Espaço completions, Shift+Alt+F formatar, Tab/Shift+Tab recuo (os três não agem em `readonly`, onde o Tab só segue adiante), Esc+Tab sair, Ctrl+M (Shift+Alt+M no macOS) alterna o modo tab-focus do CodeMirror.
-- Hooks: a raiz do CodeMirror leva `data-ark="code-editor"` e o `testid` como `data-testid`; cada variável pintada, `data-ark="code-editor-variable"` com `data-key`; o tooltip dela, `data-ark="code-editor-variable-tooltip"`.
+- Teclas: Ctrl/Cmd+F busca, Ctrl/Cmd+Z desfazer, Ctrl+Y refazer (Cmd+Shift+Z no macOS), Ctrl+Espaço completions, Shift+Alt+F formatar, Tab/Shift+Tab recuo (os três não agem em `readonly`, onde o Tab só segue adiante), Esc e depois Tab sair (com texto selecionado, o primeiro Esc só desfaz a seleção), Ctrl+M (Shift+Alt+M no macOS) solta o Tab até ser apertado de novo (o modo tab-focus do CodeMirror). Dentro de um painel que o Esc fecha, como o `ark-dialog`, o primeiro Esc só solta o Tab e o segundo fecha o painel.
+- Sair pelo teclado: a WCAG 2.1.2 pede que a pessoa seja avisada de como sair de um campo que fica com o Tab. Enquanto o Tab recua, o leitor de tela lê "Tab recua. Para sair, aperte Esc ou Ctrl+M e depois Tab." como descrição do campo, e `tab-hint` a mostra também embaixo do editor. Ela segue o `setArkLocale()` (en, pt e es); a chave `tabHint` do JSON dele troca a frase, e `{key}` nela é o atalho. Um `aria-describedby` seu em `extensions` fica no lugar dela.
+- Hooks: a raiz do CodeMirror leva `data-ark="code-editor"` e o `testid` como `data-testid`; cada variável pintada, `data-ark="code-editor-variable"` com `data-key`; o tooltip dela, `data-ark="code-editor-variable-tooltip"`; a frase que diz como sair do editor, `data-ark="code-editor-tab-hint"`.
+- Layout: o editor encolhe como item de flex ou de grade. Um elemento seu em volta dele precisa de `min-width: 0` numa linha flex, ou de uma coluna `minmax(0, 1fr)` numa grade; sem isso, uma linha comprida de código faz a página rolar de lado no celular:
+
+  ```css
+  .comment {
+    display: flex;
+    gap: 12px;
+  }
+  .comment > .body {
+    flex: 1;
+    min-width: 0;
+  }
+  ```
 
 ### Variáveis com escopo
 
@@ -79,7 +92,7 @@ Nada muda até o app passar `variables` ou ligar `mark-unknown-variables`; `vari
 
 - `variables`: `ArkCodeVariable[]`, um `{ key, scope?, intent?, value? }` por chave. A biblioteca não conhece escopo nenhum: `scope` é o nome que o app usar, e quando uma chave existe em vários escopos o app resolve a precedência e manda só a vencedora (chave repetida fica com a primeira entrada).
 - Cada `{{chave}}` (espaços internos permitidos; chaves com letras, dígitos, `_`, `.`, `-` e `$`) vira `<span class="cm-ark-variable cm-ark-variable-<intent>" data-key data-scope data-intent>` com o fundo e o texto suaves do intent (`--ark-color-<intent>-soft`/`-soft-fg`, padrão `primary`), inclusive dentro de strings JSON, e cada variável fica num span só. Os matizes distintos são `info`, `success`, `warning`/`primary` e `danger` (que também marca as chaves desconhecidas); `secondary` e `neutral` ficam perto da cor do texto. Para mais escopos, ou uma paleta própria, troque as cores de um escopo por CSS, por exemplo `ark-code-editor .cm-ark-variable[data-scope="global"] { background: …; color: … }`.
-- Variável com `scope` ou `value` mostra um tooltip ao passar o mouse, com o escopo (no intent dela) e o valor; a completion depois de `{{` mostra o escopo como detalhe e o valor como info. Todo esse texto é do app: deixe `value` de fora para segredos.
+- Variável com `scope` ou `value` mostra um tooltip ao passar o mouse, com o escopo (no intent dela) e o valor; a completion depois de `{{` mostra o escopo como detalhe e o valor como info. Todo esse texto é do app: deixe `value` de fora para segredos. O tooltip depende do mouse: numa tela de toque, o valor aparece na lista de completions.
 - `mark-unknown-variables`: o `{{chave}}` que não está em `variables` nem em `variableKeys` ganha `cm-ark-variable-unknown` e `data-unknown`, pintado em `danger` com sublinhado ondulado (não só pela cor).
 
 ### Campo de uma linha
@@ -96,9 +109,77 @@ Nada muda até o app atribuir `extensions`, uma propriedade JS que recebe extens
 - Monte-as com as mesmas cópias dos pacotes `@codemirror/*` que o editor usa (são peer dependencies): um segundo `@codemirror/state` lança "Unrecognized extension value", e uma gramática de um segundo `@codemirror/language` não é realçada.
 - Em `single-line` as extensões do app continuam valendo: deixe calhas de fora de um campo de uma linha.
 
+Selecionar a linha pelo número, sem importar nada (o clique com Shift fica de fora):
+
+```js
+const editor = document.querySelector("ark-code-editor");
+editor.addEventListener("mousedown", (event) => {
+  if (!event.target.closest(".cm-lineNumbers")) return;
+  event.preventDefault();
+  const { view } = editor; // leia a cada uso: mover o editor no DOM cria outra
+  const line = view.state.doc.lineAt(view.lineBlockAtHeight(event.clientY - view.documentTop).from);
+  view.dispatch({ selection: { anchor: line.from, head: line.to } });
+  view.focus();
+});
+```
+
+Com Shift para estender a seleção e com a leitura das linhas, por `extensions`. `onLines(primeira, ultima)` é uma função do seu app, por exemplo para gravar `#L3-L5` no endereço:
+
+```js
+import { EditorView, lineNumbers } from "@codemirror/view";
+
+const lineClick = lineNumbers({
+  domEventHandlers: {
+    mousedown(view, block, event) {
+      const { doc, selection } = view.state;
+      const line = doc.lineAt(block.from);
+      const start = event.shiftKey ? doc.lineAt(selection.main.anchor) : line;
+      const down = line.from >= start.from;
+      view.dispatch({ selection: { anchor: down ? start.from : start.to, head: down ? line.to : line.from } });
+      view.focus();
+      return true;
+    }
+  }
+});
+const readLines = EditorView.updateListener.of((update) => {
+  if (!update.selectionSet) return;
+  const { from, to } = update.state.selection.main;
+  const primeira = update.state.doc.lineAt(from).number;
+  // Uma linha inteira termina no começo da seguinte.
+  const ultima = update.state.doc.lineAt(to > from ? to - 1 : to).number;
+  onLines(primeira, ultima);
+});
+
+document.querySelector("ark-code-editor").extensions = [lineClick, readLines];
+```
+
+No React, a lista fica no módulo, fora do componente, e vai na prop: `<ArkCodeEditor extensions={EXTENSIONS} />`.
+
+Elas não cobrem arrastar pelos números, linhas que ficam destacadas sem seleção (isso pede decorações do CodeMirror) nem um editor com `line-numbers="false"`, onde `lineClick` traz a numeração de volta. Uma seleção que termina numa linha vazia é lida como se terminasse na linha de cima. `.cm-lineNumbers` é uma classe do CodeMirror, e não da biblioteca.
+
+### Tela de toque
+
+Digitar, mover o cursor, dobrar e escolher uma completion funcionam pelo toque. O celular não tem Ctrl nem Tab, então a busca, o desfazer e o recuo precisam de botões seus, que chamam os comandos do CodeMirror, de pacotes que o editor já pede (as chaves de `comandos` são os `id` dos botões):
+
+```js
+import { indentLess, indentMore, redo, undo } from "@codemirror/commands";
+import { openSearchPanel } from "@codemirror/search";
+
+const editor = document.querySelector("ark-code-editor");
+const comandos = { buscar: openSearchPanel, desfazer: undo, refazer: redo, recuar: indentMore, voltar: indentLess };
+for (const [id, comando] of Object.entries(comandos)) {
+  const botao = document.getElementById(id);
+  // Mantém o foco no editor, e com ele o teclado do celular.
+  botao.addEventListener("mousedown", (event) => event.preventDefault());
+  botao.addEventListener("click", () => comando(editor.view));
+}
+```
+
+Leia `editor.view` a cada uso, como acima: mover o elemento no DOM cria outra.
+
 ### Engine
 
-- `createCodeEditor(parent, options)` → `{ view, getValue, setValue, setLanguage, setTheme, setReadonly, setPlaceholder, setLineNumbers, setFold, setWrap, setMinHeight, setIndent, setLineEnding, resolvedLineEnding, setTabIndent, setAutocomplete, setVariableKeys, setVariables, setMarkUnknownVariables, setSingleLine, setSize, setCompletions, setCompletionSource, setFormatter, setExtensions, format, canFormat, resolvedTheme, focus, destroy }`; as opções espelham atributos e propriedades, mais `onChange`, `onFormatError` e `onSubmit`. O `indentSize` vai de 1 a 16, igual no Tab e no `format()`, e um valor inválido vale 2. O `format()` continua valendo em `readonly`, para o app que quer mostrar um texto formatado.
+- `createCodeEditor(parent, options)` → `{ view, getValue, setValue, setLanguage, setTheme, setReadonly, setPlaceholder, setLabel, setLineNumbers, setFold, setWrap, setMinHeight, setMaxHeight, setIndent, setLineEnding, resolvedLineEnding, setTabIndent, setTabHint, setAutocomplete, setVariableKeys, setVariables, setMarkUnknownVariables, setSingleLine, setSize, setCompletions, setCompletionSource, setFormatter, setExtensions, format, canFormat, resolvedTheme, focus, destroy }`; as opções espelham atributos e propriedades, mais `onChange`, `onFormatError` e `onSubmit`. O `indentSize` vai de 1 a 16, igual no Tab e no `format()`, e um valor inválido vale 2. O `format()` continua valendo em `readonly`, para o app que quer mostrar um texto formatado.
 - `resolveCodeTheme(theme, element)`.
 - Tipos: `ArkCodeEditorInstance`, `ArkCodeEditorOptions`, `ArkCodeVariable`, `ArkCodeLanguage`, `ArkCodeTheme`, `ArkCodeIndentStyle`, `ArkCodeLineEnding`, `ArkCodeCompletion`, `ArkCodeCompletionSource`, `ArkCodeFormatter`, `ArkCodeExtension`.
 
@@ -143,7 +224,13 @@ botaoFormatar.addEventListener("click", () => editor.format()); // também Shift
 ### Um campo de URL com variáveis por escopo
 
 ```html
-<ark-code-editor id="url" single-line mark-unknown-variables placeholder="{{baseUrl}}/caminho"></ark-code-editor>
+<ark-code-editor
+  id="url"
+  aria-label="URL da requisição"
+  single-line
+  mark-unknown-variables
+  placeholder="{{baseUrl}}/caminho"
+></ark-code-editor>
 ```
 
 ```ts

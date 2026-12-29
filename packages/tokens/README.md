@@ -85,6 +85,7 @@ Names as the Tooark stylesheets expose them; in your own Tailwind entry the `@th
 - `resolveColorScheme(element?)` → `"light" | "dark"` from the element's computed `color-scheme` (system preference when the page leaves it at `light dark`).
 - `observeColorScheme(element, onChange)` → dispose function; watches `class`, `style`, `data-theme` and `theme` on `<html>`/`<body>` plus the system preference.
 - `setArkLocale(lang, localeJson?)`, `getArkLocale()` → `{ lang, localeJson? }`, `observeArkLocale(onChange)` → dispose function: the default language of the components without their own `lang` (documented in `@tooark/core`, which re-exports them), kept on a `globalThis` symbol so every copy of the packages shares it.
+- `resolveIntlLocale(lang)`: a language tag that `Intl` accepts. `pt_BR` becomes `pt-BR`; an unknown or malformed tag falls back to its base language, then to `en`. It never throws.
 - `ARK_DURATION_MS`, `ARK_EASING_CSS`, `ARK_MOTION_DISTANCE`.
 - `ARK_SIZE_CSS` (`{ xs: "1.5rem", … }`, mirror of `--ark-size-*`) and `ARK_INTENT_SOFT_CSS` (`{ primary: { soft, softFg }, … }`, the `light-dark()` values of `--ark-color-<intent>-soft`/`-soft-fg`, resolved by the `color-scheme` of the element that uses them): `var(--ark-color-info-soft, ${ARK_INTENT_SOFT_CSS.info.soft})`.
 - Types: `ArkIntent`, `ArkSize`, `ArkRounded`, `ArkStyleVariant`, `ArkTheme`, `ArkThemeSelected`, `ArkDuration`, `ArkEasing`, `ArkLocaleSetting`.

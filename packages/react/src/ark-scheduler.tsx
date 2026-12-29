@@ -10,7 +10,7 @@ import { useForwardedRef } from "./use-forwarded-ref.js";
 export type ArkSchedulerProps = ArkDomProps<
   ArkSchedulerStyleOptions & {
     lang?: ArkDatepickerLang;
-    /** JSON com strings próprias, mesclado sobre o inglês, quando lang é "custom". */
+    /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
     localeJson?: string;
     className?: string;
     onEventClick?: (detail: { event: ArkSchedulerEvent; id: string | null }) => void;

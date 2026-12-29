@@ -425,8 +425,8 @@ export class ArkButton extends HTMLElementBase {
   }
 
   /**
-   * Link: um clique simples emite `ark-navigate` (cancelável, `detail: { href }`) antes de o navegador seguir o
-   * `href`; um app SPA cancela e roteia. Modificadores, outro botão do mouse, `target` de outra janela e `download`
+   * Link: um clique simples emite `ark-navigate` (cancelável, `detail: { href, value }`) antes de o navegador seguir
+   * o `href`; um app SPA cancela e roteia. Modificadores, outro botão do mouse, `target` de outra janela e `download`
    * são do navegador (nova aba, janela, arquivo): sem evento, como fazem os routers e o ark-nav-item. Um clique já
    * cancelado também passa direto, então quem ainda intercepta o clique por conta própria não navega duas vezes.
    */

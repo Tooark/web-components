@@ -26,7 +26,7 @@ const ICON_SVGS: Record<string, string> = {
 /**
  * Ouvinte vazio do chevron e da caixa, cujo clique a árvore trata. No iPhone o WebKit entrega o toque ao elemento
  * "clicável" mais perto do dedo: sem ouvinte próprio ele escolhe a linha, que recebe foco, e o toque no chevron abriria
- * o item em vez do ramo. A suíte roda no Chromium e não acusa a falta dele.
+ * o item em vez do ramo. A suíte não simula esse toque, nem no WebKit, e não acusa a falta dele.
  */
 const claimTap = (): void => {
   // A decisão é do clique da árvore.

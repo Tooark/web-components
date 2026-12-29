@@ -152,6 +152,45 @@ export const ClosedOverlaysStayHidden = {
   }
 };
 
+// Os tokens de movimento e de sintaxe saem na camada `theme`, como os de cor. Fora de camada eles venciam o app: a troca
+// só valia numa folha também fora de camada e carregada depois da lib.
+export const MotionAndSyntaxTokensYieldToTheApp = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = '<code style="color: var(--ark-syntax-keyword)">const</code>';
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const names = ["--ark-duration-quick", "--ark-ease-out", "--ark-motion-distance", "--ark-syntax-keyword"];
+    const tokens = (): string[] => {
+      const style = getComputedStyle(canvasElement.querySelector("code") as HTMLElement);
+      return names.map((name) => style.getPropertyValue(name));
+    };
+    // Movimento reduzido zera a duração com `!important`, e a troca do app não o desfaz.
+    const quick = matchMedia("(prefers-reduced-motion: reduce)").matches ? "0ms" : "90ms";
+    const own = [quick, "linear", "2rem", "#123456"];
+    const override =
+      ":root { --ark-duration-quick: 90ms; --ark-ease-out: linear; --ark-motion-distance: 2rem; --ark-syntax-keyword: #123456 }";
+    const before = tokens();
+
+    const sheet = document.createElement("style");
+    try {
+      // Na camada `base` do Tailwind do app.
+      sheet.textContent = `@layer base { ${override} }`;
+      document.head.append(sheet);
+      await expect(tokens()).toEqual(own);
+
+      // Fora de camada, numa folha carregada antes da lib.
+      sheet.textContent = override;
+      document.head.prepend(sheet);
+      await expect(tokens()).toEqual(own);
+    } finally {
+      sheet.remove();
+    }
+    await expect(tokens()).toEqual(before);
+  }
+};
+
 // CSS do app fora de camada vence as camadas da lib, qualquer que seja o seletor: um reset global alcança os nós de
 // dentro dos componentes. Em `base.app`, a receita dos READMEs, os componentes voltam a vencer, mesmo com a folha do app
 // carregada depois da lib, como aqui.

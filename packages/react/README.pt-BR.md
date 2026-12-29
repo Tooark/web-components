@@ -32,8 +32,8 @@ O pacote `@tooark/react` fornece:
 - props camelCase viram atributos; booleanos vão como presente/ausente; props de objeto (`events`, `rows`, `options` e o `localeJson` de `ArkCalendar`/`ArkDatepicker`) são serializadas ou atribuídas como propriedade para você (nos demais wrappers o `localeJson` é uma string JSON);
 - eventos customizados viram handlers que recebem o `CustomEvent` (`onChange`, `onClose`, `onSelect`, …) ou, no calendário, datepicker, relógio, carrossel e agenda, o `detail` dele; todo tipo de props também aceita os atributos e handlers DOM do React (`id`, `style`, `title`, `tabIndex`, `aria-*`, `data-*`, `onClick`, `onKeyDown`, `onFocus`, …), tipados e repassados ao elemento; o que o wrapper define vale sobre a prop do React de mesmo nome (`onChange` é o `CustomEvent` do elemento), e um botão `disabled` ou `loading` nunca dispara o `onClick`;
 - os elementos se registram no primeiro render, só no navegador, depois que o React assumiu o HTML do servidor, e cada módulo de componente começa com `"use client"`, então um Server Component pode importá-lo: todos pelo `@tooark/react`, só o do wrapper pelo `@tooark/react/elements` (veja [Configuração](#️-configuração));
-- tipagens `IntrinsicElements` de toda tag `ark-*`, para os pacotes laterais ou quando você preferir o elemento cru;
-- `toast`, `showToast`, `dismissToast` e `setArkLocale`, `getArkLocale`, `observeArkLocale` (o idioma padrão do app) reexportados do `@tooark/core`.
+- tipagens `IntrinsicElements` de toda tag `ark-*`, para quando você preferir o elemento cru;
+- `toast`, `showToast`, `dismissToast`, `announce` e `setArkLocale`, `getArkLocale`, `observeArkLocale` (o idioma padrão do app) reexportados do `@tooark/core`.
 
 ---
 
@@ -57,11 +57,41 @@ Importe a folha de estilo uma vez, no `main.tsx` ou no layout raiz; nada mais a 
 import "@tooark/web-components/styles.css";
 ```
 
-**Bundles menores: `@tooark/react/elements`.** A entrada principal registra todos os elementos no primeiro wrapper, então uma tag `ark-*` crua ao lado de um wrapper simplesmente funciona, e o bundle leva todos eles: cerca de 481 kB minificado e antes da compressão, sem contar o React e o `@tooark/core`. O `@tooark/react/elements` exporta os mesmos wrappers e tipos, e cada um registra só o próprio elemento e o que ele cria por dentro ou coordena (os itens de um menu, o input e o calendário de um datepicker): cerca de 22 kB para o `ArkButton`, 39 kB para `ArkButton`, `ArkDialog` e `ArkInput`. Importe todos os wrappers dela: um import do `@tooark/react` em qualquer lugar do app, seu ou de uma dependência, traz de volta o registro de todos os elementos. Uma tag `ark-*` crua que você escreve sem o wrapper fica, então, por sua conta, com o `registerTooarkElements` do `@tooark/web-components`.
+**Bundles menores: `@tooark/react/elements`.** A entrada principal registra todos os elementos no primeiro wrapper, também os que você escreve como tag `ark-*` crua, e o bundle leva todos eles: cerca de 535 kB minificado e antes da compressão, sem contar o React e o `@tooark/core`. O `@tooark/react/elements` exporta os mesmos wrappers e tipos, e cada um registra só o próprio elemento e o que ele cria por dentro ou coordena (os itens de um menu, o input e o calendário de um datepicker): cerca de 24 kB para o `ArkButton`, 42 kB para `ArkButton`, `ArkDialog` e `ArkInput`. Importe todos os wrappers dela: um import do `@tooark/react` em qualquer lugar do app, seu ou de uma dependência, traz de volta o registro de todos os elementos. Uma tag `ark-*` crua que você escreve sem o wrapper fica, então, por sua conta, com o `registerTooarkElements` do `@tooark/web-components`.
 
 ```tsx
 import { ArkButton, ArkDialog } from "@tooark/react/elements";
 ```
+
+Nada avisa quando um import do `@tooark/react` volta: o app funciona, só que maior. Deixe o linter recusar esse caminho exato; o `@tooark/react/elements` e as outras subpaths continuam livres. No Biome (no ESLint a regra é `no-restricted-imports`):
+
+```json
+{
+  "linter": {
+    "rules": {
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": { "paths": { "@tooark/react": "Import it from @tooark/react/elements." } }
+        }
+      }
+    }
+  }
+}
+```
+
+O linter não vê um import feito por uma dependência. Esse aparece no build de produção: procure nos arquivos `.js` gerados uma tag que o app não usa, como `ark-scheduler`. Deixe o `.css` fora da busca, porque ele tem todas as tags.
+
+**Tags `ark-*` cruas: registre antes de montar.** Uma tag crua que recebe uma lista, um objeto ou uma função precisa do elemento registrado antes de o React a montar. Numa tag que o navegador ainda não conhece, o React grava texto: `options={estados}` se perde e o select fica vazio, sem erro nenhum. Os wrappers registram num efeito, depois de montada a primeira tela, então nela isso acontece até ao lado de um wrapper:
+
+```tsx
+import { registerTooarkComponents } from "@tooark/web-components";
+
+registerTooarkComponents(); // ou registerTooarkElements(ArkSelect, …); para um <ark-chart> cru, registerTooarkChart()
+createRoot(document.getElementById("root")!).render(<App />);
+```
+
+Um atributo que aceita JSON, como `options`, `rows`, `columns` e `events`, vale em qualquer ordem como texto, que é também o que os tipos do JSX aceitam: `options={JSON.stringify(estados)}`. Use-o numa página renderizada no servidor, onde o registro espera a hidratação, e com o React 18, que sempre grava texto. O que só existe como propriedade, como o `selected` do `ark-data-view`, o `spec` do `ark-diagram` e o `uploadFile` do `ark-wysiwyg-editor`, precisa do registro antes, ou do wrapper.
 
 **Renderização no servidor (Next.js).** Os wrappers funcionam em Client e em Server Components: cada módulo começa com `"use client"`, então uma página sem handlers pode importá-los direto, de `@tooark/react` ou de `@tooark/react/elements`. O servidor envia as tags `ark-*` com o seu conteúdo, e cada elemento monta as partes internas no navegador, depois que o React o hidratou. Dois casos dependem de você:
 
@@ -94,6 +124,7 @@ Um wrapper por elemento, com o nome dele: `ark-button` → `ArkButton`, `ark-kv-
 - Props: os atributos do elemento em camelCase (`iconOnly`, `stepMinutes`, `localeJson`), `className`, mais as propriedades JS do elemento onde importam (`events`, `rows`, `options`, `sizes`, `colors`, e `valueField` no `ArkKvEditor`, que precisa ser uma função estável: `useCallback`). O `ArkDataView` é genérico no tipo do registro (`<ArkDataView<User> rows={users} columns={columns} />` tipa o `render` da coluna e o `event.detail.row`) e desenha o `render` de uma coluna como JSX, por portais nas células: ele devolve o que um componente devolveria (elementos, componentes seus, texto, `null` para nada) e roda de novo a cada render, então `columns` não precisa de `useMemo` (um `render` novo não refaz a tabela), e um componente desenhado numa célula continua montado, com o estado dele, enquanto a tabela mostra o registro; `cardRender` faz o mesmo para o corpo de um card. `rowIntent` e `rowIntentLabel` (o destaque de um registro e o texto dele para o leitor de tela) entram como propriedades quando a referência muda: mantenha-as estáveis com `useCallback`.
 - Eventos: `on<Evento>` para os eventos customizados, recebendo o `CustomEvent` (`onChange` em `ArkSelect`/`ArkKvEditor`, `onClose` em `ArkDialog`/`ArkDrawer`, `onSelect` em `ArkMenu`/`ArkCommandPalette`, …); `onChange` em `ArkCalendar`/`ArkDatepicker`/`ArkClock`, `onSlideChange` em `ArkCarousel` e `onEventClick`/`onSlotClick`/`onViewChange`/`onRangeChange` em `ArkScheduler` recebem o próprio `detail`. Eventos nativos sobem do controle interno (`onInput` em `ArkInput`: leia `event.target.value`).
 - Estado: atributos como `open` são a fonte da verdade (`ArkDialog open={bool}` + `onClose`), então renderização controlada funciona e a saída continua animando. `onOpen`/`onClose` em `ArkDialog`, `ArkDrawer`, `ArkCommandPalette`, `ArkMenu` e `ArkPopover` só disparam para o evento do próprio elemento, e `onClose` em `ArkTabs` só para as abas dele: `ark-open` e `ark-close` borbulham, e os de um overlay de dentro (um `ArkMenu` num diálogo) não chegam ao handler de fora. O `onToggle` do `ArkAccordion` dispara só para as seções dele e o do `ArkAccordionItem` só para ela mesma (um accordion aninhado num painel fica com os seus). O `onQuery` em `ArkCommandPalette` e `ArkCombobox` só dispara para o `ark-query` do próprio elemento (os dois elementos o emitem). O mesmo vale para `onResize` em `ArkSplitPane`, `onSlideChange` em `ArkCarousel`, `onCollapse` em `ArkNav`, `onChange` em `ArkStepper`, `onToggle` em `ArkNavGroup` e os handlers de `ArkTree` e `ArkDataView`: um deles dentro de outro (um split pane num painel de outro) não chama o handler de fora. `onInput`/`onChange` em `ArkInput` são os eventos nativos do campo, e um controle seu em `slot="prefix"`/`slot="suffix"` manda os dele pelo mesmo host: confira `event.target` quando puser um ali.
+- Nomes: o atributo `for` do elemento é a prop `htmlFor`, como no `<label>` do React (`ArkPopover`, `ArkMenu`, `ArkCopyButton` e `ArkTabPanel`). O `onInvalid` do `ArkDatepicker` recebe o próprio `detail`, como o `onChange` dele.
 - Ref: todo wrapper encaminha a `ref` ao seu elemento `ark-*` (React 18 e 19), tipada como a classe do elemento de `@tooark/web-components`, então métodos e propriedades dele são tipados. Ref de objeto e callback ref funcionam (inclusive a callback ref do React 19 que devolve uma limpeza), e os eventos e propriedades do próprio wrapper continuam funcionando.
 
 ```tsx
@@ -120,6 +151,10 @@ export function Atalhos() {
 `@tooark/react/chart-core` é o mesmo `ArkChart` sem o registro, para o app que registra o `<ark-chart>` com o ECharts que monta a partir do `echarts/core` (`registerTooarkChart(echarts)` de `@tooark/chart/core`, @tooark/chart 1.12+, antes do primeiro render): nada nele importa o `@tooark/chart` como valor, então o pacote `echarts` inteiro fica fora do bundle. Nas duas subpaths, `table` (`"sr-only"` | `"visible"`) liga a tabela de dados do gráfico, com os cabeçalhos no `lang` e no `localeJson` (@tooark/chart 1.12+).
 
 `@tooark/react/diagram` (`ArkDiagram`) faz o mesmo para o `@tooark/diagram` (peer opcional, sem dependência própria): `spec` e `highlight` entram como propriedades, só quando a referência muda, e `selected`, `selectedEdge`, `interactive`, `selectableEdges`, `edgeRouting`, `noFlow`, `theme` e `localeJson` como atributos; `onSelect` e `onHover` recebem o `CustomEvent` (`event.detail.id` e `event.detail.kind`, `node` ou `edge`), só os do próprio diagrama. Sem `selected`/`selectedEdge` o elemento guarda a seleção do usuário; com eles, atualize o seu estado no `onSelect` pelo `kind`. A subpath também tipa a tag crua `<ark-diagram spec={…} highlight={…}>` no JSX.
+
+### Testes
+
+No Testing Library, procure um campo pelo papel e pelo nome: `getByRole("textbox", { name: "E-mail" })`, em que o nome é o `label` ou o `aria-label` que você deu a ele. Essa consulta acha só o controle. Uma consulta pelo atributo (`getByPlaceholderText`, ou `getByLabelText` com `aria-label`) acha também o elemento `ark-*`, que guarda o atributo e o copia para o controle de dentro, e falha por ambiguidade. O campo do `ArkCommandPalette` é um `combobox`, e o nome dele é o `placeholder`. As outras consultas que funcionam estão no [README da raiz](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#hooks-para-testes-e2e), em "Atributos espelhados no host".
 
 Referência completa de atributos, guia de tema e hooks de E2E: [https://github.com/Tooark/web-components/blob/main/README.pt-BR.md](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md) · exemplos vivos com testes de interação: [Storybook](https://tooark.com/web-components/).
 
@@ -179,6 +214,8 @@ export function FormularioPerfil() {
 }
 ```
 
+`<ArkButton type="submit">` só envia o formulário: `formAction`, `formNoValidate`, `name` e `value` não são props dele, e `event.nativeEvent.submitter` é `null`. Para saber qual botão foi apertado, anote isso no `onClick` desse botão, que roda antes do `onSubmit`. Para pular a validação, ponha `noValidate` no `<form>`.
+
 ### Rotear o `ark-navigate` pelo seu router
 
 O `ark-navigate` borbulha de todo link `ark-*` (`ArkNavItem`, `ArkButton`, `ArkCard` e `ArkBreadcrumbItem` com `href`), então um listener na raiz roteia todos eles, tags cruas incluídas. Ele só dispara num clique simples: um clique com modificador, `target="_blank"` ou `download` (`ArkButton`, o único que o aceita) nunca o emite e fica com o navegador, como os links do próprio router, e um clique que o seu app já cancelou também não o emite. Links para outro site também ficam com o navegador.
@@ -217,8 +254,8 @@ export function Layout() {
   return (
     <>
       <ArkNav value={pathname}>
-        <ArkNavItem href="/courses">Cursos</ArkNavItem>
-        <ArkNavItem href="/settings">Configurações</ArkNavItem>
+        <ArkNavItem href="/courses" label="Cursos" />
+        <ArkNavItem href="/settings" label="Configurações" />
       </ArkNav>
       <Outlet />
     </>
@@ -237,6 +274,108 @@ const pathname = useLocation({ select: (location) => location.pathname });
 ```
 
 Com um caminho base (`basename`, `basepath`, `createWebHistory("/app/")`, `<base href>`), o `href` da página o inclui, e o router espera o caminho sem ele: tire-o antes de rotear.
+
+### Levar o foco quando a rota muda
+
+Um app de página única troca a tela sem carregar uma página: o leitor de tela não diz nada, e o foco fica no link ou cai no `<body>`. Dê o foco ao título de cada tela e ele é lido, sem precisar de `announce()`. Com o React Router:
+
+```tsx
+import { type ReactNode, useEffect, useRef } from "react";
+import { useLocation } from "react-router";
+
+let loaded = false; // fora do componente: sobrevive à troca de tela
+
+export function PageTitle({ page, children }: { page?: string; children: ReactNode }) {
+  const { pathname } = useLocation();
+  const current = page ?? pathname;
+  const title = useRef<HTMLHeadingElement>(null);
+  const shown = useRef<string | null>(null);
+  useEffect(() => {
+    if (shown.current === current) return; // o StrictMode roda o efeito duas vezes
+    shown.current = current;
+    if (loaded) setTimeout(() => title.current?.focus()); // depois de um diálogo que fecha na mesma troca
+    loaded = true; // a primeira carga não move nada
+  }, [current]);
+  return (
+    <h1 ref={title} tabIndex={-1}>
+      {children}
+    </h1>
+  );
+}
+```
+
+Cada tela começa com `<PageTitle>Pedidos</PageTitle>`. Onde as abas são rotas, passe o caminho sem a aba, como em `<PageTitle page="/conta">Conta</PageTitle>`, ou cada seta do teclado tira o foco da faixa. Feche um diálogo antes de a rota mudar ou no mesmo passo: um que fecha depois leva o foco de volta a quem o abriu.
+
+### Um cabeçalho de página e um indicador
+
+Duas das [receitas](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#receitas) do README da raiz, em componentes. O CSS das classes está lá.
+
+```tsx
+import { ArkBadge, ArkBreadcrumb, ArkBreadcrumbItem, ArkButton, ArkCard } from "@tooark/react";
+
+export function Ambientes() {
+  return (
+    <>
+      <header className="page-header">
+        <ArkBreadcrumb>
+          <ArkBreadcrumbItem href="/projetos">Projetos</ArkBreadcrumbItem>
+          <ArkBreadcrumbItem>Ambientes</ArkBreadcrumbItem>
+        </ArkBreadcrumb>
+        <div className="page-header-row">
+          <div className="page-header-title">
+            <h1>Ambientes</h1>
+            <p>Onde os testes rodam.</p>
+          </div>
+          <div className="page-header-actions">
+            <ArkButton variant="outline">Importar</ArkButton>
+            <ArkButton intent="primary">Novo ambiente</ArkButton>
+          </div>
+        </div>
+      </header>
+      <div className="stats">
+        <ArkCard heading="Requisições" headingLevel={2} padding="sm">
+          <p className="stat-value">1.284</p>
+          <ArkBadge intent="success" variant="soft" size="sm">
+            12% a mais que na semana passada
+          </ArkBadge>
+        </ArkCard>
+      </div>
+    </>
+  );
+}
+```
+
+### Uma tela que falhou
+
+O error boundary é do seu app; o `ArkEmpty` é o que ele mostra. O `ArkEmpty` aparece em silêncio, então chame também o `announce()`:
+
+```tsx
+import { ArkButton, ArkEmpty, announce } from "@tooark/react";
+import { Component, type ReactNode } from "react";
+
+export class LimiteDaTela extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch() {
+    announce("Esta tela não carregou", "assertive");
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <ArkEmpty heading="Esta tela não carregou" description="Tente de novo ou volte mais tarde.">
+        <ArkButton slot="action" onClick={() => this.setState({ failed: false })}>
+          Tentar de novo
+        </ArkButton>
+      </ArkEmpty>
+    );
+  }
+}
+```
 
 ### Um elemento cru de um pacote lateral
 
@@ -268,7 +407,6 @@ Instaladas automaticamente, salvo as marcadas como peer, que ficam por sua conta
 | [`react-dom`](https://www.npmjs.com/package/react-dom)                           | >=18 (peer)              | Renderizador React DOM                                               |
 | [`@tooark/chart`](https://www.npmjs.com/package/@tooark/chart)                   | >=1.0.0 (peer opcional)  | ark-chart, para as subpaths `/chart` e `/chart-core`                 |
 | [`@tooark/code`](https://www.npmjs.com/package/@tooark/code)                     | >=1.6.0 (peer opcional)  | ark-code-editor, para a subpath `/code`                              |
-| -------------------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------- |
 | [`@tooark/diagram`](https://www.npmjs.com/package/@tooark/diagram)               | >=1.12.0 (peer opcional) | ark-diagram, para a subpath `/diagram`                               |
 | [`@tooark/wysiwyg`](https://www.npmjs.com/package/@tooark/wysiwyg)               | >=1.0.0 (peer opcional)  | ark-wysiwyg-*, para a subpath `/wysiwyg`                             |
 

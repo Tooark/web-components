@@ -32,7 +32,7 @@ The `@tooark/chart` package provides:
 - `ark-chart-click` (`bubbles`, `composed`) with the native ECharts params as `detail`;
 - `createChart(container, options)` engine: `setOption`, `setTheme`, `setPalette`, `resize`, `resolvedTheme`, `resolvedPalette`, `destroy` and the raw `chart` instance;
 - `table` (`sr-only` | `visible`, opt-in): a data table read from the `option`, for assistive technology or on screen, with its headers in the element's language;
-- ECharts is a peer dependency: you pick the version. The main entry imports the whole `echarts` package, which is not tree-shaken; `@tooark/chart/core` takes the ECharts you assemble from `echarts/core` with only the charts and components you use (a bar chart app went from 1,131 kB to 490 kB minified, 380 kB to 168 kB gzipped).
+- ECharts is a peer dependency: you pick the version. The main entry imports the whole `echarts` package, which is not tree-shaken; `@tooark/chart/core` takes the ECharts you assemble from `echarts/core` with only the charts and components you use (an app with one bar chart, made of `BarChart`, `GridComponent`, `TooltipComponent` and `CanvasRenderer`, went from 1,157 kB to 526 kB minified, 388 kB to 179 kB gzipped).
 
 ---
 
@@ -54,7 +54,7 @@ import { registerTooarkChart } from "@tooark/chart";
 registerTooarkChart();
 ```
 
-In React, Vue or Angular use the tag directly (the framework READMEs show how); a JS property the framework assigns before this call, such as `option` bound on the tag, is applied when the element upgrades, so the order does not matter.
+In React, Vue or Angular use the wrapper in the subpath of each package (`@tooark/react/chart`, `@tooark/vue/chart`, `@tooark/angular/chart`), which registers the element for you. The tag also works directly (the framework READMEs show how). In plain JavaScript and in Angular the order does not matter: an `option` assigned before this call is applied when the element upgrades. In React and Vue, call it before the app mounts: on a tag that is not registered yet they write the `option` as text, and the chart stays empty. On a server-rendered page, where the registration waits for the hydration, use the wrapper (or, in Vue, `:option.prop`, which works in any order).
 
 ### With only the parts of ECharts you use
 
@@ -83,19 +83,29 @@ registerTooarkChart(echarts);
 
 ### `ark-chart`
 
+An accessible chart takes three things from the app, and no automated check reports when they are missing:
+
+1. A name: `aria-label` or `aria-labelledby`.
+2. The numbers: `table="sr-only"` or `table="visible"` when the `option` has a shape the table reads (below), `option.aria: { enabled: true }` otherwise.
+3. A button or link of your own for what `ark-chart-click` does, because the keyboard does not reach the drawing.
+
+Reference:
+
 - Attributes: `theme` (`auto` | `light` | `dark`, default `auto`), `palette` (`default` | `tokens`, default `default`; `tokens` builds the ECharts theme from the `--ark-color-*` tokens of the page, on the side `theme` resolves: series in the intents primary, info, success, warning, danger and neutral, text, axes and legend in `fg`/`fg-muted`, grid lines in `border`, tooltip in `surface-raised`, transparent background, and the same text and line colors on gauges and radars (radar bands in `surface-muted`); each color is converted to sRGB, since most tokens are `oklch()`, which ECharts does not parse; `option.color` still wins, and without the tokens CSS on the page, `@tooark/core` or `@tooark/web-components` styles, it falls back to `default`), `renderer` (`canvas` | `svg`), `height` (CSS length, default `320px`), `auto-resize` (`"false"` turns it off; where `ResizeObserver` does not exist, as in jsdom, the chart still renders, without following its size), `table` (`sr-only` | `visible`, see below), `lang`/`locale-json` (the table headers), `testid`, `aria-label`/`aria-labelledby` (the host becomes `role="img"` with that name, `role="figure"` while there is a table, unless you gave it a `role`; without them nothing changes, and ECharts' generated description, `option.aria`, stays available; with a name and `option.aria: { enabled: true }`, the host is also described by that generated text, the chart type, title, series and values, through `aria-describedby` to a hidden copy the component keeps in sync, since inside a `role="img"` the ECharts container would not be read; your own `aria-describedby` wins. The text is in English, ECharts' default locale: write `option.aria.label.description`, or the `option.aria.label` templates, in your language).
-- Data table (`table`, opt-in): `sr-only` renders, after the canvas, a `<table>` read from the `option` that only assistive technology reaches (visually hidden in a box of its own); `visible` shows it under the chart (the box scrolls sideways when the table is wider, and the text and border colors follow the page). For `bar` and `line` series on a category axis the categories are the rows and the series the columns: the axis is `xAxis` with its `data` (or `yAxis` with `type: "category"`, horizontal bars), and a value is a number, a numeric string, `{ value }` or a `[category, value]` pair, with `null` and `"-"` as an empty cell; the same goes for a `dataset` with the default mapping (the first column is the category and each series takes the next one; no `encode`, `datasetIndex` or `seriesLayoutBy: "row"`). A single `pie` series with named slices gives the name, the value and the percent of the sum. The categories column is headed by the axis `name` (or the dataset header, else "Category"), a series without `name` is "Series 1", "Series 2"..., and the chart title (`option.title.text`) is the `<caption>`. Any other shape (scatter, gauge, radar, a time or value axis, pie mixed with bar, two pies, `encode`) leaves no table and the chart as before. While the table exists the canvas container is `aria-hidden` and a named host is `role="figure"`, not `role="img"`, whose children ARIA makes presentational; there is no generated description then. Your own `role` stays as it is (a `role="img"` of yours hides the table). Numbers go through `Intl.NumberFormat` in the element's language; the headers come from `lang` (`en`, `pt`, `es`, with or without a region, or `custom`) and `locale-json` (keys `category`, `series` with `{n}` for the position, `value` and `percent`, replaced key by key over the language) and, without `lang`, from `setArkLocale()` (`@tooark/tokens`, re-exported by core and the wrappers), which mounted charts follow.
-- Properties: `option` (the `EChartsOption`; assigning re-renders with `notMerge`), `table` (reflects the attribute; `null` removes it), `resolvedTheme`, `resolvedPalette` (`tokens` only when the tokens were found), `chart` (read-only: the ECharts instance, for exporting with `getDataURL()` or `renderToSVGString()` under `renderer="svg"`, `dispatchAction` and events other than the click; `null` before the first render and while disconnected, and a new instance whenever `theme`, `palette` or `renderer` rebuild the chart, so read it when you need it instead of keeping it).
+- Data table (`table`, opt-in): `sr-only` renders, after the canvas, a `<table>` read from the `option` that only assistive technology reaches (visually hidden in a box of its own); `visible` shows it under the chart (the text and border colors follow the page; while the table is wider than the chart, its box scrolls sideways, takes a Tab stop and is a `role="region"` with the name of the chart, or its title). For `bar` and `line` series on a category axis the categories are the rows and the series the columns: the axis is `xAxis` with its `data` (or `yAxis` with `type: "category"`, horizontal bars), and a value is a number, a numeric string, `{ value }` or a `[category, value]` pair, with `null` and `"-"` as an empty cell (a pair goes to the row of its category, given by name or by position on the axis); the same goes for a `dataset` with the default mapping (the first column is the category and each series takes the next one; no `encode`, `datasetIndex` or `seriesLayoutBy: "row"`). A single `pie` series with named slices gives the name, the value and the percent of the sum. The categories column is headed by the axis `name` (or the dataset header, else "Category"), a series without `name` is "Series 1", "Series 2"..., and the chart title (`option.title.text`) is the `<caption>`. With `baseOption` the table is read from it. Any other shape (scatter, gauge, radar, a time or value axis, pie mixed with bar, two pies, `encode`) leaves no table and the chart as before, and so does an `option` whose drawing one table cannot tell: `timeline` or `options`, a `media` rule that changes the data (of a series, an axis or the `dataset`), a category repeated in a series, pairs mixed with plain values, or series on two category axes with different names. While the table exists the canvas container is `aria-hidden` and a named host is `role="figure"`, not `role="img"`, whose children ARIA makes presentational; there is no generated description then. Your own `role` stays as it is (a `role="img"` of yours hides the table). Numbers go through `Intl.NumberFormat` in the element's language; the headers come from `lang` (`en`, `pt`, `es`, with or without a region, or `custom`) and `locale-json` (keys `category`, `series` with `{n}` for the position, `value`, `percent` and `table`, the name of the scrolling box when the chart has no name and no title, replaced key by key over the language) and, without `lang`, from `setArkLocale()` (`@tooark/tokens`, re-exported by core and the wrappers), which mounted charts follow.
+- Properties: `option` (the `EChartsOption`; assigning re-renders with `notMerge`), `table` (reflects the attribute; `null` removes it), `resolvedTheme`, `resolvedPalette` (`tokens` only when the tokens were found), `chart` (read-only: the ECharts instance, for exporting with `getDataURL()` or `renderToSVGString()` under `renderer="svg"`, `dispatchAction` and events other than the click; `null` before the first render and while disconnected, and a new instance whenever the chart is rebuilt, by `theme`, `palette`, `renderer` or, in `auto`, by the page changing its theme, so read it when you need it instead of keeping it; ECharts listeners you added go with the old instance).
 - Events: `ark-chart-click` with the ECharts params in `detail`.
 - Hooks: the chart container (`[part="canvas"]`) carries `data-ark="chart"` and the `testid` as `data-testid`; the hidden description copy, only with a name and `option.aria`, carries `data-ark="chart-description"` and `<testid>-description`; the data table carries `data-ark="chart-table"` and `<testid>-table`.
-- Size: the chart takes the width of its container and the height of the `height` attribute. In a container that shrinks to its content (a flex item, a centered layout) a block with no width of its own collapses to a few pixels, so give the host a `width` there. When the chart renders inside a parent that is `display: none` (a closed tab, a collapsed section), ECharts cannot measure it and logs `Can't get DOM width or height` once; with `auto-resize` (the default) it redraws at the right size as soon as the parent shows.
+- Size: the chart takes the width of its container, growing and shrinking with it in flex and grid layouts too, and the height of the `height` attribute. In a container that shrinks to its content (a flex item without `flex: 1`, a centered layout) there is no width to take and the chart stays at 100px, so give the host a `width` there. When the chart renders inside a parent that is `display: none` (a closed tab, a collapsed section), ECharts cannot measure it and logs `Can't get DOM width or height` once; with `auto-resize` (the default) it redraws at the right size as soon as the parent shows. With `auto-resize="false"`, call `chart.chart?.resize()` yourself.
+- Reduced motion: with `prefers-reduced-motion: reduce` on, the chart shows up ready, new data does not animate and the tooltip jumps instead of sliding. The package only fills in what the `option` leaves out, on a copy (`animation: false` and, inside a `tooltip` you already have, `transitionDuration: 0` and `axisPointer.animation: false`), so a value of yours wins. The element also follows a change of the preference with the page open. ECharts has animations that do not read `animation` and stay up to the app: the ripple of `effectScatter`, the `effect` of `lines`, the force layout of a `graph` and the `autoPlay` of a `timeline`.
+- User data: the `option` is trusted configuration, handed to ECharts as it is, so what a user typed goes in only as a name, a value or a label, which ECharts draws as text. Three fields can run a script: `link` (of the title, and of `treemap` and `sunburst` items) accepts `javascript:`, so check the scheme of the URL; a `formatter` function of the tooltip and `dataView.optionToContent` return HTML, so escape the data with `format.encodeHTML` (exported by `echarts` and `echarts/core`) or return a DOM node. `tooltip.renderMode: "richText"` draws the tooltip without HTML.
 
 ### Engine
 
-- `createChart(container, { option, theme?, palette?, renderer?, autoResize?, echarts? })` → `{ chart, setOption(option, { notMerge }), setTheme(theme), setPalette(palette), resize(), resolvedTheme(), resolvedPalette(), destroy() }`; `autoResize` (default `true`) resizes the chart with the container; `echarts` is the ECharts to use (the whole package by default, required in `@tooark/chart/core`).
+- `createChart(container, { option, theme?, palette?, renderer?, autoResize?, echarts? })` → `{ chart, setOption(option, { notMerge }), setTheme(theme), setPalette(palette), resize(), resolvedTheme(), resolvedPalette(), destroy() }`; `autoResize` (default `true`) resizes the chart with the container; the reduced motion preference is read when the chart is created, on a `setOption` with `notMerge: true` and on a theme or palette change; `echarts` is the ECharts to use (the whole package by default, required in `@tooark/chart/core`).
 - `resolveChartTheme(theme, element)`.
 - `resolveTokenColors(tokens, { theme?, element? })` → `{ [token]: "rgba(...)" }`: the colors of `--ark-color-*` tokens (names without the prefix: `success`, `danger`, `fg`, `surface-muted`) in sRGB, ready for the `option`, so a series can carry a given intent while `palette="tokens"` hands the intents out in a fixed order. `theme` (default `auto`, the `color-scheme` of `element`) picks the side, and `element` (default `document.body`) is where they are read, so a brand override on part of the page applies there. A name that is not a token comes back as `""`; outside the browser or without the tokens CSS on the page the result is `null`, as `palette="tokens"` falls back to `default`. Read the colors again when the theme changes (`ark-chart`'s `resolvedTheme`).
-- `resolveChartLabels(lang, localeJson)` → the data table headers.
+- `resolveChartLabels(lang, localeJson)` → the texts of the data table.
 - `ArkChartElement`: the element class both entries share; `ArkChart` extends it with the whole package, and `document.createElement("ark-chart")` is typed as `ArkChartElement`.
 - Types: `ArkChartOptions`, `ArkChartCoreOptions`, `ArkChartTheme`, `ArkChartRenderer`, `ArkChartTable`, `ArkChartLabels`, `ArkChartLang`, `ArkEChartsLib`, `ArkChartInstance`, `ArkTokenColorOptions`, `EChartsOption` (re-exported).
 
@@ -107,6 +117,8 @@ registerTooarkChart(echarts);
 
 ```ts
 const chart = document.createElement("ark-chart");
+chart.setAttribute("aria-label", "Visits by weekday"); // without a name, a screen reader finds an empty drawing
+chart.setAttribute("table", "sr-only"); // the same numbers as a table, for screen readers
 chart.setAttribute("height", "320px");
 chart.option = {
   xAxis: { type: "category", data: ["Mon", "Tue", "Wed"] },
@@ -140,6 +152,110 @@ instance.destroy();
 ```
 
 The host becomes a `role="figure"` named "Revenue by month", the canvas leaves the accessibility tree, and the table reads the `option` again each time you assign it (`table="visible"` shows the same table under the chart).
+
+### A narrow screen
+
+With long names, ECharts' defaults do not fit a phone: the tooltip leaves the screen, the title is cut and the legend covers the axis. `tooltip.confine` and `media` solve it (`months` and `series` are yours, with four series and `height="380px"`):
+
+```js
+const chart = document.querySelector("ark-chart");
+chart.option = {
+  title: { text: "Revenue and cost by month" },
+  tooltip: { trigger: "axis", confine: true },
+  legend: {},
+  xAxis: { type: "category", data: months },
+  yAxis: { type: "value" },
+  series,
+  media: [
+    {
+      query: { maxWidth: 480 },
+      option: {
+        title: { textStyle: { fontSize: 14, lineHeight: 18, width: 260, overflow: "break" } },
+        legend: { orient: "vertical", left: 0, bottom: 0, itemGap: 6 },
+        grid: { bottom: 104 }
+      }
+    },
+    {
+      option: {
+        title: { textStyle: { fontSize: 18, lineHeight: 24, width: null, overflow: "none" } },
+        legend: { orient: "horizontal", left: "center", bottom: 0, itemGap: 10 },
+        grid: { bottom: 60 }
+      }
+    }
+  ]
+};
+```
+
+- The query looks at the width of the chart, not of the window.
+- The last rule, without `query`, is what undoes the narrow one when the chart grows again (a phone turned back): repeat in it every field a rule changes.
+- `grid.bottom` makes room for the legend: 104px for four series, about 20px more for each extra one. `legend.type: "scroll"` also fits, showing one or two series at a time.
+- Write `lineHeight` wherever text wraps: without it the lines can overlap in WebKit.
+- A `dataZoom` of type `inside` holds the finger, and the page no longer scrolls from the chart: on a phone, prefer `slider`.
+
+| Chart           | Narrow rule                                                                                          | Last rule                                                                                            |
+| --------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Horizontal bars | `yAxis: { axisLabel: { width: 110, overflow: "break", lineHeight: 14 } }, xAxis: { splitNumber: 3 }` | `yAxis: { axisLabel: { width: null, overflow: "none", lineHeight: 14 } }, xAxis: { splitNumber: 5 }` |
+| Pie             | `series: [{ radius: 80, center: ["50%", 120], label: { show: false } }]`, and the same legend        | `series: [{ radius: "60%", center: ["50%", "50%"], label: { show: true } }]`                         |
+
+After a touch the tooltip stays open. To close it with a touch anywhere on the page:
+
+```js
+document.addEventListener("pointerdown", (event) => {
+  if (!chart.contains(event.target)) chart.chart?.dispatchAction({ type: "hideTip" });
+});
+```
+
+### The numbers of the tooltip in your format
+
+```js
+import { format } from "echarts/core";
+
+const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+// Only the number: ECharts treats what comes back as text.
+const valueTooltip = { valueFormatter: (value) => currency.format(value) };
+
+// The whole tooltip: this is HTML, so escape what comes from data. With trigger: "axis", params is a list.
+const customTooltip = {
+  formatter: (params) => `<b>${format.encodeHTML(params.seriesName)}</b>: ${currency.format(params.value)}`
+};
+
+// The rest of the tooltip stays, such as confine and trigger.
+chart.option = { ...chart.option, tooltip: { ...chart.option.tooltip, ...valueTooltip } };
+```
+
+### A Sankey, with its links in a table
+
+Every ECharts series works, not only the ones in these examples. `table` does not read this one, so the same links go to an `ark-data-view` (`@tooark/web-components`) next to it, which is what a screen reader gets the values from:
+
+```html
+<ark-chart id="traffic" palette="tokens" aria-label="Where the visits go"></ark-chart>
+<ark-data-view id="traffic-table" view="table" no-view-selector label="Where the visits go, as a table"></ark-data-view>
+```
+
+```js
+const links = [
+  { source: "Search", target: "Store", value: 1200 },
+  { source: "Store", target: "Purchase", value: 900 }
+];
+
+// The table first: ECharts throws when the links make a cycle, and the values are already on the page.
+const table = document.querySelector("#traffic-table");
+table.columns = [
+  { key: "source", label: "From", rowHeader: true },
+  { key: "target", label: "To" },
+  { key: "value", label: "Visits" }
+];
+table.rows = links;
+
+const names = [...new Set(links.flatMap((link) => [link.source, link.target]))];
+document.querySelector("#traffic").option = {
+  tooltip: {},
+  series: [{ type: "sankey", data: names.map((name) => ({ name })), links }]
+};
+```
+
+In `ark-chart-click`, `event.detail.dataType` tells a `node` from an `edge`. With `@tooark/chart/core`, register `SankeyChart` (`echarts/charts`) in `echarts.use`.
 
 ### Only the parts of ECharts you use
 
