@@ -11,7 +11,7 @@ export type ArkCodeBlockProps = ArkDomProps<ArkCodeBlockStyleOptions & { classNa
 
 export const ArkCodeBlock = forwardRef<ArkCodeBlockElement, ArkCodeBlockProps>(
   function ArkCodeBlock(props, forwardedRef): React.JSX.Element {
-    const { className, lineNumbers, highlightLines, wrap, maxHeight, copy, highlight, ...rest } = props;
+    const { className, lineNumbers, highlightLines, wrap, maxHeight, copy, localeJson, highlight, ...rest } = props;
     const [ref, setRef] = useForwardedRef<ArkCodeBlockElement>(forwardedRef);
 
     useEffect(() => {
@@ -34,7 +34,8 @@ export const ArkCodeBlock = forwardRef<ArkCodeBlockElement, ArkCodeBlockProps>(
       "highlight-lines": highlightLines,
       wrap: wrap ? "" : undefined,
       "max-height": maxHeight,
-      copy: copy ? "" : undefined
+      copy: copy ? "" : undefined,
+      "locale-json": localeJson
     };
 
     return useArkHost("ark-code-block", attrs);

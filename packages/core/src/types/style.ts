@@ -543,6 +543,10 @@ export type ArkCodeBlockStyleOptions = {
   maxHeight?: string;
   /** Botão de copiar no cabeçalho. */
   copy?: boolean;
+  /** Idioma do botão de copiar e do nome da área que rola. Padrão: o de setArkLocale(), ou "en". */
+  lang?: ArkLang;
+  /** JSON com strings próprias, trocadas chave a chave por cima do idioma. */
+  localeJson?: string;
   /** Realçador: `(code, language) => trechos` (propriedade JS); `@tooark/code/highlight` monta um. */
   highlight?: ArkCodeHighlighter | null;
 };

@@ -1,7 +1,8 @@
-import { type ArkCodeHighlighter, type ArkCodeHighlightRange, coerceBooleanAttr } from "@tooark/core";
+import { type ArkCodeHighlighter, type ArkCodeHighlightRange, coerceBooleanAttr, resolveLocale } from "@tooark/core";
 import type { ArkElementClass } from "../register-elements";
 import { ArkCopyButton } from "./ark-copy-button";
 import { HTMLElementBase } from "./html-element-base";
+import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
@@ -23,8 +24,11 @@ const TOKEN_CLASSES: Record<string, string> = {
 // a altura de uma linha. A destacada é um <mark>, sem o amarelo do navegador.
 const LINE = "ark:block ark:min-h-[1lh]";
 const LINE_MARKED = "ark:block ark:min-h-[1lh] ark:bg-primary-soft ark:text-inherit";
+// O navegador conta um tab a partir do início do texto da linha: a coluna dos números fica no recuo dela, e não no
+// texto, para o tab valer o mesmo com e sem os números.
+const LINE_NUMBERED = "ark:ps-(--ark-code-block-gutter)";
 const LINE_NUMBER =
-  "ark:mr-4 ark:inline-block ark:min-w-(--ark-code-block-digits) ark:select-none ark:text-right ark:text-fg-muted";
+  "ark:-ms-(--ark-code-block-gutter) ark:inline-block ark:min-w-(--ark-code-block-gutter) ark:select-none ark:pe-[1rem] ark:text-end ark:text-fg-muted";
 
 /** Linhas de `highlight-lines`: números e faixas separados por vírgula ("1,3-5"); o resto é ignorado. */
 function parseLines(value: string | null): Set<number> {
@@ -64,13 +68,20 @@ function drawableRanges(ranges: readonly ArkCodeHighlightRange[] | null | undefi
   return out;
 }
 
+/** Mostra um erro do app no console, como o navegador faz com o que ninguém trata, sem parar o desenho. */
+function report(error: unknown): void {
+  if (typeof reportError === "function") reportError(error);
+  else console.error(error);
+}
+
 /**
  * Bloco de código só de leitura, leve (sem editor): o texto vem de `code` (atributo ou propriedade, sempre texto,
  * nunca HTML), em linhas próprias dentro de um `<pre>`. O realce é opcional e vem de fora: a propriedade JS
  * `highlight` recebe `(code, language)` e devolve trechos `{ from, to, type }` com os papéis dos tokens
  * `--ark-syntax-*` (`@tooark/code/highlight` monta um com os parsers do lezer); o bloco só desenha os trechos, com
  * `textContent`. Opt-in: `line-numbers`, `highlight-lines` ("1,3-5", em `<mark>`), `wrap`, `max-height`, `filename` e
- * `copy` (um `ark-copy-button` no cabeçalho). Com rolagem, o `<pre>` entra na ordem de Tab para o teclado rolar.
+ * `copy` (um `ark-copy-button` no cabeçalho). Com rolagem, o `<pre>` entra na ordem de Tab para o teclado rolar, com
+ * nome para o leitor de tela: o `aria-label` do host, o `filename` ou "Código" no idioma do bloco.
  */
 export class ArkCodeBlock extends HTMLElementBase {
   static readonly tagName = "ark-code-block";
@@ -101,7 +112,10 @@ export class ArkCodeBlock extends HTMLElementBase {
       "wrap",
       "max-height",
       "copy",
+      "aria-label",
       "theme",
+      "lang",
+      "locale-json",
       "class",
       "testid"
     ];
@@ -181,7 +195,8 @@ export class ArkCodeBlock extends HTMLElementBase {
 
   /**
    * Realçador (propriedade JS): `(code, language) => trechos`. Os trechos fora do texto, invertidos ou sobrepostos são
-   * descartados; um papel desconhecido fica sem cor. Uma função nova redesenha.
+   * descartados; um papel desconhecido fica sem cor. Se a função lança, o texto sai sem cor, o erro vai para o console
+   * e o próximo desenho tenta outra vez. Uma função nova redesenha.
    */
   get highlight(): ArkCodeHighlighter | null {
     return this.highlighter;
@@ -195,6 +210,7 @@ export class ArkCodeBlock extends HTMLElementBase {
 
   connectedCallback(): void {
     upgradeProperties(this);
+    followArkLocale(this);
     this.ownNodes.connect();
     this.render();
     if (!this.resizeObserver && typeof ResizeObserver !== "undefined") {
@@ -208,6 +224,7 @@ export class ArkCodeBlock extends HTMLElementBase {
   }
 
   disconnectedCallback(): void {
+    unfollowArkLocale(this);
     this.ownNodes.disconnect();
     this.resizeObserver?.disconnect();
   }
@@ -272,6 +289,10 @@ export class ArkCodeBlock extends HTMLElementBase {
       }
       const code = this.code;
       if (this.copyEl.getAttribute("value") !== code) this.copyEl.setAttribute("value", code);
+      for (const name of ["lang", "locale-json"]) {
+        const value = this.getAttribute(name);
+        if (this.copyEl.getAttribute(name) !== value) reflectAttr(this.copyEl, name, value);
+      }
     } else {
       this.copyEl?.remove();
       this.copyEl = null;
@@ -285,11 +306,19 @@ export class ArkCodeBlock extends HTMLElementBase {
     const language = this.language;
     const numbers = this.lineNumbers;
     const marked = parseLines(this.highlightLines);
-    const key = JSON.stringify([code, language, numbers, [...marked], this.getAttribute("testid")]);
+    let key = JSON.stringify([code, language, numbers, [...marked], this.getAttribute("testid")]);
     if (key === this.drawnKey) return;
-    this.drawnKey = key;
 
-    const ranges = drawableRanges(this.highlighter?.(code, language), code.length);
+    // O realce é só cor: a função do app que falha não esconde o texto. A assinatura vazia faz o próximo desenho tentar
+    // de novo.
+    let painted: ReturnType<ArkCodeHighlighter> | undefined;
+    try {
+      painted = this.highlighter?.(code, language);
+    } catch (error) {
+      key = "";
+      report(error);
+    }
+    const ranges = drawableRanges(painted, code.length);
     const lines = code.split("\n");
     const fragment = document.createDocumentFragment();
     let offset = 0;
@@ -301,6 +330,7 @@ export class ArkCodeBlock extends HTMLElementBase {
       line.className = isMarked ? LINE_MARKED : LINE;
       line.setAttribute("data-ark-line", String(number));
       if (numbers) {
+        line.className += ` ${LINE_NUMBERED}`;
         const gutter = document.createElement("span");
         gutter.setAttribute("aria-hidden", "true");
         gutter.className = LINE_NUMBER;
@@ -337,18 +367,26 @@ export class ArkCodeBlock extends HTMLElementBase {
       offset = end + 1;
     });
     codeEl.replaceChildren(fragment);
-    // A largura da calha acompanha o número de dígitos da última linha.
-    this.preEl?.style.setProperty("--ark-code-block-digits", `${String(lines.length).length}ch`);
+    this.drawnKey = key;
+    // A largura da calha acompanha o número de dígitos da última linha; o 1rem é o espaço até o código.
+    this.preEl?.style.setProperty("--ark-code-block-gutter", `calc(${String(lines.length).length}ch + 1rem)`);
   }
 
   // Com rolagem (horizontal sem `wrap`, ou vertical com `max-height`), o <pre> entra na ordem de Tab, para o teclado
-  // rolar; sem, sai, para não ser uma parada à toa.
+  // rolar, e ganha papel e nome, para o leitor de tela dizer onde parou; sem, os três saem, para não ser uma parada à
+  // toa. O papel é `group`: com `region`, cada bloco de uma documentação viraria um ponto de referência da página.
   private syncScrollable(): void {
     const pre = this.preEl;
     if (!pre) return;
     const scrollable = pre.scrollWidth > pre.clientWidth + 1 || pre.scrollHeight > pre.clientHeight + 1;
-    if (scrollable && pre.getAttribute("tabindex") !== "0") pre.setAttribute("tabindex", "0");
-    else if (!scrollable && pre.hasAttribute("tabindex")) pre.removeAttribute("tabindex");
+    const label =
+      this.getAttribute("aria-label")?.trim() ||
+      this.filename ||
+      resolveLocale(this.getAttribute("lang"), this.getAttribute("locale-json") || undefined).codeBlock;
+    for (const [name, value] of Object.entries({ tabindex: "0", role: "group", "aria-label": label })) {
+      if (!scrollable) pre.removeAttribute(name);
+      else if (pre.getAttribute(name) !== value) pre.setAttribute(name, value);
+    }
   }
 
   private applyOwnClasses(next: string[]): void {
@@ -376,11 +414,14 @@ export class ArkCodeBlock extends HTMLElementBase {
     const pre = this.preEl as HTMLPreElement;
     const wrap = this.wrap;
     pre.className = [
-      "ark:m-0 ark:overflow-auto ark:p-4 ark:font-mono ark:leading-relaxed ark:outline-none ark:focus-visible:ring-2 ark:focus-visible:ring-inset ark:focus-visible:ring-primary-ring",
+      "ark:m-0 ark:overflow-auto ark:p-4 ark:font-mono ark:leading-relaxed ark:[tab-size:4] ark:outline-none ark:focus-visible:ring-2 ark:focus-visible:ring-inset ark:focus-visible:ring-primary-ring",
       wrap ? "ark:whitespace-pre-wrap ark:[overflow-wrap:anywhere]" : "ark:whitespace-pre"
     ].join(" ");
-    // Sem quebra, o <code> tem a largura da linha mais longa, e o destaque de uma linha vai até o fim da rolagem.
-    (this.codeEl as HTMLElement).className = wrap ? "ark:block" : "ark:inline-block ark:min-w-full";
+    // Sem quebra, o <code> tem a largura da linha mais longa, e o destaque de uma linha vai até o fim da rolagem. A
+    // fonte vai nele também: o navegador dá ao <code> uma fonte própria, que vence a herdada do <pre>.
+    (this.codeEl as HTMLElement).className = wrap
+      ? "ark:block ark:font-mono"
+      : "ark:inline-block ark:min-w-full ark:font-mono";
     const maxHeight = this.maxHeight?.trim() ?? "";
     if (pre.style.maxHeight !== maxHeight) pre.style.maxHeight = maxHeight;
 

@@ -79,6 +79,8 @@ export const RegionTags = {
 const SETUP: Record<string, { attrs?: Record<string, string>; children?: () => Node[] }> = {
   "ark-alert": { attrs: { dismissible: "", heading: "Aviso" } },
   "ark-badge": { attrs: { removable: "" }, children: () => [document.createTextNode("Tag")] },
+  // O nome do botão de copiar do cabeçalho.
+  "ark-code-block": { attrs: { copy: "", code: "a" } },
   "ark-combobox": { attrs: { clearable: "", value: "a", options: '[{"value":"a","label":"A"}]' } },
   "ark-datepicker": { attrs: { input: "", value: "2026-09-15" } },
   // Os nomes das alças de um intervalo e os números (1,500 / 1.500) mudam de idioma.

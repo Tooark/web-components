@@ -184,6 +184,148 @@ export const ScrollAndWrap = {
   }
 };
 
+const part = (el: HTMLElement, name: string) => el.querySelector(`[data-ark="code-block-${name}"]`) as HTMLElement;
+
+// Com rolagem, a parada do Tab diz o que é: um grupo com o `aria-label` do bloco, o nome do arquivo ou "Código" no
+// idioma dele. Sem rolagem, nada disso fica no <pre>. O papel não é `region`: cada bloco de uma documentação viraria um
+// ponto de referência da página.
+export const ScrollAreaName = {
+  tags: ["!autodocs"],
+  render: () => createBlock({ copy: "", lang: "pt" }, "const valor = 1; ".repeat(20)),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-code-block") as ArkCodeBlock;
+    const pre = el.querySelector("pre") as HTMLElement;
+    await waitFor(() => expect(pre).toHaveAttribute("tabindex", "0"));
+    await expect(within(el).getByRole("group", { name: "Código" })).toBe(pre);
+    // O botão de copiar do cabeçalho segue o mesmo idioma.
+    await expect(within(el).getByRole("button", { name: "Copiar" })).toBeTruthy();
+    el.lang = "en";
+    await expect(within(el).getByRole("group", { name: "Code" })).toBe(pre);
+    await expect(within(el).getByRole("button", { name: "Copy" })).toBeTruthy();
+    el.setAttribute("locale-json", '{"codeBlock":"Snippet"}');
+    await expect(within(el).getByRole("group", { name: "Snippet" })).toBe(pre);
+    el.filename = "valor.js";
+    await expect(within(el).getByRole("group", { name: "valor.js" })).toBe(pre);
+    el.setAttribute("aria-label", "Exemplo de valor");
+    await expect(within(el).getByRole("group", { name: "Exemplo de valor" })).toBe(pre);
+    el.wrap = true;
+    await waitFor(() => expect(pre.hasAttribute("tabindex")).toBe(false));
+    await expect([pre.getAttribute("role"), pre.getAttribute("aria-label")]).toEqual([null, null]);
+  }
+};
+
+// A fonte de código do app (`--ark-font-mono`) vale no bloco inteiro: o navegador dá ao <code> uma fonte própria, e só
+// o nome do arquivo mudava.
+export const CodeFont = {
+  tags: ["!autodocs"],
+  render: () => {
+    const el = createBlock({ filename: "total.ts" }, TYPESCRIPT);
+    el.style.setProperty("--ark-font-mono", "Georgia, serif");
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-code-block") as ArkCodeBlock;
+    for (const wrap of [false, true]) {
+      el.wrap = wrap;
+      const fonts = ["filename", "pre", "code"].map((name) => getComputedStyle(part(el, name)).fontFamily);
+      await expect(fonts).toEqual(Array(3).fill("Georgia, serif"));
+    }
+  }
+};
+
+/** As caixas de uma letra no texto de uma linha sem realce, uma por ocorrência. */
+function letterBoxes(line: HTMLElement, letter: string): DOMRect[] {
+  const text = line.lastChild as Text;
+  const boxes: DOMRect[] = [];
+  for (let at = text.data.indexOf(letter); at >= 0; at = text.data.indexOf(letter, at + 1)) {
+    const range = document.createRange();
+    range.setStart(text, at);
+    range.setEnd(text, at + 1);
+    boxes.push(range.getBoundingClientRect());
+  }
+  return boxes;
+}
+
+// Um tab vale 4 colunas, com e sem números de linha, e seja qual for o `tab-size` da página (o padrão do navegador é
+// 8). O número ficava dentro do texto da linha, e o tab recuava só o que sobrava: 1 coluna, 3 ou 5, conforme a
+// quantidade de linhas. O WebKit arredonda o tab para baixo, daí a folga.
+export const TabColumns = {
+  tags: ["!autodocs"],
+  render: () => {
+    const page = document.createElement("div");
+    page.className = "grid gap-4";
+    page.style.setProperty("tab-size", "8");
+    for (const numbers of [false, true]) {
+      for (const total of [4, 12, 120]) {
+        const code = ["x", "\tx", ...Array.from({ length: total - 2 }, () => "x")].join("\n");
+        page.append(createBlock({ "max-height": "6rem", ...(numbers ? { "line-numbers": "" } : {}) }, code, null));
+      }
+    }
+    return page;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const blocks = Array.from(canvasElement.querySelectorAll<ArkCodeBlock>("ark-code-block"));
+    for (const el of blocks) {
+      const [plain, tabbed] = lines(el)
+        .slice(0, 2)
+        .map((line) => letterBoxes(line, "x")[0]);
+      const columns = (tabbed.left - plain.left) / plain.width;
+      await expect(columns).toBeGreaterThan(3);
+      await expect(columns).toBeLessThan(4.2);
+    }
+
+    // Com `wrap`, a continuação de uma linha longa fica na coluna do código, e não na do número.
+    const el = blocks[3];
+    el.wrap = true;
+    el.code = "palavra ".repeat(80).trim();
+    const words = letterBoxes(lines(el)[0], "p");
+    const starts = words
+      .filter((box, index) => index === 0 || box.top > words[index - 1].top + 1)
+      .map((box) => box.left);
+    await expect(starts.length).toBeGreaterThan(1);
+    await expect(Math.max(...starts) - Math.min(...starts)).toBeLessThan(1);
+    const number = lines(el)[0].firstElementChild as HTMLElement;
+    await expect(starts[0]).toBeGreaterThan(number.getBoundingClientRect().left + 10);
+  }
+};
+
+// Um realçador que lança só perde a cor: o texto aparece, e o próximo desenho tenta outra vez. O bloco ficava vazio, ou
+// com o código anterior, enquanto o botão de copiar já entregava o novo.
+export const HighlighterThatThrows = {
+  tags: ["!autodocs"],
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const reported: string[] = [];
+    // O bloco relata o erro como um que ninguém tratou; aqui ele é esperado, e não pode reprovar a story.
+    const swallow = (event: ErrorEvent): void => {
+      reported.push(event.message);
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    window.addEventListener("error", swallow, true);
+    try {
+      let ready = false;
+      const el = createBlock({ language: "javascript" }, "const a = 1;", (code) => {
+        if (!ready) throw new Error("gramática ainda não carregada");
+        return [{ from: 0, to: code.indexOf(" "), type: "keyword" }];
+      });
+      const drawn = () => [lines(el).map(lineText).join("\n"), el.querySelectorAll("[data-ark-line] span").length];
+      canvasElement.append(el);
+      await expect(drawn()).toEqual(["const a = 1;", 0]);
+      el.code = "let b = 2;";
+      await expect(drawn()).toEqual(["let b = 2;", 0]);
+      await expect(reported).toHaveLength(2);
+      await expect(reported[0]).toContain("gramática ainda não carregada");
+      ready = true;
+      el.wrap = true;
+      await expect(drawn()).toEqual(["let b = 2;", 1]);
+      await expect(reported).toHaveLength(2);
+    } finally {
+      window.removeEventListener("error", swallow, true);
+    }
+  }
+};
+
 // Texto do app nunca vira HTML, e trechos de um realçador inválidos (fora do texto, invertidos, sobrepostos, papel
 // desconhecido) são descartados sem quebrar o desenho.
 export const UntrustedInput = {
@@ -292,6 +434,33 @@ export const Highlighter = {
     await expect(highlight(code, "JSON")).toEqual(ranges);
     await expect(highlight(code, "yaml")).toBeNull();
     await expect(highlight(code, null)).toBeNull();
+  }
+};
+
+// A receita do README para um caminho longo em `filename`: ele quebra em vez de perder o fim, onde está o nome do
+// arquivo, e o botão de copiar fica no lugar.
+export const LongFileName = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-4";
+    wrap.style.width = "18rem";
+    const style = document.createElement("style");
+    style.textContent = `.caminho-longo [data-ark="code-block-filename"] { white-space: normal; overflow-wrap: anywhere; }`;
+    const filename = "configuracoes/producao/regiao-metropolitana/pedidos-consolidados-por-unidade.json";
+    const recipe = createBlock({ filename, copy: "" }, "{}");
+    recipe.classList.add("caminho-longo");
+    wrap.append(style, createBlock({ filename, copy: "" }, "{}"), recipe);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [cut, whole] = Array.from(canvasElement.querySelectorAll<ArkCodeBlock>("ark-code-block"));
+    const hidden = (el: ArkCodeBlock) => part(el, "filename").scrollWidth - part(el, "filename").clientWidth;
+    await expect(hidden(cut)).toBeGreaterThan(40);
+    await expect(hidden(whole)).toBe(0);
+    await expect(part(whole, "header").offsetHeight).toBeGreaterThan(part(cut, "header").offsetHeight);
+    const left = (el: ArkCodeBlock) => Math.round(part(el, "copy").getBoundingClientRect().left);
+    await expect(left(whole)).toBe(left(cut));
   }
 };
 

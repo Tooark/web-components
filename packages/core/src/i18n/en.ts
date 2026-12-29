@@ -59,6 +59,7 @@ export const en: ArkLocale = {
   dismiss: "Dismiss",
   copy: "Copy",
   copied: "Copied",
+  codeBlock: "Code",
   noResults: "No results",
   resultCount: "Results: {count}",
   showOptions: "Show options",
