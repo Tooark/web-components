@@ -2,7 +2,7 @@ import type { ArkCalendarEvent, ArkCalendarEventDisplay, ArkIntent } from "@tooa
 import { type ArkLocale, announce, arkEnter, resolveLocale } from "@tooark/core";
 import { parseLocalDate } from "./date-utils";
 import { HTMLElementBase } from "./html-element-base";
-import { intentColors } from "./intent-colors";
+import { intentColors, textOnColor } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -785,7 +785,7 @@ export class ArkCalendar extends HTMLElementBase {
           if (selected) {
             cell.style.backgroundColor = accentColor;
             cell.style.borderColor = accentColor;
-            cell.style.color = "#ffffff";
+            cell.style.color = textOnColor(accentColor);
           } else if (today) {
             cell.style.color = accentColor;
             cell.style.borderColor = accentColor;

@@ -120,6 +120,68 @@ export const Horizontal = {
   }
 };
 
+// Itens que não cabem na largura: a lista rola, e só então entra na ordem de Tab, para o teclado rolar (o WebKit não dá
+// foco sozinho a uma área que rola). O nome dela é o `aria-label` do app, e um `tabindex` do app fica.
+export const HorizontalOverflow = {
+  render: () => {
+    const steps = ["Pedido", "Pagamento", "Separação", "Nota fiscal", "Coleta", "Transporte", "Entrega"];
+    const timeline = createTimeline(steps.map((heading) => ({ heading })));
+    timeline.setAttribute("orientation", "horizontal");
+    timeline.setAttribute("aria-label", "Etapas da entrega");
+    timeline.style.width = "22rem";
+    return timeline;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const list = within(canvasElement).getByRole("list", { name: "Etapas da entrega" });
+    // O quadro a mais deixa a medição (ResizeObserver) acabar antes de a story mudar a largura de novo.
+    const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+    const stops = () => waitFor(() => expect(list).toHaveAttribute("tabindex", "0")).then(frame);
+    const leaves = () => waitFor(() => expect(list).not.toHaveAttribute("tabindex")).then(frame);
+    await stops();
+    list.focus();
+    await expect(list).toHaveFocus();
+    list.blur();
+
+    // Cabendo, ela sai da ordem de Tab: com a caixa mais larga, com menos itens ou de volta à vertical.
+    list.style.maxWidth = "none";
+    list.style.width = "80rem";
+    await leaves();
+    list.style.width = "22rem";
+    await stops();
+    const removed = Array.from(list.children).slice(2);
+    for (const item of removed) item.remove();
+    await leaves();
+    list.append(...removed);
+    await stops();
+    list.removeAttribute("orientation");
+    await leaves();
+
+    list.tabIndex = -1;
+    list.setAttribute("orientation", "horizontal");
+    await waitFor(() => expect(list.scrollWidth).toBeGreaterThan(list.clientWidth)).then(frame);
+    await expect(list.tabIndex).toBe(-1);
+    list.removeAttribute("tabindex");
+    list.removeAttribute("orientation");
+    list.setAttribute("orientation", "horizontal");
+    await stops();
+  }
+};
+
+// Um nome de arquivo não tem onde quebrar, e o título passava da borda do item.
+export const LongHeading = {
+  render: () => {
+    const timeline = createTimeline([{ heading: "Relatorio_consolidado_vendas_2026_12.xlsx", datetime: "2026-11-20" }]);
+    timeline.style.width = "14rem";
+    return timeline;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const item = canvasElement.querySelector("ark-timeline-item") as HTMLElement;
+    const range = document.createRange();
+    range.selectNodeContents(item.querySelector('[data-ark="timeline-item-heading"]') as HTMLElement);
+    await expect(range.getBoundingClientRect().right).toBeLessThanOrEqual(item.getBoundingClientRect().right);
+  }
+};
+
 // Lista e itens com os papéis certos, a data num <time datetime> legível por máquina, e a linha até o penúltimo.
 export const ListAndTime = {
   render: () => createTimeline(),

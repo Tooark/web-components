@@ -1,5 +1,7 @@
 import type { ArkAvatarShape, ArkAvatarVariant, ArkSize } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { textInColor, textOnColor } from "./intent-colors";
+import { OwnStyle } from "./own-style";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -22,13 +24,15 @@ type ArkAvatarSizing = {
  * (`aria-hidden`, a menos que o host tenha aria-label próprio; um `aria-hidden`
  * do app fica, com ou sem nome). `color` troca
  * o tint primary por uma cor própria (texto na cor, fundo suave) e
- * `variant="solid"` preenche o fundo com a cor e escreve as iniciais em branco.
+ * `variant="solid"` preenche o fundo com a cor e escreve as iniciais em preto
+ * ou branco, o que se lê sobre ela.
  */
 export class ArkAvatar extends HTMLElementBase {
   static readonly tagName = "ark-avatar";
 
   private ownClasses: string[] = [];
   private syncingClass = false;
+  private readonly ownStyle = new OwnStyle(this);
   private imageEl: HTMLImageElement | null = null;
   private initialsEl: HTMLSpanElement | null = null;
   /** `src` que falhou ao carregar; volta a tentar quando o atributo muda. */
@@ -145,22 +149,18 @@ export class ArkAvatar extends HTMLElementBase {
     this.imageEl.className = failed ? "" : "ark:h-full ark:w-full ark:object-cover";
   }
 
-  // Cor própria, como o badge: suave é texto na cor e fundo por color-mix; sólido é fundo na cor e texto branco.
+  // Cor própria, como o badge: suave é texto na cor e fundo por color-mix; sólido é fundo na cor e texto preto ou
+  // branco.
   private applyCustomColor(): void {
     const color = this.getAttribute("color")?.trim();
     if (!color) {
-      this.style.removeProperty("--ark-avatar-bg");
-      this.style.removeProperty("--ark-avatar-fg");
+      this.ownStyle.set("--ark-avatar-bg", "");
+      this.ownStyle.set("--ark-avatar-fg", "");
       return;
     }
     const solid = this.getVariant() === "solid";
-    this.style.setProperty("--ark-avatar-bg", solid ? color : `color-mix(in oklab, ${color} 18%, transparent)`);
-    // Suave: a cor pura sobre o fundo suave dela ficava entre 2,3:1 e 3,6:1 nas cores médias (o axe apontou); o texto
-    // puxa para o preto no lado claro e para o branco no escuro, e a cor continua reconhecível.
-    this.style.setProperty(
-      "--ark-avatar-fg",
-      solid ? "#fff" : `light-dark(color-mix(in oklab, ${color} 50%, black), color-mix(in oklab, ${color} 60%, white))`
-    );
+    this.ownStyle.set("--ark-avatar-bg", solid ? color : `color-mix(in oklab, ${color} 18%, transparent)`);
+    this.ownStyle.set("--ark-avatar-fg", solid ? textOnColor(color) : textInColor(color));
   }
 
   // O aria-hidden do componente: grava ("true") ou tira (null), marcando que é dele.

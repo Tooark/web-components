@@ -9,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Cartão: o host `ark-card` é a caixa (fundo surface, borda, cantos) e uma grid. Os filhos do usuário ficam onde estão: `slot="header"` e `slot="actions"` na linha de cima, `slot="footer"` na última linha com divisor, e os demais são o corpo. `heading` cria um h2 próprio; com ele o `slot="header"` vira a linha seguinte do cabeçalho. `padding` escala padding e gap juntos.'
+          'Cartão: o host `ark-card` é a caixa (fundo surface, borda, cantos) e uma grid. Os filhos do usuário ficam onde estão: `slot="header"` e `slot="actions"` na linha de cima, `slot="footer"` na última linha com divisor, e os demais são o corpo. `heading` cria um h2 próprio; com ele o `slot="header"` vira a linha seguinte do cabeçalho. `padding` escala padding e gap juntos. `wrap-actions` quebra em linhas as ações que não cabem ao lado do título (exemplo em Wrap Actions).'
       }
     }
   },
@@ -490,6 +490,69 @@ export const Stretched = {
   }
 };
 
+// Texto escrito direto no cartão, sem um <p>, não é um elemento, e nenhuma regra da grade o alcança: caía na coluna das
+// ações, e uma frase deixava o título com 0 px, um por cima do outro. Fica onde ficaria o mesmo texto num <p>.
+export const LooseText = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-wrap items-start gap-4";
+    const text = "Assinado pelas duas partes em novembro e guardado no cofre de documentos da empresa.";
+    for (const title of ["heading", "header"]) {
+      for (const body of ["loose", "paragraph"]) {
+        const card = createCard({ [title]: "Contrato de aluguel do galpão", body: "", width: "18rem" });
+        card.dataset.case = `${title}-${body}`;
+        const paragraph = document.createElement("p");
+        paragraph.textContent = text;
+        card.append(body === "loose" ? text : paragraph);
+        wrap.append(card);
+      }
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const card = (name: string) => canvasElement.querySelector(`ark-card[data-case="${name}"]`) as HTMLElement;
+    // Lugar e tamanho do conteúdo de um nó, contados do canto do cartão.
+    const box = (host: HTMLElement, node: Node): number[] => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const [rect, origin] = [range.getBoundingClientRect(), host.getBoundingClientRect()];
+      return [rect.left - origin.left, rect.top - origin.top, rect.width, rect.height].map(Math.round);
+    };
+    for (const title of ["heading", "header"]) {
+      const loose = card(`${title}-loose`);
+      const paragraph = card(`${title}-paragraph`);
+      const titleOf = (host: HTMLElement) => host.querySelector(`[data-ark="card-${title}"]`) as HTMLElement;
+      await expect(box(loose, titleOf(loose)), title).toEqual(box(paragraph, titleOf(paragraph)));
+      await expect(box(loose, loose.lastChild as Node), title).toEqual(
+        box(paragraph, paragraph.querySelector("p") as HTMLElement)
+      );
+    }
+  }
+};
+
+// Um nome de arquivo não tem onde quebrar: o título passava por cima do botão de ações e, se maior, da borda do cartão.
+export const LongHeading = {
+  render: () => {
+    const card = createCard({
+      heading: "Comprovante_Residencia_2026.pdf",
+      body: "<p>Enviado ontem às 14h32.</p>",
+      width: "18rem"
+    });
+    const action = createButton("Baixar", "outline");
+    action.setAttribute("slot", "actions");
+    card.append(action);
+    return card;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const card = canvasElement.querySelector("ark-card") as HTMLElement;
+    const range = document.createRange();
+    range.selectNodeContents(card.querySelector('[data-ark="card-heading"]') as HTMLElement);
+    const action = card.querySelector('[slot="actions"]') as HTMLElement;
+    await expect(range.getBoundingClientRect().right).toBeLessThanOrEqual(action.getBoundingClientRect().left);
+    await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
+  }
+};
+
 export const TestHooks = {
   render: () =>
     createCard({
@@ -523,33 +586,77 @@ export const TestHooks = {
   }
 };
 
-// slot="media", opt-in: a imagem fica no topo, sem o espaçamento do card, e o título desce para baixo dela.
+/** Imagem embutida, sem rede, com a largura e a altura do arquivo no HTML. */
+function createPhoto(width: number, height: number): HTMLImageElement {
+  const image = document.createElement("img");
+  image.src = `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#6366f1"/></svg>`
+  )}`;
+  image.width = width;
+  image.height = height;
+  image.alt = "";
+  return image;
+}
+
+// slot="media", opt-in: a mídia fica no topo, sem o espaçamento do card, e o título desce para baixo dela. Uma imagem
+// direta no slot não estica como um div: ficava com a largura do arquivo.
 export const Media = {
   render: () => {
-    const card = document.createElement("ark-card");
-    card.setAttribute("heading", "Lição 3: VPC");
-    card.style.width = "20rem";
-    const media = document.createElement("div");
-    media.setAttribute("slot", "media");
-    media.style.height = "6rem";
-    media.style.background = "linear-gradient(135deg, #6366f1, #22d3ee)";
-    const body = document.createElement("p");
-    body.textContent = "Sub-redes, rotas e o gateway de internet.";
-    card.append(media, body);
-    return card;
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-wrap items-start gap-4";
+    const box = document.createElement("div");
+    box.style.height = "6rem";
+    box.style.background = "linear-gradient(135deg, #6366f1, #22d3ee)";
+    for (const media of [box, createPhoto(1200, 400)]) {
+      const card = document.createElement("ark-card");
+      card.setAttribute("heading", "Lição 3: VPC");
+      card.style.width = "20rem";
+      media.setAttribute("slot", "media");
+      const body = document.createElement("p");
+      body.textContent = "Sub-redes, rotas e o gateway de internet.";
+      card.append(media, body);
+      wrap.append(card);
+    }
+    return wrap;
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    const card = canvasElement.querySelector<HTMLElement>("ark-card")!;
-    const media = card.querySelector<HTMLElement>('[slot="media"]')!;
-    const heading = card.querySelector<HTMLElement>('[data-ark-chrome="heading"]')!;
-    await waitFor(() => expect(media).toHaveAttribute("data-ark", "card-media"));
-    const box = card.getBoundingClientRect();
-    const image = media.getBoundingClientRect();
     // Encosta nas bordas do card (só a borda de 1px entre eles) e o título fica embaixo.
-    await expect(Math.round(image.left - box.left)).toBe(1);
-    await expect(Math.round(image.top - box.top)).toBe(1);
-    await expect(Math.round(box.right - image.right)).toBe(1);
-    await expect(heading.getBoundingClientRect().top).toBeGreaterThan(image.bottom);
+    const edgeToEdge = async (card: HTMLElement, media: HTMLElement): Promise<DOMRect> => {
+      const heading = card.querySelector<HTMLElement>('[data-ark-chrome="heading"]')!;
+      const box = card.getBoundingClientRect();
+      const image = media.getBoundingClientRect();
+      await expect(Math.round(image.left - box.left), media.tagName).toBe(1);
+      await expect(Math.round(image.top - box.top), media.tagName).toBe(1);
+      await expect(Math.round(box.right - image.right), media.tagName).toBe(1);
+      await expect(heading.getBoundingClientRect().top).toBeGreaterThan(image.bottom);
+      return image;
+    };
+    const [boxCard, photoCard] = Array.from(canvasElement.querySelectorAll<HTMLElement>("ark-card"));
+    const box = boxCard.querySelector<HTMLElement>('[slot="media"]')!;
+    await waitFor(() => expect(box).toHaveAttribute("data-ark", "card-media"));
+    await edgeToEdge(boxCard, box);
+
+    // A imagem mantém a proporção do arquivo, também com o `width: 100%` que o app já tenha escrito nela.
+    const photo = photoCard.querySelector<HTMLElement>('[slot="media"]')!;
+    for (const width of ["", "100%"]) {
+      photo.style.width = width;
+      const rect = await edgeToEdge(photoCard, photo);
+      await expect(Math.round(rect.width / rect.height)).toBe(3);
+    }
+
+    // Menor que o cartão, e um vídeo embutido por iframe, que não tem proporção e fica na altura dele.
+    const small = createPhoto(120, 40);
+    const frame = document.createElement("iframe");
+    frame.title = "Vídeo da lição";
+    frame.width = "560";
+    frame.height = "200";
+    for (const media of [small, frame]) {
+      media.setAttribute("slot", "media");
+      photoCard.querySelector('[slot="media"]')!.replaceWith(media);
+      const rect = await edgeToEdge(photoCard, media);
+      if (media === frame) await expect(Math.round(rect.height)).toBeGreaterThanOrEqual(200);
+    }
+    frame.replaceWith(photo);
   }
 };
 
@@ -604,5 +711,57 @@ export const Linked = {
     // Sem href, o link sai e o card volta a não ser interativo.
     card.removeAttribute("href");
     await waitFor(() => expect(within(card).queryByRole("link")).toBeNull());
+  }
+};
+
+// Indicador de painel, montado com o que já existe: o rótulo no `heading`, o número num <p> e a variação num ark-badge.
+// O cartão é uma grade e estica os filhos, então o app alinha o selo ao início. Num cartão estreito, o texto do selo
+// quebra em duas linhas: saía pelos dois lados dele e do cartão.
+export const StatTile = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Indicador (stat), sem componente próprio: `heading` com `heading-level`, o número num parágrafo e a variação num `ark-badge` com `justify-self: start`. Com um ícone, o título vai em `slot="header"`; o `ark-progress` entra no corpo.'
+      }
+    }
+  },
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.style.display = "grid";
+    wrap.style.gridTemplateColumns = "repeat(3, 12rem)";
+    wrap.style.gap = "1rem";
+    wrap.innerHTML = `
+      <ark-card heading="Requisições" heading-level="3" padding="sm">
+        <p class="text-2xl font-semibold tabular-nums">1.284</p>
+        <ark-badge intent="success" variant="soft" size="sm" style="justify-self: start">12% a mais que na semana passada</ark-badge>
+      </ark-card>
+      <ark-card padding="sm">
+        <div slot="header" class="flex items-center gap-2">
+          <ark-mark shape="triangle" size="14" color="var(--ark-color-danger)"></ark-mark>
+          <h3 class="text-base font-semibold">Falhas</h3>
+        </div>
+        <p class="text-2xl font-semibold tabular-nums">12</p>
+        <ark-badge intent="danger" variant="soft" size="sm" style="justify-self: start">Acima da meta</ark-badge>
+      </ark-card>
+      <ark-card heading="Armazenamento" heading-level="3" padding="sm">
+        <p class="text-2xl font-semibold tabular-nums">72%</p>
+        <ark-progress value="72" aria-label="Armazenamento usado"></ark-progress>
+      </ark-card>`;
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [long, short] = Array.from(canvasElement.querySelectorAll<HTMLElement>("ark-badge"));
+    const card = (long.closest("ark-card") as HTMLElement).getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(long);
+    const [text, badge] = [range.getBoundingClientRect(), long.getBoundingClientRect()];
+    await expect(text.left).toBeGreaterThanOrEqual(badge.left);
+    await expect(text.right).toBeLessThanOrEqual(badge.right);
+    // 0,75rem de espaçamento (`padding="sm"`) e 1 px de borda.
+    await expect(badge.right).toBeLessThanOrEqual(card.right - 13);
+    // Duas linhas, contra uma do selo que cabe, que não vira uma barra na largura do cartão.
+    await expect(badge.height).toBeGreaterThan(short.getBoundingClientRect().height * 1.5);
+    await expect(short.getBoundingClientRect().width).toBeLessThan(card.width / 1.5);
   }
 };

@@ -16,9 +16,13 @@ function parse(color: string): [number, number, number, number] | null {
   }
   if (!scratch) return null;
   scratch.clearRect(0, 0, 1, 1);
+  // Uma cor que o canvas recusa deixa o fillStyle como estava: partindo de duas cores, o resultado difere.
+  scratch.fillStyle = "#fff";
+  scratch.fillStyle = color;
+  const accepted = scratch.fillStyle;
   scratch.fillStyle = "#000";
   scratch.fillStyle = color;
-  if (scratch.fillStyle === "#000000" && !/black|#000/.test(color)) return null;
+  if (scratch.fillStyle !== accepted) return null;
   scratch.fillRect(0, 0, 1, 1);
   const [r, g, b, a] = scratch.getImageData(0, 0, 1, 1).data;
   return a === 0 ? [0, 0, 0, 0] : [r, g, b, a / 255];

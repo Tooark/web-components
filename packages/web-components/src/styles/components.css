@@ -970,6 +970,24 @@
     display: none !important;
   }
 
+  /* ---------- ark-badge: quebra a linha só quando não cabe no lugar dele ---------- */
+
+  /* Nunca mais estreito que a maior palavra: um contador sobre um ícone ("12", "99+") fica inteiro. Ao lado de um
+     título, quem cede é o título. A quebra é a do pai: num pai `nowrap` (aba, item de navegação) segue numa linha só; o
+     espaço do HTML colapsa sempre, também num pai `pre-wrap`. */
+  ark-badge {
+    max-width: 100%;
+    min-width: min-content;
+    flex-shrink: 0;
+    white-space-collapse: collapse;
+  }
+
+  /* A tabela já rola por dentro, e a coluna fica com a largura do texto. */
+  table ark-badge {
+    max-width: none;
+    white-space: nowrap;
+  }
+
   /* ---------- ark-card: grid cabeçalho (título | ações) / corpo / rodapé ---------- */
 
   /* Espaçamento interno numa custom property (padding do host e gap entre as linhas, iguais), escalada pelo
@@ -1082,6 +1100,12 @@
     min-width: 0;
   }
 
+  /* Sem ações, o título ocupa as duas colunas: um texto solto no corpo não é um elemento, nenhuma regra o alcança, e
+     ele cairia na coluna das ações, por cima do título. */
+  ark-card:not(:has(> [slot="actions"])) > :is([data-ark-chrome="heading"], [slot="header"]) {
+    grid-column: 1 / -1;
+  }
+
   ark-card > [slot="actions"] {
     grid-column: 2;
     grid-row: 1;
@@ -1133,6 +1157,19 @@
     border-start-start-radius: inherit;
     border-start-end-radius: inherit;
     overflow: hidden;
+  }
+
+  /* Uma imagem ou um vídeo direto no slot não estica como um div: fica com a largura do arquivo. O min-width vence um
+     `max-width: 100%` (reset) e um `width: 100%` do app, que param antes da margem negativa. */
+  ark-card > :is(img, video, canvas, svg, iframe)[slot="media"] {
+    width: calc(100% + 2 * var(--ark-card-gap));
+    min-width: calc(100% + 2 * var(--ark-card-gap));
+    max-width: none;
+  }
+
+  /* A altura segue a proporção, também com width e height no HTML (um iframe não tem proporção: fica com a dele). */
+  ark-card > :is(img, video, canvas, svg)[slot="media"] {
+    height: auto;
   }
 
   ark-card:has(> [slot="media"]) > :is([data-ark-chrome="heading"], [slot="header"], [slot="actions"]) {

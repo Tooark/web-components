@@ -51,6 +51,36 @@ export const EveryObservedAttributeIsDocumented = {
   }
 };
 
+// Um atributo que só o CSS lê (`ark-card[wrap-actions]`) não está em observedAttributes, e a story acima não o vê. Os
+// atributos saem dos seletores do CSS carregado na página.
+export const EveryAttributeOfTheCssIsDocumented = {
+  render: () => document.createElement("div"),
+  play: async () => {
+    const found = new Set<string>();
+    const visit = (rules: CSSRuleList): void => {
+      for (const rule of Array.from(rules)) {
+        if (rule instanceof CSSStyleRule) {
+          for (const [, tag, attrs] of rule.selectorText.matchAll(
+            /(ark-[\w-]+)((?:\[[^\]]*\]|:not\(\[[^\]]*\]\))+)/g
+          )) {
+            for (const [, attr] of attrs.matchAll(/\[([\w-]+)/g)) {
+              if (!/^(data-|aria-|slot$|hidden$|role$)/.test(attr)) found.add(`${tag}: ${attr}`);
+            }
+          }
+        }
+        if ("cssRules" in rule) visit(rule.cssRules as CSSRuleList);
+      }
+    };
+    for (const sheet of Array.from(document.styleSheets)) visit(sheet.cssRules);
+    await expect(Array.from(found)).toContain("ark-card: wrap-actions");
+    const missing = Array.from(found).filter((pair) => {
+      const [tag, attr] = pair.split(": ");
+      return !ATTRS[tag]?.[attr] && !SHARED[attr];
+    });
+    await expect(missing).toEqual([]);
+  }
+};
+
 export const NoEntryForAMissingTag = {
   render: () => document.createElement("div"),
   play: async () => {

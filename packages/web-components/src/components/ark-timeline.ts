@@ -10,7 +10,8 @@ import { upgradeProperties } from "./upgrade-properties";
  * ordem do DOM (achados por descendência, também atrás de um wrapper de framework). O componente marca o último item
  * (`data-ark-last`), para a linha que liga os marcadores (components.css) parar nele. Com `orientation="horizontal"`
  * os itens ficam lado a lado, o marcador em cima do conteúdo e a linha entre os marcadores; o host rola na horizontal
- * quando eles não cabem. A direção vai gravada nos itens (`data-ark-orientation`), que desenham o próprio marcador.
+ * quando eles não cabem, e só então recebe foco (`tabindex="0"`), para o teclado rolar. A direção vai gravada nos itens
+ * (`data-ark-orientation`), que desenham o próprio marcador.
  */
 export class ArkTimeline extends HTMLElementBase {
   static readonly tagName = "ark-timeline";
@@ -20,6 +21,10 @@ export class ArkTimeline extends HTMLElementBase {
   private ownClasses: string[] = [];
   private syncingClass = false;
   private observer: MutationObserver | null = null;
+  /** Mede se a linha horizontal cabe, com a largura do host e a de cada item. */
+  private resizeObserver: ResizeObserver | null = null;
+  /** O `tabindex` do host foi posto pelo componente, e não pelo app. */
+  private ownTabIndex = false;
 
   static get observedAttributes(): string[] {
     return ["orientation", "theme", "class", "testid"];
@@ -39,6 +44,8 @@ export class ArkTimeline extends HTMLElementBase {
   disconnectedCallback(): void {
     this.observer?.disconnect();
     this.observer = null;
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
   }
 
   attributeChangedCallback(name: string): void {
@@ -83,6 +90,28 @@ export class ArkTimeline extends HTMLElementBase {
         item.removeAttribute("data-ark-orientation");
       }
     });
+
+    this.resizeObserver?.disconnect();
+    if (horizontal && typeof ResizeObserver !== "undefined") {
+      this.resizeObserver ??= new ResizeObserver(() => this.syncScrollable());
+      // O observe() já chama o retorno uma vez, com o layout pronto.
+      for (const el of [this, ...items]) this.resizeObserver.observe(el);
+    } else {
+      this.syncScrollable();
+    }
+  }
+
+  // Com itens fora da vista, o host entra na ordem de Tab, para o teclado rolar: o Chromium e o Firefox dão foco
+  // sozinhos a uma área que rola, o WebKit não. Um tabindex do app fica como está.
+  private syncScrollable(): void {
+    const scrollable = this.orientation === "horizontal" && this.scrollWidth > this.clientWidth + 1;
+    if (scrollable && !this.hasAttribute("tabindex")) {
+      this.setAttribute("tabindex", "0");
+      this.ownTabIndex = true;
+    } else if (!scrollable && this.ownTabIndex) {
+      if (this.getAttribute("tabindex") === "0") this.removeAttribute("tabindex");
+      this.ownTabIndex = false;
+    }
   }
 
   private applyOwnClasses(next: string[]): void {
