@@ -251,6 +251,15 @@ export const RowsReturnedByTheApp = {
     await expect(editor.rows.map((row) => row.id)).toEqual([third.id, first.id]);
     editor.rows = [first, second, third];
     await expect(inputs("kv-editor-key").map((el) => el.value)).toEqual([first.key, second.key, third.key]);
+
+    // Uma linha que sai, acima ou abaixo da que a pessoa edita, não tira o foco do campo.
+    const editing = inputs("kv-editor-key")[1];
+    editing.focus();
+    editor.rows = [first, second];
+    await expect(editing).toHaveFocus();
+    editor.rows = [second];
+    await expect(editing).toHaveFocus();
+    await expect(inputs("kv-editor-key")).toEqual([editing]);
   }
 };
 
@@ -371,6 +380,46 @@ export const Editing = {
 };
 
 const JSON_ROW = '[{ "key": "k", "value": "v", "enabled": true, "type": "string", "description": "d" }]';
+
+// Cada linha é um grupo com nome, a chave dela ou a posição: sem isso, "Excluir linha", "Segredo" e "Tipo" se repetem sem
+// dizer de qual linha são. Sem placeholders do app, os campos têm nome no idioma do editor.
+export const RowsHaveNames = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () =>
+    createEditor({ lang: "pt", size: "sm", description: true, secret: true }, [
+      { id: "h1", key: "Accept", value: "*/*", enabled: true },
+      { id: "h2", key: "", value: "", enabled: true }
+    ]),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const first = canvas.getByRole("group", { name: "Accept" });
+    const second = canvas.getByRole("group", { name: "Linha 2" });
+    await expect(within(first).getByRole("checkbox")).toHaveAccessibleName("Accept");
+    await expect(within(second).getByRole("checkbox")).toHaveAccessibleName("Linha 2");
+    await expect(within(second).getByRole("button", { name: "Excluir linha" })).toBeVisible();
+    await expect(
+      within(second)
+        .getAllByRole("textbox")
+        .map((el) => el.getAttribute("aria-label"))
+    ).toEqual(["chave", "valor", "descrição"]);
+
+    // O nome acompanha a digitação, também sem o app devolver as linhas.
+    await userEvent.type(within(second).getByRole("textbox", { name: "chave" }), "Host");
+    await expect(second).toHaveAccessibleName("Host");
+    await expect(within(second).getByRole("checkbox")).toHaveAccessibleName("Host");
+
+    // O botão do modo em massa diz a ação pelo nome; um estado "pressionado" junto diria o contrário dele.
+    const toggle = canvas.getByRole("button", { name: "Editar em massa" });
+    await expect(toggle).not.toHaveAttribute("aria-pressed");
+    await userEvent.click(toggle);
+    await expect(canvas.getByRole("button", { name: "Editar em tabela" })).not.toHaveAttribute("aria-pressed");
+    await expect(canvas.getByRole("textbox", { name: "Editar em massa" })).toHaveAttribute(
+      "placeholder",
+      "chave:valor"
+    );
+  }
+};
 
 // Colunas opcionais: description e types entram por atributo, com os campos no modelo; o modo em massa em
 // lines preserva tipo e descrição por posição, e em json edita tudo, sinalizando JSON inválido sem mexer.

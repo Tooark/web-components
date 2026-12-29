@@ -505,6 +505,7 @@ export class ArkKvEditor extends HTMLElementBase {
       const current = this.model.find((item) => item.id === rowId);
       if (!current) return;
       current[field] = input.value;
+      if (field === "key") this.labelRow(rowId, this.getLocale());
       this.emitChange();
     });
     return input;
@@ -512,6 +513,7 @@ export class ArkKvEditor extends HTMLElementBase {
 
   private createRowEl(row: ArkKvRow, size: ArkSize, locale: ArkLocale): HTMLDivElement {
     const el = document.createElement("div");
+    el.setAttribute("role", "group");
     el.setAttribute("data-ark-chrome", "row");
     el.dataset.rowId = row.id;
 
@@ -637,6 +639,16 @@ export class ArkKvEditor extends HTMLElementBase {
     };
   }
 
+  // A chave da linha ou, sem ela, a posição: dá contexto a "Excluir linha", "Segredo" e "Tipo", iguais em toda linha.
+  private labelRow(rowId: string, locale: ArkLocale): void {
+    const el = this.rowEls.get(rowId);
+    const index = this.model.findIndex((item) => item.id === rowId);
+    if (!el || index < 0) return;
+    const name = this.model[index].key.trim() || locale.rowNumber.replace("{row}", String(index + 1));
+    el.setAttribute("aria-label", name);
+    this.rowParts(el).enabled.setAttribute("aria-label", name);
+  }
+
   // Classes de grid por combinação de colunas (segredo, tipo, descrição): literais completas, para o Tailwind
   // gerar todas. Ordem das colunas: ativo, chave, valor, cadeado, tipo, descrição, remover.
   private gridClass(secret: boolean, types: boolean, description: boolean): string {
@@ -664,11 +676,18 @@ export class ArkKvEditor extends HTMLElementBase {
     const descriptionPlaceholder = this.getAttribute("description-placeholder") || "";
     const withSecret = this.secret;
     const grid = this.gridClass(withSecret, types.length > 0, withDescription);
-    const seen = new Set<string>();
     let previous: HTMLDivElement | null = null;
 
+    // As linhas que saíram vão antes: com elas no lugar, as de baixo mudariam de posição, e mover o campo em edição tira o
+    // foco dele.
+    const ids = new Set(this.model.map((row) => row.id));
+    for (const [id, el] of this.rowEls) {
+      if (ids.has(id)) continue;
+      el.remove();
+      this.rowEls.delete(id);
+    }
+
     for (const row of this.model) {
-      seen.add(row.id);
       let el = this.rowEls.get(row.id);
       if (!el) {
         el = this.createRowEl(row, size, locale);
@@ -700,24 +719,24 @@ export class ArkKvEditor extends HTMLElementBase {
       ]
         .join(" ")
         .trim();
-      parts.enabled.setAttribute("aria-label", `${row.key || keyPlaceholder || row.id}`);
+      this.labelRow(row.id, locale);
       parts.enabled.checked = row.enabled;
       parts.enabled.disabled = readonly;
       parts.enabled.setAttribute("size", size);
 
-      const fields: Array<[ValueCell | null, string, string, string]> = [
-        [parts.key, row.key, keyPlaceholder, "key"],
-        [parts.value, row.value, valuePlaceholder, "value"],
-        [parts.description, row.description ?? "", descriptionPlaceholder, "description"]
+      const fields: Array<[ValueCell | null, string, string, string, string]> = [
+        [parts.key, row.key, keyPlaceholder, locale.entryKey, "key"],
+        [parts.value, row.value, valuePlaceholder, locale.entryValue, "value"],
+        [parts.description, row.description ?? "", descriptionPlaceholder, locale.entryDescription, "description"]
       ];
-      for (const [input, text, placeholder, name] of fields) {
+      for (const [input, text, placeholder, name, part] of fields) {
         if (!input) continue;
         if (input.value !== text) input.value = text;
         input.setAttribute("placeholder", placeholder);
         input.setAttribute("aria-label", placeholder || name);
         input.setAttribute("size", size);
         input.toggleAttribute("readonly", readonly);
-        applyTestHooks(this, "kv-editor", input, name);
+        applyTestHooks(this, "kv-editor", input, part);
       }
 
       // Campo de valor: senha com o olho quando é segredo; senão o tipo efetivo (number, date...) ou texto. A célula
@@ -759,13 +778,6 @@ export class ArkKvEditor extends HTMLElementBase {
       applyTestHooks(this, "kv-editor", el, "row");
       applyTestHooks(this, "kv-editor", parts.enabled, "enabled");
       applyTestHooks(this, "kv-editor", parts.remove, "delete");
-    }
-
-    for (const [id, el] of this.rowEls) {
-      if (!seen.has(id)) {
-        el.remove();
-        this.rowEls.delete(id);
-      }
     }
 
     if (this.focusRowId) {
@@ -823,7 +835,6 @@ export class ArkKvEditor extends HTMLElementBase {
     this.countEl.className = [textSize, "ark:text-fg-muted"].join(" ");
     this.updateCount();
     this.bulkToggleEl.textContent = bulk ? locale.tableEdit : locale.bulkEdit;
-    this.bulkToggleEl.setAttribute("aria-pressed", bulk ? "true" : "false");
     this.bulkToggleEl.setAttribute("size", smallButton);
     this.bulkToggleEl.toggleAttribute("disabled", readonly);
 
@@ -851,7 +862,7 @@ export class ArkKvEditor extends HTMLElementBase {
       "placeholder",
       this.bulkFormat === "json"
         ? '[{ "key": "", "value": "", "enabled": true }]'
-        : `${this.getAttribute("key-placeholder") || "key"}:${this.getAttribute("value-placeholder") || "value"}`
+        : `${this.getAttribute("key-placeholder") || locale.entryKey}:${this.getAttribute("value-placeholder") || locale.entryValue}`
     );
     this.bulkEl.toggleAttribute("readonly", readonly);
     for (const attr of ["theme", "lang", "locale-json"]) {
