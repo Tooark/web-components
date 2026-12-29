@@ -35,6 +35,7 @@ import type { ArkSize } from "@tooark/core";
     [attr.indent-size]="indentSize"
     [attr.line-ending]="lineEnding"
     [attr.tab-indent]="tabIndent === false ? 'false' : null"
+    [attr.tab-hint]="tabHint ? '' : null"
     [attr.autocomplete]="autocomplete === false ? 'false' : null"
     [attr.mark-unknown-variables]="markUnknownVariables ? '' : null"
     [attr.single-line]="singleLine ? '' : null"
@@ -83,6 +84,8 @@ export class ArkCodeEditorComponent {
   @Input() lineEnding: ArkCodeLineEnding | undefined;
   /** false deixa Tab como navegação. Padrão: true. */
   @Input() tabIndent: boolean | undefined;
+  /** Mostra embaixo do editor como sair dele enquanto o Tab recua. */
+  @Input() tabHint = false;
   /** false desliga as completions. Padrão: true. */
   @Input() autocomplete: boolean | undefined;
   @Input() markUnknownVariables = false;

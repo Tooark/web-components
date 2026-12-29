@@ -61,12 +61,14 @@ function reflectDefaultOn(el: Element, name: string, value: unknown): void {
  * `completions` (palavras oferecidas em qualquer linguagem),
  * `completionSource` (fonte própria), `formatter` (formatador do app;
  * sem ele só JSON formata) e `format()`, também por Shift+Alt+F. Tab recua e
- * Esc+Tab sai do editor. Em `auto` o tema segue o color-scheme da página e
+ * Esc+Tab sai do editor, o que a descrição do campo conta ao leitor de tela, no
+ * idioma de `setArkLocale()`. Em `auto` o tema segue o color-scheme da página e
  * acompanha a troca em tempo de execução (`observeColorScheme` de
  * @tooark/tokens). O nó do CodeMirror leva `data-ark="code-editor"` e o
  * `testid` como `data-testid`.
  *
- * Opcionais, desligados até o app pedir: a propriedade `variables` pinta
+ * Opcionais, desligados até o app pedir: `tab-hint` mostra embaixo do editor
+ * como sair dele pelo teclado; a propriedade `variables` pinta
  * cada `{{chave}}` pelo intent da variável, com tooltip do escopo e do valor;
  * `mark-unknown-variables` pinta em `danger` a chave desconhecida;
  * `single-line` vira um campo de uma linha na altura dos controles (`size`),
@@ -104,6 +106,7 @@ export class ArkCodeEditor extends HTMLElementBase {
       "indent-size",
       "line-ending",
       "tab-indent",
+      "tab-hint",
       "autocomplete",
       "mark-unknown-variables",
       "single-line",
@@ -264,6 +267,18 @@ export class ArkCodeEditor extends HTMLElementBase {
     reflectDefaultOn(this, "tab-indent", value);
   }
 
+  /**
+   * Mostra embaixo do editor como sair dele enquanto o Tab recua (atributo `tab-hint`). O leitor de tela lê a frase com
+   * ou sem ela na tela.
+   */
+  get tabHint(): boolean {
+    return this.hasAttribute("tab-hint");
+  }
+
+  set tabHint(value: boolean | string | null | undefined) {
+    this.toggleAttribute("tab-hint", truthy(value));
+  }
+
   /** Completions ligadas salvo `autocomplete="false"`. */
   get autocomplete(): boolean {
     return this.getAttribute("autocomplete") !== "false";
@@ -407,6 +422,7 @@ export class ArkCodeEditor extends HTMLElementBase {
     if (name === "indent-style" || name === "indent-size") this.instance.setIndent(this.indentStyle, this.indentSize);
     if (name === "line-ending") this.instance.setLineEnding(this.lineEnding);
     if (name === "tab-indent") this.instance.setTabIndent(this.tabIndent);
+    if (name === "tab-hint") this.instance.setTabHint(this.tabHint);
     if (name === "autocomplete") this.instance.setAutocomplete(this.autocomplete);
     if (name === "mark-unknown-variables") this.instance.setMarkUnknownVariables(this.markUnknownVariables);
     if (name === "single-line") this.instance.setSingleLine(this.singleLine);
@@ -456,6 +472,7 @@ export class ArkCodeEditor extends HTMLElementBase {
       indentSize: this.indentSize,
       lineEnding: this.lineEnding,
       tabIndent: this.tabIndent,
+      tabHint: this.tabHint,
       autocomplete: this.autocomplete,
       variableKeys: this.keys,
       variables: this.vars,

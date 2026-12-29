@@ -50,6 +50,8 @@ export const ArkCodeEditor = defineComponent({
     lineEnding: { type: String as PropType<ArkCodeLineEnding>, default: undefined },
     /** false deixa Tab como navegação. Padrão: true. */
     tabIndent: { type: Boolean, default: undefined },
+    /** Mostra embaixo do editor como sair dele enquanto o Tab recua. */
+    tabHint: { type: Boolean, default: false },
     /** false desliga as completions. Padrão: true. */
     autocomplete: { type: Boolean, default: undefined },
     markUnknownVariables: { type: Boolean, default: false },
@@ -120,6 +122,7 @@ export const ArkCodeEditor = defineComponent({
         "indent-size": props.indentSize,
         "line-ending": props.lineEnding,
         "tab-indent": off(props.tabIndent),
+        "tab-hint": props.tabHint ? "" : undefined,
         "^autocomplete": off(props.autocomplete),
         "mark-unknown-variables": props.markUnknownVariables ? "" : undefined,
         "single-line": props.singleLine ? "" : undefined,

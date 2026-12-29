@@ -975,6 +975,7 @@ interface ArkIntrinsicElements {
     "indent-size"?: number;
     "line-ending"?: "auto" | "lf" | "crlf";
     "tab-indent"?: boolean | "false";
+    "tab-hint"?: boolean;
     autocomplete?: boolean | "false";
     "mark-unknown-variables"?: boolean;
     "single-line"?: boolean;

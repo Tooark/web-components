@@ -87,6 +87,11 @@ export type ArkCodeEditorOptions = {
   lineEnding?: ArkCodeLineEnding;
   /** Tab recua (Shift+Tab desfaz o recuo); Esc e depois Tab sai do editor. Padrão: true. */
   tabIndent?: boolean;
+  /**
+   * Mostra embaixo do editor como sair dele enquanto o Tab recua. O leitor de tela lê a frase com ou sem ela na tela.
+   * Padrão: false.
+   */
+  tabHint?: boolean;
   /** Completions ao digitar e por Ctrl+Espaço. Padrão: true. */
   autocomplete?: boolean;
   /** Chaves oferecidas como completions depois de `{{`; a escolha insere `{{chave}}`. Padrão: nenhuma. */

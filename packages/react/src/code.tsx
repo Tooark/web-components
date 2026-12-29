@@ -37,6 +37,7 @@ type ArkCodeEditorTagProps = React.DetailedHTMLProps<React.HTMLAttributes<HTMLEl
   "indent-size"?: number;
   "line-ending"?: "auto" | "lf" | "crlf";
   "tab-indent"?: boolean | "false";
+  "tab-hint"?: boolean;
   autocomplete?: boolean | "false";
   "mark-unknown-variables"?: boolean;
   "single-line"?: boolean;
@@ -91,6 +92,8 @@ export type ArkCodeEditorProps = ArkDomProps<{
   lineEnding?: ArkCodeLineEnding;
   /** Tab recua (Esc e Tab saem). Padrão: true. */
   tabIndent?: boolean;
+  /** Mostra embaixo do editor como sair dele enquanto o Tab recua. Padrão: false. */
+  tabHint?: boolean;
   /** Completions ao digitar. Padrão: true. */
   autocomplete?: boolean;
   markUnknownVariables?: boolean;
@@ -138,6 +141,7 @@ export const ArkCodeEditor = forwardRef<ArkCodeEditorElement, ArkCodeEditorProps
       indentSize,
       lineEnding,
       tabIndent,
+      tabHint,
       autocomplete,
       markUnknownVariables,
       singleLine,
@@ -206,6 +210,7 @@ export const ArkCodeEditor = forwardRef<ArkCodeEditorElement, ArkCodeEditorProps
       "indent-size": indentSize,
       "line-ending": lineEnding,
       "tab-indent": off(tabIndent),
+      "tab-hint": tabHint ? "" : undefined,
       autocomplete: off(autocomplete),
       "mark-unknown-variables": markUnknownVariables ? "" : undefined,
       "single-line": singleLine ? "" : undefined

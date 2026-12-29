@@ -72,6 +72,7 @@ import type {
   ArkCodeTheme,
   ArkCodeVariable
 } from "../types";
+import { tabHint } from "./tab-hint";
 
 export type ArkCodeEditorInstance = {
   /** Instância nativa do CodeMirror (uso avançado: dispatch, state, extensões). */
@@ -108,6 +109,8 @@ export type ArkCodeEditorInstance = {
   resolvedLineEnding(): "lf" | "crlf";
   /** Liga/desliga Tab para recuar (com Esc+Tab para sair). */
   setTabIndent(on: boolean): void;
+  /** Mostra ou esconde, embaixo do editor, como sair dele enquanto o Tab recua. */
+  setTabHint(on: boolean): void;
   /** Liga/desliga as completions. */
   setAutocomplete(on: boolean): void;
   /** Troca as chaves oferecidas depois de `{{`. */
@@ -344,6 +347,20 @@ function chromeTheme(side: ArkThemeSelected): Extension {
       ".cm-panels.cm-panels-bottom": {
         borderTop: `1px solid ${v("border", f.border)}`
       },
+      // Com um painel aberto o código cede altura até o editor caber no `max-height`, senão o painel sairia dele e
+      // cobriria o que vem depois. Num texto curto o código estica, e o painel fica no fim do editor.
+      "&:has(> .cm-panels) .cm-scroller": {
+        minHeight: "0",
+        flexGrow: "1"
+      },
+      // Uma coluna só do botão de fechar: em tela estreita os outros quebram de linha e encostariam nele.
+      ".cm-panel.cm-search": {
+        paddingRight: "32px"
+      },
+      '.cm-panel.cm-search [name="close"]': {
+        minWidth: "24px",
+        minHeight: "24px"
+      },
       ".cm-panel.cm-search input, .cm-panel.cm-search button, .cm-panel.cm-search label": {
         fontFamily: "inherit",
         fontSize: "0.75rem"
@@ -379,6 +396,26 @@ function chromeTheme(side: ArkThemeSelected): Extension {
       ".cm-completionIcon": {
         color: v("fg-muted", f.fgMuted)
       },
+      ".cm-tooltip.cm-completionInfo": {
+        overflowWrap: "anywhere"
+      },
+      // Sem espaço ao lado da lista, o CodeMirror põe o detalhe por cima das opções seguintes, e no toque não há seta
+      // para tirá-lo dali: vai para baixo da lista, ou para cima quando ela abre acima do cursor. O `!important` vence
+      // a posição que ele grava no `style`.
+      ".cm-tooltip-autocomplete .cm-completionInfo.cm-completionInfo-right-narrow, .cm-tooltip-autocomplete .cm-completionInfo.cm-completionInfo-left-narrow":
+        {
+          top: "100% !important",
+          bottom: "auto !important",
+          left: "0",
+          right: "0",
+          width: "auto",
+          maxWidth: "none !important"
+        },
+      ".cm-tooltip-above .cm-completionInfo.cm-completionInfo-right-narrow, .cm-tooltip-above .cm-completionInfo.cm-completionInfo-left-narrow":
+        {
+          top: "auto !important",
+          bottom: "100% !important"
+        },
       ".cm-ark-variable": {
         borderRadius: "0.25rem"
       },
@@ -781,6 +818,7 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
   const wrapping = new Compartment();
   const indentation = new Compartment();
   const tabKey = new Compartment();
+  const leaveHint = new Compartment();
   const completion = new Compartment();
   const variableMarks = new Compartment();
   const lineMode = new Compartment();
@@ -805,6 +843,7 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
   let lineNumbersOn = options.lineNumbers !== false;
   let foldOn = options.fold !== false;
   let tabIndentOn = options.tabIndent !== false;
+  let tabHintOn = options.tabHint === true;
   let singleLine = options.singleLine === true;
 
   // Em `singleLine` calhas, linha ativa, recuo por Tab e busca ficam desligados, seja qual for a opção de cada um;
@@ -819,6 +858,8 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
   const numbersExtension = (): Extension => (lineNumbersOn && !singleLine ? lineNumbers() : []);
   const foldExtension = (): Extension => (foldOn && !singleLine ? foldGutter() : []);
   const tabExtension = (): Extension => tabExtensions(tabIndentOn && !singleLine);
+  // Em `readonly` o recuo não age e o Tab segue adiante: não há do que avisar.
+  const leaveHintExtension = (): Extension => (tabIndentOn && !singleLine && !readonlyOn ? tabHint(tabHintOn) : []);
   const searchExtension = (): Extension => (singleLine ? [] : keymap.of(searchKeymap));
   const lineModeExtension = (): Extension =>
     singleLineExtensions(singleLine, () => options.onSubmit?.(view.state.doc.toString().split("\n").join(eol())));
@@ -917,6 +958,7 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
       wrapping.of(options.wrap ? EditorView.lineWrapping : []),
       indentation.of(indentExtensions(indentStyle, indentSize)),
       tabKey.of(tabExtension()),
+      leaveHint.of(leaveHintExtension()),
       completion.of(completionExtension()),
       variableMarks.of(marksExtension()),
       lineMode.of(lineModeExtension()),
@@ -970,7 +1012,11 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
     setReadonly: (on) => {
       readonlyOn = on;
       view.dispatch({
-        effects: [readonly.reconfigure(readonlyExtensions()), completion.reconfigure(completionExtension())]
+        effects: [
+          readonly.reconfigure(readonlyExtensions()),
+          completion.reconfigure(completionExtension()),
+          leaveHint.reconfigure(leaveHintExtension())
+        ]
       });
     },
     setPlaceholder: (text) =>
@@ -998,7 +1044,13 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
     resolvedLineEnding: () => (lineEnding === "auto" ? detected : lineEnding),
     setTabIndent: (on) => {
       tabIndentOn = on;
-      view.dispatch({ effects: tabKey.reconfigure(tabExtension()) });
+      view.dispatch({
+        effects: [tabKey.reconfigure(tabExtension()), leaveHint.reconfigure(leaveHintExtension())]
+      });
+    },
+    setTabHint: (on) => {
+      tabHintOn = on;
+      view.dispatch({ effects: leaveHint.reconfigure(leaveHintExtension()) });
     },
     setAutocomplete: (on) => {
       autocomplete = on;
@@ -1030,7 +1082,8 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
           readonly.reconfigure(readonlyExtensions()),
           gutterNumbers.reconfigure(numbersExtension()),
           gutterFold.reconfigure(foldExtension()),
-          tabKey.reconfigure(tabExtension())
+          tabKey.reconfigure(tabExtension()),
+          leaveHint.reconfigure(leaveHintExtension())
         ]
       });
       // O filtro só age nas próximas edições: o texto que já estava junta aqui, como um `setValue`.

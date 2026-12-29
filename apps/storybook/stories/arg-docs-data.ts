@@ -954,14 +954,15 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   "ark-code-editor": {
     language: {
       description: "Gramática embutida; `text` para uma do app via `extensions`.",
-      type: "json | javascript | typescript | html | css | markdown | yaml | sql | shell | text"
+      type: "json | javascript | yaml | text",
+      default: "text"
     },
     "min-height": { description: "Altura mínima (CSS).", type: "length" },
     "max-height": { description: "Altura máxima antes de rolar (CSS).", type: "length" },
     "line-numbers": { description: "Numeração das linhas.", type: "boolean", default: "true" },
     fold: { description: "Dobradura de blocos.", type: "boolean", default: "true" },
     wrap: "Quebra de linha.",
-    "indent-style": { description: "Espaços ou tabulação.", type: "spaces | tabs", default: "spaces" },
+    "indent-style": { description: "Espaços ou tabulação.", type: "space | tab", default: "space" },
     "indent-size": { description: "Largura da indentação.", type: "number", default: "2" },
     "line-ending": {
       description: "Fim de linha no `value` (o documento é sempre LF por dentro).",
@@ -969,6 +970,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       default: "auto"
     },
     "tab-indent": { description: "Tab indenta (Esc e Tab saem do editor).", type: "boolean", default: "true" },
+    "tab-hint": "Mostra embaixo do editor como sair dele enquanto o Tab recua; o leitor de tela lê a frase sempre.",
     autocomplete: { description: "Autocompletar.", type: "boolean", default: "true" },
     "mark-unknown-variables": "Marca `{{variavel}}` fora de `variableKeys`.",
     "single-line": "Uma linha só: quebras de linha são tiradas.",
