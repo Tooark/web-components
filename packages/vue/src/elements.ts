@@ -18,6 +18,7 @@ export { ArkCopyButton } from "./ark-copy-button.js";
 export type { ArkDataViewVueCardRender, ArkDataViewVueColumn } from "./ark-data-view.js";
 export { ArkDataView } from "./ark-data-view.js";
 export { ArkDatepicker } from "./ark-datepicker.js";
+export { ArkDeferHydration } from "./ark-defer-hydration.js";
 export { ArkDialog } from "./ark-dialog.js";
 export { ArkDrawer } from "./ark-drawer.js";
 export { ArkEmpty } from "./ark-empty.js";

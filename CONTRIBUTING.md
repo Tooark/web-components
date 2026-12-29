@@ -110,7 +110,7 @@ change together"). In short, a new `ark-x` touches:
 1. `packages/web-components/src/components/ark-x.ts` (extending
    `HTMLElementBase`) + the export in `components/index.ts` (`src/index.ts`
    re-exports it), an `HTMLElementTagNameMap` entry in `src/tag-map.ts`, and
-   `customElements.define` in `register.ts`.
+   `defineElement` in `register.ts`.
 2. The `:where(...)` host list in `src/styles/base.css` (and structural rules
    in `components.css` when the host is the container).
 3. `ArkXStyleOptions` (+ behavior types) in `packages/core/src/types/style.ts`,

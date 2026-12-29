@@ -74,7 +74,23 @@ import { ArkButton, ArkDialog } from "@tooark/vue/elements";
 
 **Renderização no servidor (Nuxt).** O servidor envia as tags `ark-*` com o seu conteúdo, e cada elemento monta as partes internas no navegador. Numa página que o Vue hidrata, os wrappers só registram os elementos quando o app está montado: registrados antes, eles acrescentariam nós que o Vue não espera e remove. Dois casos dependem de você:
 
-- **Uma parte da página que hidrata depois** (um componente assíncrono, um `<Suspense>` dentro da página, `hydrate-on-*`) encontra os elementos já registrados. Os wrappers sem slot (`ArkInput`, `ArkSelect`, `ArkDataView`…) hidratam normalmente ali; ponha os que têm conteúdo no slot dentro de `<ClientOnly>`, ou o Vue acusa uma diferença de hidratação no console. Uma página do Nuxt com `await useFetch()` não entra nesse caso: os wrappers já esperam por ela.
+- **Uma parte da página que hidrata depois** (um componente assíncrono, um `<Suspense>` dentro da página, `hydrate-on-*`) encontra os elementos já registrados. Os wrappers sem slot (`ArkInput`, `ArkSelect`, `ArkDataView`…) hidratam normalmente ali. Um com conteúdo no slot perde partes que o elemento já tinha montado (o rótulo de um `ArkRadioGroup`, os botões de um `ArkStepper`), e o Vue pode desenhar de novo o seu próprio conteúdo ali, sem o texto já digitado. Ponha `<ArkDeferHydration>` em volta do app para evitar isso, ou esses wrappers dentro de `<ClientOnly>`. Uma página do Nuxt com `await useFetch()` não entra nesse caso: os wrappers já esperam por ela.
+
+  ```vue
+  <!-- app.vue -->
+  <script setup>
+  import { ArkDeferHydration } from "@tooark/vue";
+  </script>
+
+  <template>
+    <ArkDeferHydration>
+      <NuxtPage />
+    </ArkDeferHydration>
+  </template>
+  ```
+
+  Dentro dele, os wrappers com conteúdo no slot só montam as partes internas depois que o Vue os hidratou, em qualquer ponto da página. Até lá mostram só o seu conteúdo (um card sem o `heading`, uma caixa de seleção sem o quadrado), e por isso ele fica desligado se você não o puser.
+
 - **Tags `ark-*` cruas** (sem wrapper): registre-as depois da hidratação, e não no corpo de um plugin de cliente. No Nuxt, isso é `onNuxtReady(() => registerTooarkComponents())`.
 
 ---

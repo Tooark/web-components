@@ -106,3 +106,50 @@ export const DependenciesCoverWhatTheyCreate = {
     await waitFor(() => expect(missing).toEqual([]));
   }
 };
+
+/** O elemento e tudo o que ele criou, com os atributos em ordem e sem os números dos ids. */
+const snapshot = (host: Element): string =>
+  [host, ...host.querySelectorAll("*")]
+    .map((el) => [el.localName, ...[...el.attributes].map(({ name, value }) => `${name}=${value}`).sort()].join(" "))
+    .join("\n")
+    .replace(/\d+/g, "0");
+
+// `defer-hydration` no host: o elemento espera, mesmo já registrado, e se monta quando o atributo sai. Vale para todos, e
+// também para o que o navegador avisa nesse meio-tempo: uma classe do app, o <fieldset disabled> em volta.
+export const DeferHydrationWaits = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = document.createElement("fieldset");
+    form.disabled = true;
+    const wrong: string[] = [];
+    const draw = async (tag: string, wait: boolean) => {
+      const host = document.createElement(tag);
+      SETUP[tag]?.(host);
+      host.className = "do-app";
+      if (wait) {
+        host.setAttribute("defer-hydration", "");
+        const before = host.outerHTML;
+        canvasElement.append(form);
+        form.append(host);
+        // Sair e voltar à página não é o sinal, nem gravar um atributo.
+        form.append(host);
+        host.className = "do-app";
+        if (host.outerHTML !== before) wrong.push(`${tag} não esperou`);
+        host.removeAttribute("defer-hydration");
+      } else {
+        // Como um framework monta no cliente: a árvore entra pronta na página.
+        form.append(host);
+        canvasElement.append(form);
+      }
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const drawn = snapshot(host);
+      form.replaceChildren();
+      form.remove();
+      return drawn;
+    };
+    for (const { tagName } of classes) {
+      if ((await draw(tagName, true)) !== (await draw(tagName, false))) wrong.push(`${tagName} ficou diferente`);
+    }
+    await expect(wrong).toEqual([]);
+  }
+};

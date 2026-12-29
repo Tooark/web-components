@@ -35,6 +35,7 @@ export type { ArkDataViewProps, ArkDataViewReactCardRender, ArkDataViewReactColu
 export { ArkDataView } from "./ark-data-view.js";
 export type { ArkDatepickerProps } from "./ark-datepicker.js";
 export { ArkDatepicker } from "./ark-datepicker.js";
+export { ArkDeferHydration } from "./ark-defer-hydration.js";
 export type { ArkDialogProps } from "./ark-dialog.js";
 export { ArkDialog } from "./ark-dialog.js";
 export type { ArkDrawerProps } from "./ark-drawer.js";
