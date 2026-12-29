@@ -94,18 +94,28 @@ export const Playground = {
   }
 };
 
+const STEP_TEXTS = [
+  "",
+  "Passo 1 de 4: a requisição chega ao gateway.",
+  "Passo 2 de 4: o gateway passa ao balanceador, na sub-rede pública.",
+  "Passo 3 de 4: o balanceador escolhe a aplicação.",
+  "Passo 4 de 4: a aplicação não chega ao banco de dados."
+];
+
 // O destaque por passo: os ids acesos ganham a cor ativa (e o ponto animado nas arestas), o resto esmaece; as zonas
-// só esmaecem quando o passo escolhe zonas.
+// só esmaecem quando o passo escolhe zonas. O ponto não para sozinho: o app dá um botão de pausa, que liga e desliga o
+// `no-flow`. O texto do passo fica num `role="status"`, para quem usa leitor de tela ouvir o que mudou.
 export const Steps = {
   render: () => {
     const wrap = frame();
     const el = createDiagramElement({ label: "Caminho da requisição", lang: "pt", theme: "light" });
     el.highlight = SAMPLE_STEPS[1];
     const controls = document.createElement("div");
-    controls.style.cssText = "display:flex;gap:8px;margin-top:12px;align-items:center";
+    controls.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center";
     let step = 1;
     const status = document.createElement("span");
-    status.textContent = "Passo 1 de 4";
+    status.setAttribute("role", "status");
+    status.textContent = STEP_TEXTS[step];
     for (const [label, delta] of [
       ["Anterior", -1],
       ["Próximo", 1]
@@ -117,11 +127,20 @@ export const Steps = {
       button.addEventListener("click", () => {
         step = Math.min(4, Math.max(1, step + delta));
         el.highlight = SAMPLE_STEPS[step];
-        status.textContent = `Passo ${step} de 4`;
+        status.textContent = STEP_TEXTS[step];
       });
       controls.append(button);
     }
-    controls.append(status);
+    const pause = document.createElement("button");
+    pause.type = "button";
+    pause.textContent = "Pausar animação";
+    pause.style.cssText = "border:1px solid;border-radius:6px;padding:4px 10px;font-size:13px";
+    pause.setAttribute("aria-pressed", "false");
+    pause.addEventListener("click", () => {
+      el.noFlow = !el.noFlow;
+      pause.setAttribute("aria-pressed", String(el.noFlow));
+    });
+    controls.append(pause, status);
     wrap.append(el, controls);
     return wrap;
   },
@@ -141,7 +160,18 @@ export const Steps = {
       edge(el, "e1").querySelector(".ark-diagram__edge-line")?.getAttribute("d")
     );
 
+    // A pausa tira o ponto e vale para os passos seguintes, até ser solta.
+    const pause = canvas.getByRole("button", { name: "Pausar animação" });
+    const dots = () => el.querySelectorAll('[data-ark="diagram-flow"]').length;
+    await userEvent.click(pause);
+    await expect(pause).toHaveAttribute("aria-pressed", "true");
+    await expect(dots()).toBe(0);
     await userEvent.click(canvas.getByRole("button", { name: "Próximo" }));
+    await expect(dots()).toBe(0);
+    await expect(canvas.getByRole("status")).toHaveTextContent("Passo 2 de 4: o gateway passa ao balanceador");
+    await userEvent.click(pause);
+    await expect(dots()).toBe(1);
+
     await expect(node(el, "internet")).not.toHaveAttribute("data-state");
     await expect(node(el, "lb")).toHaveAttribute("data-state", "active");
     // Com zona no passo, as outras zonas esmaecem.
@@ -154,7 +184,7 @@ export const Steps = {
     el.highlight = null;
     await expect(el.querySelector(".ark-diagram__dim")).toBeNull();
     await expect(el.querySelector('[data-ark="diagram-flow"]')).toBeNull();
-    // Volta ao passo que o texto mostra ("Passo 2 de 4").
+    // Volta ao passo que o texto mostra.
     el.highlight = SAMPLE_STEPS[2];
   }
 };
@@ -185,6 +215,78 @@ export const Failure = {
     await expect(node(el, "db").querySelector(".ark-diagram__badge-group")).toBeNull();
     // A story termina com a falha à vista.
     el.highlight = SAMPLE_STEPS[4];
+  }
+};
+
+// Conexão bloqueada em todos os passos, só com o que o pacote já tem: o estado vai no `label` (é o que o leitor de tela
+// ouve), a cor vem de uma categoria do app, e o prefixo no `id` deixa o CSS alcançar a linha, o rótulo e o ponto.
+export const BlockedConnection = {
+  render: () => {
+    const wrap = frame(640);
+    const style = document.createElement("style");
+    style.textContent = `
+      ark-diagram { --ark-diagram-category-blocked: var(--ark-color-danger); }
+      ark-diagram [data-ark^="diagram-edge"][data-id^="blocked-"] {
+        opacity: 1;
+        --ark-diagram-active: var(--ark-diagram-category-blocked);
+      }
+      ark-diagram [data-ark="diagram-flow"][data-id^="blocked-"] { display: none; }`;
+    const el = createDiagramElement({
+      label: "Conexão bloqueada",
+      lang: "pt",
+      theme: "light",
+      spec: {
+        width: 640,
+        height: 230,
+        nodes: [
+          { id: "site", label: "Site", x: 20, y: 90 },
+          { id: "api", label: "API", x: 250, y: 90 },
+          { id: "queue", label: "Fila", x: 490, y: 20 },
+          { id: "db", label: "Banco de dados", x: 490, y: 160 }
+        ],
+        edges: [
+          { id: "site-api", from: "site", to: "api", label: ":8080" },
+          { id: "api-queue", from: "api", to: "queue", dashed: true },
+          { id: "blocked-api-db", from: "api", to: "db", label: "bloqueada", category: "blocked", dashed: true }
+        ]
+      }
+    });
+    el.highlight = { nodes: ["site", "api"], edges: ["site-api"] };
+    wrap.append(style, el);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-diagram") as ArkDiagram;
+    const step = el.highlight;
+    const blocked = () => {
+      const line = getComputedStyle(edge(el, "blocked-api-db").querySelector(".ark-diagram__edge-line") as Element);
+      const label = el.querySelector('[data-ark="diagram-edge-label"][data-id="blocked-api-db"]') as Element;
+      const dot = el.querySelector('[data-ark="diagram-flow"][data-id="blocked-api-db"]');
+      return {
+        color: line.stroke,
+        line: getComputedStyle(edge(el, "blocked-api-db")).opacity,
+        label: getComputedStyle(label).opacity,
+        dot: dot ? getComputedStyle(dot).display : "none"
+      };
+    };
+    el.highlight = null;
+    const still = blocked();
+    await expect(still).toMatchObject({ line: "1", label: "1", dot: "none" });
+    await expect(still.color).not.toBe(
+      getComputedStyle(edge(el, "api-queue").querySelector(".ark-diagram__edge-line") as Element).stroke
+    );
+    // Igual no passo que não a cita (as outras esmaecem) e no que a cita.
+    el.highlight = step;
+    await expect(blocked()).toEqual(still);
+    await expect(edge(el, "api-queue").classList.contains("ark-diagram__dim")).toBe(true);
+    el.highlight = { nodes: ["api"], edges: ["blocked-api-db"] };
+    await expect(blocked()).toEqual(still);
+    // O estado chega ao leitor de tela nos dois modos.
+    await expect(el).toHaveAccessibleDescription(/API para Banco de dados: bloqueada/);
+    el.interactive = true;
+    await expect(node(el, "db")).toHaveAccessibleDescription("Recebe de API (bloqueada, em destaque)");
+    el.interactive = false;
+    el.highlight = step;
   }
 };
 
@@ -249,6 +351,58 @@ export const Description = {
     await userEvent.unhover(node(el, "db"));
     await expect(hovers).toEqual(["db", null]);
     el.selected = null;
+    el.highlight = null;
+  }
+};
+
+// Um `role` que o app grava com o diagrama já montado fica, seja o que for que mude depois; tirado, volta o do
+// componente. E as propriedades booleanas seguem o JavaScript, como nos outros componentes: `1` liga.
+export const AppRole = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = frame();
+    wrap.append(createDiagramElement({ label: "Arquitetura da aplicação", theme: "light" }));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-diagram") as ArkDiagram;
+    const wrap = el.parentElement as HTMLElement;
+    await expect(el).toHaveAttribute("role", "img");
+    el.setAttribute("role", "figure");
+    const lost: string[] = [];
+    const check = (change: string): void => {
+      if (el.getAttribute("role") !== "figure") lost.push(`${change}: ${el.getAttribute("role")}`);
+      el.setAttribute("role", "figure");
+    };
+    el.spec = { ...SAMPLE_SPEC };
+    check("spec");
+    el.highlight = SAMPLE_STEPS[1];
+    check("highlight");
+    setArkLocale("es");
+    check("setArkLocale");
+    setArkLocale(null);
+    el.setAttribute("lang", "pt");
+    check("lang");
+    el.setAttribute("aria-label", "Rede");
+    check("aria-label");
+    wrap.append(el);
+    check("reconexão");
+    el.interactive = true;
+    check("interactive");
+    await expect(lost).toEqual([]);
+    // Também um igual ao que o componente gravou antes.
+    el.setAttribute("role", "img");
+    el.spec = { ...SAMPLE_SPEC };
+    await expect(el).toHaveAttribute("role", "img");
+
+    el.interactive = false;
+    el.removeAttribute("role");
+    el.spec = SAMPLE_SPEC;
+    await expect(el).toHaveAttribute("role", "img");
+    el.interactive = 1 as unknown as boolean;
+    await expect(el).toHaveAttribute("role", "group");
+    el.interactive = 0 as unknown as boolean;
+    await expect(el).toHaveAttribute("role", "img");
     el.highlight = null;
   }
 };
@@ -335,7 +489,7 @@ export const Interactive = {
     const gateway = canvas.getByRole("button", {
       name: "Gateway, Entrada, em Sub-rede pública, Rede principal, Região sa-east-1, Nuvem"
     });
-    await expect(gateway).toHaveAccessibleDescription("Conecta a Internet (0.0.0.0/0), Balanceador");
+    await expect(gateway).toHaveAccessibleDescription("Envia para Balanceador. Recebe de Internet (0.0.0.0/0)");
     await expect(gateway).toHaveAttribute("aria-pressed", "false");
     // Uma parada de Tab só: o primeiro nó.
     await expect(el.querySelectorAll('[data-ark="diagram-node"][tabindex="0"]')).toHaveLength(1);
@@ -403,6 +557,227 @@ export const Interactive = {
     await expect(document.activeElement).toBe(node(el, "lb"));
     await expect(el.focusNode("nada")).toBe(false);
     canvasElement.removeEventListener("keydown", onOutsideKey);
+  }
+};
+
+const DESCRIBED_SPEC: ArkDiagramSpec = {
+  ...SAMPLE_SPEC,
+  zones: (SAMPLE_SPEC.zones ?? []).map((z) =>
+    z.id === "private" ? { ...z, description: "Sem saída para a internet" } : z
+  ),
+  nodes: SAMPLE_SPEC.nodes.map((n) => (n.id === "db" ? { ...n, description: "Versão 16" } : n)),
+  edges: (SAMPLE_SPEC.edges ?? []).map((e) => {
+    if (e.id === "e2") return { ...e, direction: "both" as const };
+    if (e.id === "e4") return { ...e, description: "Bloqueada pelo firewall" };
+    return e.id === "e5" ? { ...e, direction: "none" as const } : e;
+  })
+};
+
+// O que um botão diz além do nome: o estado, o texto extra e as conexões com o sentido da seta, cada uma com o estado e o
+// texto extra dela. A zona acesa ou com texto extra, que nenhum botão conta, fica na descrição do host.
+export const InteractiveDescriptions = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = frame();
+    wrap.append(
+      createDiagramElement({
+        label: "Falha no banco",
+        interactive: true,
+        lang: "pt",
+        theme: "light",
+        spec: DESCRIBED_SPEC,
+        highlight: { nodes: ["app"], edges: ["e3"], zones: ["private"], failedNodes: ["db"], failedEdges: ["e4"] }
+      })
+    );
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-diagram") as ArkDiagram;
+    const step = el.highlight;
+    await expect(node(el, "app")).toHaveAccessibleDescription(
+      "em destaque. Envia para Banco de dados (:5432, falhou, Bloqueada pelo firewall). Recebe de Balanceador (:8080, em destaque)"
+    );
+    // Nos dois sentidos a conexão está nas duas frases; sem seta, numa frase própria.
+    await expect(node(el, "gateway")).toHaveAccessibleDescription(
+      "Envia para Balanceador. Recebe de Internet (0.0.0.0/0), Balanceador"
+    );
+    await expect(node(el, "lb")).toHaveAccessibleDescription(
+      "Envia para Gateway, Aplicação (:8080, em destaque). Recebe de Gateway. Conecta a Banco de dados (leitura)"
+    );
+    await expect(node(el, "db")).toHaveAccessibleDescription(
+      "falhou. Versão 16. Recebe de Aplicação (:5432, falhou, Bloqueada pelo firewall). Conecta a Balanceador (leitura)"
+    );
+    await expect(el).toHaveAccessibleDescription("Zonas: Sub-rede privada, em destaque, Sem saída para a internet.");
+
+    // A aresta clicável tem o próprio botão: ao lado do vizinho fica só o estado dela.
+    el.selectableEdges = true;
+    await expect(node(el, "app")).toHaveAccessibleDescription(
+      "em destaque. Envia para Banco de dados (:5432, falhou). Recebe de Balanceador (:8080, em destaque)"
+    );
+    await expect(edge(el, "e4")).toHaveAccessibleDescription("falhou. Bloqueada pelo firewall");
+    el.selectableEdges = false;
+
+    // Sem zona acesa nem texto extra o host não tem descrição, e ela chega e sai com o passo.
+    el.spec = SAMPLE_SPEC;
+    el.highlight = null;
+    await expect(el).not.toHaveAttribute("aria-describedby");
+    el.highlight = SAMPLE_STEPS[2];
+    await expect(el).toHaveAccessibleDescription("Zonas: Sub-rede pública, em destaque.");
+    el.highlight = SAMPLE_STEPS[3];
+    await expect(el).not.toHaveAttribute("aria-describedby");
+    for (const [lang, text] of [
+      ["en", "Sends to Balanceador. Receives from Internet (0.0.0.0/0)"],
+      ["es", "Envía a Balanceador. Recibe de Internet (0.0.0.0/0)"],
+      ["pt", "Envia para Balanceador. Recebe de Internet (0.0.0.0/0)"]
+    ]) {
+      el.setAttribute("lang", lang);
+      await expect(node(el, "gateway")).toHaveAccessibleDescription(text);
+    }
+
+    // Um `aria-describedby` do app fica como está, com a zona acesa também.
+    el.setAttribute("aria-describedby", "do-app");
+    el.highlight = SAMPLE_STEPS[2];
+    await expect(el).toHaveAttribute("aria-describedby", "do-app");
+    el.removeAttribute("aria-describedby");
+    el.spec = DESCRIBED_SPEC;
+    el.highlight = step;
+  }
+};
+
+// O Tab de verdade, pelo Playwright: é o navegador que escolhe onde ele para e que rola até lá, e o `userEvent.tab()` da
+// Storybook decide por conta própria. Esse teclado só existe na suíte.
+async function pressTab(): Promise<void> {
+  const before = document.activeElement;
+  const { userEvent: keyboard } = await import("vitest/browser");
+  await keyboard.tab();
+  await waitFor(() => expect(document.activeElement === before).toBe(false));
+}
+
+function plainButton(label: string): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  return button;
+}
+
+// As paradas de Tab entre dois botões: nenhuma no diagrama que é uma imagem, uma só no interativo.
+export const TabStops = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = frame();
+    const el = createDiagramElement({ label: "Arquitetura da aplicação", lang: "pt", theme: "light" });
+    wrap.append(plainButton("Antes"), el, plainButton("Depois"));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    if (!("__vitest_browser__" in globalThis)) return;
+    const el = canvasElement.querySelector("ark-diagram") as ArkDiagram;
+    const [before, after] = Array.from(canvasElement.querySelectorAll("button"));
+    const stops = async (): Promise<string[]> => {
+      const seen: string[] = [];
+      before.focus();
+      await pressTab();
+      while (document.activeElement !== after && seen.length < 4) {
+        const stop = document.activeElement as Element;
+        seen.push(`${stop.localName} ${stop.getAttribute("data-id") ?? ""}`.trim());
+        await pressTab();
+      }
+      return seen;
+    };
+    await expect(await stops()).toEqual([]);
+    el.interactive = true;
+    await expect(await stops()).toEqual(["g internet"]);
+  }
+};
+
+const TALL_SPEC: ArkDiagramSpec = {
+  width: 900,
+  height: 900,
+  nodes: [
+    { id: "a", label: "Primeiro", x: 20, y: 20 },
+    { id: "b", label: "Segundo", x: 20, y: 420 },
+    { id: "c", label: "Terceiro", x: 20, y: 820 },
+    { id: "d", label: "Quarto", x: 320, y: 820 },
+    { id: "e", label: "Quinto", x: 752, y: 640 },
+    { id: "f", label: "Sexto", x: 752, y: 820 }
+  ],
+  // Uma aresta deitada e uma em pé: a marca de foco delas é uma linha, sem altura ou sem largura.
+  edges: [
+    { id: "cd", from: "c", to: "d" },
+    { id: "ef", from: "e", to: "f" }
+  ]
+};
+
+// O item que recebe o foco fica inteiro à vista quando o diagrama é maior que a caixa que rola. Sozinho, o Firefox não
+// rola até um elemento de dentro do SVG, e os outros deixam cortado, na horizontal, o que já aparece em parte.
+export const FocusStaysInView = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = frame(320);
+    const box = document.createElement("div");
+    box.style.cssText = "width:320px;height:240px;overflow:auto;border:1px solid";
+    const el = createDiagramElement({
+      label: "Diagrama maior que a caixa",
+      interactive: true,
+      lang: "pt",
+      theme: "light",
+      spec: TALL_SPEC
+    });
+    el.style.width = "900px";
+    box.append(el);
+    wrap.append(plainButton("Antes"), box);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-diagram") as ArkDiagram;
+    const box = el.parentElement as HTMLElement;
+    const expectInView = async (item: SVGGElement): Promise<void> => {
+      await expect(document.activeElement).toBe(item);
+      const shape = item.querySelector(".ark-diagram__node-box, .ark-diagram__edge-line") as Element;
+      // O WebKit rola um instante depois do `focus()`.
+      await waitFor(() => {
+        const s = shape.getBoundingClientRect();
+        const b = box.getBoundingClientRect();
+        const hidden = Math.max(b.left - s.left, s.right - b.right, b.top - s.top, s.bottom - b.bottom);
+        expect(`${item.getAttribute("data-id")}: ${hidden > 1 ? `${Math.round(hidden)} px fora` : "à vista"}`).toBe(
+          `${item.getAttribute("data-id")}: à vista`
+        );
+      });
+    };
+    await expect(el.focusNode("a")).toBe(true);
+    for (const [key, id] of [
+      ["ArrowDown", "b"],
+      ["ArrowDown", "c"],
+      ["ArrowRight", "d"],
+      ["ArrowRight", "f"],
+      ["Home", "a"],
+      ["End", "f"]
+    ]) {
+      await userEvent.keyboard(`{${key}}`);
+      await expectInView(node(el, id));
+    }
+    el.selectableEdges = true;
+    for (const id of ["ef", "cd"]) {
+      box.scrollTo(600, 0);
+      await expect(el.focusEdge(id)).toBe(true);
+      await expectInView(edge(el, id));
+    }
+
+    // Um redesenho devolve o foco ao mesmo item sem rolar: a pessoa pode ter rolado para outro lado.
+    box.scrollTo(0, 0);
+    el.spec = { ...TALL_SPEC };
+    await expect(document.activeElement).toBe(edge(el, "cd"));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await expect([box.scrollLeft, box.scrollTop]).toEqual([0, 0]);
+
+    if (!("__vitest_browser__" in globalThis)) return;
+    el.focusNode("f");
+    (canvasElement.querySelector("button") as HTMLButtonElement).focus();
+    box.scrollTo(0, 0);
+    await pressTab();
+    // Um navegador pode parar também na caixa que rola, antes do diagrama.
+    if (document.activeElement === box) await pressTab();
+    await expectInView(node(el, "f"));
   }
 };
 
@@ -689,6 +1064,69 @@ export const SelectableEdges = {
   }
 };
 
+// Três serviços ligados a três bancos: as arestas se cruzam no meio, no mesmo ponto.
+const CROSSED_SPEC: ArkDiagramSpec = {
+  width: 640,
+  height: 330,
+  nodes: [1, 2, 3].flatMap((row) => [
+    { id: `s${row}`, label: `Serviço ${row}`, x: 20, y: 110 * row - 90 },
+    { id: `b${row}`, label: `Banco ${row}`, x: 490, y: 110 * row - 90 }
+  ]),
+  edges: [1, 2, 3].flatMap((from) => [1, 2, 3].map((to) => ({ id: `s${from}-b${to}`, from: `s${from}`, to: `b${to}` })))
+};
+
+// Estados com ida e volta entre os mesmos nós: uma linha em cima da outra.
+const ROUND_TRIP_SPEC: ArkDiagramSpec = {
+  width: 640,
+  height: 100,
+  nodes: [
+    { id: "draft", label: "Rascunho", x: 20, y: 22 },
+    { id: "review", label: "Revisão", x: 256, y: 22 },
+    { id: "live", label: "Publicado", x: 490, y: 22 }
+  ],
+  edges: [
+    { id: "send", from: "draft", to: "review" },
+    { id: "return", from: "review", to: "draft" },
+    { id: "approve", from: "review", to: "live" },
+    { id: "reopen", from: "live", to: "review" }
+  ]
+};
+
+// Pelas setas se chega a todo item, também às arestas que têm o meio no mesmo ponto.
+export const ArrowsReachEveryItem = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = frame(640);
+    for (const [label, spec] of [
+      ["Serviços e bancos", CROSSED_SPEC],
+      ["Estados", ROUND_TRIP_SPEC]
+    ] as const) {
+      const el = createDiagramElement({ label, interactive: true, lang: "pt", theme: "light", spec });
+      el.selectableEdges = true;
+      wrap.append(el);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const el of Array.from(canvasElement.querySelectorAll("ark-diagram")) as ArkDiagram[]) {
+      const all = Array.from(el.querySelectorAll<SVGGElement>('[role="button"]'));
+      const reached = new Set([all[0]]);
+      for (const item of reached) {
+        for (const key of ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"]) {
+          item.focus();
+          await userEvent.keyboard(`{${key}}`);
+          reached.add(document.activeElement as SVGGElement);
+        }
+      }
+      const missed = all.filter((item) => !reached.has(item)).map((item) => item.getAttribute("data-id"));
+      await expect({ name: el.getAttribute("aria-label"), missed }).toEqual({
+        name: el.getAttribute("aria-label"),
+        missed: []
+      });
+    }
+  }
+};
+
 // Sem `interactive`, nada é clicável; a aresta de `selected-edge` aparece marcada e entra na descrição.
 export const SelectedEdgeWithoutInteractive = {
   tags: ["!autodocs"],
@@ -788,6 +1226,67 @@ export const SelectedEdgeContrast = {
         ok: true
       });
     }
+  }
+};
+
+// O rótulo da zona contra o fundo dele: o de cada zona é translúcido, e o das zonas em volta soma. Pelo menos 4,5:1 (WCAG
+// 1.4.3) até o quarto nível, nos dois temas; o axe não mede texto de dentro do SVG.
+export const ZoneLabelContrast = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "display:grid;gap:12px;width:min(640px,92vw)";
+    for (const theme of ["light", "dark"]) {
+      const box = document.createElement("div");
+      box.style.cssText = `padding:8px;color-scheme:${theme};background:var(--ark-color-surface)`;
+      const zones = [undefined, "secondary"].flatMap((category, side) =>
+        [1, 2, 3, 4].map((level) => ({
+          id: `${category ?? "none"}-${level}`,
+          label: `Nível ${level}`,
+          x: 310 * side + 10 * level,
+          y: 30 * level - 20,
+          width: 310 - 20 * level,
+          height: 260 - 40 * level,
+          parent: level > 1 ? `${category ?? "none"}-${level - 1}` : undefined,
+          category
+        }))
+      );
+      box.append(
+        createDiagramElement({
+          label: `Tema ${theme}`,
+          lang: "pt",
+          theme,
+          spec: { width: 640, height: 240, zones, nodes: [] }
+        })
+      );
+      wrap.append(box);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const ctx = document.createElement("canvas").getContext("2d", {
+      willReadFrequently: true
+    }) as CanvasRenderingContext2D;
+    const low: string[] = [];
+    for (const el of Array.from(canvasElement.querySelectorAll("ark-diagram")) as ArkDiagram[]) {
+      for (const zone of el.spec?.zones ?? []) {
+        // A superfície e, por cima dela, o fundo de cada zona, da de fora à do rótulo.
+        const [group, level] = zone.id.split("-");
+        const view = (n: number) => el.querySelector(`[data-ark="diagram-zone"][data-id="${group}-${n}"]`) as Element;
+        const layers = [getComputedStyle(el.parentElement as Element).backgroundColor];
+        for (let n = 1; n <= Number(level); n++)
+          layers.push(getComputedStyle(view(n).querySelector(".ark-diagram__zone-box") as Element).fill);
+        for (const layer of layers) {
+          ctx.fillStyle = layer;
+          ctx.fillRect(0, 0, 1, 1);
+        }
+        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+        const label = getComputedStyle(view(Number(level)).querySelector(".ark-diagram__zone-label") as Element).fill;
+        const ratio = contrast(rgbOf(label), [r, g, b]);
+        if (ratio < 4.5) low.push(`${el.getAttribute("theme")} ${zone.id}: ${ratio.toFixed(2)}`);
+      }
+    }
+    await expect(low).toEqual([]);
   }
 };
 
@@ -1119,7 +1618,11 @@ export const TestHooks = {
   tags: ["!autodocs"],
   render: () => {
     const wrap = frame();
-    const el = createDiagramElement({ label: "Hooks", lang: "pt", theme: "light", highlight: SAMPLE_STEPS[1] });
+    const spec = {
+      ...SAMPLE_SPEC,
+      edges: (SAMPLE_SPEC.edges ?? []).map((e) => (e.id === "e2" ? { ...e, category: "info" } : e))
+    };
+    const el = createDiagramElement({ label: "Hooks", lang: "pt", theme: "light", spec, highlight: SAMPLE_STEPS[2] });
     el.setAttribute("testid", "rede");
     wrap.append(el);
     return wrap;
@@ -1136,8 +1639,27 @@ export const TestHooks = {
       "data-testid",
       "rede-description"
     );
+    const items = el.querySelector('[data-ark="diagram-item-descriptions"]');
+    await expect(items).toHaveAttribute("data-testid", "rede-item-descriptions");
+    // A categoria e o destaque, na zona, no nó e na aresta; a seleção, no nó ou na aresta.
+    const zone = (id: string) => el.querySelector(`[data-ark="diagram-zone"][data-id="${id}"]`);
+    await expect(zone("public")).toHaveAttribute("data-category", "success");
+    await expect(node(el, "app")).toHaveAttribute("data-category", "primary");
+    await expect(edge(el, "e2")).toHaveAttribute("data-category", "info");
+    await expect(zone("cloud")).not.toHaveAttribute("data-category");
+    await expect(zone("public")).toHaveAttribute("data-state", "active");
+    await expect(node(el, "lb")).toHaveAttribute("data-state", "active");
+    await expect(edge(el, "e2")).toHaveAttribute("data-state", "active");
+    await expect(zone("private")).not.toHaveAttribute("data-state");
+    el.selected = "app";
+    await expect(node(el, "app")).toHaveAttribute("data-selected");
+    el.selectedEdge = "e2";
+    await expect(edge(el, "e2")).toHaveAttribute("data-selected");
+    await expect(node(el, "app")).not.toHaveAttribute("data-selected");
+    el.selectedEdge = null;
     el.setAttribute("testid", "outra");
     await expect(node(el, "app")).toHaveAttribute("data-testid", "outra-node");
+    await expect(items).toHaveAttribute("data-testid", "outra-item-descriptions");
     el.removeAttribute("testid");
     await expect(node(el, "app")).not.toHaveAttribute("data-testid");
   }

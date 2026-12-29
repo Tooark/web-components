@@ -38,7 +38,7 @@ export const diagramCss = `
   stroke-width: 1;
   stroke-dasharray: 5 4;
 }
-:where(.ark-diagram) :where(.ark-diagram__zone-label) { fill: ${muted}; font-size: 12px; font-weight: 600; }
+:where(.ark-diagram) :where(.ark-diagram__zone-label) { fill: ${fg}; font-size: 12px; font-weight: 600; }
 :where(.ark-diagram) :where(.ark-diagram__zone[data-state="active"] .ark-diagram__zone-box) {
   stroke: ${active};
   stroke-width: 2;

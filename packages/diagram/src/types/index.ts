@@ -48,9 +48,9 @@ export type ArkDiagramNode = {
   label: string;
   /** Segunda linha, menor. */
   sublabel?: string;
-  /** Canto superior esquerdo, nas unidades do `viewBox`. */
+  /** Canto superior esquerdo, nas unidades do `viewBox`. A partir do centro: `cx - width / 2` (`DIAGRAM_NODE_SIZE` num nó sem tamanho). */
   x: number;
-  /** Canto superior esquerdo, nas unidades do `viewBox`. */
+  /** Canto superior esquerdo, nas unidades do `viewBox`. A partir do centro: `cy - height / 2`. */
   y: number;
   /** Largura. Padrão: 128. */
   width?: number;
@@ -144,7 +144,11 @@ export type ArkDiagramLabels = {
   connectionBoth: string;
   /** Conexão sem seta. */
   connectionNone: string;
-  /** Conexões de um nó interativo: "Conecta a {list}". */
+  /** Conexões que saem de um nó interativo: "Envia para {list}". */
+  sendsTo: string;
+  /** Conexões que chegam a um nó interativo: "Recebe de {list}". */
+  receivesFrom: string;
+  /** Conexões sem seta de um nó interativo: "Conecta a {list}". */
   connectsTo: string;
   /** Estado aceso. */
   active: string;
@@ -188,7 +192,10 @@ export type ArkDiagramOptions = {
 export type ArkDiagramInstance = {
   /** O `<svg>` desenhado. */
   readonly svg: SVGSVGElement;
-  /** Id do nó com a descrição gerada, para o `aria-describedby` do contêiner. */
+  /**
+   * Id do nó com a descrição gerada, para o `aria-describedby` do contêiner. Com `interactive` ela só traz as zonas
+   * acesas ou com texto extra (o resto está nos botões), e fica vazia sem nenhuma.
+   */
   readonly descriptionId: string;
   /** Troca o desenho (redesenha tudo e devolve o foco ao mesmo nó). */
   setSpec(spec: ArkDiagramSpec | null): void;

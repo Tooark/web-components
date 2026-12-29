@@ -14,9 +14,10 @@ import type {
 import { HTMLElementBase } from "./html-element-base";
 import { upgradeProperties } from "./upgrade-properties";
 
-// `""` e `true` ligam; `false`, `"false"`, `null` e `undefined` desligam (React 19 e os wrappers gravam a propriedade).
+// `""` liga e `"false"` desliga (React 19 e os wrappers gravam a propriedade); o resto segue o JavaScript, como nos
+// outros componentes: `1` liga, `0`, `null` e `undefined` desligam.
 function coerceBoolean(value: unknown): boolean {
-  return value === true || value === "" || (typeof value === "string" && value !== "false");
+  return value === "" || (value !== "false" && Boolean(value));
 }
 
 // Objeto, JSON ou nada: um wrapper que serializa a propriedade também funciona; JSON inválido vira `null`.
@@ -46,9 +47,11 @@ function parseObject<T>(value: unknown): T | null {
  * `interactive` (nós focáveis e selecionáveis), `selectable-edges` (arestas clicáveis também), `edge-routing`
  * ("straight" | "orthogonal": linhas retas ou com quinas em ângulo reto), `no-flow` (sem o ponto animado das arestas
  * acesas), `theme` ("auto" | "light" | "dark"), `lang` e `locale-json` (textos da descrição) e `testid`. Uma aresta
- * do `spec` pode dizer o próprio `routing` e o próprio `selectable`, por cima dos atributos. Sem `interactive` o host é `role="img"` com a descrição gerada no `aria-describedby`; com ele, `role="group"`
- * e cada nó um botão com `aria-pressed`. O nome vem do `aria-label` (ou `aria-labelledby`) do app; sem ele, "Diagrama"
- * no idioma do elemento. Um `role` ou um `aria-describedby` do app ficam como estão.
+ * do `spec` pode dizer o próprio `routing` e o próprio `selectable`, por cima dos atributos. Sem `interactive` o host é
+ * `role="img"` com a descrição gerada no `aria-describedby`; com ele, `role="group"` descrito pelas zonas acesas ou com
+ * texto extra, e cada nó um botão com `aria-pressed`, descrito pelo estado e pelas conexões. O nome vem do `aria-label`
+ * (ou `aria-labelledby`) do app; sem ele, "Diagrama" no idioma do elemento. Um `role` ou um `aria-describedby` do app
+ * ficam como estão.
  *
  * Eventos (bubbles/composed): `ark-select` `{ id, kind }` quando o usuário seleciona um nó ou uma aresta (ou limpa com
  * Esc: `id: null`), só com `interactive`, e `ark-hover` `{ id, kind }` quando muda o item sob o ponteiro ou com o foco.
@@ -61,8 +64,8 @@ export class ArkDiagram extends HTMLElementBase {
   private pendingHighlight: ArkDiagramHighlight | null = null;
   /** Para de seguir `setArkLocale()`; existe enquanto conectado. */
   private disposeLocale: (() => void) | null = null;
-  /** O `role` do host foi posto pelo componente. */
-  private ownsRole = false;
+  /** O `role` que o componente gravou no host; `null` enquanto o que está ali é do app. */
+  private ownRole: string | null = null;
   /** O `aria-label` do host é o nome padrão posto pelo componente. */
   private ownsLabel = false;
   /** O `aria-describedby` do host aponta para a descrição gerada, posto pelo componente. */
@@ -107,6 +110,7 @@ export class ArkDiagram extends HTMLElementBase {
   set highlight(value: ArkDiagramHighlight | string | null) {
     this.pendingHighlight = parseObject<ArkDiagramHighlight>(value);
     this.instance?.setHighlight(this.pendingHighlight);
+    this.syncA11y();
   }
 
   /** Id do nó selecionado (atributo `selected`); `null` sem seleção. */
@@ -338,17 +342,19 @@ export class ArkDiagram extends HTMLElementBase {
   }
 
   // Papel, nome e descrição do host. Sem `interactive` o diagrama é uma imagem com a descrição gerada; com ele, um
-  // grupo de botões que já trazem nome e descrição próprios. O que o app gravou (role, nome, descrição) fica.
+  // grupo de botões que já trazem nome e descrição próprios, e a do host só existe quando há uma zona acesa ou com texto
+  // extra. O que o app gravou (role, nome, descrição) fica.
   private syncA11y(): void {
     if (!this.isConnected) return;
     this.writing = true;
     try {
       const interactive = this.interactive;
       const role = interactive ? "group" : "img";
-      if (!this.hasAttribute("role") || this.ownsRole) {
-        if (this.getAttribute("role") !== role) this.setAttribute("role", role);
-        this.ownsRole = true;
-      }
+      const current = this.getAttribute("role");
+      if (current === null || current === this.ownRole) {
+        if (current !== role) this.setAttribute("role", role);
+        this.ownRole = role;
+      } else this.ownRole = null;
 
       const appNamed = (this.hasAttribute("aria-label") && !this.ownsLabel) || this.hasAttribute("aria-labelledby");
       if (!appNamed) {
@@ -360,8 +366,8 @@ export class ArkDiagram extends HTMLElementBase {
         this.ownsLabel = false;
       }
 
-      const described = !interactive && !!this.instance && !!this.pendingSpec;
       const id = this.instance?.descriptionId ?? "";
+      const described = !!id && !!this.pendingSpec && (!interactive || !!this.querySelector(`#${id}`)?.hasChildNodes());
       if (described && (this.ownsDescription || !this.hasAttribute("aria-describedby"))) {
         if (this.getAttribute("aria-describedby") !== id) this.setAttribute("aria-describedby", id);
         this.ownsDescription = true;
