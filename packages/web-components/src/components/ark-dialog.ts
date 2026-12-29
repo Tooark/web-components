@@ -5,6 +5,8 @@ import {
   closePopover,
   coerceBooleanAttr,
   focusableElements,
+  hasPopoverAbove,
+  markPopoversBelow,
   openPopover,
   resolveLocale,
   trapFocus,
@@ -15,6 +17,8 @@ import { HTMLElementBase } from "./html-element-base";
 import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { OwnNodes } from "./own-nodes";
+import { warnUnnamedPanel } from "./panel-name";
+import { StickyBands } from "./sticky-bands";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -78,6 +82,8 @@ export class ArkDialog extends HTMLElementBase {
   private appliedLabelledBy: string | null = null;
   /** Cabeçalho (título e fechar) volta ao início quando um texto trocado pelo framework o apaga. */
   private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.headerEl] }));
+  /** Altura do cabeçalho e do rodapé presos, para o campo que recebe o foco não parar atrás deles. */
+  private readonly bands = new StickyBands(this);
 
   static get observedAttributes(): string[] {
     return [
@@ -120,6 +126,7 @@ export class ArkDialog extends HTMLElementBase {
     unfollowArkLocale(this);
     this.observer?.disconnect();
     this.observer = null;
+    this.bands.disconnect();
     // Saiu do DOM aberto: o navegador já o tirou do top layer; libera o trap, a rolagem e o estado sem animar.
     this.settling = false;
     this.releaseTrap?.();
@@ -205,13 +212,14 @@ export class ArkDialog extends HTMLElementBase {
     this.updateAppearance();
     this.warnWithoutName();
 
-    // showPopover() antes do foco: os focáveis só têm caixas com o painel visível.
-    void openPopover(this, "scale", { lockScroll: !this.noScrollLock });
-
-    // Quem abriu é quem tem o foco agora, antes de qualquer coisa mexer nele. Reaberto com o foco ainda dentro (na
-    // saída), vale quem abriu da primeira vez.
+    // Quem abriu é quem tem o foco agora, antes de o navegador mostrar o painel: um campo do corpo com `autofocus` leva
+    // o foco nessa hora. Reaberto com o foco ainda dentro (na saída), vale quem abriu da primeira vez.
     const focused = document.activeElement;
     if (focused instanceof HTMLElement && !this.contains(focused)) this.opener = focused;
+    markPopoversBelow(this);
+
+    // showPopover() antes do foco: os focáveis só têm caixas com o painel visível.
+    void openPopover(this, "scale", { lockScroll: !this.noScrollLock });
 
     // O trap, o foco inicial e o ark-open esperam um microtask, sempre. Um framework que grava `open` dentro da
     // própria atualização ainda mexe no foco antes de terminar: o React refoca, ao fim do commit, o elemento focado
@@ -227,6 +235,7 @@ export class ArkDialog extends HTMLElementBase {
       // O foco que já está no painel (o app focou o próprio campo logo depois de abrir) não é movido.
       const current = document.activeElement;
       const chosen = current instanceof HTMLElement && current !== this && this.contains(current) ? current : null;
+      this.bands.measure();
       this.releaseTrap?.();
       this.releaseTrap = trapFocus(this, {
         initial: chosen ?? this.initialFocus(),
@@ -274,18 +283,15 @@ export class ArkDialog extends HTMLElementBase {
   // Numa microtarefa: no Angular o `open` chega antes do `label`, e a conferência na hora acusaria um nome que já vem.
   private warnWithoutName(): void {
     queueMicrotask(() => {
-      if (this.warned || this.state !== "open" || this.hasAttribute("label") || this.hasAttribute("aria-label")) return;
-      if (this.hasAttribute("aria-labelledby")) return;
-      this.warned = true;
-      console.warn(
-        "[ark-dialog] sem `label`, `aria-label` ou `aria-labelledby`: o diálogo fica sem nome acessível.",
-        this
-      );
+      if (!this.warned && this.state === "open") this.warned = warnUnnamedPanel(this, "dialog");
     });
   }
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
     if (event.key !== "Escape" || isComposingKey(event) || this.state !== "open") return;
+    // Não é do painel o Esc que um componente de dentro já usou (uma lista de sugestões, uma busca), nem o de um popover
+    // aberto por cima, que o navegador fecha.
+    if (event.defaultPrevented || hasPopoverAbove(this)) return;
     event.preventDefault();
     event.stopPropagation();
     if (!this.persistent) this.close("escape");
@@ -416,6 +422,7 @@ export class ArkDialog extends HTMLElementBase {
   private syncFooter(): void {
     const footer = this.querySelector<HTMLElement>(':scope > [slot="footer"]');
     if (footer) applyTestHooks(this, "dialog", footer, "footer");
+    this.bands.observe(this.headerEl, footer);
   }
 
   private applyOwnClasses(next: string[]): void {

@@ -50,13 +50,42 @@ const stack: Trap[] = [];
 // diálogo trocado por outro): a devolução sobe por aqui até achar um elemento que ainda aceite o foco.
 const returns = new WeakMap<HTMLElement, HTMLElement | null>();
 
-/** Há um popover de light dismiss aberto (`auto`, `hint` ou `popover=""`): o navegador o fecha com o próprio Esc. */
-function hasLightDismissOpen(doc: Document): boolean {
+/**
+ * Diz para onde o foco segue a partir de um painel que não o prende (um menu, um popover). O botão dele que abriu um
+ * diálogo já sumiu quando o diálogo fecha, e a devolução do `trapFocus` vai então a `returnTo`. Chame a cada abertura:
+ * vale também depois que o painel fecha.
+ */
+export function setFocusReturn(panel: HTMLElement, returnTo: HTMLElement | null): void {
+  returns.set(panel, returnTo);
+}
+
+// Os popovers de light dismiss que já estavam abertos quando cada painel abriu: ficaram embaixo dele.
+const below = new WeakMap<HTMLElement, WeakSet<Element>>();
+
+/** Anota os popovers de light dismiss abertos agora como os que ficam embaixo de `panel`. Chame antes de mostrá-lo. */
+export function markPopoversBelow(panel: HTMLElement): void {
+  const open = lightDismissOpen(panel.ownerDocument);
+  const marked = new WeakSet(open);
+  below.set(panel, marked);
+  // O que fecha e volta a abrir com o painel na tela fica por cima dele.
+  for (const el of open) el.addEventListener("beforetoggle", () => marked.delete(el), { once: true });
+}
+
+/**
+ * Há um popover de light dismiss aberto por cima de `panel`: o Esc é dele, e o navegador o fecha se ninguém cancelar a
+ * tecla. Os anotados por `markPopoversBelow` não contam; sem a anotação, conta qualquer um da página.
+ */
+export function hasPopoverAbove(panel: HTMLElement): boolean {
+  return lightDismissOpen(panel.ownerDocument).some((el) => !below.get(panel)?.has(el));
+}
+
+/** Os popovers de light dismiss abertos (`auto`, `hint` ou `popover=""`), que o navegador fecha com o próprio Esc. */
+function lightDismissOpen(doc: Document): Element[] {
   try {
-    return doc.querySelector(':is([popover=""], [popover="auto" i], [popover="hint" i]):popover-open') !== null;
+    return Array.from(doc.querySelectorAll(':is([popover=""], [popover="auto" i], [popover="hint" i]):popover-open'));
   } catch {
     // Sem :popover-open no navegador não há popover aberto para considerar.
-    return false;
+    return [];
   }
 }
 
@@ -117,6 +146,29 @@ function isInsideOpenPopover(target: Element, leaving = true): boolean {
 }
 
 /**
+ * Leva o foco a `target` ou, quando ele não o aceita mais (sumiu com o overlay em que estava), a quem abriu esse overlay, e
+ * assim por diante. Diz se alguém o aceitou.
+ */
+export function returnFocus(target: HTMLElement | null): boolean {
+  let next = target;
+  for (let hops = 0; next && hops < MAX_RETURN_HOPS; hops++) {
+    const doc = next.ownerDocument;
+    // O body não é destino: é onde o foco estava quando nada tinha o foco.
+    if (next !== doc.body && next.isConnected && !isInsideClosingPopover(next)) {
+      next.focus();
+      // `contains`: um elemento pode delegar o foco a um filho.
+      if (next.contains(doc.activeElement)) return true;
+    }
+    // A busca começa no próprio alvo: quem abriu pode ser o painel de outro overlay (um clique num texto dele foca
+    // o host), e começar no pai pulava esse painel.
+    let owner: HTMLElement | null = next;
+    while (owner && !returns.has(owner)) owner = owner.parentElement;
+    next = owner ? (returns.get(owner) ?? null) : null;
+  }
+  return false;
+}
+
+/**
  * Prende o foco em `container` enquanto um overlay modal está aberto e devolve a função que o libera. A Popover
  * API não aplica `inert` ao resto da página, então o trap cobre o que `inert` cobriria: Tab e Shift+Tab ciclam
  * entre os focáveis do container, foco que escapa volta para onde estava (o último elemento focado no container; se
@@ -132,7 +184,7 @@ function isInsideOpenPopover(target: Element, leaving = true): boolean {
  * página, ficou `disabled`, entrou em `inert`, deixou de ser desenhado) vai para o container, nunca para outro
  * controle; se o elemento estava num popover por cima (um botão de toast), volta para onde estava. Um Esc com o foco no
  * body (depois de um blur() do app, de um clique no texto de um toast) é entregue ao container, salvo se o app já o
- * cancelou ou com um popover `auto` aberto, que o navegador fecha com ele.
+ * cancelou ou com um popover `auto` aberto por cima, que o navegador fecha com ele.
  *
  * Ao liberar, o foco volta a `returnTo` num microtask, e só se ainda estiver no container ou sem dono (`body`): um
  * framework que refoca ao fim da própria atualização o elemento focado antes dela (o React, a cada commit) desfaria
@@ -231,12 +283,12 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
 
   // Um Esc com o foco no body (um blur() do app, um clique no texto de um toast) não passa pelo container, que é quem o
   // trata: o trap o entrega como se a tecla fosse dele, e os listeners do app no host valem igual. Fica de fora o que o
-  // app já cancelou e o de um popover `auto` aberto (um menu), que o navegador fecha com esse mesmo Esc. O evento
-  // entregue passa por aqui de novo, com o container como alvo, e segue.
+  // app já cancelou e o de um popover `auto` aberto por cima (um menu), que o navegador fecha com esse mesmo Esc. O
+  // evento entregue passa por aqui de novo, com o container como alvo, e segue.
   const handleEscape = (event: KeyboardEvent): void => {
     const active = doc.activeElement;
     if (event.target === container || (active && active !== doc.body)) return;
-    if (event.defaultPrevented || event.isComposing || hasLightDismissOpen(doc)) return;
+    if (event.defaultPrevented || event.isComposing || hasPopoverAbove(container)) return;
     event.preventDefault();
     event.stopPropagation();
     container.dispatchEvent(
@@ -450,20 +502,7 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
       if (active && active !== doc.body && !container.contains(active)) return;
       // O container voltou a ter um trap (reaberto no mesmo passo): o foco é dele.
       if (stack.some((other) => other.container === container)) return;
-      let target: HTMLElement | null = returnTo;
-      for (let hops = 0; target && hops < MAX_RETURN_HOPS; hops++) {
-        // O body não é destino: é onde o foco estava quando nada tinha o foco.
-        if (target !== doc.body && target.isConnected && !isInsideClosingPopover(target)) {
-          target.focus();
-          // `contains`: um elemento pode delegar o foco a um filho.
-          if (target.contains(doc.activeElement)) return;
-        }
-        // A busca começa no próprio alvo: quem abriu pode ser o painel de outro overlay (um clique num texto dele foca
-        // o host), e começar no pai pulava esse painel.
-        let owner: HTMLElement | null = target;
-        while (owner && !returns.has(owner)) owner = owner.parentElement;
-        target = owner ? (returns.get(owner) ?? null) : null;
-      }
+      if (returnFocus(returnTo)) return;
       // Ninguém aceitou o foco (quem abriu saiu da página junto com o fechamento). Com outro overlay embaixo o foco
       // vai para ele: no body, com um modal aberto, o teclado ficava sem dono e o Esc não chegava ao diálogo. Sem
       // overlay embaixo fica como no <dialog> nativo, e o app escolhe o destino.

@@ -346,6 +346,23 @@
   }
 
   /*
+   * Para o navegador, um campo atrás do cabeçalho ou do rodapé presos já está à vista, e o Tab parava nele sem rolar o
+   * painel. O scroll-padding (dialog e drawer) diz o espaço das duas faixas, medido pelo componente. Numa janela baixa,
+   * em que elas rolam com o corpo (--ark-panel-stick), fica só a folga.
+   */
+  ark-dialog,
+  ark-drawer {
+    scroll-padding-block: max(0.5rem, var(--ark-panel-header, 0px) + 0.5rem + var(--ark-panel-stick, 0px))
+      max(0.5rem, var(--ark-panel-footer, 0px) + 0.5rem + var(--ark-panel-stick, 0px));
+  }
+
+  /* Um controle das próprias faixas está sempre à vista. Com a margem, o Chromium e o WebKit rolavam o painel para o tirar
+     de trás delas: um diálogo de texto longo, com o foco inicial no botão do rodapé, abria no meio do texto. */
+  :is(ark-dialog, ark-drawer):has(> :is([data-ark-chrome="header"], [slot="footer"], [slot="actions"]):focus-within) {
+    scroll-padding-block: 0;
+  }
+
+  /*
    * O rodapé do usuário: fim da coluna, sticky no fundo do painel rolável,
    * ações à direita. Com altura sobrando (height/full) o margin-top auto o
    * empurra para o fundo.
@@ -471,11 +488,14 @@
    * Coluna flex rolável: o ark-input próprio fica sticky no topo, os itens do
    * usuário e os cabeçalhos de grupo (nós próprios ao fim do host) se ordenam
    * por `order`, e a mensagem de vazio vai por último. O display fica aqui
-   * pelo mesmo motivo do ark-dialog.
+   * pelo mesmo motivo do ark-dialog. O scroll-padding é a altura do campo preso
+   * (o ark-input e o recuo em volta dele, abaixo): sem ele, a opção escolhida
+   * com a seta para cima parava atrás do campo.
    */
   ark-command-palette {
     display: flex;
     flex-direction: column;
+    scroll-padding-top: calc(var(--ark-size-md) + 1.25rem);
   }
 
   ark-command-palette:not([data-ark-state]) {

@@ -42,7 +42,7 @@ export function setArkLocale(lang: string | null | undefined, localeJson?: strin
   if (typeof localeJson === "string") {
     const parsed: unknown = localeJson.trim() ? JSON.parse(localeJson) : undefined;
     if (parsed !== undefined && (parsed === null || typeof parsed !== "object" || Array.isArray(parsed))) {
-      throw new TypeError("setArkLocale: localeJson precisa ser um objeto JSON");
+      throw new TypeError("setArkLocale: localeJson must be a JSON object");
     }
     strings = parsed as Record<string, unknown> | undefined;
   } else if (localeJson && typeof localeJson === "object") {

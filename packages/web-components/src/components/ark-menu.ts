@@ -4,6 +4,7 @@ import { ArkMenuGroup } from "./ark-menu-group";
 import { ArkMenuItem } from "./ark-menu-item";
 import { forTarget, isForTarget, nameByTrigger, watchForTarget } from "./for-target";
 import { HTMLElementBase } from "./html-element-base";
+import { noteReturn } from "./return-focus";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 
@@ -228,6 +229,7 @@ export class ArkMenu extends HTMLElementBase {
     this.trigger?.setAttribute("aria-expanded", open ? "true" : "false");
 
     if (open) {
+      noteReturn(this, this.trigger);
       this.place();
       this.focusItem(this.enabledItems()[0]);
       const focused = document.activeElement;
@@ -354,6 +356,7 @@ export class ArkMenu extends HTMLElementBase {
     next.setAttribute("aria-expanded", this.isOpen ? "true" : "false");
     next.setAttribute("aria-controls", this.id);
     nameByTrigger(this, next);
+    if (this.isOpen) noteReturn(this, next);
     next.addEventListener("click", this.handleTriggerClick);
     next.addEventListener("keydown", this.handleTriggerKeydown);
     next.addEventListener("pointerdown", this.handleTriggerPointerdown);

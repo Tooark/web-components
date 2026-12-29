@@ -344,6 +344,16 @@ function createInstance(element: HTMLElement, options: InternalOptions): ArkWysi
   };
 
   const editorProps = (): EditorOptions["editorProps"] => ({
+    handleDOMEvents: {
+      // O ProseMirror cancela todo Esc dado no texto, também o que ninguém usou, e um Esc cancelado não fecha a paleta de
+      // cor aberta pelo mouse nem o diálogo em volta. Aqui ele só é cancelado quando uma extensão o usa. Continuam com o
+      // ProseMirror, que os ignora, o da leitura e o que encerra uma composição (IME; no Safari, só com o keyCode 229).
+      keydown: (view, event) => {
+        if (event.key !== "Escape" || !view.editable || event.isComposing || event.keyCode === 229) return false;
+        if (view.someProp("handleKeyDown", (handle) => handle(view, event))) event.preventDefault();
+        return true;
+      }
+    },
     // O Tiptap já põe role="textbox" no conteúdo editável; o nome acessível vai junto, só quando o app dá um.
     ...(options.label ? { attributes: { "aria-label": options.label } } : {}),
     handlePaste: (view, { clipboardData: data }) => {

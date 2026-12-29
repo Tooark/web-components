@@ -18,11 +18,15 @@ export type {
 export {
   closePopover,
   focusableElements,
+  hasPopoverAbove,
   isPopoverOpen,
   isScrollLocked,
   lockScroll,
+  markPopoversBelow,
   openPopover,
   positionAnchored,
+  returnFocus,
+  setFocusReturn,
   trapFocus,
   unlockScroll
 } from "./overlay";
