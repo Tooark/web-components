@@ -663,7 +663,7 @@ export class ArkCommandPalette extends HTMLElementBase {
     this.setAttribute("popover", "manual");
     this.setAttribute("role", "dialog");
     this.setAttribute("aria-modal", "true");
-    this.setAttribute("tabindex", "-1");
+    if (!this.hasAttribute("tabindex")) this.setAttribute("tabindex", "-1");
     const label = this.getAttribute("label");
     if (label && this.getAttribute("aria-label") !== label) this.setAttribute("aria-label", label);
     // A lista tem o nome da paleta: o leitor de tela a cita ao entrar nas opções.

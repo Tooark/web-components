@@ -321,6 +321,9 @@ export class ArkClock extends HTMLElementBase {
       labelEl.setAttribute("aria-hidden", "true");
 
       const list = document.createElement("div");
+      // A parada do Tab de uma coluna é uma opção. O Firefox põe na ordem toda área que rola, e a coluna virava uma parada a
+      // mais, em que as setas não mudam a hora.
+      list.tabIndex = -1;
       list.setAttribute("role", "listbox");
       list.setAttribute("aria-label", label);
       // A folga de 2 px (e a margem que a compensa) deixa o anel de foco inteiro: a rolagem recorta o que passa da borda.

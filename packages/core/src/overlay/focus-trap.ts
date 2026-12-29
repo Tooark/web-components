@@ -1,8 +1,8 @@
 // Focus trap para overlays modais abertos pela Popover API, que não aplica
 // `inert` ao resto da página: o trap cobre teclado e ponteiro no lugar dele.
 
-import { canHoldFocus, focusableElements } from "./focusable";
-import { isPopoverClosing } from "./popover";
+import { canHoldFocus, focusableElements, mayTakeFocus, tabRoute } from "./focusable";
+import { isPopoverClosing, isPopoverOpen } from "./popover";
 
 /** Opções do focus trap. */
 export type ArkFocusTrapOptions = {
@@ -60,8 +60,31 @@ function hasLightDismissOpen(doc: Document): boolean {
   }
 }
 
+/**
+ * Marca a página enquanto um painel aberto como popover prende o foco, e os painéis que ficaram embaixo de outro. O que
+ * acontece dentro de um iframe não passa por este documento, então o trap não cancela um clique nele: com a marca, o
+ * `components.css` tira do ponteiro os iframes de trás, e o clique cai na página, como em qualquer ponto de fora.
+ */
+function markModals(doc: Document): void {
+  const open = stack.map((trap) => trap.container).filter((el) => el.ownerDocument === doc && isPopoverOpen(el));
+  doc.documentElement.toggleAttribute("data-ark-modal", open.length > 0);
+  open.forEach((el, index) => {
+    el.toggleAttribute("data-ark-covered", index < open.length - 1);
+  });
+}
+
+/** O elemento focado, também dentro de um shadow root aberto. */
+function deepActiveElement(doc: Document): Element | null {
+  let active = doc.activeElement;
+  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  return active;
+}
+
 /** Limite da subida pela cadeia de `returnTo`, contra um ciclo entre dois overlays que se abrem um ao outro. */
 const MAX_RETURN_HOPS = 8;
+
+/** Quantas vezes seguidas o foco é tirado de um iframe da página: com um que o retoma sempre, a disputa não teria fim. */
+const MAX_FRAME_PULLS = 3;
 
 /** O alvo está num popover na saída do `closePopover`: ainda `:popover-open`, só até a animação acabar. */
 function isInsideClosingPopover(target: Element): boolean {
@@ -99,6 +122,9 @@ function isInsideOpenPopover(target: Element, leaving = true): boolean {
  * entre os focáveis do container, foco que escapa volta para onde estava (o último elemento focado no container; se
  * ele saiu, `initial`; se ele não aceita o foco agora, ou sem nenhum dos dois, o próprio container), e eventos de
  * ponteiro iniciados fora são cancelados na captura antes de chegar ao alvo (e reportados em `onOutsidePointer`).
+ * Quem leva o foco de uma parada à outra é o navegador, que conhece as que não se veem daqui (um shadow root, uma área
+ * que rola, um iframe); o trap só age na ponta do container, ou quando o Tab o tira de lá, e dá a volta. Um iframe da
+ * página não recebe o ponteiro nem fica com o foco enquanto o container, aberto como popover, está por cima.
  * Popovers abertos por cima (menu, tooltip, toaster) ficam fora do trap: são o próprio overlay em uso; um que está na
  * saída do `closePopover` ainda recebe o ponteiro, mas já não segura o foco. Traps aninhados empilham: só o mais
  * recente escuta, e o container de um trap de baixo (o diálogo que abriu este) não conta como popover por cima, nem
@@ -146,6 +172,11 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
   let lastFocused: HTMLElement | null = null;
   // O elemento focado num popover por cima (o botão de um toast), enquanto o foco está nele.
   let aboveFocused: HTMLElement | null = null;
+  // De onde o foco pode sair do container sem que o trap veja a tecla chegar ao fim: um Tab que ficou com o navegador, ou
+  // um iframe do container, cujo teclado é do documento dele e não diz o sentido (sem `back`).
+  let leaving: { from: Element; back?: boolean } | null = null;
+  // Vezes em que o foco foi tirado de um iframe da página desde a última tecla.
+  let framePulls = 0;
 
   // Foca um elemento do container e diz se o foco ficou lá dentro: `focus()` não faz nada num elemento desabilitado
   // ou sem caixa, e nesse caso nenhum focusin avisaria que o foco continua fora.
@@ -166,6 +197,38 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
     focusContainer();
   };
 
+  // Foca um destino do Tab e diz se o foco andou: numa área que rola, só o navegador sabe se ela o aceita.
+  const enter = (el: HTMLElement): boolean => {
+    const before = deepActiveElement(doc);
+    el.focus();
+    const active = deepActiveElement(doc);
+    if (active === el || active !== before) return true;
+    if (!(el instanceof HTMLIFrameElement)) return false;
+    // O Firefox ignora o focus() num iframe de outra origem enquanto trata uma tecla. Depois dela, aceita.
+    setTimeout(() => {
+      if (listening) el.focus();
+    });
+    return true;
+  };
+
+  const follow = (candidates: HTMLElement[]): void => {
+    if (!candidates.some((el) => mayTakeFocus(el) && enter(el))) focusContainer();
+  };
+
+  // O foco apareceu fora do container. Levado por um Tab, ou saindo de um iframe do container, ele segue a volta a partir
+  // de onde estava: devolvê-lo para lá prendia o teclado na última parada. Em qualquer outro caso, volta para onde estava.
+  const bringBack = (): void => {
+    const exit = leaving;
+    leaving = null;
+    if (!exit) {
+      focusInside();
+      return;
+    }
+    // De um iframe só se sabe que o foco saiu. Com parada adiante, o Tab teria ido a ela: foi o Shift+Tab.
+    const back = exit.back ?? tabRoute(container, exit.from, false).open;
+    follow(tabRoute(container, exit.from, back).candidates);
+  };
+
   // Um Esc com o foco no body (um blur() do app, um clique no texto de um toast) não passa pelo container, que é quem o
   // trata: o trap o entrega como se a tecla fosse dele, e os listeners do app no host valem igual. Fica de fora o que o
   // app já cancelou e o de um popover `auto` aberto (um menu), que o navegador fecha com esse mesmo Esc. O evento
@@ -181,31 +244,33 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
     );
   };
 
-  // Tab e Shift+Tab ciclam; com o foco no container (ou fora) Tab vai ao primeiro e Shift+Tab ao último.
   const handleKeydown = (event: KeyboardEvent): void => {
+    framePulls = 0;
     if (event.key === "Escape") handleEscape(event);
+    // Anotado já na captura: um componente que segura a tecla (stopPropagation) não a deixa chegar ao handleTab.
+    const from = container.contains(doc.activeElement) ? deepActiveElement(doc) : null;
+    leaving = event.key === "Tab" && from ? { from, back: event.shiftKey } : null;
+  };
+
+  // O Tab é decidido na volta do evento, depois de quem está no container: um menu que fecha com ele já devolveu o foco ao
+  // gatilho, e um editor que o usa para recuar o texto já o cancelou. Enquanto há parada adiante, o Tab é do navegador; na
+  // ponta o foco dá a volta. Com o foco no container, o Shift+Tab vai ao último; fora dele, os dois vão à ponta.
+  const handleTab = (event: KeyboardEvent): void => {
     if (event.key !== "Tab") return;
+    leaving = null;
+    if (event.defaultPrevented) return;
     const active = doc.activeElement;
     // Foco num popover aberto por cima (um menu do próprio overlay): o Tab é dele.
     if (active instanceof Element && !container.contains(active) && owns(active, false)) return;
 
-    const list = focusableElements(container);
-    if (list.length === 0) {
-      event.preventDefault();
-      focusContainer();
+    const from = deepActiveElement(doc);
+    const { open, candidates } = tabRoute(container, from, event.shiftKey);
+    if (open) {
+      leaving = from && { from, back: event.shiftKey };
       return;
     }
-
-    const index = active instanceof HTMLElement ? list.indexOf(active) : -1;
-    if (event.shiftKey) {
-      if (index <= 0) {
-        event.preventDefault();
-        list[list.length - 1].focus();
-      }
-    } else if (index === -1 || index === list.length - 1) {
-      event.preventDefault();
-      list[0].focus();
-    }
+    event.preventDefault();
+    follow(candidates);
   };
 
   const handleFocusIn = (event: FocusEvent): void => {
@@ -213,10 +278,31 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
     if (target instanceof HTMLElement && target !== container && container.contains(target)) {
       lastFocused = target;
       aboveFocused = null;
+      leaving = null;
       return;
     }
     if (owns(target, false)) aboveFocused = target instanceof HTMLElement && target !== container ? target : null;
-    else focusInside();
+    else bringBack();
+  };
+
+  // O foco entrou num iframe, e nenhum focusin avisa: o Chromium e o WebKit dão o `blur` da janela, o Firefox um focusout
+  // sem destino. Num iframe do container, o trap anota de onde ele vai sair; um da página, clicado antes ou que toma o
+  // foco por script, deixava o teclado e o Esc fora do overlay.
+  const handleFrame = (): void => {
+    const active = doc.activeElement;
+    const frame = deepActiveElement(doc);
+    if (!listening || !(frame instanceof HTMLIFrameElement)) return;
+    if (container.contains(active)) {
+      lastFocused = active as HTMLElement;
+      leaving = { from: frame };
+    } else if (!owns(active, false)) {
+      // Num timer: durante o blur da janela o Chromium e o WebKit aceitam o focus(), mas deixam o teclado no iframe.
+      setTimeout(() => {
+        if (!listening || doc.activeElement !== active || framePulls >= MAX_FRAME_PULLS) return;
+        framePulls++;
+        bringBack();
+      });
+    }
   };
 
   // O elemento focado deixou de aceitar o foco com o trap ativo: saiu da página ou deixou de ser desenhado (o botão
@@ -244,7 +330,10 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
   const handleFocusOut = (event: FocusEvent): void => {
     const target = event.target;
     if (event.relatedTarget || !(target instanceof HTMLElement)) return;
-    queueMicrotask(() => recover(target));
+    queueMicrotask(() => {
+      handleFrame();
+      recover(target);
+    });
   };
 
   const removals = new MutationObserver(() => {
@@ -299,8 +388,10 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
     activate(): void {
       listening = true;
       doc.addEventListener("keydown", handleKeydown, true);
+      doc.addEventListener("keydown", handleTab);
       doc.addEventListener("focusin", handleFocusIn, true);
       doc.addEventListener("focusout", handleFocusOut, true);
+      doc.defaultView?.addEventListener("blur", handleFrame);
       // O documento inteiro: um popover por cima fica fora do container. O container vai à parte porque pode estar num
       // shadow root, que o documento não observa.
       removals.observe(container, { childList: true, subtree: true });
@@ -310,10 +401,13 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
     pause(): void {
       listening = false;
       doc.removeEventListener("keydown", handleKeydown, true);
+      doc.removeEventListener("keydown", handleTab);
       doc.removeEventListener("focusin", handleFocusIn, true);
       doc.removeEventListener("focusout", handleFocusOut, true);
+      doc.defaultView?.removeEventListener("blur", handleFrame);
       removals.disconnect();
       aboveFocused = null;
+      leaving = null;
       if (!gesture) unbindPointer();
     },
     restore: focusInside
@@ -323,6 +417,7 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
   stack[stack.length - 1]?.pause();
   stack.push(trap);
   trap.activate();
+  markModals(doc);
 
   const initial = options.initial;
   if (initial === container) {
@@ -346,6 +441,8 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
     const wasTop = index === stack.length - 1;
     if (index >= 0) stack.splice(index, 1);
     if (wasTop) stack[stack.length - 1]?.activate();
+    container.removeAttribute("data-ark-covered");
+    markModals(doc);
 
     // Depois da atualização em curso do framework, e só se o foco não foi levado a outro lugar nesse meio tempo.
     queueMicrotask(() => {

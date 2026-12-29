@@ -696,7 +696,35 @@ function completionExtensions(
 // Tab recua e Shift+Tab desfaz. A saída por teclado é do próprio CodeMirror: Esc arma o tab-focus mode por dois
 // segundos (o Tab seguinte só move o foco) e Ctrl+M, do keymap padrão, alterna o modo de vez.
 function tabExtensions(on: boolean): Extension {
-  return on ? keymap.of([indentWithTab]) : [];
+  return on ? [keymap.of([indentWithTab]), escapeInPanel()] : [];
+}
+
+/** Tempo que o Esc deixa o Tab solto, em ms: o do próprio CodeMirror. */
+const TAB_FREE_MS = 2000;
+
+// Num painel que o Esc fecha (diálogo, gaveta, popover), quem quer sair do editor com Esc e Tab fechava o painel no
+// caminho. Ali o primeiro Esc só solta o Tab; o segundo, com ele ainda solto, segue para o painel. Um Esc que a lista de
+// sugestões, a busca ou a seleção usou não chega aqui: os keymaps vêm antes.
+function escapeInPanel(): Extension {
+  let freeUntil = 0;
+  return [
+    // Outra tecla volta a prender o Tab, como no CodeMirror, e o Esc depois dela é de novo o primeiro.
+    EditorView.domEventObservers({
+      keydown(event) {
+        if (event.key !== "Escape") freeUntil = 0;
+      }
+    }),
+    EditorView.domEventHandlers({
+      keydown(event, view) {
+        if (event.key !== "Escape" || event.isComposing || view.state.readOnly || Date.now() < freeUntil) return false;
+        if (!view.dom.closest('[popover], dialog, [role="dialog"], [role="alertdialog"]')) return false;
+        freeUntil = Date.now() + TAB_FREE_MS;
+        view.setTabFocusMode(TAB_FREE_MS);
+        event.stopPropagation();
+        return true;
+      }
+    })
+  ];
 }
 
 // Texto entre aspas, pontuação, ou o resto (número, true, false, null).

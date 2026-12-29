@@ -18,6 +18,16 @@
     isolation: isolate;
   }
 
+  /* ---------- Painel aberto: os iframes de trás ficam fora do ponteiro ---------- */
+
+  /* O que acontece num iframe não passa pelo documento da página: o focus trap não cancelava um clique nele, e o conteúdo
+     de trás de um diálogo respondia. As marcas são do trapFocus: na raiz, com um painel aberto, e no painel que ficou
+     embaixo de outro. O clique cai no que está atrás do iframe, e vale como um clique fora do painel. */
+  :root[data-ark-modal] iframe:not(:popover-open iframe),
+  [data-ark-covered] iframe:not([data-ark-covered] :popover-open iframe) {
+    pointer-events: none;
+  }
+
   /* ---------- ark-input: grid label / campo / mensagem ---------- */
 
   ark-input {
