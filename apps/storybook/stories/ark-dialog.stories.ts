@@ -386,7 +386,10 @@ export const FocusLeavesTheClosingDialog = {
     await userEvent.click(canvas.getByText("Abrir"));
     await expect(document.activeElement).toBe(next);
 
+    // A saída do primeiro fica parada até o fim das checagens: sob carga ela terminava antes delas.
     first.close();
+    const leaving = first.getAnimations();
+    for (const animation of leaving) animation.pause();
     second.show();
     const field = second.querySelector("input");
     await waitFor(() => expect(document.activeElement === field).toBe(true));
@@ -396,6 +399,7 @@ export const FocusLeavesTheClosingDialog = {
     next.focus();
     await expect(document.activeElement).toBe(field);
 
+    for (const animation of leaving) animation.play();
     await closed(first);
     await expect(document.activeElement).toBe(field);
     second.close();

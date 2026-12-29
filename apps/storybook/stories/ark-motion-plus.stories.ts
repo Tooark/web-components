@@ -45,12 +45,13 @@ const tick = (ms: number): Promise<void> => new Promise((resolve) => window.setT
 const nextFrame = (): Promise<number> => new Promise((resolve) => requestAnimationFrame(resolve));
 
 // Estado que só existe durante uma animação curta. O waitFor olha a cada 50 ms e, com a máquina ocupada, chega depois
-// do fim; aqui a leitura é quadro a quadro, desde o primeiro.
+// do fim. Aqui a leitura é quadro a quadro, e a primeira não espera o quadro, que também pode chegar depois do fim.
 const seenInMotion = async (check: () => boolean): Promise<boolean> => {
   const limit = performance.now() + 10_000;
+  await tick(0);
   while (performance.now() < limit) {
-    await nextFrame();
     if (check()) return true;
+    await nextFrame();
   }
   return false;
 };
@@ -423,6 +424,16 @@ export const Swipe = {
     const box = card.getBoundingClientRect();
     const x0 = box.left + box.width / 2;
     const y0 = box.top + box.height / 2;
+    // Cartão parado, para o gesto seguinte não começar no meio do retorno: a lib grava `transform: none` inline já no
+    // começo dele, então o fim é não haver mais animação.
+    const atRest = (): Promise<void> =>
+      waitFor(
+        () => {
+          expect(card.getAnimations()).toHaveLength(0);
+          expect(card.style.transform).toBe("none");
+        },
+        { timeout: 10_000 }
+      );
 
     expect(card.style.touchAction).toBe("pan-y");
 
@@ -441,9 +452,9 @@ export const Swipe = {
     pointer(card, "pointermove", x0 + 21, y0);
     pointer(card, "pointerup", x0 + 21, y0);
     expect(status.textContent).toBe("Arraste o cartão para os lados");
-    // O retorno parte de onde o cartão foi solto; ao terminar a lib grava `transform: none` inline.
+    // O retorno parte de onde o cartão foi solto.
     expect(await seenInMotion(() => offset(card).x > 0)).toBe(true);
-    await waitFor(() => expect(card.style.transform).toBe("none"));
+    await atRest();
 
     // Distância acima do threshold (48px) com velocidade baixa: swipe para a direita.
     pointer(card, "pointerdown", x0, y0);
@@ -453,7 +464,7 @@ export const Swipe = {
     pointer(card, "pointermove", x0 + 81, y0);
     pointer(card, "pointerup", x0 + 81, y0);
     expect(status.textContent).toMatch(/^Swipe → #1 \(delta 81px, \d+px\/s\)$/);
-    await waitFor(() => expect(card.style.transform).toBe("none"));
+    await atRest();
 
     // Abaixo do threshold mas rápido (>= 500px/s): swipe para a esquerda pela velocidade.
     pointer(card, "pointerdown", x0, y0);
@@ -461,7 +472,7 @@ export const Swipe = {
     pointer(card, "pointermove", x0 - 40, y0);
     pointer(card, "pointerup", x0 - 40, y0);
     expect(status.textContent).toMatch(/^Swipe ← #2 \(delta -40px, -\d+px\/s\)$/);
-    await waitFor(() => expect(card.style.transform).toBe("none"));
+    await atRest();
 
     // O mesmo gesto num pointercancel: o navegador assumiu o ponteiro para rolar a página e ninguém soltou nada. O
     // cartão volta ao lugar sem swipe.
@@ -471,7 +482,7 @@ export const Swipe = {
     expect(card.style.transform).toBe("translateX(-24px)");
     pointer(card, "pointercancel", x0 - 40, y0);
     expect(status.textContent).toMatch(/#2 /);
-    await waitFor(() => expect(card.style.transform).toBe("none"), { timeout: 10_000 });
+    await atRest();
 
     // Rápido, mas parado antes de soltar: a velocidade do último movimento já não vale.
     pointer(card, "pointerdown", x0, y0);
@@ -480,7 +491,7 @@ export const Swipe = {
     pass(160);
     pointer(card, "pointerup", x0 - 40, y0);
     expect(status.textContent).toMatch(/#2 /);
-    await waitFor(() => expect(card.style.transform).toBe("none"), { timeout: 10_000 });
+    await atRest();
 
     // Ponteiro não primário não inicia gesto.
     pointer(card, "pointerdown", x0, y0, { isPrimary: false });
