@@ -92,6 +92,8 @@ export interface ArkLocale {
   noResults: string;
   /** Quantas opções a busca deixou (anunciado pelo ark-combobox); `{count}` dá lugar ao número. */
   resultCount: string;
+  /** Rótulo do botão que abre a lista de opções (ark-combobox). */
+  showOptions: string;
   /** Nome do landmark do ark-breadcrumb quando ele não tem `label`. */
   breadcrumb: string;
   /** Rótulo do botão de remover de um ark-badge com `removable`; `{label}` é o texto do badge. */
