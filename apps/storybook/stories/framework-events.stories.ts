@@ -50,8 +50,8 @@ import { createApp, h, nextTick, shallowRef } from "vue";
 import { expectOwnFieldEvents } from "./field-events";
 
 // O que os wrappers React e Vue entregam ao app: só o evento do próprio elemento, uma vez, também com a tela escondida
-// por um <Suspense>; e uma prop que volta a `undefined` some, como numa tag nativa. O par do Angular está em
-// framework-angular.stories.ts.
+// por um <Suspense>; e uma prop que volta a `undefined` some, como numa tag nativa. Também a tag crua montada antes do
+// registro. O par do Angular está em framework-angular.stories.ts.
 const meta = {
   title: "Integration/Framework Events",
   // Só testes (não há o que ver): rodam na suíte, mas ficam fora da barra lateral e da página de docs.
@@ -255,6 +255,66 @@ export const ReactSelectOnceBeforeRegistration = {
     (host.querySelector("ark-command-palette") as HTMLElement & { show(): void }).show();
     await userEvent.click(await within(canvasElement).findByRole("option", { name: "Alpha" }));
     await waitFor(() => expect(log).toEqual(['ark-command-palette:{"value":"a"}']));
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+/** Uma tag ainda sem registro, com a classe de uma já registrada. Uma classe só se registra uma vez: daí a subclasse. */
+function lateTag(tag: string): { name: string; define(): void } {
+  let run = 1;
+  while (customElements.get(`${tag}-late-${run}`)) run++;
+  const name = `${tag}-late-${run}`;
+  const Registered = customElements.get(tag) as CustomElementConstructor;
+  return { name, define: () => customElements.define(name, class extends Registered {}) };
+}
+
+// A mesma primeira tela com a tag crua, sem o wrapper, que é o que o README da raiz promete a quem registra depois de
+// montar: a lista gravada como propriedade (JavaScript direto e `.prop` do Vue) ou como texto JSON (React) aparece, e o
+// diálogo com `open` falso fica fechado. O binding comum dos dois grava texto numa tag desconhecida, e aí a lista já se
+// perdeu quando o elemento chega.
+export const RawTagBeforeRegistration = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const select = lateTag("ark-select");
+    const dialog = lateTag("ark-dialog");
+
+    const plain = mountPoint(canvasElement);
+    const plainSelect = document.createElement(select.name);
+    const plainDialog = document.createElement(dialog.name);
+    Object.assign(plainSelect, { ariaLabel: "Unidade", options: OPTIONS });
+    Object.assign(plainDialog, { ariaLabel: "Aviso", open: false });
+    plain.append(plainSelect, plainDialog);
+
+    const vue = mountPoint(canvasElement);
+    const app = createApp({
+      render: () => [
+        h(select.name, { "aria-label": "Unidade", ".options": OPTIONS }),
+        h(dialog.name, { "aria-label": "Aviso", ".open": false })
+      ]
+    });
+    app.config.warnHandler = (message) => errors.push(message);
+    app.mount(vue);
+
+    const react = mountPoint(canvasElement);
+    const root = reactRoot(
+      react,
+      errors
+    )([
+      createElement(select.name, { key: "select", "aria-label": "Unidade", options: JSON.stringify(OPTIONS) }),
+      createElement(dialog.name, { key: "dialog", "aria-label": "Aviso", open: false })
+    ]);
+
+    await expect(canvasElement.querySelector("select")).toBeNull();
+    select.define();
+    dialog.define();
+    for (const [way, host] of Object.entries({ plain, vue, react })) {
+      const values = Array.from(host.querySelectorAll("option"), (option) => option.value);
+      const open = host.querySelector(dialog.name)?.matches(":popover-open");
+      await expect({ way, values, open }).toEqual({ way, values: ["dias", "semanas"], open: false });
+    }
+    app.unmount();
     root.unmount();
     await expect(errors).toEqual([]);
   }

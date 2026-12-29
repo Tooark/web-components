@@ -1,5 +1,6 @@
 import { type ArkSize, type ArkTreeItemIcon, coerceBooleanAttr } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -59,6 +60,10 @@ export class ArkTreeItem extends HTMLElementBase {
   private labelEl: HTMLSpanElement | null = null;
   /** Ícone próprio de pasta ou arquivo: criado só quando a árvore ou o item o pedem. */
   private iconEl: HTMLSpanElement | null = null;
+  /** A linha e o que ela mostra voltam ao início quando o app troca os subitens de uma vez. */
+  private readonly ownNodes = new OwnNodes(this, () => ({
+    start: [this.rowEl, this.toggleEl, this.checkEl, this.iconEl, this.labelEl]
+  }));
   /** Ícones em uso no chevron e na caixa: trocar o innerHTML sem mudança geraria mutações sem fim no observer da árvore. */
   private toggleIcon = "";
   private checkIcon = "";
@@ -85,6 +90,12 @@ export class ArkTreeItem extends HTMLElementBase {
     if (!this.id) this.id = `ark-tree-item-${++itemSeq}`;
     if (!this.rowEl) this.render();
     this.updateAppearance();
+    // No fim, para as partes que o render() insere não chamarem o observer de cada item de uma árvore grande.
+    this.ownNodes.connect();
+  }
+
+  disconnectedCallback(): void {
+    this.ownNodes.disconnect();
   }
 
   attributeChangedCallback(): void {

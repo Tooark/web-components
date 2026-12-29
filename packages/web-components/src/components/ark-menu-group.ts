@@ -1,5 +1,6 @@
 import type { ArkSize } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -23,6 +24,8 @@ export class ArkMenuGroup extends HTMLElementBase {
   private syncingClass = false;
   /** Rótulo visível (nó próprio), presente só com `label`. */
   private labelEl: HTMLDivElement | null = null;
+  /** O rótulo volta ao início quando o app troca os itens do grupo de uma vez. */
+  private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.labelEl] }));
   /** O `aria-labelledby` do host foi escrito pelo componente (aponta para o rótulo próprio). */
   private ownLabelledBy = false;
 
@@ -32,7 +35,12 @@ export class ArkMenuGroup extends HTMLElementBase {
 
   connectedCallback(): void {
     upgradeProperties(this);
+    this.ownNodes.connect();
     this.updateAppearance();
+  }
+
+  disconnectedCallback(): void {
+    this.ownNodes.disconnect();
   }
 
   attributeChangedCallback(name: string): void {

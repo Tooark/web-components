@@ -7,6 +7,7 @@ import {
   prefersReducedMotion,
   resolveLocale
 } from "@tooark/core";
+import { OwnNodes } from "../components/own-nodes";
 import type { ArkElementClass } from "../register-elements";
 import { ArkStep } from "./ark-step";
 import { releaseGroupAttrs, stampGroupAttr } from "./group-attrs";
@@ -53,6 +54,8 @@ export class ArkStepper extends HTMLElementBase {
   private prevEl: HTMLButtonElement | null = null;
   private playEl: HTMLButtonElement | null = null;
   private nextEl: HTMLButtonElement | null = null;
+  /** Os botões voltam ao fim quando o app troca os passos de uma vez. */
+  private readonly ownNodes = new OwnNodes(this, () => ({ end: [this.controlsEl] }));
   private timer: ReturnType<typeof setInterval> | null = null;
   /** Reproduzindo (o app ou a pessoa apertou reproduzir, ou `autoplay-ms` começou sozinho). */
   private playing = false;
@@ -102,6 +105,7 @@ export class ArkStepper extends HTMLElementBase {
     upgradeProperties(this);
     this.listenToHold();
     followArkLocale(this);
+    this.ownNodes.connect();
     if (!this.observer) {
       // Passos que entram ou saem (frameworks) e um status trocado num passo.
       this.observer = new MutationObserver(() => this.syncSteps());
@@ -119,6 +123,7 @@ export class ArkStepper extends HTMLElementBase {
   }
 
   disconnectedCallback(): void {
+    this.ownNodes.disconnect();
     unfollowArkLocale(this);
     this.observer?.disconnect();
     this.observer = null;

@@ -230,15 +230,25 @@ export class ArkProgress extends HTMLElementBase {
     this.trackEl = track;
     this.barEl = bar;
     this.valueEl = value;
+    // Observa enquanto o elemento existir, na página ou fora dela.
+    new MutationObserver(() => this.restoreParts()).observe(this, { childList: true });
   }
 
-  // O anel vai antes do texto do valor, que fica por cima dele no centro (mesma célula da grid).
+  // Trocar o `slot="center"` do app com `replaceChildren` ou `innerHTML` tira junto o trilho, o anel e o valor. Nenhum
+  // deles recebe foco, então basta devolvê-los ao fim, na ordem de sempre, sem o OwnNodes.
+  private restoreParts(): void {
+    const parts = [this.trackEl, this.ringEl, this.valueEl].filter((part) => part !== null);
+    if (parts.some((part) => part.parentNode !== this)) this.append(...parts);
+  }
+
+  // O anel vai antes do texto do valor, que fica por cima dele no centro (mesma célula da grid). Com o valor fora do
+  // host, porque o app acabou de trocar os filhos, quem põe os dois no lugar é o restoreParts.
   private ensureRing(): SVGSVGElement {
     if (!this.ringEl) {
       const holder = document.createElement("div");
       holder.innerHTML = RING_SVG;
       const svg = holder.firstElementChild as SVGSVGElement;
-      this.insertBefore(svg, this.valueEl);
+      if (this.valueEl?.parentNode === this) this.insertBefore(svg, this.valueEl);
       this.ringEl = svg;
     }
     return this.ringEl;

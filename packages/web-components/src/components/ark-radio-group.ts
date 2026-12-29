@@ -3,6 +3,7 @@ import type { ArkElementClass } from "../register-elements";
 import { ArkRadio } from "./ark-radio";
 import { releaseGroupAttrs, stampGroupAttr } from "./group-attrs";
 import { HTMLElementBase } from "./html-element-base";
+import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import {
   noteAttributeWrite,
@@ -42,6 +43,8 @@ export class ArkRadioGroup extends HTMLElementBase {
   private syncingClass = false;
   private labelEl: HTMLSpanElement | null = null;
   private messageEl: HTMLParagraphElement | null = null;
+  /** Legenda e mensagem voltam ao início quando o app troca os rádios de uma vez. */
+  private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.labelEl, this.messageEl] }));
   /** Escrevendo `value` a partir dos rádios: o attributeChangedCallback não relê. */
   private syncingValue = false;
   /** Rádios já arrumados, para devolver os atributos a um que saiu do grupo. */
@@ -86,6 +89,7 @@ export class ArkRadioGroup extends HTMLElementBase {
   connectedCallback(): void {
     upgradeProperties(this);
     if (!this.labelEl) this.render();
+    this.ownNodes.connect();
     if (!this.observer) {
       // Rádios que entram ou saem (frameworks) e um `checked` gravado direto num rádio refazem o estado do grupo.
       // Um atributo que o grupo governa, regravado direto num rádio, também volta ao valor do grupo. O `checked` do
@@ -117,6 +121,7 @@ export class ArkRadioGroup extends HTMLElementBase {
   }
 
   disconnectedCallback(): void {
+    this.ownNodes.disconnect();
     this.observer?.disconnect();
     this.observer = null;
     this.resetForm?.removeEventListener("reset", this.handleFormReset);

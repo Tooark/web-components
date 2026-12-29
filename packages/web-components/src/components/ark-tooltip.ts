@@ -359,8 +359,13 @@ export class ArkTooltip extends HTMLElementBase {
       if (!this.ownBubble) {
         const bubble = document.createElement("div");
         bubble.setAttribute("data-ark-chrome", "bubble");
-        this.appendChild(bubble);
         this.ownBubble = bubble;
+      }
+      // Fora do host ao ser criado ou depois de o app trocar todos os filhos de uma vez. O navegador fechou o balão que
+      // saiu aberto, e o estado o acompanha: sem isso a dica não abriria mais.
+      if (this.ownBubble.parentNode !== this) {
+        if (this.isOpen) this.hide();
+        this.appendChild(this.ownBubble);
       }
       this.ownBubble.textContent = content;
       next = this.ownBubble;
