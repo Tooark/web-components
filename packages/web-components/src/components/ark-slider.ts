@@ -5,10 +5,12 @@ import {
   type ArkSliderMark,
   coerceBooleanAttr,
   getArkLocale,
+  resolveIntlLocale,
   resolveLocale
 } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
+import { intlFormat } from "./intl-format";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -302,12 +304,8 @@ export class ArkSlider extends HTMLElementBase {
   private formatValue(value: number): string {
     if (this.formatter) return this.formatter(value);
     // Número no idioma do componente (o `lang` dele, senão o de setArkLocale); `custom` usa o do navegador.
-    const lang = this.getAttribute("lang") || getArkLocale().lang || "en";
-    try {
-      return new Intl.NumberFormat(lang === "custom" ? undefined : lang).format(value);
-    } catch {
-      return String(value);
-    }
+    const lang = this.getAttribute("lang") || getArkLocale().lang;
+    return intlFormat(Intl.NumberFormat, lang === "custom" ? undefined : resolveIntlLocale(lang)).format(value);
   }
 
   private percent(value: number): number {

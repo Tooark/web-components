@@ -1267,7 +1267,9 @@ export const Timer = {
       imports: [ArkTimerComponent],
       template: `
         <ark-timer-wrapper label="Desafio" [duration]="2" [running]="true"
-          (arkTick)="onTick($event)" (arkExpire)="log.push('expire')"></ark-timer-wrapper>`
+          (arkTick)="onTick($event)" (arkExpire)="log.push('expire')"></ark-timer-wrapper>
+        <ark-timer-wrapper label="Prova" deadline="2026-01-01T00:00:00Z" [running]="true"
+          (arkExpire)="log.push('late')"></ark-timer-wrapper>`
     })(TimerHost);
 
     const { app, ref, host } = await mount(canvasElement, Host, errors);

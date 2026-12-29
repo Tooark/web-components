@@ -51,6 +51,22 @@ type PlacedEvent = DatedEvent & {
   columns: number;
 };
 
+/** A peça que tinha o foco, com o que basta para achar a equivalente depois de a agenda ser refeita. */
+type FocusSpot = {
+  /** O gancho da peça, ou o botão sem gancho (o número do dia, no mês). */
+  selector: string;
+  day: string | null;
+  name: string | null;
+  /** Posição entre as peças iguais do mesmo dia. */
+  index: number;
+};
+
+/** O dia (ISO) da célula, coluna ou linha em que a peça está; null fora delas. */
+const dayOf = (el: Element): string | null => el.closest("[data-date]")?.getAttribute("data-date") ?? null;
+
+/** O que distingue a peça das iguais a ela: o `id` do evento ou, sem ele, o nome lido (título e horário). */
+const nameOf = (el: Element): string | null => el.getAttribute("data-event-id") ?? el.getAttribute("aria-label");
+
 const HOUR_HEIGHT_PX = 48;
 const DEFAULT_EVENT_MINUTES = 60;
 /** Altura mínima do bloco de um evento: o alvo de clique da WCAG 2.5.8, com lugar para o título. */
@@ -341,8 +357,9 @@ export class ArkScheduler extends HTMLElementBase {
       container:
         "ark:flex ark:w-full ark:flex-col ark:rounded-lg ark:border ark:border-border ark:bg-surface ark:text-fg ark:shadow-sm",
       headerText: "ark:text-sm ark:font-semibold ark:text-fg",
+      // Anel só com o teclado: o foco fica no botão entre um período e outro, e com o mouse ele ficaria aceso.
       navButton:
-        "ark:rounded-md ark:border ark:border-border-strong ark:p-1 ark:text-fg-soft ark:transition ark:hover:bg-surface-muted ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-ring",
+        "ark:rounded-md ark:border ark:border-border-strong ark:p-1 ark:text-fg-soft ark:transition ark:hover:bg-surface-muted ark:focus:outline-none ark:focus-visible:ring-2 ark:focus-visible:ring-ring",
       mutedText: "ark:text-fg-muted",
       gridLine: "ark:border-border",
       columnBorder: "ark:border-border",
@@ -979,12 +996,43 @@ export class ArkScheduler extends HTMLElementBase {
     this.announcedPeriod = text;
   }
 
+  private captureFocus(): FocusSpot | null {
+    const active = (this.getRootNode() as Document | ShadowRoot).activeElement;
+    if (!active || !this.root?.contains(active)) return null;
+    const part = active.getAttribute("data-ark");
+    const selector = part ? `[data-ark="${part}"]` : "button:not([data-ark])";
+    const day = dayOf(active);
+    const peers = Array.from(this.root.querySelectorAll(selector)).filter((el) => dayOf(el) === day);
+    return { selector, day, name: nameOf(active), index: peers.indexOf(active) };
+  }
+
+  /**
+   * Devolve o foco à mesma peça da agenda nova: o mesmo botão do cabeçalho, o mesmo evento, o mesmo dia. No lugar de um
+   * evento que saiu fica o vizinho dele, e o que não tem equivalente (o "+N" do mês, na visão do dia) deixa o foco no
+   * botão da visão atual. Sem isto o foco caía no body a cada período, e o Enter seguinte não fazia nada.
+   */
+  private restoreFocus(root: HTMLElement, { selector, day, name, index }: FocusSpot): void {
+    const all = Array.from(root.querySelectorAll<HTMLElement>(selector));
+    const sameDay = all.filter((el) => dayOf(el) === day);
+    const target =
+      [sameDay[index], ...sameDay, ...all].find((el) => el && name !== null && nameOf(el) === name) ??
+      sameDay[Math.min(index, sameDay.length - 1)];
+    if (target) {
+      // Ele já estava à vista, e a rolagem da grade só volta ao lugar no próximo quadro: o navegador rolaria a página.
+      target.focus({ preventScroll: true });
+      return;
+    }
+    const view = root.querySelector<HTMLElement>(`[data-ark="scheduler-view-${this.view}"]`);
+    (view ?? root.querySelector<HTMLElement>('[data-ark="scheduler-today"]'))?.focus();
+  }
+
   private build(): void {
     if (!this.locale) this.locale = this.getLocale();
     const loc = this.locale;
     const palette = this.getPalette();
     const view = this.view;
 
+    const focused = this.captureFocus();
     this.root?.remove();
     this.nowLines = [];
 
@@ -1012,6 +1060,7 @@ export class ArkScheduler extends HTMLElementBase {
     container.appendChild(body);
     this.appendChild(container);
     this.root = container;
+    if (focused) this.restoreFocus(container, focused);
 
     // Motion: slide direcional ao navegar no período (tokens zeram a duração
     // quando o usuário pede movimento reduzido).

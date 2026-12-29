@@ -1617,13 +1617,13 @@ export type ArkTimerStyleOptions = {
   testid?: string;
   /** Duração da contagem regressiva: segundos, `mm:ss` ou `hh:mm:ss`. Sem ela (e sem `deadline`), conta para cima. */
   duration?: number | string;
-  /** Fim da contagem como hora absoluta (ISO), para sincronizar com o servidor; vence `duration`. */
+  /** Fim da contagem como hora absoluta (ISO), para sincronizar com o servidor; vence `duration`. Vazia é ausente. */
   deadline?: string;
   /** Contando. */
   running?: boolean;
   /** Segundos que faltam a partir dos quais o tempo muda de cor. */
   warnAt?: number;
-  /** Segundos que faltam em que o tempo é anunciado, separados por vírgula. Padrão: o `warnAt`. */
+  /** Marcos, em segundos que faltam, anunciados ao passar por eles, separados por vírgula. Padrão: o `warnAt`. */
   announceAt?: string;
   /** Tamanho do texto. Padrão: "md". */
   size?: ArkSize;

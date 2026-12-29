@@ -446,11 +446,14 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   },
   "ark-timer": {
     duration: { description: "Segundos, `mm:ss` ou `hh:mm:ss`: conta para trás até zero.", type: "string" },
-    deadline: { description: "Hora absoluta (ISO) em que expira; vence `duration`.", type: "string" },
+    deadline: {
+      description: "Hora absoluta (ISO) em que expira; vence `duration`. Vazia ou inválida, vale como ausente.",
+      type: "string"
+    },
     running: "Rodando (refletido; `start()`/`pause()`).",
     "warn-at": { description: "Segundos restantes em que o tempo fica na cor de aviso.", type: "number" },
     "announce-at": {
-      description: "Segundos restantes anunciados ao leitor de tela, separados por vírgula.",
+      description: "Segundos restantes anunciados ao leitor de tela, ao passar por eles, separados por vírgula.",
       type: "string"
     },
     label: { description: 'Nome do `role="timer"`; padrão a string `timer`.', type: "string" },
@@ -1000,7 +1003,10 @@ export const EVENTS: Record<string, Record<string, Doc>> = {
     "ark-view-change": "Vista trocada (`detail: { view }`).",
     "ark-range-change": "Intervalo visível mudou (`detail: { start, end, view }`)."
   },
-  "ark-timer": { "ark-tick": "A cada segundo rodando (`detail: { seconds }`).", "ark-expire": "Chegou a zero." },
+  "ark-timer": {
+    "ark-tick": "A cada segundo mostrado enquanto roda (`detail: { seconds }`); um salto do relógio pula segundos.",
+    "ark-expire": "Chegou a zero, ou já começou nele."
+  },
   "ark-pagination": {
     "ark-page-change": "Página ou tamanho de página novos (`detail: { page, pageSize, pageCount }`)."
   },

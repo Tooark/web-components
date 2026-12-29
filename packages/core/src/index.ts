@@ -2,7 +2,7 @@ export type { ArkCodeHighlighter, ArkCodeHighlightRange, ArkDuration, ArkEasing,
 export { ARK_DURATION_MS, ARK_EASING_CSS, ARK_MOTION_DISTANCE } from "@tooark/tokens";
 export { coerceBooleanAttr } from "./attributes";
 export type { ArkLocaleSetting } from "./i18n";
-export { en, es, getArkLocale, observeArkLocale, pt, resolveLocale, setArkLocale } from "./i18n";
+export { en, es, getArkLocale, observeArkLocale, pt, resolveIntlLocale, resolveLocale, setArkLocale } from "./i18n";
 export type { ArkDatepickerLocale, ArkLocale } from "./i18n/types";
 export type { ArkMotionOptions, ArkMotionPreset } from "./motion";
 export { arkEnter, arkExit, prefersReducedMotion } from "./motion";

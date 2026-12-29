@@ -3175,6 +3175,13 @@ export const ReactTimer = {
         running: true,
         onTick: (event: CustomEvent<{ seconds: number }>) => log.push(`tick:${event.detail.seconds}`),
         onExpire: () => log.push("expire")
+      }),
+      createElement(ReactArkTimer, {
+        key: "late",
+        label: "Prova",
+        deadline: "2026-01-01T00:00:00Z",
+        running: true,
+        onExpire: () => log.push("late")
       })
     ]);
     await expect(errors).toEqual([]);
@@ -3191,13 +3198,21 @@ export const VueTimer = {
     const log: string[] = [];
     const app = createApp({
       render: () =>
-        h(VueArkTimer, {
-          label: "Desafio",
-          duration: 2,
-          running: true,
-          onArkTick: (event: CustomEvent<{ seconds: number }>) => log.push(`tick:${event.detail.seconds}`),
-          onArkExpire: () => log.push("expire")
-        })
+        h("div", [
+          h(VueArkTimer, {
+            label: "Desafio",
+            duration: 2,
+            running: true,
+            onArkTick: (event: CustomEvent<{ seconds: number }>) => log.push(`tick:${event.detail.seconds}`),
+            onArkExpire: () => log.push("expire")
+          }),
+          h(VueArkTimer, {
+            label: "Prova",
+            deadline: "2026-01-01T00:00:00Z",
+            running: true,
+            onArkExpire: () => log.push("late")
+          })
+        ])
     });
     app.config.warnHandler = (message) => problems.push(message);
     const host = mountPoint(canvasElement);

@@ -5,7 +5,7 @@ import { pt } from "./pt";
 import type { ArkLocale } from "./types";
 
 export type { ArkLocaleSetting } from "@tooark/tokens";
-export { getArkLocale, observeArkLocale, setArkLocale } from "@tooark/tokens";
+export { getArkLocale, observeArkLocale, resolveIntlLocale, setArkLocale } from "@tooark/tokens";
 export { en } from "./en";
 export { es } from "./es";
 export { pt } from "./pt";
