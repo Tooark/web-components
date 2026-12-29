@@ -786,6 +786,38 @@ export const LongDescriptions = {
   }
 };
 
+// O ícone do app ao lado de um texto que quebra em mais de uma linha não encolhe.
+export const LongTextKeepsTheIcon = {
+  render: () => {
+    const palette = createPalette({ lang: "pt" }, [
+      { value: "short", label: "Copiar" },
+      {
+        value: "long",
+        label:
+          "Duplicar o registro com todos os anexos, os comentários e o histórico de alterações, e avisar por e-mail quem acompanha o original"
+      }
+    ]);
+    for (const item of palette.querySelectorAll("ark-command-item")) {
+      item.insertAdjacentHTML(
+        "afterbegin",
+        '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="10" r="7"></circle></svg>'
+      );
+    }
+    return createScene(palette, "Os ícones têm o mesmo tamanho, e os textos começam na mesma coluna.");
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const palette = canvasElement.querySelector("ark-command-palette") as PaletteEl;
+    palette.show();
+    await settled(palette);
+    const [short, long] = Array.from(palette.querySelectorAll<HTMLElement>("ark-command-item"));
+    await expect(long.offsetHeight).toBeGreaterThan(short.offsetHeight);
+    for (const item of [short, long]) {
+      await expect(getComputedStyle(item.querySelector("svg")!).width).toBe("20px");
+    }
+    palette.close();
+  }
+};
+
 export const TestHooks = {
   render: () =>
     createScene(createPalette({ lang: "pt", testid: "paleta" }), "Hooks: abra a paleta e inspecione os data-ark."),

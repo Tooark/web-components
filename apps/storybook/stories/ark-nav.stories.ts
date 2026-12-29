@@ -668,7 +668,7 @@ export const HorizontalVariants = {
 
     const items = Array.from(tabbar.querySelectorAll("ark-nav-item"));
     await expect(items[0]).toHaveClass("ark:flex-col");
-    await expect(items[1]).toHaveClass("ark:text-primary");
+    await expect(items[1]).toHaveClass("ark:text-primary-soft-fg");
     await expect(items[2].querySelector('[slot="trailing"]')).not.toBeVisible();
     const widths = items.map((item) => Math.round(item.getBoundingClientRect().width));
     await expect(new Set(widths).size).toBe(1);

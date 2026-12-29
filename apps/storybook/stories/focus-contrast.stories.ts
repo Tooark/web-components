@@ -1,4 +1,6 @@
-import { expect } from "storybook/test";
+import type { ArkCommandPalette, ArkMenu } from "@tooark/web-components";
+import { expect, waitFor } from "storybook/test";
+import { colorContrast, textContrast } from "./contrast";
 
 const meta = {
   title: "Core/FocusContrast",
@@ -9,7 +11,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Os anéis de foco (`--ark-color-<intent>-ring` dos sete intents e o `--ark-color-ring` genérico) têm contraste de pelo menos 3:1 contra `surface` e `surface-muted` nos dois temas (WCAG 1.4.11), e o texto de placeholder (`--ark-color-fg-placeholder`) pelo menos 4,5:1 contra `surface` (WCAG 1.4.3)."
+          "Os anéis de foco (`--ark-color-<intent>-ring` dos sete intents e o `--ark-color-ring` genérico) têm contraste de pelo menos 3:1 contra `surface` e `surface-muted` nos dois temas (WCAG 1.4.11), e o texto de placeholder (`--ark-color-fg-placeholder`) pelo menos 4,5:1 contra `surface` (WCAG 1.4.3). O item que o Enter aciona, no `ark-menu` e na `ark-command-palette`, tem um contorno com 3:1 contra o fundo dele e contra o painel, e os textos na cor do `intent` têm 4,5:1."
       }
     }
   }
@@ -72,6 +74,83 @@ export const RingsAgainstSurfaces = {
       }
     }
     await expect(below).toEqual([]);
+  }
+};
+
+const INTENTS = ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] as const;
+
+// O item que o Enter aciona é o focado no menu e o ativo na paleta. O fundo dele quase não difere do painel: quem o mostra
+// é o contorno por dentro, com 3:1 contra os dois. O texto do item de menu com `intent`, em repouso e sobre esse fundo, e
+// o do item atual da barra inferior do ark-nav têm 4,5:1.
+export const MarkedItems = {
+  render: () => {
+    const wrap = document.createElement("div");
+    for (const theme of ["light", "dark"]) {
+      const menu = document.createElement("ark-menu");
+      menu.setAttribute("aria-label", "Ações");
+      for (const intent of [null, ...INTENTS]) {
+        const item = document.createElement("ark-menu-item");
+        if (intent) item.setAttribute("intent", intent);
+        item.textContent = intent ?? "sem intent";
+        menu.append(item);
+      }
+      const palette = document.createElement("ark-command-palette");
+      palette.setAttribute("label", "Comandos");
+      palette.innerHTML =
+        '<ark-command-item value="abrir">Abrir</ark-command-item><ark-command-item value="copiar">Copiar</ark-command-item>';
+      const navs = INTENTS.map((intent) => {
+        const nav = document.createElement("ark-nav");
+        nav.setAttribute("variant", "tabbar");
+        nav.setAttribute("intent", intent);
+        nav.setAttribute("label", `Principal (${intent}, ${theme})`);
+        nav.setAttribute("value", "inicio");
+        nav.innerHTML = '<ark-nav-item value="inicio" label="Início"></ark-nav-item>';
+        return nav;
+      });
+      for (const el of [menu, palette, ...navs]) el.setAttribute("theme", theme);
+      wrap.append(menu, palette, ...navs);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const wrong: string[] = [];
+    const check = (what: string, ratio: number, min: number): void => {
+      if (ratio < min) wrong.push(`${what}: ${ratio.toFixed(2)}`);
+    };
+    const checkMarked = (name: string, item: Element, panel: Element): void => {
+      const { outlineStyle, outlineWidth, outlineOffset, outlineColor } = getComputedStyle(item);
+      const outline = `${outlineStyle} ${outlineWidth} ${outlineOffset}`;
+      if (outline !== "solid 2px -2px") wrong.push(`${name}: contorno ${outline}`);
+      check(`${name}, contorno / item`, colorContrast(outlineColor, item), 3);
+      check(`${name}, contorno / painel`, colorContrast(outlineColor, panel), 3);
+      check(`${name}, texto`, textContrast(item), 4.5);
+    };
+    for (const theme of ["light", "dark"]) {
+      const menu = canvasElement.querySelector<ArkMenu>(`ark-menu[theme="${theme}"]`)!;
+      menu.show();
+      for (const item of menu.querySelectorAll<HTMLElement>("ark-menu-item")) {
+        const name = `${theme} menu ${item.textContent}`;
+        item.blur();
+        if (getComputedStyle(item).outlineStyle !== "none") wrong.push(`${name}: contorno sem foco`);
+        check(`${name}, texto em repouso`, textContrast(item), 4.5);
+        item.focus();
+        checkMarked(name, item, menu);
+      }
+      menu.hide();
+
+      const palette = canvasElement.querySelector<ArkCommandPalette>(`ark-command-palette[theme="${theme}"]`)!;
+      palette.show();
+      await waitFor(() => expect(palette.querySelector("[data-ark-active]")).not.toBeNull());
+      checkMarked(`${theme} paleta`, palette.querySelector("[data-ark-active]")!, palette);
+      palette.close();
+      await waitFor(() => expect(palette.matches(":popover-open")).toBe(false));
+
+      for (const label of canvasElement.querySelectorAll(`ark-nav[theme="${theme}"] [data-ark="nav-item-label"]`)) {
+        const intent = label.closest("ark-nav")!.getAttribute("intent");
+        check(`${theme} barra inferior ${intent}`, textContrast(label), 4.5);
+      }
+    }
+    await expect(wrong).toEqual([]);
   }
 };
 
