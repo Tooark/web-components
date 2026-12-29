@@ -1,3 +1,8 @@
+import { ArkChart } from "@tooark/chart";
+import { ArkCodeEditor } from "@tooark/code";
+import { ArkDiagram } from "@tooark/diagram";
+import * as components from "@tooark/web-components";
+import { ArkWysiwygEditor, ArkWysiwygViewer } from "@tooark/wysiwyg";
 import { expect, userEvent } from "storybook/test";
 
 // React 19 e Vue gravam uma prop como propriedade quando o elemento já registrado a expõe (`key in el`) e só caem no
@@ -13,81 +18,19 @@ const meta = {
 
 export default meta;
 
+// Toda tag dos pacotes, lida das classes que eles exportam: um componente novo entra nestes testes sozinho. Os wrappers
+// dos pacotes laterais ficam nas subpaths (@tooark/react/chart...) e a tag crua continua valendo, então a regra vale
+// igual.
 const TAGS = [
-  "ark-accordion",
-  "ark-accordion-item",
-  "ark-alert",
-  "ark-avatar",
-  "ark-badge",
-  "ark-breadcrumb",
-  "ark-breadcrumb-item",
-  "ark-button",
-  "ark-button-group",
-  "ark-calendar",
-  "ark-card",
-  "ark-carousel",
-  "ark-checkbox",
-  "ark-clock",
-  "ark-color-swatches",
-  "ark-combobox",
-  "ark-command-item",
-  "ark-command-palette",
-  "ark-copy-button",
-  "ark-data-view",
-  "ark-datepicker",
-  "ark-dialog",
-  "ark-drawer",
-  "ark-empty",
-  "ark-file-input",
-  "ark-input",
-  "ark-kbd",
-  "ark-kv-editor",
-  "ark-mark",
-  "ark-menu",
-  "ark-menu-group",
-  "ark-menu-item",
-  "ark-nav",
-  "ark-nav-group",
-  "ark-nav-item",
-  "ark-otp-input",
-  "ark-pagination",
-  "ark-popover",
-  "ark-progress",
-  "ark-radio",
-  "ark-radio-group",
-  "ark-scheduler",
-  "ark-select",
-  "ark-shape-picker",
-  "ark-skeleton",
-  "ark-slider",
-  "ark-spinner",
-  "ark-split-pane",
-  "ark-status-dot",
-  "ark-step",
-  "ark-stepper",
-  "ark-switch",
-  "ark-tab",
-  "ark-tab-panel",
-  "ark-tabs",
-  "ark-textarea",
-  "ark-time",
-  "ark-timeline",
-  "ark-timeline-item",
-  "ark-timer",
-  "ark-toaster",
-  "ark-toggle",
-  "ark-toggle-group",
-  "ark-tooltip",
-  "ark-tree",
-  "ark-tree-item",
-  // Pacotes laterais: os wrappers ficam nas subpaths (@tooark/react/chart...) e a tag crua continua valendo, então a
-  // regra vale igual.
-  "ark-chart",
-  "ark-code-editor",
-  "ark-diagram",
-  "ark-wysiwyg-editor",
-  "ark-wysiwyg-viewer"
-];
+  ...(Object.values(components) as unknown[]),
+  ArkChart,
+  ArkCodeEditor,
+  ArkDiagram,
+  ArkWysiwygEditor,
+  ArkWysiwygViewer
+]
+  .map((value) => (typeof value === "function" ? (value as { tagName?: unknown }).tagName : undefined))
+  .filter((tag): tag is string => typeof tag === "string");
 
 // Um valor válido por atributo, no formato em que o wrapper o entrega; o resto usa FALLBACK.
 const SAMPLES: Record<string, string> = {
@@ -150,6 +93,7 @@ export const PropertyAssignmentMatchesAttribute = {
     return note;
   },
   play: async () => {
+    await expect(TAGS.length).toBeGreaterThan(70);
     const mismatches = TAGS.flatMap(probe);
     await expect(mismatches.map((m) => `${m.tag}.${m.attr}: ${m.problem}`)).toEqual([]);
   }

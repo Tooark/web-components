@@ -918,6 +918,8 @@ interface ArkIntrinsicElements {
     wrap?: boolean;
     "max-height"?: string;
     copy?: boolean;
+    lang?: ArkLang;
+    "locale-json"?: string;
   };
   "ark-chart": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;

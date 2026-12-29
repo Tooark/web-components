@@ -7,7 +7,7 @@ import {
   inject,
   type OnChanges
 } from "@angular/core";
-import type { ArkCodeHighlighter, ArkTheme } from "@tooark/core";
+import type { ArkCodeHighlighter, ArkLang, ArkTheme } from "@tooark/core";
 import { ArkCodeBlock as ArkCodeBlockElement } from "@tooark/web-components";
 import { ensureTooarkElementsRegistered } from "./register";
 
@@ -26,7 +26,9 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.wrap]="wrap ? '' : null"
     [attr.max-height]="maxHeight"
     [attr.copy]="copy ? '' : null"
-    [attr.theme]="theme"></ark-code-block>`
+    [attr.theme]="theme"
+    [attr.lang]="lang"
+    [attr.locale-json]="localeJson"></ark-code-block>`
 })
 export class ArkCodeBlockComponent implements OnChanges, AfterViewInit {
   constructor() {
@@ -57,6 +59,9 @@ export class ArkCodeBlockComponent implements OnChanges, AfterViewInit {
   /** Realçador: `(code, language) => trechos` (propriedade JS). */
   @Input() highlight: ArkCodeHighlighter | undefined;
   @Input() theme: ArkTheme = "auto";
+  @Input() lang: ArkLang | undefined;
+  /** Strings próprias (JSON), por cima do idioma. */
+  @Input() localeJson: string | undefined;
 
   ngOnChanges(): void {
     this.syncHighlight();

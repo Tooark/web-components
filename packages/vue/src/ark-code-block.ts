@@ -1,4 +1,4 @@
-import type { ArkCodeHighlighter, ArkTheme } from "@tooark/core";
+import type { ArkCodeHighlighter, ArkLang, ArkTheme } from "@tooark/core";
 import { ArkCodeBlock as ArkCodeBlockElement } from "@tooark/web-components";
 import { defineComponent, h, onMounted, type PropType, ref, watch } from "vue";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
@@ -24,7 +24,10 @@ export const ArkCodeBlock = defineComponent({
     copy: { type: Boolean, default: false },
     /** Realçador: `(code, language) => trechos` (propriedade JS). */
     highlight: { type: Function as PropType<ArkCodeHighlighter>, default: undefined },
-    theme: { type: String as PropType<ArkTheme>, default: "auto" }
+    theme: { type: String as PropType<ArkTheme>, default: "auto" },
+    lang: { type: String as PropType<ArkLang>, default: undefined },
+    /** Strings próprias (JSON), por cima do idioma. */
+    localeJson: { type: String, default: undefined }
   },
   setup(props, { attrs }) {
     ensureTooarkElementsRegistered(ArkCodeBlockElement);
@@ -50,7 +53,9 @@ export const ArkCodeBlock = defineComponent({
         wrap: props.wrap ? "" : undefined,
         "max-height": props.maxHeight,
         copy: props.copy ? "" : undefined,
-        theme: props.theme
+        theme: props.theme,
+        lang: props.lang,
+        "locale-json": props.localeJson
       });
   }
 });

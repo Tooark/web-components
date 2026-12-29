@@ -231,7 +231,12 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     "highlight-lines": { description: "Linhas destacadas em `<mark>`.", type: "1,3-5" },
     wrap: "Quebra as linhas longas em vez de rolar na horizontal.",
     "max-height": { description: "Altura máxima antes de rolar (CSS).", type: "length" },
-    copy: "Botão de copiar (`ark-copy-button`) no cabeçalho, com o código inteiro."
+    copy: "Botão de copiar (`ark-copy-button`) no cabeçalho, com o código inteiro.",
+    "aria-label": {
+      description:
+        'Nome da área que rola, que com rolagem é uma parada do Tab; sem ele, o `filename`, ou "Código" no idioma do bloco.',
+      type: "string"
+    }
   },
   "ark-empty": {
     heading: "Título próprio (`h3`, ou o nível de `heading-level`) no início do host.",
@@ -1130,7 +1135,7 @@ export const PROPS: Record<string, Record<string, Doc>> = {
   "ark-copy-button": { "copy()": "Copia sem clique e emite `ark-copy`; promessa que diz se deu certo." },
   "ark-code-block": {
     highlight:
-      "Realçador `(code, language) => [{ from, to, type }]`; `createCodeHighlighter` de `@tooark/code/highlight` monta um."
+      "Realçador `(code, language) => [{ from, to, type }]`; `createCodeHighlighter` de `@tooark/code/highlight` monta um. Se a função lança, o texto sai sem cor; uma função nova redesenha."
   },
   "ark-input": { inputElement: "O `<input>` nativo interno.", "focus()": "Foca o campo." },
   "ark-textarea": { textareaElement: "O `<textarea>` nativo interno.", "focus()": "Foca o campo." },

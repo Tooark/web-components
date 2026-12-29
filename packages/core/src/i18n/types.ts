@@ -88,6 +88,8 @@ export interface ArkLocale {
   copy: string;
   /** Texto de confirmação depois de copiar. */
   copied: string;
+  /** Nome da área que rola de um ark-code-block sem `aria-label` nem `filename`. */
+  codeBlock: string;
   /** Texto exibido quando uma busca não encontra nada. */
   noResults: string;
   /** Quantas opções a busca deixou (anunciado pelo ark-combobox); `{count}` dá lugar ao número. */
