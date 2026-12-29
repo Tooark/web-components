@@ -12,6 +12,7 @@ import { ArkStep } from "./ark-step";
 import { releaseGroupAttrs, stampGroupAttr } from "./group-attrs";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { onReducedMotion } from "./reduced-motion";
 import { applyTestHooks } from "./test-hooks";
 import { timerDelay } from "./timer-delay";
 import { upgradeProperties } from "./upgrade-properties";
@@ -25,15 +26,16 @@ const PLAY_SVG = `<svg class="ark:size-4" viewBox="0 0 20 20" fill="currentColor
 const PAUSE_SVG = `<svg class="ark:size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5.5 4.5h3v11h-3zM11.5 4.5h3v11h-3z"></path></svg>`;
 
 const CONTROL =
-  "ark:inline-flex ark:items-center ark:justify-center ark:rounded-md ark:border ark:border-border ark:bg-surface ark:p-1.5 ark:text-fg ark:outline-none ark:transition-colors ark:hover:bg-surface-muted ark:focus-visible:ring-2 ark:focus-visible:ring-ring ark:disabled:cursor-not-allowed ark:disabled:opacity-50";
+  "ark:inline-flex ark:items-center ark:justify-center ark:rounded-md ark:border ark:border-border ark:bg-surface ark:p-1.5 ark:text-fg ark:outline-none ark:transition-colors ark:hover:bg-surface-muted ark:focus-visible:ring-2 ark:focus-visible:ring-ring ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50";
 
 /**
  * Indicador de passos com navegação: o PRÓPRIO host é um `role="group"` (nomeado por `label`) e os `ark-step` do
  * usuário ficam onde estão (achados por descendência). `value` é o índice do passo atual (a partir de 0); um clique
  * num passo, as setas, Home e End movem e selecionam, com uma parada de Tab só, e cada passo é nomeado "Passo 3 de 7:
  * VPC". Opt-in: `linear` (só os passos concluídos e o seguinte ao atual respondem), `controls` (botões de anterior e
- * próximo no fim) e `autoplay-ms` (avança sozinho, com reproduzir e pausar; pausa com o foco ou o ponteiro dentro e não
- * começa sozinho sob movimento reduzido). Emite `change` com `{ value, previous }` e anuncia o passo novo.
+ * próximo no fim) e `autoplay-ms` (avança sozinho, com reproduzir e pausar; pausa com o foco ou o ponteiro dentro, não
+ * começa sozinho sob movimento reduzido e para quando ele é ligado). Emite `change` com `{ value, previous }` e anuncia
+ * o passo novo.
  */
 export class ArkStepper extends HTMLElementBase {
   static readonly tagName = "ark-stepper";
@@ -44,6 +46,7 @@ export class ArkStepper extends HTMLElementBase {
   private syncingClass = false;
   private syncingValue = false;
   private observer: MutationObserver | null = null;
+  private stopMotionWatch: (() => void) | null = null;
   private known = new Set<Element>();
   /** Botões de anterior, reproduzir/pausar e próximo, só com `controls` ou `autoplay-ms`. */
   private controlsEl: HTMLDivElement | null = null;
@@ -109,6 +112,7 @@ export class ArkStepper extends HTMLElementBase {
         attributeFilter: ["status", "disabled", "label"]
       });
     }
+    this.stopMotionWatch ??= onReducedMotion(() => this.pause());
     this.updateAppearance();
     this.syncSteps();
     this.syncAutoplay();
@@ -118,6 +122,8 @@ export class ArkStepper extends HTMLElementBase {
     unfollowArkLocale(this);
     this.observer?.disconnect();
     this.observer = null;
+    this.stopMotionWatch?.();
+    this.stopMotionWatch = null;
     this.stopTimer();
   }
 
@@ -217,10 +223,19 @@ export class ArkStepper extends HTMLElementBase {
     this.goTo(this.value + 1);
   }
 
-  /** Começa o avanço automático (com `autoplay-ms`). */
+  /** Começa o avanço automático (com `autoplay-ms`); sem próximo passo, recomeça do primeiro. */
   play(): void {
     if (!this.autoplayMs || this.playing) return;
-    if (this.value >= this.steps.length - 1) this.commit(0);
+    if (this.nextNavigable(this.value) === -1) {
+      const first = this.nextNavigable(-1);
+      if (first !== -1) this.commit(first);
+    }
+    this.start();
+  }
+
+  // Liga o avanço a partir do passo atual. O início sozinho, na montagem, entra por aqui: recomeçar do primeiro trocaria
+  // o passo que o app acabou de pôr.
+  private start(): void {
     this.playing = true;
     // Reproduzir é um pedido explícito: vence a pausa por foco ou ponteiro dentro (o clique no botão deixa os dois
     // dentro), e o botão de pausar continua à mão (WCAG 2.2.2).
@@ -248,6 +263,12 @@ export class ArkStepper extends HTMLElementBase {
     if (!step || step.hasAttribute("disabled")) return false;
     if (!this.linear) return true;
     return index <= this.value + 1 || step.getAttribute("status") === "complete";
+  }
+
+  /** Primeiro passo que responde depois de `index`, ou -1. */
+  private nextNavigable(index: number): number {
+    const steps = this.steps;
+    return steps.findIndex((_, position) => position > index && this.isNavigable(position, steps));
   }
 
   // Muda o passo atual por uma ação da pessoa (ou do avanço automático): grava, anuncia e emite `change`.
@@ -389,19 +410,25 @@ export class ArkStepper extends HTMLElementBase {
     const steps = this.steps;
     const value = this.value;
     if (this.prevEl && this.nextEl && this.playEl) {
-      // Só grava o que mudou: um `disabled` regravado igual ainda gera um registro de mutação, e o observer dos passos
-      // (que olha `disabled` na subárvore) voltaria aqui para sempre.
-      const set = (button: HTMLButtonElement, prop: "disabled" | "hidden", next: boolean): void => {
-        if (button[prop] !== next) button[prop] = next;
+      // Só grava o que mudou.
+      const hide = (button: HTMLButtonElement, next: boolean): void => {
+        if (button.hidden !== next) button.hidden = next;
+      };
+      // `aria-disabled`, e não `disabled`: quem chega à ponta apertando o botão está com o foco nele, e um botão
+      // desabilitado o soltaria. O clique ali não faz nada: `goTo` confere a faixa e o passo.
+      const block = (button: HTMLButtonElement, next: boolean): void => {
+        if (button.hasAttribute("aria-disabled") === next) return;
+        if (next) button.setAttribute("aria-disabled", "true");
+        else button.removeAttribute("aria-disabled");
       };
       const label = (button: HTMLButtonElement, text: string): void => {
         if (button.getAttribute("aria-label") !== text) button.setAttribute("aria-label", text);
       };
       label(this.prevEl, locale.previousStep);
-      set(this.prevEl, "disabled", value <= 0 || !this.isNavigable(value - 1, steps));
+      block(this.prevEl, value <= 0 || !this.isNavigable(value - 1, steps));
       label(this.nextEl, locale.nextStep);
-      set(this.nextEl, "disabled", value >= steps.length - 1 || !this.isNavigable(value + 1, steps));
-      set(this.playEl, "hidden", this.autoplayMs <= 0);
+      block(this.nextEl, value >= steps.length - 1 || !this.isNavigable(value + 1, steps));
+      hide(this.playEl, this.autoplayMs <= 0);
       const playState = this.playing ? "pause" : "play";
       if (this.playEl.getAttribute("data-ark-state") !== playState) {
         this.playEl.setAttribute("data-ark-state", playState);
@@ -409,8 +436,8 @@ export class ArkStepper extends HTMLElementBase {
       }
       label(this.playEl, this.playing ? locale.pause : locale.play);
       // Os controles ficam fora da navegação por setas: Tab chega a eles depois da parada dos passos.
-      set(this.prevEl, "hidden", !this.controls);
-      set(this.nextEl, "hidden", !this.controls);
+      hide(this.prevEl, !this.controls);
+      hide(this.nextEl, !this.controls);
       applyTestHooks(this, "stepper", this.controlsEl as HTMLElement, "controls");
       applyTestHooks(this, "stepper", this.prevEl, "previous");
       applyTestHooks(this, "stepper", this.playEl, "play");
@@ -428,7 +455,7 @@ export class ArkStepper extends HTMLElementBase {
     }
     if (!this.autoStarted && !prefersReducedMotion()) {
       this.autoStarted = true;
-      this.play();
+      if (!this.playing) this.start();
       return;
     }
     if (this.playing) this.restartTimer();
@@ -439,12 +466,9 @@ export class ArkStepper extends HTMLElementBase {
     this.stopTimer();
     if (!this.playing || this.held || this.autoplayMs <= 0) return;
     this.timer = setInterval(() => {
-      const steps = this.steps;
-      if (this.value >= steps.length - 1) {
-        this.pause();
-        return;
-      }
-      this.commit(this.value + 1);
+      const next = this.nextNavigable(this.value);
+      if (next === -1) this.pause();
+      else this.commit(next);
     }, timerDelay(this.autoplayMs));
   }
 

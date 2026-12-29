@@ -2,6 +2,7 @@ import type { ArkCarouselSnap, ArkCarouselStyleOptions } from "@tooark/core";
 import { expect, userEvent, waitFor } from "storybook/test";
 import { withDocs } from "./arg-docs";
 import { textContrast } from "./contrast";
+import { withMotionPreference } from "./motion-preference";
 
 const meta = {
   title: "Core/ArkCarousel",
@@ -234,6 +235,44 @@ export const HugeAutoplayDelayDoesNotRush = {
     el.setAttribute("autoplay", "");
     await new Promise((resolve) => setTimeout(resolve, 400));
     await expect(changes).toBe(0);
+  }
+};
+
+// Quem liga o movimento reduzido com a página aberta não precisa recarregá-la para o carousel parar.
+export const ReducedMotionTurnedOnStops = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const box = document.createElement("div");
+    // Longe do canto em que o Chromium sem tela do Linux deixa o mouse: o ponteiro em cima segura o carousel.
+    box.style.paddingTop = "3rem";
+    return box;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    await withMotionPreference(async (setReduced) => {
+      const el = document.createElement("ark-carousel") as CarouselElement;
+      el.setAttribute("autoplay", "");
+      // O menor intervalo que o carousel aceita.
+      el.setAttribute("autoplay-delay", "1200");
+      el.setAttribute("loop", "");
+      el.style.width = "320px";
+      for (const text of ["Um", "Dois", "Três"]) {
+        const slide = document.createElement("div");
+        slide.textContent = text;
+        el.append(slide);
+      }
+      let changes = 0;
+      el.addEventListener("ark-slide-change", () => {
+        changes++;
+      });
+      canvasElement.querySelector("div")!.append(el);
+      await waitFor(() => expect(changes).toBeGreaterThan(0));
+
+      setReduced(true);
+      const stopped = changes;
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await expect(changes).toBe(stopped);
+    });
   }
 };
 

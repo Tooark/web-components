@@ -1399,27 +1399,55 @@
     --ark-step-size: 0.625rem;
   }
 
-  /* Horizontal: os passos dividem a largura; cada um é o botão e a linha até o próximo, com a descrição embaixo. */
+  /* Horizontal: os passos dividem a largura; cada um é o botão e a linha até o próximo, com a descrição embaixo. Quando
+     falta lugar cedem o rótulo e a folga da linha, e nunca o indicador. */
   ark-step[data-ark-orientation="horizontal"] {
     display: grid;
-    grid-template-columns: auto minmax(1rem, 1fr);
+    grid-template-columns: minmax(var(--ark-step-size), auto) minmax(0, 0.5rem) minmax(1rem, 1fr);
     align-items: center;
-    column-gap: 0.5rem;
     flex: 1 1 0;
     min-width: 0;
   }
 
+  /* O último não tem linha. Cresce antes dos outros até o rótulo caber, mas parte só do indicador: sem lugar é o rótulo
+     dele que falta, e não um passo que desce de fileira. */
   ark-step[data-ark-orientation="horizontal"][data-ark-last] {
-    grid-template-columns: auto;
-    flex: 0 0 auto;
+    grid-template-columns: minmax(var(--ark-step-size), auto);
+    flex: 1000 0 var(--ark-step-size);
+    max-width: max-content;
+  }
+
+  /* Com rótulo, um passo não fica menor que o indicador e a linha: menos que isso, os últimos descem para outra fileira.
+     Sem rótulo não há o que cobrir, e o mínimo só tiraria da fileira passos que cabem nela (8 em 360 px). */
+  ark-step[data-ark-orientation="horizontal"][data-ark-variant="numbers"][label]:not([data-ark-last]) {
+    min-width: calc(var(--ark-step-size) + 1rem);
+  }
+
+  /* O rótulo quebra em linhas no que sobra do botão (100%) depois do indicador. A palavra maior que isso avança sobre a
+     linha, até 2 px do próximo passo, e a que nem assim cabe termina em reticências. Quando o indicador ocupa o botão
+     inteiro, o rótulo não aparece nem conta na altura: o fator 99 faz a troca de uma vez, sem mostrar meia letra. */
+  ark-step[data-ark-orientation="horizontal"][data-ark-variant="numbers"] > [data-ark-chrome="step"] > :last-child {
+    --ark-step-room: calc(100% - var(--ark-step-size) - 0.5rem);
+    --ark-step-shown: calc((var(--ark-step-room) - 0.125rem) * 99);
+    flex: 1 0 min-content;
+    max-width: clamp(0px, var(--ark-step-shown), var(--ark-step-room) + 1.375rem);
+    margin-block: min(0px, var(--ark-step-shown));
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* O último não tem linha sobre a qual avançar, e encolhe em vez de sair do botão. Um max-width igual à sobra não serve:
+     o Firefox o arredonda para baixo, e um rótulo que cabe quebraria a linha. */
+  ark-step[data-ark-orientation="horizontal"][data-ark-last] > [data-ark-chrome="step"] > :last-child {
+    flex-shrink: 1;
   }
 
   ark-step[data-ark-orientation="horizontal"]:not([data-ark-last])::after {
     content: "";
     grid-row: 1;
-    grid-column: 2;
+    grid-column: 2 / -1;
     height: 2px;
-    margin-inline-end: 0.5rem;
+    margin-inline: min(0.5rem, 50% - 0.25rem);
     background: var(--ark-color-border);
   }
 
@@ -1450,6 +1478,13 @@
   ark-step[data-ark-orientation="vertical"] > :not([data-ark-chrome]) {
     grid-column: 2;
     min-width: 0;
+  }
+
+  /* Um texto solto não é alcançado pela regra acima: com a coluna do número ocupada, ele também cai na do rótulo. */
+  ark-step[data-ark-orientation="vertical"]::after {
+    content: "";
+    grid-row: 2 / span 20;
+    grid-column: 1;
   }
 
   ark-step[data-ark-orientation="vertical"]:not([data-ark-last])::before {
