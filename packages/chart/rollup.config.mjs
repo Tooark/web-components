@@ -3,9 +3,9 @@ import commonjs from "@rollup/plugin-commonjs";
 import resolve from "@rollup/plugin-node-resolve";
 import typescript from "@rollup/plugin-typescript";
 import dts from "rollup-plugin-dts";
+import { external, ownCodeOnly } from "../../scripts/rollup-externals.mjs";
 
 const input = { index: "src/index.ts", core: "src/core.ts" };
-const external = ["@tooark/tokens", "echarts"];
 
 // Módulos que as duas entradas compartilham: os tipos deles saem uma vez só, no `core.d.ts`, e o `index.d.ts` os
 // importa de lá. Dois bundles de tipos independentes teriam duas classes `ArkChartElement` (com campos privados, logo
@@ -25,8 +25,8 @@ const isShared = (id) => shared.has(path.resolve(id));
 const indexTypes = (file, coreSpecifier) => ({
   input: "src/index.ts",
   output: { file, format: "esm", paths: (id) => (isShared(id) ? coreSpecifier : id) },
-  plugins: [dts()],
-  external: (id, _importer, isResolved) => external.includes(id) || (isResolved && isShared(id))
+  plugins: [dts(), ownCodeOnly()],
+  external: (id, _importer, isResolved) => external(id) || (isResolved && isShared(id))
 });
 
 export default [
@@ -65,7 +65,8 @@ export default [
         declarationDir: undefined,
         // Erro de tipo derruba o build: por padrão o plugin só avisa e o rollup segue.
         noEmitOnError: true
-      })
+      }),
+      ownCodeOnly()
     ],
     external
   },
@@ -77,7 +78,7 @@ export default [
       { file: "dist/core.d.ts", format: "esm" },
       { file: "dist/core.d.cts", format: "esm" }
     ],
-    plugins: [dts()],
+    plugins: [dts(), ownCodeOnly()],
     external
   },
   // A entrada principal importa os tipos compartilhados do `core.d.ts` (ou do `core.d.cts`, no par CommonJS).

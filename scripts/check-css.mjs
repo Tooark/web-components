@@ -48,9 +48,6 @@ function collect(flag) {
 
 const minBytes = Number(collect("--min-bytes")[0] ?? 1024);
 
-// Função para escapar nomes de classe para uso em seletores CSS.
-const escapeClass = (name) => `.${name.replace(/[^a-zA-Z0-9_-]/g, (c) => `\\${c}`)}`;
-
 // Classes `ark:*` escritas nos fontes de uma pasta, fora dos comentários: cada uma precisa existir na folha.
 function classesFrom(dir) {
   const found = new Set();
@@ -66,7 +63,8 @@ function classesFrom(dir) {
       .replace(/^\s*\/\/.*$/gm, "")
       .replace(/\s\/\/ .*$/gm, "");
 
-    for (const [name] of code.matchAll(/(?<![\w-])ark:[^\s"'`\\]+/g)) {
+    // Uma aspa termina a classe, menos entre colchetes ("ark:after:content-['']").
+    for (const [name] of code.matchAll(/(?<![\w-])ark:(?:\[[^\]\s]*\]|[^\s"'`\\[])+/g)) {
       found.add(name);
     }
   }
@@ -79,9 +77,10 @@ function classesFrom(dir) {
 }
 
 // --expect: substrings literais;
-// --expect-class e --classes-from: nomes de classe (escapados como o Tailwind escreve no seletor, ex.: "ark:inline-flex" → ".ark\:inline-flex").
+// --expect-class e --classes-from: nomes de classe, como estão no código (ex.: "ark:inline-flex").
+const expected = collect("--expect");
 const sourceClasses = collect("--classes-from").flatMap(classesFrom);
-const expected = [...collect("--expect"), ...[...collect("--expect-class"), ...sourceClasses].map(escapeClass)];
+const expectedClasses = [...collect("--expect-class"), ...sourceClasses];
 const forbidden = collect("--forbid");
 const [layers] = collect("--layers");
 
@@ -117,11 +116,22 @@ if (layers) {
   }
 }
 
-// Itera sobre as classes e substrings esperadas para verificar se estão presentes no CSS.
+// Itera sobre as substrings esperadas para verificar se estão presentes no CSS.
 for (const text of expected) {
-  // Verifica se o CSS contém a classe ou substring esperada.
   if (!css.includes(text)) {
     errors.push(`não contém "${text}"`);
+  }
+}
+
+// As classes são comparadas pelo nome inteiro, sem as barras com que o seletor escapa os sinais (".ark\:gap-y-1\.5"): numa
+// busca por texto, a falta de "ark:gap-y-1" passaria por causa de "ark:gap-y-1.5".
+const classNames = new Set(
+  Array.from(css.matchAll(/\.((?:\\.|[\w-])+)/g), ([, name]) => name.replaceAll(/\\(.)/g, "$1"))
+);
+
+for (const name of expectedClasses) {
+  if (!classNames.has(name)) {
+    errors.push(`não contém a classe "${name}"`);
   }
 }
 

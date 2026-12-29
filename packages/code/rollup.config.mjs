@@ -2,13 +2,13 @@ import commonjs from "@rollup/plugin-commonjs";
 import resolve from "@rollup/plugin-node-resolve";
 import typescript from "@rollup/plugin-typescript";
 import dts from "rollup-plugin-dts";
+import { external, ownCodeOnly } from "../../scripts/rollup-externals.mjs";
 
+// O CodeMirror é peer dependency, e por isso fica de fora do bundle: uma única cópia de @codemirror/state por página.
 const input = "src/index.ts";
 // A entrada do realce (`@tooark/code/highlight`) só importa `@lezer/highlight`: o build confere que nada do CodeMirror
 // entra nela (check-treeshake no package.json).
 const highlightInput = "src/highlight/index.ts";
-// O CodeMirror fica de fora do bundle: peer dependency, uma única cópia de @codemirror/state por página.
-const external = (id) => id === "@tooark/tokens" || id.startsWith("@codemirror/") || id.startsWith("@lezer/");
 
 export default [
   {
@@ -46,7 +46,8 @@ export default [
         declarationDir: undefined,
         // Erro de tipo derruba o build: por padrão o plugin só avisa e o rollup segue.
         noEmitOnError: true
-      })
+      }),
+      ownCodeOnly()
     ],
     external
   },
@@ -58,7 +59,7 @@ export default [
       { file: "dist/index.d.ts", format: "esm" },
       { file: "dist/index.d.cts", format: "esm" }
     ],
-    plugins: [dts()],
+    plugins: [dts(), ownCodeOnly()],
     external
   },
   {
@@ -67,7 +68,7 @@ export default [
       { file: "dist/highlight/index.d.ts", format: "esm" },
       { file: "dist/highlight/index.d.cts", format: "esm" }
     ],
-    plugins: [dts()],
+    plugins: [dts(), ownCodeOnly()],
     external
   }
 ];

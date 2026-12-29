@@ -57,10 +57,12 @@ Shared, repo-wide files:
   [`docs/claude/`](docs/claude/)
 - [`biome.json`](biome.json) — lint, formatting and import order
 - [`pnpm-workspace.yaml`](pnpm-workspace.yaml) — workspace and dependency policy (security floors)
-- [`scripts/`](scripts/) — `css-layers.mjs` and `check-css.mjs` (layers and smoke test of the
-  published CSS), `check-publish.mjs` (publint + attw on the tarballs), `check-ssr.mjs` (imports every build
-  without a DOM), `check-consumer.mjs` (a small app built with Vite, compared in Chromium), `sync-versions.mjs`
-  (lockstep versioning), `changelog-section.mjs` (release notes from `CHANGELOG.md`)
+- [`scripts/`](scripts/) — `rollup-externals.mjs` (what stays out of each Rollup bundle, read from the `package.json`; an
+  undeclared import fails the build), `css-layers.mjs` and `check-css.mjs` (layers and smoke test of the published CSS),
+  `check-publish.mjs` (publint + attw on the tarballs, plus the `NOTICE` each one carries), `check-ssr.mjs` (imports
+  every build without a DOM), `check-consumer.mjs` (a small app built with Vite, compared in Chromium),
+  `check-readme-tables.mjs` (the README tables against the manifests), `sync-versions.mjs` (lockstep versioning),
+  `changelog-section.mjs` (release notes from `CHANGELOG.md`)
 - [`.github/workflows/`](.github/workflows/) — `tests.yml` (lint, build, `check:publish`, `check:ssr`,
   `check:consumer`, test suite), `release.yml` (publish on `main`), `docs.yml` (Storybook on GitHub Pages), `dco.yml` (sign-off check)
 

@@ -1,9 +1,9 @@
 import resolve from "@rollup/plugin-node-resolve";
 import typescript from "@rollup/plugin-typescript";
 import dts from "rollup-plugin-dts";
+import { external, ownCodeOnly } from "../../scripts/rollup-externals.mjs";
 
 const input = "src/index.ts";
-const external = ["@tooark/tokens"];
 
 export default [
   {
@@ -40,7 +40,8 @@ export default [
         declarationDir: undefined,
         // Erro de tipo derruba o build: por padrão o plugin só avisa e o rollup segue.
         noEmitOnError: true
-      })
+      }),
+      ownCodeOnly()
     ],
     external
   },
@@ -52,7 +53,7 @@ export default [
       { file: "dist/index.d.ts", format: "esm" },
       { file: "dist/index.d.cts", format: "esm" }
     ],
-    plugins: [dts()],
+    plugins: [dts(), ownCodeOnly()],
     external
   }
 ];

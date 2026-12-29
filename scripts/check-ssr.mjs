@@ -3,7 +3,7 @@
 // registro não for no-op no servidor ou se o HTML não trouxer as tags ark-*.
 // Uso: node scripts/check-ssr.mjs   (depois do pnpm -r build)
 
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -34,8 +34,11 @@ const distUrl = (pkg, file = "index.js") => pathToFileURL(path.join(packagesDir,
 const requireFrom = (pkg) => createRequire(path.join(packagesDir, pkg, "package.json"));
 const importFrom = (pkg, specifier) => import(pathToFileURL(requireFrom(pkg).resolve(specifier)).href);
 
-// ESM e CJS dos pacotes Rollup.
-for (const pkg of ["tokens", "core", "web-components", "chart", "wysiwyg", "code", "diagram", "motion"]) {
+// ESM e CJS dos pacotes Rollup: a lista sai da pasta, para um pacote novo entrar sozinho na conferência. Os wrappers, só
+// ESM, têm as deles mais abaixo.
+const WRAPPERS = ["react", "vue", "angular"];
+const packages = readdirSync(packagesDir).filter((name) => existsSync(path.join(packagesDir, name, "package.json")));
+for (const pkg of packages.filter((name) => !WRAPPERS.includes(name))) {
   await check(`${pkg} (ESM)`, () => import(distUrl(pkg)));
   await check(`${pkg} (CJS)`, () => requireFrom(pkg)(path.join(packagesDir, pkg, "dist", "index.cjs")));
 }
@@ -265,27 +268,30 @@ await check("entrada elements dos wrappers", async () => {
   runInInjectionContext(injector, () => new elements.ArkButtonComponent());
 });
 
-// Isolamento: só os arquivos de uma subpath (o nome tem chart, code, diagram ou wysiwyg) podem citar o pacote lateral ou os
-// peers dele; a entrada principal dos wrappers continua sem ECharts, CodeMirror e Tiptap para quem não os usa.
-const SIDE_PACKAGES = {
-  chart: ["@tooark/chart", "echarts"],
-  code: ["@tooark/code", "@codemirror/", "@lezer/"],
-  diagram: ["@tooark/diagram"],
-  wysiwyg: ["@tooark/wysiwyg", "@tiptap/"]
-};
+// Isolamento: só os arquivos das entradas opcionais podem citar o pacote lateral ou os peers dele; a entrada principal
+// dos wrappers continua sem ECharts, CodeMirror e Tiptap para quem não os usa. O nome do arquivo é exato: o
+// `ark-code-block` também tem "code" no nome, e é da entrada principal.
+const SIDE_PACKAGES = [
+  { entries: ["chart", "chart-core", "chart-wrapper"], specifiers: ["@tooark/chart", "echarts"] },
+  { entries: ["code"], specifiers: ["@tooark/code", "@codemirror/", "@lezer/"] },
+  { entries: ["diagram"], specifiers: ["@tooark/diagram"] },
+  { entries: ["wysiwyg"], specifiers: ["@tooark/wysiwyg", "@tiptap/"] }
+];
 await check("isolamento das subpaths dos wrappers", () => {
   const files = (dir) =>
     readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
       entry.isDirectory() ? files(path.join(dir, entry.name)) : [path.join(dir, entry.name)]
     );
   const leaks = [];
-  for (const pkg of ["react", "vue", "angular"]) {
+  for (const pkg of WRAPPERS) {
     const dist = path.join(packagesDir, pkg, "dist");
     for (const file of files(dist).filter((name) => /\.(c|m)?js$|\.d\.(c|m)?ts$/.test(name))) {
       const relative = path.relative(dist, file).replaceAll("\\", "/");
       const text = readFileSync(file, "utf8");
-      for (const [subpath, specifiers] of Object.entries(SIDE_PACKAGES)) {
-        if (relative.includes(subpath)) continue;
+      // `code.d.ts` no React e no Vue, `tooark-angular-code.mjs` no Angular: a entrada `code`.
+      const name = path.basename(file).replace(/^tooark-angular-|(\.d)?\.[cm]?[jt]s$/g, "");
+      for (const { entries, specifiers } of SIDE_PACKAGES) {
+        if (entries.includes(name)) continue;
         const found = specifiers.find((specifier) => text.includes(`"${specifier}`) || text.includes(`'${specifier}`));
         if (found) leaks.push(`${pkg}/dist/${relative} cita ${found}`);
       }
