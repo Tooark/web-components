@@ -5,6 +5,7 @@ import { ArkDiagram } from "@tooark/diagram";
 import * as components from "@tooark/web-components";
 import { ArkWysiwygEditor, ArkWysiwygViewer } from "@tooark/wysiwyg";
 import { expect } from "storybook/test";
+import { argKey } from "./arg-docs";
 import { ATTRS, EVENTS, PROPS, SHARED } from "./arg-docs-data";
 
 // A tabela de parâmetros da Docs vem de `arg-docs-data.ts`, escrito à mão: um atributo novo sem entrada lá apareceria
@@ -32,6 +33,52 @@ const classes = [
   (value): value is ElementClass =>
     typeof value === "function" && typeof (value as { tagName?: unknown }).tagName === "string"
 );
+
+/** Membros públicos que só o componente pai chama: não são API do app, e ficam fora da tabela. */
+const INTERNAL: Record<string, string[]> = { "ark-tree-item": ["toggleElement", "checkElement", "syncStructure"] };
+
+// Só o texto do fonte separa o público do privado: em execução o `private` do TypeScript não existe.
+const sources = import.meta.glob<string>(
+  "../../../packages/{web-components,chart,code,diagram,wysiwyg}/src/components/ark-*.ts",
+  { query: "?raw", import: "default" }
+);
+/** Cada classe exportada com o corpo dela, que termina na chave da primeira coluna. */
+const CLASS = /^export class \w+ extends \w+ \{\n(.*?)^\}/gms;
+/** O nome de cada membro público: no recuo de um membro de classe, sem `private`, `protected` nem `static` antes. */
+const MEMBER = /^ {2}(?:(?:declare|override|readonly|async|get|set) )*([a-z]\w*)[?!]?(?:[(<:;]| =)/gm;
+
+// Um método ou uma propriedade JS que não está em `PROPS` nem aparece na página do componente: quem lê a Docs não sabe que
+// ele existe. Esta story lê os membros públicos de cada classe e falha com os que faltam ali.
+export const EveryPublicMemberIsDocumented = {
+  render: () => document.createElement("div"),
+  play: async () => {
+    const members = new Map<string, Set<string>>();
+    for (const source of await Promise.all(Object.values(sources).map((load) => load()))) {
+      for (const [, body] of source.matchAll(CLASS)) {
+        const tag = body.match(/^ {2}static readonly tagName.* = "(.+)";$/m)?.[1];
+        if (tag) members.set(tag, new Set(Array.from(body.matchAll(MEMBER), ([, name]) => name)));
+      }
+    }
+    // Nenhuma classe escapa da leitura, e ela acha os membros: sem isto, um fonte escrito de outro jeito passaria calado.
+    await expect([...members.keys()].sort()).toEqual(classes.map((element) => element.tagName).sort());
+    await expect([...members.values()].reduce((total, names) => total + names.size, 0)).toBeGreaterThan(600);
+
+    const missing: string[] = [];
+    for (const { tagName, observedAttributes = [] } of classes) {
+      const known = new Set([
+        ...[...observedAttributes, ...Object.keys(ATTRS[tagName] ?? {})].map(argKey),
+        ...Object.keys(PROPS[tagName] ?? {}).map((name) => name.replace(/\(.*/, "")),
+        ...(INTERNAL[tagName] ?? [])
+      ]);
+      for (const name of members.get(tagName) ?? []) {
+        // Os que o navegador chama (connectedCallback, formResetCallback...) não são de ninguém mais.
+        if (name !== "constructor" && !name.endsWith("Callback") && !known.has(name))
+          missing.push(`${tagName}: ${name}`);
+      }
+    }
+    await expect(missing).toEqual([]);
+  }
+};
 
 export const EveryObservedAttributeIsDocumented = {
   render: () => document.createElement("div"),

@@ -1124,22 +1124,32 @@ export const EVENTS: Record<string, Record<string, Doc>> = {
 
 /** Propriedades que só existem em JS (sem atributo), além dos reflexos dos atributos acima. */
 export const PROPS: Record<string, Record<string, Doc>> = {
+  "ark-button": {
+    form: "O formulário a que o botão pertence. Gravar um id liga o botão a um formulário de fora, como o atributo `form` do `<button>`."
+  },
+  "ark-copy-button": { "copy()": "Copia sem clique e emite `ark-copy`; promessa que diz se deu certo." },
   "ark-code-block": {
     highlight:
       "Realçador `(code, language) => [{ from, to, type }]`; `createCodeHighlighter` de `@tooark/code/highlight` monta um."
   },
   "ark-input": { inputElement: "O `<input>` nativo interno.", "focus()": "Foca o campo." },
-  "ark-textarea": { textareaElement: "O `<textarea>` nativo interno." },
-  "ark-select": { selectElement: "O `<select>` nativo interno.", options: "As opções como array (vence o atributo)." },
+  "ark-textarea": { textareaElement: "O `<textarea>` nativo interno.", "focus()": "Foca o campo." },
+  "ark-select": {
+    selectElement: "O `<select>` nativo interno.",
+    options: "As opções como array (vence o atributo).",
+    "focus()": "Foca o campo."
+  },
   "ark-checkbox": {
     defaultChecked:
       "Estado que um `reset` do formulário devolve; sem ele, o `checked` do primeiro connect. `null` volta a esse.",
-    "toggle()": "Alterna como um clique."
+    "toggle()": "Alterna como um clique.",
+    "focus()": "Foca a caixa."
   },
   "ark-radio": {
     defaultChecked:
       "Estado que um `reset` do formulário devolve; sem ele, o `checked` do primeiro connect. `null` volta a esse.",
-    "select()": "Marca como um clique."
+    "select()": "Marca como um clique.",
+    "focus()": "Foca o botão."
   },
   "ark-radio-group": {
     defaultValue:
@@ -1151,20 +1161,26 @@ export const PROPS: Record<string, Record<string, Doc>> = {
     defaultValue:
       "Valor que um `reset` do formulário devolve; sem ele, o `value` do primeiro connect. `null` volta a esse.",
     values: "Os valores como números.",
-    format: "`(value) => string` para o valor mostrado e lido."
+    format: "`(value) => string` para o valor mostrado e lido.",
+    "focus()": "Foca a primeira alça."
   },
   "ark-file-input": {
     files: "Os arquivos escolhidos.",
     paths: "O caminho de cada arquivo (com `directory`).",
     "clear()": "Esvazia a seleção.",
-    inputElement: 'O `<input type="file">` oculto.'
+    inputElement: 'O `<input type="file">` oculto.',
+    "focus()": "Foca o botão de escolher arquivos."
   },
   "ark-combobox": {
     options: "As opções como array (vence o atributo).",
     selectedOption: "A opção escolhida, ou `null`.",
-    inputElement: "O campo de texto."
+    inputElement: "O campo de texto.",
+    "focus()": "Foca o campo."
   },
-  "ark-calendar": { events: "Os eventos como array." },
+  "ark-otp-input": { "focus()": "Foca o campo." },
+  "ark-calendar": { events: "Os eventos como array.", "focus()": "Foca o dia em que o Tab para." },
+  "ark-clock": { "focus()": "Foca a hora escolhida, senão a primeira." },
+  "ark-datepicker": { "focus()": "Foca o campo, com `input`; sem ele, o dia ou a hora em que o Tab para." },
   "ark-scheduler": { events: "Os eventos como array." },
   "ark-timer": {
     seconds: "Segundos restantes (ou decorridos).",
@@ -1172,17 +1188,36 @@ export const PROPS: Record<string, Record<string, Doc>> = {
     "pause()": "Pausa.",
     "reset()": "Volta ao início."
   },
-  "ark-stepper": { "play()": "Retoma o avanço automático.", "pause()": "Pausa o avanço automático." },
+  "ark-stepper": {
+    steps: "Os passos (só leitura).",
+    isPlaying: "Avanço automático em curso (só leitura).",
+    "previous()": "Vai para o passo anterior.",
+    "next()": "Vai para o próximo passo.",
+    "play()": "Retoma o avanço automático.",
+    "pause()": "Pausa o avanço automático."
+  },
+  "ark-step": { "focus()": "Foca o botão do passo." },
   "ark-tabs": { tabs: "As abas." },
   "ark-tab": { "select()": "Seleciona.", "close()": "Pede para fechar (`ark-close`)." },
-  "ark-accordion-item": { "toggle()": "Abre ou fecha." },
+  "ark-accordion": { items: "As seções (só leitura)." },
+  "ark-accordion-item": { "toggle()": "Abre ou fecha.", "focus()": "Foca o botão do cabeçalho." },
+  "ark-alert": { "dismiss()": "Dispensa como o botão de fechar: emite `ark-dismiss` e esconde o alerta." },
+  "ark-avatar": { initials: "As iniciais tiradas do `name` (só leitura)." },
+  "ark-breadcrumb": { items: "Os itens (só leitura)." },
+  "ark-button-group": { buttons: "Os `ark-button` do grupo (só leitura)." },
+  "ark-nav": { "toggle()": "Recolhe ou expande, como o botão." },
   "ark-nav-group": { "toggle()": "Abre ou fecha." },
   "ark-menu": { "show()": "Abre.", "hide()": "Fecha.", "openAt(x, y)": "Abre num ponto (menu de contexto)." },
-  "ark-menu-item": { "select()": "Escolhe como um clique." },
-  "ark-popover": { "show()": "Abre.", "hide()": "Fecha." },
+  "ark-menu-item": {
+    interactive: "Pode ser escolhido: não é divisor nem conteúdo estático (só leitura).",
+    "select()": "Escolhe como um clique."
+  },
+  "ark-popover": { "show()": "Abre.", "hide()": "Fecha.", "toggle()": "Abre ou fecha." },
+  "ark-tooltip": { "show()": "Abre na hora, sem o atraso do ponteiro.", "hide()": "Fecha na hora, sem animação." },
   "ark-dialog": { "show()": "Abre.", "close(reason)": "Fecha." },
   "ark-drawer": { "show()": "Abre.", "close(reason)": "Fecha." },
   "ark-command-palette": { "show()": "Abre.", "close()": "Fecha.", query: "Texto da busca." },
+  "ark-command-item": { "select()": "Escolhe como um clique." },
   "ark-toaster": { "toast(options)": "Mostra um toast.", "dismiss(id?)": "Dispensa um toast (ou todos)." },
   "ark-data-view": {
     rows: "Os registros (por referência).",
@@ -1195,14 +1230,23 @@ export const PROPS: Record<string, Record<string, Doc>> = {
     resolvedView: "A vista em uso.",
     "clearSelection()": "Limpa a seleção."
   },
-  "ark-kv-editor": { rows: "As linhas (a fonte da verdade).", valueField: "Célula de valor própria do app." },
+  "ark-pagination": { pageCount: "Total de páginas, no mínimo 1 (só leitura)." },
+  "ark-kv-editor": {
+    rows: "As linhas (a fonte da verdade).",
+    valueField: "Célula de valor própria do app.",
+    bulkText: "O texto do modo em massa, no formato de `bulk-format` (só leitura).",
+    "add(row?)": "Acrescenta uma linha, vazia ou com os campos dados, e foca a chave dela.",
+    "delete(id)": "Remove a linha.",
+    "focus()": "Foca a chave da primeira linha; sem linhas, o botão de adicionar; no modo em massa, o texto."
+  },
   "ark-split-pane": { sizes: "Os tamanhos como array de números." },
   "ark-carousel": { index: "Slide atual.", slides: "Os slides.", "next()": "Próximo.", "prev()": "Anterior." },
   "ark-color-swatches": {
     defaultValue:
       "Valor que um `reset` do formulário devolve; sem ele, o `value` do primeiro connect. `null` volta a esse.",
     colors: "As amostras como array.",
-    "select(value)": "Seleciona como o usuário faria."
+    "select(value)": "Seleciona como o usuário faria.",
+    "focus()": "Foca a amostra escolhida, senão a primeira."
   },
   "ark-toggle": { "toggle()": "Alterna." },
   "ark-toggle-group": {
@@ -1211,9 +1255,25 @@ export const PROPS: Record<string, Record<string, Doc>> = {
     values: "Os valores selecionados (só leitura).",
     "focus()": "Foca o item pressionado, senão o primeiro habilitado."
   },
-  "ark-tree": { values: "Os valores selecionados ou marcados." },
-  "ark-tree-item": { parentItem: "O nó pai.", childItems: "Os subnós.", isBranch: "Tem filhos (ou `lazy`)." },
-  "ark-time": { datetime: "Aceita `Date` ou milissegundos e grava o ISO." },
+  "ark-tree": {
+    values: "Os valores selecionados ou marcados.",
+    items: "Todos os nós, na ordem do documento (só leitura).",
+    visibleItems: "Os nós à vista: nenhum ancestral recolhido (só leitura).",
+    "toggleItem(item, expanded?)": "Expande ou recolhe o nó e emite `ark-toggle`.",
+    "focusItem(item)": "Foca a linha do nó."
+  },
+  "ark-tree-item": {
+    parentItem: "O nó pai.",
+    childItems: "Os subnós.",
+    isBranch: "Tem filhos (ou `lazy`).",
+    rowElement: "A linha do nó (só leitura).",
+    iconElement: "O ícone de pasta ou de arquivo, ou `null` (só leitura)."
+  },
+  "ark-time": {
+    datetime: "Aceita `Date` ou milissegundos e grava o ISO.",
+    date: "O instante como `Date`, ou `null` sem um `datetime` válido (só leitura)."
+  },
+  "ark-timeline": { items: "Os itens (só leitura)." },
   "ark-diagram": {
     spec: {
       description: "O desenho: `{ width, height, zones, nodes, edges }`, coordenadas absolutas no `viewBox`.",
@@ -1231,10 +1291,20 @@ export const PROPS: Record<string, Record<string, Doc>> = {
     option:
       "A `option` do ECharts, uma configuração de confiança: o que uma pessoa digitou só entra nela como nome, valor ou rótulo. Com movimento reduzido no sistema, a animação que ela não define vai desligada; o valor do app vence.",
     table: "Reflete o atributo `table`; `null` o tira.",
-    chart: "A instância do ECharts (só leitura).",
-    resolvedTheme: "O tema resolvido."
+    chart:
+      "A instância do ECharts (só leitura). Troca quando o gráfico é refeito (`theme`, `palette`, `renderer`, tema da página em `auto`): leia na hora de usar.",
+    resolvedTheme: "O tema resolvido.",
+    resolvedPalette: "A paleta em uso: `default`, ou `tokens` com o CSS dos tokens na página (só leitura)."
   },
   "ark-code-editor": {
+    value: "O texto. Atribuir troca tudo sem emitir `change`.",
+    variables: "Variáveis com escopo e cor: completam depois de `{{` e pintam o `{{chave}}` no texto.",
+    completionSource: "Fonte de autocompletar própria, somada à da linguagem.",
+    formatter: "Formatador do app; sem ele só `json` formata.",
+    canFormat: "A linguagem atual tem como ser formatada (só leitura).",
+    resolvedLineEnding: "O fim de linha em vigor, `lf` ou `crlf` (só leitura).",
+    resolvedTheme: "O tema resolvido (só leitura).",
+    "focus()": "Foca o editor.",
     variableKeys: "Chaves para o autocompletar de `{{`.",
     completions: "Itens de autocompletar.",
     extensions: "Extensões do CodeMirror do app.",
@@ -1243,18 +1313,22 @@ export const PROPS: Record<string, Record<string, Doc>> = {
   },
   "ark-wysiwyg-editor": {
     content: "JSON do Tiptap, sanitizado.",
+    resolvedTheme: "O tema resolvido (só leitura).",
     uploadFile: "Hook de envio de arquivos; pode ser uma função nova a cada render.",
     editor: "A instância do Tiptap.",
     "insertFile(file)": "Insere um arquivo.",
     "focus()": "Foca o texto, com o cursor onde estava."
   },
-  "ark-wysiwyg-viewer": { content: "JSON do Tiptap, sanitizado." },
+  "ark-wysiwyg-viewer": { content: "JSON do Tiptap, sanitizado.", resolvedTheme: "O tema resolvido (só leitura)." },
   "ark-switch": {
+    "toggle()": "Alterna como um clique.",
     defaultChecked:
       "Estado que um `reset` do formulário devolve; sem ele, o `checked` do primeiro connect. `null` volta a esse.",
     "focus()": "Foca o trilho."
   },
   "ark-shape-picker": {
+    "select(value)": "Seleciona uma das formas oferecidas, como o usuário faria.",
+    "focus()": "Foca a forma escolhida, senão a primeira.",
     defaultValue:
       "Valor que um `reset` do formulário devolve; sem ele, o `value` do primeiro connect. `null` volta a esse."
   }
