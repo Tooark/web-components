@@ -150,13 +150,16 @@ export function positionAnchored(
     options.onPlace?.({ side, align });
   };
 
-  // Com quem contém a âncora em movimento, o painel a segue a cada quadro; o último já a encontra parada.
+  // Com quem contém a âncora em movimento, o painel a segue a cada quadro, e mais uma vez no quadro depois do fim: com
+  // a página ocupada, o WebKit às vezes dá a animação como terminada e ainda responde o lugar em que a âncora estava.
   const animations = anchor instanceof Element ? movingAnimations(anchor) : [];
+  let settled = animations.length === 0;
   let frame = 0;
   const follow = (): void => {
     place();
     const moving = animations.some((animation) => animation.playState === "running");
-    frame = moving ? requestAnimationFrame(follow) : 0;
+    frame = moving || !settled ? requestAnimationFrame(follow) : 0;
+    settled = !moving;
   };
   follow();
   window.addEventListener("scroll", place, { capture: true, passive: true });
