@@ -157,7 +157,7 @@ function groupOf(item: ArkWysiwygToolbarItem): ArkWysiwygToolbarGroup {
   return "marks";
 }
 
-/** Cores oferecidas por padrão: tons médios, legíveis nos dois temas. */
+/** Cores oferecidas por padrão: tons médios. O documento grava a escolhida, que não muda com o tema de quem o lê. */
 const DEFAULT_COLORS = [
   "#ef4444",
   "#f97316",
@@ -476,7 +476,8 @@ export class ArkWysiwygEditor extends HTMLElementBase {
         );
       },
       onUploadingChange: (count) => {
-        this.root?.toggleAttribute("aria-busy", count > 0);
+        if (count > 0) this.root?.setAttribute("aria-busy", "true");
+        else this.root?.removeAttribute("aria-busy");
         this.root?.setAttribute("data-uploading", String(count));
         this.syncToolbar();
       }
@@ -679,7 +680,6 @@ export class ArkWysiwygEditor extends HTMLElementBase {
     button.classList.add("ark-wysiwyg__btn--swatch");
     const popover = this.createPopover();
     button.setAttribute("popovertarget", popover.id);
-    button.setAttribute("aria-haspopup", "true");
 
     const grid = document.createElement("div");
     grid.className = "ark-wysiwyg__swatches";
@@ -736,7 +736,6 @@ export class ArkWysiwygEditor extends HTMLElementBase {
     const popover = this.createPopover();
     popover.classList.add("ark-wysiwyg__popover--link");
     button.setAttribute("popovertarget", popover.id);
-    button.setAttribute("aria-haspopup", "dialog");
 
     const form = document.createElement("form");
     form.className = "ark-wysiwyg__link";

@@ -202,6 +202,15 @@ export const AllGroups = {
     const editor = makeEditor(args);
     editor.uploadFile = fakeUploader;
     return editor;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-wysiwyg-editor") as ArkWysiwygEditor;
+    // O texto é um campo de várias linhas, e sem este atributo o `role="textbox"` é o de uma só.
+    await waitFor(() => expect(contentOf(editor)).toHaveAttribute("aria-multiline", "true"));
+    // Os botões de cor e de link abrem uma caixa, e o navegador diz se ela está aberta. O nome de um menu ou de um diálogo
+    // mandaria o leitor de tela atrás do que não existe.
+    await expect(editor.querySelectorAll("button[popovertarget]")).toHaveLength(3);
+    await expect(editor.querySelectorAll("[aria-haspopup]")).toHaveLength(0);
   }
 };
 
@@ -764,6 +773,7 @@ export const Viewer = {
     await expect(canvas.getByRole("link", { name: "link" })).toBeVisible();
     // A tradução do navegador pula um editor; o texto de leitura ela alcança.
     await expect(canvasElement.querySelector(".ProseMirror")).toHaveAttribute("translate", "yes");
+    await expect(canvasElement.querySelector(".ProseMirror")).not.toHaveAttribute("aria-multiline");
   }
 };
 
@@ -1069,9 +1079,12 @@ export const UploadLeavesWritingAlone = {
     await userEvent.keyboard("Veja:");
     await waitFor(() => expect(content.textContent).toBe("Veja:"));
     let sent = editor.insertFile(pngFile("planta.png"));
+    // Durante o envio o editor consta como ocupado: vazio, o atributo valia como `false`.
+    await expect(editor.querySelector(".ark-wysiwyg")).toHaveAttribute("aria-busy", "true");
     await userEvent.type(title, "Obra da r");
     upload.finish("planta.png");
     await sent;
+    await expect(editor.querySelector(".ark-wysiwyg")).not.toHaveAttribute("aria-busy");
     await userEvent.keyboard("ua");
     expect(title).toHaveValue("Obra da rua");
     expect(title).toHaveFocus();
