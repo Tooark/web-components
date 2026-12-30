@@ -88,16 +88,7 @@ export type ArkWysiwygToolbarItem =
 
 /** Grupos da toolbar: cada um liga ou desliga um conjunto de itens, separados visualmente. */
 export type ArkWysiwygToolbarGroup =
-  | "style"
-  | "marks"
-  | "color"
-  | "align"
-  | "lists"
-  | "link"
-  | "media"
-  | "blocks"
-  | "clear"
-  | "history";
+  "style" | "marks" | "color" | "align" | "lists" | "link" | "media" | "blocks" | "clear" | "history";
 
 /** Itens de cada grupo, na ordem em que aparecem. */
 export const ARK_WYSIWYG_TOOLBAR_GROUPS: Record<ArkWysiwygToolbarGroup, ArkWysiwygToolbarItem[]> = {

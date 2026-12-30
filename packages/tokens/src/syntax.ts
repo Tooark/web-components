@@ -4,14 +4,7 @@
 
 /** Papel de um trecho de código, o mesmo dos tokens `--ark-syntax-*`. */
 export type ArkSyntaxType =
-  | "keyword"
-  | "string"
-  | "number"
-  | "property"
-  | "comment"
-  | "atom"
-  | "punctuation"
-  | "invalid";
+  "keyword" | "string" | "number" | "property" | "comment" | "atom" | "punctuation" | "invalid";
 
 /** Trecho realçado: `from` e `to` são posições no texto (`to` exclusivo), `type` é o papel. */
 export type ArkCodeHighlightRange = {
