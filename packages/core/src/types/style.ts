@@ -507,6 +507,14 @@ export type ArkDataViewRowIntentLabel<Row extends object = ArkDataViewRow> = {
   label(row: Row): string | null | undefined;
 }["label"];
 
+/**
+ * Classes do app para a linha da tabela ou o card de um registro (`rowClass`), separadas por espaço; `null` ou
+ * `undefined` não soma nenhuma. Tirado de um método (parâmetros bivariantes), como `ArkDataViewCardRender`.
+ */
+export type ArkDataViewRowClass<Row extends object = ArkDataViewRow> = {
+  names(row: Row): string | null | undefined;
+}["names"];
+
 /** Opções do ark-code-block. */
 export type ArkCodeBlockStyleOptions = {
   /** Propagado como data-testid ao host e sufixado nas partes internas. */

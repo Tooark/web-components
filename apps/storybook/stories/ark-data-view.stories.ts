@@ -15,6 +15,7 @@ import type {
   ArkSize,
   ArkTheme
 } from "@tooark/core";
+import { setArkLocale } from "@tooark/core";
 import { expect, spyOn, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
 import { textContrast } from "./contrast";
@@ -190,6 +191,12 @@ const meta = {
       description: "Linhas e cards focáveis, que emitem `ark-row-click` no clique, Enter ou Espaço",
       table: { category: FEATURES, defaultValue: { summary: "false" } }
     },
+    rowButton: {
+      control: "boolean",
+      description:
+        "Atributo `row-button` (com `clickable`): um botão nativo no texto que identifica o registro recebe o foco no lugar da linha",
+      table: { category: FEATURES, defaultValue: { summary: "false" } }
+    },
     loading: {
       control: "boolean",
       description: "Consulta em andamento: placeholders sem registros, ou os registros esmaecidos, com `aria-busy`",
@@ -293,6 +300,11 @@ const meta = {
       "Texto do destaque para o leitor de tela, antes do cabeçalho da linha (só nos registros destacados)",
       "(row) => string"
     ),
+    rowClass: doc(
+      API,
+      "Classes do app na linha ou no card de cada registro, separadas por espaço",
+      "(row) => string | null"
+    ),
     query: doc(API, "Somente leitura: a consulta em uso", "{ page, pageSize, sort, search }"),
     resolvedView: doc(API, "Somente leitura: a apresentação em uso", '"table" | "cards"'),
     "clearSelection()": doc(API, "Limpa a seleção e emite `ark-selection-change`", "() => void"),
@@ -306,7 +318,11 @@ const meta = {
     "ark-row-click": doc(EVENTS, "Clique, Enter ou Espaço numa linha ou card (com `clickable`)", "{ row, key, index }"),
     "ark-selection-change": doc(EVENTS, "A seleção mudou por ação do usuário", "{ selected, rows }"),
     "ark-reorder": doc(EVENTS, "Um registro foi movido; as posições são em `rows`", "{ key, from, to, rows }"),
-    "ark-render": doc(EVENTS, "Depois de cada redesenho do conteúdo; não sobe (para integrações)", "-")
+    "ark-render": doc(
+      EVENTS,
+      "Depois de cada redesenho do conteúdo, que só acontece quando algo que ele mostra muda; não sobe (para integrações)",
+      "-"
+    )
   }),
   args: {
     records: 12,
@@ -331,6 +347,7 @@ const meta = {
     selectable: false,
     reorderable: false,
     clickable: false,
+    rowButton: false,
     loading: false,
     cardColumns: 2,
     cardBody: false,
@@ -354,6 +371,7 @@ type StoryArgs = {
   selectable: boolean;
   reorderable: boolean;
   clickable: boolean;
+  rowButton: boolean;
   loading: boolean;
   page?: number;
   pageSize: number;
@@ -392,6 +410,7 @@ type DataViewEl = HTMLElement & {
   cardRender: ArkDataViewCardRender<User> | null;
   rowIntent: ((row: User) => ArkIntent | null | undefined) | null;
   rowIntentLabel: ((row: User) => string | null | undefined) | null;
+  rowClass: ((row: User) => string | null | undefined) | null;
   view: ArkDataViewView;
   noViewSelector: boolean;
   resolvedView: ArkDataViewLayout;
@@ -482,6 +501,7 @@ function createDataView(
   if (args.selectable) el.setAttribute("selectable", "");
   if (args.reorderable) el.setAttribute("reorderable", "");
   if (args.clickable) el.setAttribute("clickable", "");
+  if (args.rowButton) el.setAttribute("row-button", "");
   if (args.loading) el.setAttribute("loading", "");
   if (args.page) el.setAttribute("page", String(args.page));
   if (args.pageSize) el.setAttribute("page-size", String(args.pageSize));
@@ -812,6 +832,84 @@ export const Clickable = {
   }
 };
 
+export const RowButton = {
+  parameters: story(
+    "`clickable` com `row-button`: o texto que identifica o registro (a coluna `rowHeader`, senão a primeira; nos cards, o título) vira um botão nativo, e é ele que o Tab alcança. O clique no resto da linha continua valendo."
+  ),
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col gap-4";
+    const el = createDataView(
+      { clickable: true, rowButton: true, selectable: true, lang: "pt", label: "Usuários" },
+      USERS.slice(0, 4)
+    );
+    wrap.append(el, eventLog(el));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    const clicks: ArkDataViewKey[] = [];
+    el.addEventListener("ark-row-click", (event) =>
+      clicks.push((event as CustomEvent<ArkDataViewRowClickDetail<User>>).detail.key)
+    );
+    const button = (name: string) => canvas.getByRole("button", { name });
+    const row = (id: number) => el.querySelector(`[data-ark-row="${id}"]`) as HTMLElement;
+
+    for (const view of ["table", "cards"] as const) {
+      el.view = view;
+      clicks.length = 0;
+      // Uma parada de Tab por registro, a do botão; a linha não recebe o foco nem precisa da dica.
+      await expect(row(2)).not.toHaveAttribute("tabindex");
+      await expect(row(2)).not.toHaveAttribute("aria-describedby");
+      button("Bruno Reis").focus();
+      await userEvent.keyboard("{Enter}");
+      await userEvent.keyboard(" ");
+      await userEvent.click(button("Carla Dias"));
+      // O resto da linha continua valendo, e a caixa de seleção continua não valendo.
+      await userEvent.click(within(row(1)).getByText("ana.lima@tooark.com"));
+      await userEvent.click(canvas.getByRole("checkbox", { name: "Selecionar Diego Alves" }));
+      await expect(clicks).toEqual([2, 2, 3, 1]);
+
+      // Texto da linha selecionado antes não segura o botão, que é um controle à parte.
+      window.getSelection()?.selectAllChildren(within(row(2)).getByText("bruno.reis@tooark.com"));
+      button("Bruno Reis").focus();
+      await userEvent.keyboard("{Enter}");
+      await expect(clicks.at(-1)).toBe(2);
+      window.getSelection()?.removeAllRanges();
+
+      // O foco volta ao botão do mesmo registro quando a lista é refeita.
+      el.rows = USERS.slice(0, 4).reverse();
+      await expect(button("Bruno Reis")).toHaveFocus();
+      el.rows = USERS.slice(0, 4);
+    }
+
+    // O destaque faz parte do nome do botão.
+    el.view = "table";
+    el.rowIntent = intentOf;
+    el.rowIntentLabel = intentLabelOf;
+    await expect(button("Inativo, Carla Dias")).toBeVisible();
+    el.view = "cards";
+    await expect(button("Inativo, Carla Dias")).toBeVisible();
+    el.rowIntent = null;
+
+    // Um corpo de card do app, sem título, não tem campo em que pôr o botão: o card volta a receber o foco.
+    el.columns = [{ key: "role", label: "Perfil" }];
+    el.cardRender = cardSentence;
+    await expect(el.querySelector('[data-ark="data-view-row-button"]')).toBeNull();
+    await expect(row(1)).toHaveAttribute("tabindex", "0");
+    await expect(row(1)).toHaveAccessibleDescription("Pressione Enter para acionar");
+    el.cardRender = null;
+    el.columns = COLUMNS;
+
+    // Sem `clickable` o atributo não faz nada.
+    el.removeAttribute("clickable");
+    await expect(el.querySelector('[data-ark="data-view-row-button"]')).toBeNull();
+    el.setAttribute("clickable", "");
+    el.view = "auto";
+  }
+};
+
 export const Reorderable = {
   parameters: story(
     "`reorderable` na tabela: arraste pela alça (a linha na cor do tema mostra onde o registro vai entrar), use as setas com o foco na alça, ou clique nela para o menu de mover."
@@ -994,13 +1092,18 @@ export const OrderKept = {
       return { ...work };
     };
     // O time só aparece nos cards: na tabela, quem lê o campo é a busca, e por ser a primeira coluna ela o lê sempre.
-    const rows = USERS.map((user) => ({
-      ...user,
-      get team() {
-        work.searched += 1;
-        return user.team;
-      }
-    }));
+    // Fora da enumeração, ele também não entra na comparação que decide se as linhas à vista são refeitas.
+    const rows = USERS.map((user) => {
+      const row = { ...user };
+      Object.defineProperty(row, "team", {
+        enumerable: false,
+        get: () => {
+          work.searched += 1;
+          return user.team;
+        }
+      });
+      return row;
+    });
     el.columns = [
       { key: "team", label: "Time", show: "cards" },
       {
@@ -1057,6 +1160,49 @@ export const TextOrderCost = {
     compared.mockRestore();
     await expect(shown(el)[0]).toBe("1");
     await expect(calls).toBe(0);
+  }
+};
+
+// Uma data sem `render` sai no idioma da tabela: o `lang` dela, senão o de `setArkLocale()`. Sem nenhum dos dois, no
+// formato do navegador. A busca e os rótulos usam a data como está na tela.
+export const DateCells = {
+  tags: ["!autodocs"],
+  render: () => {
+    const rows = [new Date(2026, 11, 30, 9, 5), new Date(Number.NaN)].map((joined, i) => ({ ...USERS[i], joined }));
+    return createDataView({ view: "table", label: "Entradas" }, rows, [{ key: "joined", label: "Entrada" }]);
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    const joined = new Date(2026, 11, 30, 9, 5);
+    const texts = () => Array.from(el.querySelectorAll("tbody td"), (cell) => cell.textContent);
+    await expect(texts()).toEqual([joined.toLocaleString(), "Invalid Date"]);
+
+    try {
+      setArkLocale("es-MX");
+      await expect(texts()).toEqual([joined.toLocaleString("es-MX"), "Invalid Date"]);
+      // Entre duas regiões as palavras são as mesmas, e só a data muda.
+      for (const lang of ["en-GB", "en-US"]) {
+        setArkLocale(lang);
+        await expect(texts()[0]).toBe(joined.toLocaleString(lang));
+      }
+      el.setAttribute("lang", "pt-BR");
+      await expect(texts()[0]).toBe(joined.toLocaleString("pt-BR"));
+      await expect(texts()[0]).toContain("30/12/2026");
+    } finally {
+      setArkLocale(null);
+    }
+
+    el.search = "30/12";
+    await expect(texts()).toHaveLength(1);
+    el.toggleAttribute("selectable", true);
+    await expect(within(el).getByRole("checkbox", { name: /30\/12\/2026/ })).toBeVisible();
+    el.setAttribute("lang", "en-US");
+    await expect(el.querySelector("tbody")).toBeNull();
+    el.search = "12/30";
+    await expect(texts()).toContain(joined.toLocaleString("en-US"));
+    el.search = "";
+    el.setAttribute("lang", "en-GB");
+    await expect(texts()).toContain(joined.toLocaleString("en-GB"));
   }
 };
 
@@ -1183,6 +1329,14 @@ export const RowClick = {
     const rows = () => Array.from(el.querySelectorAll<HTMLElement>("tr[data-ark-row]"));
 
     await expect(rows()[0]).toHaveAttribute("tabindex", "0");
+    // A linha continua uma linha para o leitor de tela: a descrição é que diz que ela se aciona, no idioma em uso.
+    for (const row of rows()) await expect(row).toHaveAccessibleDescription("Pressione Enter para acionar");
+    el.setAttribute("lang", "es");
+    await expect(rows()[1]).toHaveAccessibleDescription("Pulsa Enter para activar");
+    el.setAttribute("locale-json", '{"activateHint":"Enter abre el detalle"}');
+    await expect(rows()[1]).toHaveAccessibleDescription("Enter abre el detalle");
+    el.removeAttribute("locale-json");
+    el.setAttribute("lang", "pt");
     await userEvent.click(canvas.getByText("Bruno Reis"));
     await expect(clicks).toHaveLength(1);
     await expect({ key: clicks[0].key, index: clicks[0].index }).toEqual({ key: 2, index: 1 });
@@ -1209,12 +1363,14 @@ export const RowClick = {
     el.view = "cards";
     const card = el.querySelector<HTMLElement>("li[data-ark-row]") as HTMLElement;
     await expect(card).toHaveAttribute("tabindex", "0");
+    await expect(card).toHaveAccessibleDescription("Pressione Enter para acionar");
     await userEvent.click(within(card).getByText("Ana Lima"));
     await expect(clicks.at(-1)?.key).toBe(1);
 
     // Sem `clickable`, nada é focável nem emite.
     el.removeAttribute("clickable");
     await expect(el.querySelector("li[data-ark-row]")).not.toHaveAttribute("tabindex");
+    await expect(el.querySelector("[aria-describedby]")).toBeNull();
     await userEvent.click(canvas.getAllByText("Ana Lima")[0]);
     await expect(clicks).toHaveLength(4);
   }
@@ -2580,20 +2736,19 @@ export const RowIntent = {
     await expect(label).toHaveClass("ark:sr-only");
 
     // A seleção pinta por cima do fundo e a faixa continua.
+    const selectedColor = tokenColor(el, "var(--ark-color-primary-soft)");
     el.selected = [3];
-    // A linha anima a troca de cor (`transition-colors`): a leitura espera o fim.
-    await waitFor(() =>
-      expect(getComputedStyle(row(3)).backgroundColor).toBe(tokenColor(el, "var(--ark-color-primary-soft)"))
-    );
+    // A linha anima a troca de cor (`transition-colors`): a leitura espera o fim. A sonda de `tokenColor` fica fora do
+    // `waitFor`: mexer no documento ali dentro o acorda de novo na hora, sem o quadro em que a transição andaria.
+    await waitFor(() => expect(getComputedStyle(row(3)).backgroundColor).toBe(selectedColor));
     await expect(getComputedStyle(row(3).firstElementChild as HTMLElement).boxShadow).toBe(stripe);
     el.selected = [];
 
     // Cards: o mesmo fundo e a mesma faixa no card, e os rótulos dos campos em `fg-soft` sobre o fundo colorido.
     el.setAttribute("view", "cards");
     await waitFor(() => expect(row(3).tagName).toBe("LI"));
-    await waitFor(() =>
-      expect(getComputedStyle(row(3)).backgroundColor).toBe(tokenColor(el, "var(--ark-color-danger-soft)"))
-    );
+    const intentColor = tokenColor(el, "var(--ark-color-danger-soft)");
+    await waitFor(() => expect(getComputedStyle(row(3)).backgroundColor).toBe(intentColor));
     await expect(getComputedStyle(row(3)).boxShadow).toContain("3px 0px 0px 0px inset");
     await expect(row(3).firstElementChild).toHaveAttribute("data-ark", "data-view-row-intent");
     const term = row(3).querySelector("dt") as HTMLElement;
@@ -2643,6 +2798,72 @@ export const RowIntentHeader = {
     await expect(header).toHaveAccessibleName("Inativo, Carla Dias");
     // A faixa continua na primeira célula, a do #.
     await expect(getComputedStyle(row.firstElementChild as HTMLElement).boxShadow).toContain("3px 0px 0px 0px inset");
+  }
+};
+
+export const RowClass = {
+  parameters: story(
+    "`rowClass`: classes do app na linha ou no card de cada registro, com o CSS do app (aqui, itálico e riscado em quem está inativo). Para achar a linha num teste não é preciso classe: `data-ark-row` guarda a chave do registro."
+  ),
+  render: () => {
+    const el = createDataView({ selectable: true, lang: "pt", label: "Usuários" }, USERS.slice(0, 4));
+    el.rowClass = (row) => (row.active ? null : " italic  line-through ");
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    const row = (id: number) => el.querySelector(`[data-ark-row="${id}"]`) as HTMLElement;
+    for (const view of ["table", "cards", "auto"] as const) {
+      el.view = view;
+      await expect(row(3)).toHaveClass("italic", "line-through");
+      await expect(row(1)).not.toHaveClass("italic");
+      // As do componente continuam, e uma seleção não tira a do app.
+      el.selected = [3];
+      await expect(row(3)).toHaveAttribute("data-ark-selected");
+      await expect(row(3)).toHaveClass("italic", "ark:border-border");
+      el.selected = [];
+    }
+
+    // O que não é texto não soma nada, e sem função a linha fica só com as do componente.
+    el.rowClass = () => 1 as unknown as string;
+    await expect(row(3).className).toBe(row(1).className);
+    el.rowClass = null;
+    await expect(row(3)).not.toHaveClass("italic");
+    el.rowClass = (item) => (item.active ? null : "italic line-through");
+  }
+};
+
+// Duas coleções na página: cada paginação leva o nome da sua lista, para a pessoa saber qual é qual na lista de regiões
+// do leitor de tela. Sem `label`, o nome é o do idioma, como no ark-pagination avulso.
+export const PaginationName = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-6";
+    for (const label of ["Usuários", "Convites", ""]) {
+      wrap.append(createDataView({ view: "table", pageSize: 2, lang: "pt", label }, USERS.slice(0, 4)));
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const names = () =>
+      Array.from(canvasElement.querySelectorAll("ark-pagination")).map((nav) => nav.getAttribute("aria-label"));
+    const views = Array.from(canvasElement.querySelectorAll("ark-data-view")) as unknown as DataViewEl[];
+    await expect(names()).toEqual(["Paginação: Usuários", "Paginação: Convites", "Paginação"]);
+    await expect(within(canvasElement).getByRole("navigation", { name: "Paginação: Convites" })).toBeVisible();
+
+    // Acompanha o idioma e o `label`, também quando ele sai.
+    for (const view of views) view.setAttribute("lang", "es");
+    await expect(names()).toEqual(["Paginación: Usuários", "Paginación: Convites", "Paginación"]);
+    views[1].removeAttribute("label");
+    await expect(names()[1]).toBe("Paginación");
+    views[1].setAttribute("label", "Invitaciones");
+    await expect(names()[1]).toBe("Paginación: Invitaciones");
+
+    // O nome que o app pôs na paginação de dentro continua dele.
+    views[0].querySelector("ark-pagination")?.setAttribute("aria-label", "Páginas de usuários");
+    views[0].page = 2;
+    await expect(names()[0]).toBe("Páginas de usuários");
   }
 };
 

@@ -272,6 +272,8 @@ export interface ArkLocale {
   moveToStart: string;
   /** Item do menu da alça de reordenar que leva o registro ao fim da lista. */
   moveToEnd: string;
+  /** Descrição de uma linha ou card que recebe o foco e responde ao clique, para o leitor de tela: a tecla que a aciona. */
+  activateHint: string;
   /** Rótulo do botão que recolhe a navegação lateral. */
   collapse: string;
   /** Rótulo do botão que expande a navegação lateral recolhida. */

@@ -808,6 +808,8 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     selectable: "Caixa de seleção por registro e selecionar tudo.",
     reorderable: "Alça de reordenar por registro (arraste, setas, menu).",
     clickable: "Linhas e cartões focáveis que emitem `ark-row-click`.",
+    "row-button":
+      "Com `clickable`, um botão nativo no texto que identifica o registro recebe o foco no lugar da linha.",
     loading: "Em `server`, esqueletos ou linhas esmaecidas enquanto carrega.",
     "card-columns": { description: "Colunas da grade de cada cartão (1 a 4).", type: "number", default: "2" },
     label: "Nome da tabela/lista.",
@@ -1134,7 +1136,8 @@ export const EVENTS: Record<string, Record<string, Doc>> = {
     "ark-row-click": "Com `clickable` (`detail: { row, key, index }`).",
     "ark-reorder": "Com `reorderable` (`detail: { key, from, to, rows }`).",
     "ark-view-change": "Vista trocada pelo seletor (`detail: { view }`).",
-    "ark-render": "Depois de cada redesenho do conteúdo (não borbulha)."
+    "ark-render":
+      "Depois de cada redesenho do conteúdo, que só acontece quando algo que ele mostra muda (não borbulha)."
   },
   "ark-kv-editor": {
     change: "Qualquer edição (`detail: { rows }`, uma cópia).",
@@ -1274,6 +1277,7 @@ export const PROPS: Record<string, Record<string, Doc>> = {
     cardRender: "Desenha o corpo inteiro do cartão.",
     rowIntent: "Intent de destaque de cada registro (fundo `-soft` e faixa no início), ou `null`.",
     rowIntentLabel: "Texto do destaque para o leitor de tela, antes do cabeçalho da linha.",
+    rowClass: "Classes do app na linha ou no cartão de cada registro.",
     query: "O estado da consulta.",
     resolvedView: "A vista em uso.",
     "clearSelection()": "Limpa a seleção."

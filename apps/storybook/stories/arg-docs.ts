@@ -57,6 +57,7 @@ const BOOLEAN = new Set([
   "selectable",
   "reorderable",
   "clickable",
+  "row-button",
   "collapsed",
   "expandable",
   "expanded",

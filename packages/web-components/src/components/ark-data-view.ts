@@ -8,6 +8,7 @@ import {
   type ArkDataViewQueryChangeDetail,
   type ArkDataViewReorderDetail,
   type ArkDataViewRow,
+  type ArkDataViewRowClass,
   type ArkDataViewRowClickDetail,
   type ArkDataViewRowIntent,
   type ArkDataViewRowIntentLabel,
@@ -22,6 +23,8 @@ import {
   announce,
   coerceBooleanAttr,
   focusableElements,
+  getArkLocale,
+  resolveIntlLocale,
   resolveLocale
 } from "@tooark/core";
 import type { ArkElementClass } from "../register-elements";
@@ -38,6 +41,7 @@ import { ArkToggle } from "./ark-toggle";
 import { ArkToggleGroup } from "./ark-toggle-group";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
+import { intlFormat } from "./intl-format";
 import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
@@ -83,6 +87,17 @@ const RESULT_PAUSE = 400;
 /** Dentro de uma linha clicável, o que tem comportamento próprio e não dispara `ark-row-click`. */
 const INTERACTIVE =
   'a[href], button, input, select, textarea, label, summary, [role="button"], [role="checkbox"], [role="switch"], [role="link"], [role="menuitem"], [contenteditable], [data-ark-control]';
+
+/** Contador para o id da dica das linhas clicáveis, que o `aria-describedby` delas referencia. */
+let nextHintId = 0;
+
+/** Atributos que todo conteúdo mostra, também a mensagem de lista vazia: os do idioma e o dos hooks de teste. */
+const TEXT_ATTRIBUTES = ["lang", "locale-json", "testid"];
+/**
+ * Atributos que as linhas e os cards mostram. Os que faltam aqui mudam só o que há em volta (carga, total, tema) ou
+ * chegam ao conteúdo pelos registros, pelas colunas e pela apresentação.
+ */
+const ROW_ATTRIBUTES = ["sort", "selectable", "reorderable", "clickable", "row-button", "card-columns", "label"];
 
 /** Densidade por `size`: texto, padding das células e do card, rótulo do card e tamanho dos controles compostos. */
 type Sizing = {
@@ -171,6 +186,9 @@ type Matched = { inputs: unknown[]; entries: Entry[] };
 /** Resultado da consulta: os registros da página, o total filtrado e a página efetiva. */
 type Computed = { entries: Entry[]; total: number; page: number; pageSize: number };
 
+/** O que o conteúdo mostra: registros, placeholders, o estado vazio do app ou uma das duas mensagens próprias. */
+type ContentState = "rows" | "skeleton" | "custom-empty" | "no-results" | "no-entries";
+
 /** Arrasto de uma alça: posições entre os registros visíveis, o último ponto do ponteiro e quem rola a lista. */
 type Drag = {
   from: number;
@@ -198,7 +216,7 @@ type TextRange = Parameters<HTMLInputElement["setSelectionRange"]>;
  * um `render` devolve: a coluna, a posição entre os focáveis dali e o trecho selecionado do texto.
  */
 type FocusToken =
-  | { part: "sort" | "handle" | "select" | "select-all" | "row"; id: string; index?: number }
+  | { part: "sort" | "handle" | "select" | "select-all" | "row" | "row-button"; id: string; index?: number }
   | {
       part: "cell";
       id: string;
@@ -232,6 +250,8 @@ type RenderContext = {
   reorderable: boolean;
   canReorder: boolean;
   clickable: boolean;
+  /** Com `row-button`, quem recebe o foco é o botão da linha, e não ela. */
+  rowButton: boolean;
 };
 
 /** Inteiro de um atributo, ou `fallback` quando falta, não é número ou fica abaixo de `min`. */
@@ -261,11 +281,31 @@ function valueAt(row: ArkDataViewRow, key: string): unknown {
   return current;
 }
 
-/** Texto padrão de um valor: vazio para null/undefined, data local, lista separada por vírgula, JSON para objetos. */
-function textOf(value: unknown): string {
+/** As partes de uma data que o `toLocaleString()` escreve. */
+const DATE_PARTS: Intl.DateTimeFormatOptions = {
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "numeric",
+  second: "numeric"
+};
+
+/** Data e hora locais no idioma dado; sem ele, no do navegador. */
+function dateText(date: Date, locale: string | undefined): string {
+  // O `Intl` lança com uma data inválida; o `toLocaleString()` escreve "Invalid Date".
+  if (!locale || Number.isNaN(date.getTime())) return date.toLocaleString();
+  return intlFormat(Intl.DateTimeFormat, locale, DATE_PARTS).format(date);
+}
+
+/**
+ * Texto padrão de um valor: vazio para null/undefined, data local, lista separada por vírgula, JSON para objetos.
+ * `dateLocale` só é chamada quando há uma data.
+ */
+function textOf(value: unknown, dateLocale?: () => string | undefined): string {
   if (value === null || value === undefined) return "";
-  if (value instanceof Date) return value.toLocaleString();
-  if (Array.isArray(value)) return value.map(textOf).join(", ");
+  if (value instanceof Date) return dateText(value, dateLocale?.());
+  if (Array.isArray(value)) return value.map((item) => textOf(item, dateLocale)).join(", ");
   if (typeof value === "object") {
     try {
       return JSON.stringify(value);
@@ -371,14 +411,15 @@ function parseList(raw: string | null): ArkDataViewRow[] {
  * devolver (um nó ou um texto, nunca HTML). Opt-in: `searchable`,
  * `page-size` (paginação), `selectable` (caixas de seleção), `reorderable`
  * (alça de arrastar, com setas no teclado e um menu de mover no clique, para
- * quem não arrasta), `clickable` (linha focável que emite `ark-row-click`) e
- * `rowIntent` (fundo `-soft` e faixa no início da linha ou do card, com o
- * texto de `rowIntentLabel` para o leitor de tela).
- * Depois de cada redesenho do conteúdo o host emite `ark-render` (não sobe),
- * para integrações que preenchem as células: os wrappers de framework põem
- * JSX, slots e templates nos nós que o `render` deles devolve. Compõe
- * ark-input, ark-select, ark-toggle-group, ark-checkbox, ark-button,
- * ark-empty, ark-skeleton, ark-pagination e ark-menu.
+ * quem não arrasta), `clickable` (linha focável que emite `ark-row-click`; com
+ * `row-button`, o foco vai para um botão nativo dentro dela), `rowClass`
+ * (classes do app por registro) e `rowIntent` (fundo `-soft` e faixa no início
+ * da linha ou do card, com o texto de `rowIntentLabel` para o leitor de tela).
+ * O conteúdo só se refaz quando algo que ele mostra muda, e então o host emite
+ * `ark-render` (não sobe), para integrações que preenchem as células: os
+ * wrappers de framework põem JSX, slots e templates nos nós que o `render`
+ * deles devolve. Compõe ark-input, ark-select, ark-toggle-group, ark-checkbox,
+ * ark-button, ark-empty, ark-skeleton, ark-pagination e ark-menu.
  */
 export class ArkDataView extends HTMLElementBase {
   static readonly tagName = "ark-data-view";
@@ -407,6 +448,10 @@ export class ArkDataView extends HTMLElementBase {
   private intentFactory: ArkDataViewRowIntent | null = null;
   /** Texto do destaque para o leitor de tela (`rowIntentLabel`). */
   private intentLabelFactory: ArkDataViewRowIntentLabel | null = null;
+  /** Classes do app para a linha ou o card de cada registro (`rowClass`). */
+  private classFactory: ArkDataViewRowClass | null = null;
+  /** Sobe a cada função gravada: a mesma função pode ler outro estado do app, então gravá-la de novo refaz o conteúdo. */
+  private revision = 0;
   private searchEl: ArkInput | null = null;
   private sortEl: ArkSelect | null = null;
   private viewsEl: ArkToggleGroup | null = null;
@@ -418,6 +463,8 @@ export class ArkDataView extends HTMLElementBase {
   private contentEl: HTMLDivElement | null = null;
   private footerEl: HTMLDivElement | null = null;
   private paginationEl: ArkPagination | null = null;
+  /** Nome que este componente deu à paginação; outro, posto ali pelo app, fica como está. */
+  private paginationLabel: string | null = null;
   /** Caixa de selecionar tudo do cabeçalho da tabela, refeita a cada renderização. */
   private headAllEl: ArkCheckbox | null = null;
   /** Nó de cada registro visível (tr ou li), pela chave em texto. */
@@ -429,6 +476,8 @@ export class ArkDataView extends HTMLElementBase {
   private appCells: AppCell[] = [];
   /** Consulta da última renderização, para `query` não refazer busca e ordenação. */
   private computed: Computed | null = null;
+  /** O que decidiu o desenho do conteúdo à vista (ver `drawnInputs`); `null` enquanto não há um inteiro. */
+  private drawn: unknown[] | null = null;
   /** Busca e ordenação já feitas, para trocar de página, ligar `loading` ou mudar o `label` não as refazer. */
   private matched: Matched | null = null;
   private ownClasses: string[] = [];
@@ -441,6 +490,8 @@ export class ArkDataView extends HTMLElementBase {
   private stackedText = 0;
   /** Quadro agendado para reagir a uma mudança de largura. */
   private resizeFrame: number | null = null;
+  /** Quadro agendado para medir se a tabela passa da largura do componente. */
+  private overflowFrame: number | null = null;
   private searchTimer: number | null = null;
   private pendingResult: PendingResult | null = null;
   private drag: Drag | null = null;
@@ -450,6 +501,8 @@ export class ArkDataView extends HTMLElementBase {
   private suppressHandleClick = false;
   /** Menu de mover da alça, criado no primeiro uso; o registro e a posição na tela sobre os quais ele age. */
   private menuEl: ArkMenu | null = null;
+  /** Id da dica das linhas clicáveis. */
+  private readonly hintId = `ark-data-view-${++nextHintId}-hint`;
   private menuTarget: { entry: Entry; position: number } | null = null;
   /** Registro cujo menu acabou de fechar sem escolha, e quando: o clique que o fechou não o reabre. */
   private menuClosed: { id: string; time: number } | null = null;
@@ -484,6 +537,7 @@ export class ArkDataView extends HTMLElementBase {
       "selectable",
       "reorderable",
       "clickable",
+      "row-button",
       "loading",
       "card-columns",
       "label",
@@ -541,6 +595,8 @@ export class ArkDataView extends HTMLElementBase {
     this.resizeObserver = null;
     if (this.resizeFrame !== null) cancelAnimationFrame(this.resizeFrame);
     this.resizeFrame = null;
+    if (this.overflowFrame !== null) cancelAnimationFrame(this.overflowFrame);
+    this.overflowFrame = null;
     if (this.searchTimer !== null) window.clearTimeout(this.searchTimer);
     this.searchTimer = null;
     this.dropResult();
@@ -628,7 +684,7 @@ export class ArkDataView extends HTMLElementBase {
 
   set cardRender(value: ArkDataViewCardRender | null | undefined) {
     this.cardFactory = typeof value === "function" ? value : null;
-    if (this.isConnected) this.updateAppearance();
+    this.revise();
   }
 
   /**
@@ -641,7 +697,7 @@ export class ArkDataView extends HTMLElementBase {
 
   set rowIntent(value: ArkDataViewRowIntent | null | undefined) {
     this.intentFactory = typeof value === "function" ? value : null;
-    if (this.isConnected) this.updateAppearance();
+    this.revise();
   }
 
   /**
@@ -654,6 +710,24 @@ export class ArkDataView extends HTMLElementBase {
 
   set rowIntentLabel(value: ArkDataViewRowIntentLabel | null | undefined) {
     this.intentLabelFactory = typeof value === "function" ? value : null;
+    this.revise();
+  }
+
+  /**
+   * Classes do app por registro (propriedade JS), somadas às do componente na linha da tabela ou no card; `null` não
+   * soma nenhuma. Uma função nova refaz o conteúdo.
+   */
+  get rowClass(): ArkDataViewRowClass | null {
+    return this.classFactory;
+  }
+
+  set rowClass(value: ArkDataViewRowClass | null | undefined) {
+    this.classFactory = typeof value === "function" ? value : null;
+    this.revise();
+  }
+
+  private revise(): void {
+    this.revision += 1;
     if (this.isConnected) this.updateAppearance();
   }
 
@@ -824,6 +898,18 @@ export class ArkDataView extends HTMLElementBase {
     this.toggleAttribute("clickable", coerceBooleanAttr(value));
   }
 
+  /**
+   * Com `clickable`, põe um botão nativo em volta do texto que identifica o registro (atributo `row-button`): ele
+   * recebe o foco e emite `ark-row-click`, e a linha deixa de ser parada de Tab.
+   */
+  get rowButton(): boolean {
+    return this.hasAttribute("row-button");
+  }
+
+  set rowButton(value: boolean | string | null | undefined) {
+    this.toggleAttribute("row-button", coerceBooleanAttr(value));
+  }
+
   /** Consulta em andamento: placeholders sem registros, ou os registros atuais esmaecidos, com `aria-busy`. */
   get loading(): boolean {
     return this.hasAttribute("loading");
@@ -846,6 +932,16 @@ export class ArkDataView extends HTMLElementBase {
   private getLocale(): ArkLocale {
     return resolveLocale(this.getAttribute("lang"), this.getAttribute("locale-json") || undefined);
   }
+
+  /**
+   * Idioma das datas: o `lang`, senão o de `setArkLocale()`; sem nenhum dos dois, o do navegador (`undefined`). O inglês
+   * de `setArkLocale()` conta como nenhum, porque é também a resposta de quem nunca o chamou.
+   */
+  private readonly dateLocale = (): string | undefined => {
+    const own = this.getAttribute("lang");
+    const lang = own || getArkLocale().lang;
+    return lang === "custom" || (!own && lang === "en") ? undefined : resolveIntlLocale(lang);
+  };
 
   private getSize(): ArkSize {
     const size = (this.getAttribute("size") || "").toLowerCase();
@@ -895,7 +991,11 @@ export class ArkDataView extends HTMLElementBase {
   // é buscado e ordenado pelos valores novos quando `rows` é gravado de novo.
   private matchEntries(): Entry[] {
     const client = this.mode === "client";
-    const inputs = [this.rowsModel, this.columnsModel, client, this.rowKey, this.search, this.getAttribute("sort")];
+    // No servidor a busca e a ordenação já vieram prontas: a consulta que muda não muda os registros.
+    const query = client ? [this.search, this.getAttribute("sort")] : [null, null];
+    // A busca lê as datas como estão na tela.
+    const dates = query[0] ? this.dateLocale() : null;
+    const inputs = [this.rowsModel, this.columnsModel, client, this.rowKey, dates, ...query];
     const last = this.matched;
     if (last && inputs.every((input, index) => input === last.inputs[index])) return last.entries;
 
@@ -907,7 +1007,7 @@ export class ArkDataView extends HTMLElementBase {
     if (search) {
       const columns = this.columnsModel.filter((column) => column.searchable !== false);
       entries = entries.filter((entry) =>
-        columns.some((column) => fold(textOf(valueAt(entry.row, column.key))).includes(search))
+        columns.some((column) => fold(textOf(valueAt(entry.row, column.key), this.dateLocale)).includes(search))
       );
     }
 
@@ -937,7 +1037,7 @@ export class ArkDataView extends HTMLElementBase {
   /** Texto principal de um registro (a coluna de título, ou a primeira), para os rótulos acessíveis. */
   private primaryText(row: ArkDataViewRow): string {
     const column = this.columnsModel.find((item) => item.cardRole === "title") ?? this.columnsModel[0];
-    return column ? textOf(valueAt(row, column.key)) : "";
+    return column ? textOf(valueAt(row, column.key), this.dateLocale) : "";
   }
 
   // --- Eventos ---
@@ -1084,10 +1184,12 @@ export class ArkDataView extends HTMLElementBase {
     const rowEl = target.closest<HTMLElement>("[data-ark-row]");
     if (!rowEl || this.rowEls.get(rowEl.dataset.arkRow ?? "") !== rowEl) return;
     const interactive = target.closest(INTERACTIVE);
-    if (interactive && interactive !== rowEl && rowEl.contains(interactive)) return;
-    // Quem está selecionando texto da linha não quer abri-la.
-    const selection = window.getSelection();
-    if (selection && !selection.isCollapsed && rowEl.contains(selection.anchorNode)) return;
+    if (interactive?.getAttribute("data-ark-chrome") !== "row-button") {
+      if (interactive && interactive !== rowEl && rowEl.contains(interactive)) return;
+      // Quem está selecionando texto da linha não quer abri-la.
+      const selection = window.getSelection();
+      if (selection && !selection.isCollapsed && rowEl.contains(selection.anchorNode)) return;
+    }
     this.emitRowClick(rowEl);
   };
 
@@ -1155,7 +1257,7 @@ export class ArkDataView extends HTMLElementBase {
       this.narrow = narrow;
       this.updateAppearance();
     } else {
-      this.syncOverflow(this.getAttribute("label") || "", this.getLocale());
+      this.syncOverflow();
     }
   }
 
@@ -1588,15 +1690,34 @@ export class ArkDataView extends HTMLElementBase {
   }
 
   // Conteúdo de uma célula: o que `render` da coluna devolver (nó ou texto), senão o valor do campo como texto.
-  private fillCell(target: HTMLElement, entry: Entry, column: ArkDataViewColumn, layout: ArkDataViewLayout): void {
+  private fillCell(
+    target: HTMLElement,
+    entry: Entry,
+    column: ArkDataViewColumn,
+    layout: ArkDataViewLayout,
+    actionable = false
+  ): void {
     const value = valueAt(entry.row, column.key);
     const custom =
       typeof column.render === "function"
         ? column.render({ row: entry.row, column, value, index: entry.index, view: layout })
         : undefined;
-    if (custom instanceof Node) this.placeNode(target, custom, entry, column.key);
-    else target.textContent = custom === null || custom === undefined ? textOf(value) : String(custom);
+    const holder = actionable ? this.createRowButton(target) : target;
+    if (custom instanceof Node) this.placeNode(holder, custom, entry, column.key);
+    else holder.textContent = custom === null || custom === undefined ? textOf(value, this.dateLocale) : String(custom);
     applyTestHooks(this, "data-view", target, "cell");
+  }
+
+  // O botão de `row-button`, em volta do conteúdo da célula: o clique nele sobe e aciona a linha, como o dela.
+  private createRowButton(cell: HTMLElement): HTMLButtonElement {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("data-ark-chrome", "row-button");
+    button.className =
+      "ark:max-w-full ark:cursor-pointer ark:rounded ark:[text-align:inherit] ark:break-words ark:outline-none ark:focus-visible:ring-2 ark:focus-visible:ring-primary-ring";
+    applyTestHooks(this, "data-view", button, "row-button");
+    cell.appendChild(button);
+    return button;
   }
 
   private readonly handleComposition = (event: Event): void => {
@@ -1694,11 +1815,31 @@ export class ArkDataView extends HTMLElementBase {
     return label;
   }
 
-  private registerRow(rowEl: HTMLElement, entry: Entry, ctx: RenderContext): void {
+  // `main` é a coluna que leva o botão de `row-button`; sem ela, quem recebe o foco é a linha. A linha continua uma
+  // linha para o leitor de tela, então a dica é que diz que ela se aciona.
+  private registerRow(rowEl: HTMLElement, entry: Entry, ctx: RenderContext, main: ArkDataViewColumn | undefined): void {
     rowEl.dataset.arkRow = entry.id;
-    if (ctx.clickable) rowEl.tabIndex = 0;
+    if (ctx.clickable && !main) {
+      rowEl.tabIndex = 0;
+      rowEl.setAttribute("aria-describedby", this.hintId);
+    }
     this.rowEls.set(entry.id, rowEl);
     this.rowOrder.push(rowEl);
+  }
+
+  /** Soma as classes de `rowClass`, depois das do componente. */
+  private addRowClass(rowEl: HTMLElement, row: ArkDataViewRow): void {
+    const value = this.classFactory?.(row);
+    if (typeof value === "string") rowEl.classList.add(...value.split(/\s+/).filter(Boolean));
+  }
+
+  /** O texto a que as linhas clicáveis se ligam por `aria-describedby`, um só para todas. */
+  private createHint(locale: ArkLocale): HTMLSpanElement {
+    const hint = document.createElement("span");
+    hint.id = this.hintId;
+    hint.hidden = true;
+    hint.textContent = locale.activateHint;
+    return hint;
   }
 
   private buildTable(ctx: RenderContext): HTMLTableElement {
@@ -1770,10 +1911,11 @@ export class ArkDataView extends HTMLElementBase {
     const head = document.createElement("thead");
     head.appendChild(headRow);
 
+    const main = ctx.rowButton ? (ctx.columns.find((column) => column.rowHeader) ?? ctx.columns[0]) : undefined;
     const body = document.createElement("tbody");
     for (const entry of ctx.entries) {
       const tr = document.createElement("tr");
-      this.registerRow(tr, entry, ctx);
+      this.registerRow(tr, entry, ctx, main);
       const intent = this.intentOf(entry.row);
       if (intent) this.paintIntent(tr, intent);
       // Sem outline-none: ele zeraria o estilo do outline que o foco da linha clicável usa (um anel por box-shadow
@@ -1818,7 +1960,7 @@ export class ArkDataView extends HTMLElementBase {
         ]
           .filter(Boolean)
           .join(" ");
-        this.fillCell(cell, entry, column, "table");
+        this.fillCell(cell, entry, column, "table", column === main);
         tr.appendChild(cell);
       }
       if (intent) {
@@ -1827,8 +1969,11 @@ export class ArkDataView extends HTMLElementBase {
         const label = this.intentLabelEl(entry.row);
         const columnCells = tr.children.length - ctx.columns.length;
         const header = ctx.columns.findIndex((column) => column.rowHeader);
-        if (label) tr.children[columnCells + Math.max(header, 0)]?.prepend(label);
+        const cell = tr.children[columnCells + Math.max(header, 0)];
+        // Com `row-button`, dentro do botão: é ele que o Tab alcança, e o destaque faz parte do nome.
+        if (label && cell) (main ? cell.firstElementChild : cell)?.prepend(label);
       }
+      this.addRowClass(tr, entry.row);
       applyTestHooks(this, "data-view", tr, "row");
       body.appendChild(tr);
     }
@@ -1844,6 +1989,9 @@ export class ArkDataView extends HTMLElementBase {
     const titles = ctx.columns.filter((column) => column.cardRole === "title");
     const fields = ctx.columns.filter((column) => column.cardRole !== "title");
 
+    // Um corpo desenhado pelo app (`cardRender`) não tem campo do componente em que pôr o botão: sem título, o card
+    // continua recebendo o foco.
+    const main = ctx.rowButton ? (titles[0] ?? (this.cardFactory ? undefined : fields[0])) : undefined;
     const list = document.createElement("ul");
     // list-style none tira a semântica de lista em alguns leitores de tela; o role a devolve.
     list.setAttribute("role", "list");
@@ -1853,7 +2001,7 @@ export class ArkDataView extends HTMLElementBase {
 
     for (const entry of ctx.entries) {
       const card = document.createElement("li");
-      this.registerRow(card, entry, ctx);
+      this.registerRow(card, entry, ctx, main);
       const intent = this.intentOf(entry.row);
       if (intent) this.paintIntent(card, intent);
       card.className = [
@@ -1878,7 +2026,7 @@ export class ArkDataView extends HTMLElementBase {
         for (const column of titles) {
           const line = document.createElement("div");
           line.className = "ark:min-w-0 ark:break-words";
-          this.fillCell(line, entry, column, "cards");
+          this.fillCell(line, entry, column, "cards", column === main);
           title.appendChild(line);
         }
         head.appendChild(title);
@@ -1910,7 +2058,7 @@ export class ArkDataView extends HTMLElementBase {
               : [intent ? "ark:text-fg-soft" : "ark:text-fg-muted", size.label].join(" ");
           const description = document.createElement("dd");
           description.className = "ark:min-w-0 ark:break-words";
-          this.fillCell(description, entry, column, "cards");
+          this.fillCell(description, entry, column, "cards", column === main);
           field.append(term, description);
           grid.appendChild(field);
         }
@@ -1918,7 +2066,9 @@ export class ArkDataView extends HTMLElementBase {
       }
 
       const intentLabel = intent ? this.intentLabelEl(entry.row) : null;
-      if (intentLabel) card.prepend(intentLabel);
+      const button = main && card.querySelector('[data-ark-chrome="row-button"]');
+      if (intentLabel) (button || card).prepend(intentLabel);
+      this.addRowClass(card, entry.row);
       applyTestHooks(this, "data-view", card, "card");
       list.appendChild(card);
     }
@@ -1972,66 +2122,111 @@ export class ArkDataView extends HTMLElementBase {
     return list;
   }
 
-  // Refaz o conteúdo e devolve o foco ao mesmo controle do mesmo registro. Responde `false` quando outra passada já
-  // cuidou de tudo: o Chromium dispara `change` e `blur` no campo em foco que sai do documento, e o app que salva ali
-  // grava `rows` com o conteúdo pela metade.
-  private renderContent(ctx: RenderContext, loading: boolean): boolean {
-    const focus = this.pendingFocus ?? this.captureFocus();
-    this.pendingFocus = null;
+  private contentState(ctx: RenderContext, loading: boolean): ContentState {
+    if (ctx.entries.length > 0) return "rows";
+    if (loading) return "skeleton";
+    // O estado vazio do app vale para a lista sem registros; uma busca sem resultado é outra coisa e fica com a
+    // mensagem própria (`noResults`).
+    if (this.search.trim()) return "no-results";
+    return this.querySelector(':scope > [slot="empty"]') ? "custom-empty" : "no-entries";
+  }
+
+  // Tudo o que as linhas, os cards, os placeholders e as mensagens mostram: enquanto a lista não muda, o conteúdo fica
+  // como está. Os campos dos registros à vista entram nela para um registro alterado no lugar aparecer na passada
+  // seguinte, venha ela de onde vier.
+  private drawnInputs(ctx: RenderContext, state: ContentState): unknown[] {
+    const read = (names: string[]): unknown[] => names.map((name) => this.getAttribute(name));
+    const inputs = [state, getArkLocale(), ...read(TEXT_ATTRIBUTES)];
+    if (state === "skeleton") inputs.push(ctx.layout, ctx.size, ctx.columns.length, this.pageSize);
+    if (state !== "rows") return inputs;
+    inputs.push(ctx.layout, ctx.size, this.columnsModel, this.revision, ...read(ROW_ATTRIBUTES));
+    for (const entry of ctx.entries) {
+      inputs.push(entry, ...Object.values(entry.row), ...ctx.columns.map((column) => valueAt(entry.row, column.key)));
+    }
+    return inputs;
+  }
+
+  // Refaz o conteúdo quando algo que ele mostra mudou, e devolve o foco ao mesmo controle do mesmo registro. Responde
+  // "superseded" quando outra passada já cuidou de tudo: o Chromium dispara `change` e `blur` no campo em foco que sai
+  // do documento, e o app que salva ali grava `rows` com o conteúdo pela metade.
+  private renderContent(ctx: RenderContext, loading: boolean): "redrawn" | "kept" | "superseded" {
+    const state = this.contentState(ctx, loading);
+    const inputs = this.drawnInputs(ctx, state);
+    const last = this.drawn;
+    const stale = inputs.length !== last?.length || inputs.some((input, index) => !Object.is(input, last[index]));
     this.outdated = false;
     this.swapping = true;
+    let focus = this.pendingFocus;
+    this.pendingFocus = null;
     try {
-      this.swapContent(ctx, loading);
+      // Um arrasto e um menu de mover em andamento não sobrevivem a um conteúdo novo nem à alça que se desliga.
+      if (stale || !ctx.canReorder) {
+        this.endDrag();
+        if (this.menuEl?.open) this.menuEl.hide();
+      }
+      if (stale) {
+        focus ??= this.captureFocus();
+        this.drawn = null;
+        this.swapContent(ctx, state);
+        this.drawn = inputs;
+      }
+      this.syncContent(ctx, state, loading);
     } finally {
       this.swapping = false;
     }
     if (this.outdated) {
       this.pendingFocus = focus;
       this.updateAppearance();
-      return false;
+      return "superseded";
     }
     if (focus) this.restoreFocus(focus);
-    return true;
+    return stale ? "redrawn" : "kept";
   }
 
   // Tabela, cards, placeholders ou vazio, no lugar do que estava.
-  private swapContent(ctx: RenderContext, loading: boolean): void {
-    if (!this.contentEl) return;
-    const content = this.contentEl;
+  private swapContent(ctx: RenderContext, state: ContentState): void {
     this.rowEls.clear();
     this.rowOrder = [];
     this.appCells = [];
     this.visible = ctx.entries;
     this.headAllEl = null;
 
-    const empty = ctx.entries.length === 0;
-    // O estado vazio do app vale para a lista sem registros; uma busca sem resultado é outra coisa e fica com a
-    // mensagem própria (`noResults`).
-    const searching = this.search.trim() !== "";
-    const customEmpty =
-      empty && !loading && !searching ? this.querySelector<HTMLElement>(':scope > [slot="empty"]') : null;
-    this.toggleAttribute("data-ark-empty", customEmpty !== null);
-    content.hidden = customEmpty !== null;
-    syncAttr(content, "aria-busy", loading ? "true" : null);
-
-    const boxed = "ark:overflow-x-auto ark:rounded-lg ark:border ark:border-border ark:bg-surface";
-    const dimmed = loading && !empty ? "ark:pointer-events-none ark:opacity-60" : "";
-
-    if (empty && loading) {
-      content.className = ["ark:min-w-0", ctx.layout === "table" ? boxed : ""].join(" ").trim();
-      content.replaceChildren(this.buildSkeleton(ctx));
-    } else if (empty) {
-      content.className = "ark:min-w-0";
-      const message = document.createElement("ark-empty");
-      message.setAttribute("heading", searching ? ctx.locale.noResults : ctx.locale.noEntries);
-      applyTestHooks(this, "data-view", message, "empty");
-      content.replaceChildren(message);
-    } else if (ctx.layout === "table") {
-      content.className = ["ark:min-w-0", boxed, dimmed].join(" ").trim();
-      content.replaceChildren(this.buildTable(ctx));
+    const children: HTMLElement[] = [];
+    if (state === "rows") {
+      children.push(ctx.layout === "table" ? this.buildTable(ctx) : this.buildCards(ctx));
+      if (ctx.clickable) children.push(this.createHint(ctx.locale));
+    } else if (state === "skeleton") {
+      children.push(this.buildSkeleton(ctx));
     } else {
-      content.className = ["ark:min-w-0", dimmed].join(" ").trim();
-      content.replaceChildren(this.buildCards(ctx));
+      const message = document.createElement("ark-empty");
+      message.setAttribute("heading", state === "no-results" ? ctx.locale.noResults : ctx.locale.noEntries);
+      applyTestHooks(this, "data-view", message, "empty");
+      children.push(message);
+    }
+    this.contentEl?.replaceChildren(...children);
+  }
+
+  // O que muda em volta das linhas sem refazê-las: a carga, o estado vazio do app e as alças, que uma busca, uma
+  // ordenação ou a carga desligam.
+  private syncContent(ctx: RenderContext, state: ContentState, loading: boolean): void {
+    if (!this.contentEl) return;
+    const content = this.contentEl;
+    this.toggleAttribute("data-ark-empty", state === "custom-empty");
+    content.hidden = state === "custom-empty";
+    syncAttr(content, "aria-busy", loading ? "true" : null);
+    const boxed = ctx.layout === "table" && (state === "rows" || state === "skeleton");
+    content.className = [
+      "ark:min-w-0",
+      boxed ? "ark:overflow-x-auto ark:rounded-lg ark:border ark:border-border ark:bg-surface" : "",
+      loading && state === "rows" ? "ark:pointer-events-none ark:opacity-60" : ""
+    ]
+      .filter(Boolean)
+      .join(" ");
+    if (!ctx.reorderable) return;
+    for (const rowEl of this.rowOrder) {
+      // A alça vem antes das células, então a primeira é a deste componente, e não a de um data-view dentro delas.
+      const handle = rowEl.querySelector<HTMLButtonElement>('[data-ark-chrome="handle"]');
+      if (handle && handle.disabled === ctx.canReorder) handle.disabled = !ctx.canReorder;
     }
   }
 
@@ -2039,7 +2234,7 @@ export class ArkDataView extends HTMLElementBase {
     const active = document.activeElement;
     if (!(active instanceof HTMLElement) || !this.contentEl?.contains(active)) return null;
     // Primeiro as células do app: nelas pode haver outro data-view, com partes de mesmo nome.
-    const cell = this.appCells.find(({ el }) => el.contains(active));
+    const cell = this.appCells.find(({ el }) => el !== active && el.contains(active));
     if (cell) {
       const position = focusableElements(cell.el).indexOf(active);
       return { part: "cell", id: cell.id, column: cell.column, node: active, position, text: textRange(active) };
@@ -2052,6 +2247,7 @@ export class ArkDataView extends HTMLElementBase {
     const id = rowEl.dataset.arkRow ?? "";
     if (active.closest('[data-ark-chrome="handle"]')) return { part: "handle", id };
     if (active.closest('[data-ark-chrome="select"]')) return { part: "select", id };
+    if (active.closest('[data-ark-chrome="row-button"]')) return { part: "row-button", id };
     return active === rowEl ? { part: "row", id } : null;
   }
 
@@ -2137,13 +2333,23 @@ export class ArkDataView extends HTMLElementBase {
 
   // Tabela mais larga que o componente rola na horizontal: a área de rolagem vira uma região focável, para o
   // teclado alcançá-la.
-  private syncOverflow(label: string, locale: ArkLocale): void {
+  private syncOverflow(): void {
     if (!this.contentEl) return;
     const content = this.contentEl;
     const overflowing = this.resolvedView === "table" && content.scrollWidth > content.clientWidth + 1;
+    const label = overflowing ? this.getAttribute("label") || this.getLocale().viewTable : null;
     syncAttr(content, "tabindex", overflowing ? "0" : null);
     syncAttr(content, "role", overflowing ? "region" : null);
-    syncAttr(content, "aria-label", overflowing ? label || locale.viewTable : null);
+    syncAttr(content, "aria-label", label);
+  }
+
+  // No quadro seguinte: medir logo depois de montar as linhas obrigaria o navegador a calcular o layout delas ali mesmo.
+  private scheduleOverflow(): void {
+    if (this.overflowFrame !== null) return;
+    this.overflowFrame = requestAnimationFrame(() => {
+      this.overflowFrame = null;
+      this.syncOverflow();
+    });
   }
 
   private syncSlots(): void {
@@ -2192,10 +2398,6 @@ export class ArkDataView extends HTMLElementBase {
       return;
     }
 
-    // Um arrasto e um menu de mover em andamento não sobrevivem a um conteúdo novo.
-    this.endDrag();
-    if (this.menuEl?.open) this.menuEl.hide();
-
     const locale = this.getLocale();
     const size = SIZES[this.getSize()];
     const layout = this.resolvedView;
@@ -2210,6 +2412,7 @@ export class ArkDataView extends HTMLElementBase {
       (column) => !column.show || column.show === "both" || column.show === layout
     );
     const reorderable = this.reorderable;
+    const clickable = this.clickable;
     const ctx: RenderContext = {
       locale,
       size,
@@ -2221,7 +2424,8 @@ export class ArkDataView extends HTMLElementBase {
       reorderable,
       // Uma lista ordenada ou filtrada não tem ordem manual para mudar.
       canReorder: reorderable && !sort && !this.search.trim() && !loading,
-      clickable: this.clickable
+      clickable,
+      rowButton: clickable && this.rowButton
     };
 
     this.applyOwnClasses(["ark:text-fg", size.text]);
@@ -2263,7 +2467,8 @@ export class ArkDataView extends HTMLElementBase {
       applyTestHooks(this, "data-view", toggle, `view-${toggle.value}`);
     }
 
-    if (!this.renderContent(ctx, loading)) return;
+    const content = this.renderContent(ctx, loading);
+    if (content === "superseded") return;
 
     this.selectionEl.className = ["ark:flex ark:flex-wrap ark:items-center ark:gap-2 ark:text-fg-soft", size.text].join(
       " "
@@ -2275,6 +2480,12 @@ export class ArkDataView extends HTMLElementBase {
     // Paginação: só com `page-size`, e enquanto há o que paginar.
     this.footerEl.hidden = computed.pageSize === 0 || computed.total === 0;
     if (computed.pageSize > 0) {
+      // Com `label`, o nome da navegação diz de qual lista ela é.
+      const name = label ? `${locale.pagination}: ${label}` : locale.pagination;
+      const own =
+        this.paginationLabel === null || this.paginationEl.getAttribute("aria-label") === this.paginationLabel;
+      if (own) syncAttr(this.paginationEl, "aria-label", name);
+      if (own) this.paginationLabel = name;
       const sizes = this.pageSizes;
       syncAttr(this.paginationEl, "total", String(computed.total));
       syncAttr(this.paginationEl, "page-size", String(computed.pageSize));
@@ -2299,10 +2510,10 @@ export class ArkDataView extends HTMLElementBase {
     applyTestHooks(this, "data-view", this.footerEl, "footer");
     applyTestHooks(this, "data-view", this.paginationEl, "pagination");
 
-    this.syncOverflow(label, locale);
+    this.scheduleOverflow();
 
     // Para quem preenche as células depois (os wrappers de framework): o conteúdo acabou de ser refeito.
-    this.dispatchEvent(new CustomEvent("ark-render"));
+    if (content === "redrawn") this.dispatchEvent(new CustomEvent("ark-render"));
   }
 }
 

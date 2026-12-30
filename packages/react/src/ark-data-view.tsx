@@ -7,6 +7,7 @@ import type {
   ArkDataViewQueryChangeDetail,
   ArkDataViewReorderDetail,
   ArkDataViewRow,
+  ArkDataViewRowClass,
   ArkDataViewRowClickDetail,
   ArkDataViewRowIntent,
   ArkDataViewRowIntentLabel,
@@ -80,6 +81,8 @@ export type ArkDataViewProps<Row extends object = ArkDataViewRow> = PropsWithChi
       reorderable?: boolean;
       /** Linha e card focáveis, que emitem onRowClick. */
       clickable?: boolean;
+      /** Com clickable, um botão nativo no texto que identifica o registro recebe o foco no lugar da linha. */
+      rowButton?: boolean;
       /** Consulta em andamento: placeholders ou registros esmaecidos, com aria-busy. */
       loading?: boolean;
       /** Nome acessível da tabela e da lista de cards. */
@@ -93,6 +96,8 @@ export type ArkDataViewProps<Row extends object = ArkDataViewRow> = PropsWithChi
       rowIntent?: ArkDataViewRowIntent<Row>;
       /** Texto do destaque para o leitor de tela, lido antes do cabeçalho da linha. Função estável, como `rowIntent`. */
       rowIntentLabel?: ArkDataViewRowIntentLabel<Row>;
+      /** Classes do app na linha ou no card de cada registro. Função estável, como `rowIntent`. */
+      rowClass?: ArkDataViewRowClass<Row>;
       className?: string;
       /** Página, itens por página, ordenação ou busca mudaram: detail é a consulta inteira mais `reason`. */
       onQueryChange?: (event: CustomEvent<ArkDataViewQueryChangeDetail>) => void;
@@ -150,12 +155,14 @@ const ArkDataViewBase = forwardRef<ArkDataViewElement, ArkDataViewProps>(
       selected,
       reorderable,
       clickable,
+      rowButton,
       loading,
       breakpoint,
       cardColumns,
       cardRender,
       rowIntent,
       rowIntentLabel,
+      rowClass,
       localeJson,
       onQueryChange,
       onViewChange,
@@ -248,9 +255,9 @@ const ArkDataViewBase = forwardRef<ArkDataViewElement, ArkDataViewProps>(
       };
     }, [ref]);
 
-    // `columns`, `rows` e `selected` são propriedades (objetos e funções), não atributos; as colunas vão antes das
-    // linhas para a primeira renderização com dados já ter as células certas. As colunas só são regravadas quando a
-    // assinatura delas muda.
+    // `columns`, `rows` e `selected` são propriedades (objetos e funções), não atributos. Os registros vão depois das
+    // colunas e das funções que os desenham: sem eles não há linha para refazer a cada gravação, e a primeira tabela já
+    // sai inteira. As colunas só são regravadas quando a assinatura delas muda.
     const signature = signatureOf(columns);
     useEffect(() => {
       const el = ref.current;
@@ -264,14 +271,6 @@ const ArkDataViewBase = forwardRef<ArkDataViewElement, ArkDataViewProps>(
         ...(compare ? { compare: (a: ArkDataViewRow, b: ArkDataViewRow) => api.compare(data.key, a, b) } : {})
       }));
     }, [ref, signature]);
-
-    useEffect(() => {
-      if (ref.current && rows) ref.current.rows = rows;
-    }, [ref, rows]);
-
-    useEffect(() => {
-      if (ref.current && selected) ref.current.selected = selected;
-    }, [ref, selected]);
 
     // Funções, então propriedades, gravadas só quando a referência muda (cada gravação refaz o conteúdo); sem elas a
     // propriedade fica `null`, como no elemento sem destaque.
@@ -287,6 +286,12 @@ const ArkDataViewBase = forwardRef<ArkDataViewElement, ArkDataViewProps>(
       if (el && el.rowIntentLabel !== next) el.rowIntentLabel = next;
     }, [ref, rowIntentLabel]);
 
+    useEffect(() => {
+      const el = ref.current;
+      const next = (rowClass as ArkDataViewElement["rowClass"]) ?? null;
+      if (el && el.rowClass !== next) el.rowClass = next;
+    }, [ref, rowClass]);
+
     // Função, então propriedade; só é gravada quando o app dá uma (e uma vez só: quem muda é a função lida por ela),
     // para a view sem ela não refazer os cards.
     const hasCardRender = typeof cardRender === "function";
@@ -300,6 +305,14 @@ const ArkDataViewBase = forwardRef<ArkDataViewElement, ArkDataViewProps>(
         el.cardRender = null;
       }
     }, [ref, hasCardRender]);
+
+    useEffect(() => {
+      if (ref.current && rows) ref.current.rows = rows;
+    }, [ref, rows]);
+
+    useEffect(() => {
+      if (ref.current && selected) ref.current.selected = selected;
+    }, [ref, selected]);
 
     useEffect(() => {
       const el = ref.current;
@@ -349,6 +362,7 @@ const ArkDataViewBase = forwardRef<ArkDataViewElement, ArkDataViewProps>(
       selectable: selectable ? "" : undefined,
       reorderable: reorderable ? "" : undefined,
       clickable: clickable ? "" : undefined,
+      "row-button": rowButton ? "" : undefined,
       loading: loading ? "" : undefined,
       "card-columns": cardColumns !== undefined ? String(cardColumns) : undefined,
       "locale-json": localeJson
