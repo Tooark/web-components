@@ -1,6 +1,7 @@
 // CSS do diagrama, injetado no <head> uma vez (o pacote não pede import de CSS). Todo seletor vai dentro de `:where()`:
 // especificidade zero, então qualquer regra do app ganha. As cores são variáveis `--ark-diagram-*` com padrão nos
-// tokens `--ark-color-*` e, sem os tokens na página, num par `light-dark()` próprio.
+// tokens `--ark-color-*` e, sem os tokens na página, num par `light-dark()` próprio. O traço da conexão que falhou é
+// mais curto que o do `dashed`: com o mesmo, uma tracejada e acesa só se distinguia dela pela cor.
 
 /** Id do `<style>` injetado. */
 export const DIAGRAM_STYLE_ID = "ark-diagram-styles";
@@ -115,7 +116,7 @@ export const diagramCss = `
 :where(.ark-diagram) :where(.ark-diagram__edge[data-state="active"] .ark-diagram__edge-line) { stroke-width: 2.5; }
 :where(.ark-diagram) :where(.ark-diagram__edge[data-state="failed"] .ark-diagram__edge-line) {
   stroke-width: 2.5;
-  stroke-dasharray: 6 4;
+  stroke-dasharray: 2 3;
 }
 :where(.ark-diagram) :where(.ark-diagram__edge-label-box) {
   fill: var(--ark-diagram-edge-label-bg, ${surface});
