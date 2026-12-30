@@ -1,6 +1,7 @@
 import { setArkLocale } from "@tooark/core";
 import type { ArkDiagram, ArkDiagramHighlight, ArkDiagramSpec } from "@tooark/diagram";
 import { createDiagram } from "@tooark/diagram";
+import type { ArkDrawer } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
 import { SAMPLE_SPEC, SAMPLE_STEPS } from "./diagram-sample";
@@ -213,6 +214,13 @@ export const Failure = {
     // Tirada a falha, o selo sai.
     el.highlight = { nodes: ["db"] };
     await expect(node(el, "db").querySelector(".ark-diagram__badge-group")).toBeNull();
+    // Ao lado de uma conexão tracejada e acesa (e5), a que falhou não se distingue só pela cor.
+    const dash = (id: string): string =>
+      getComputedStyle(edge(el, id).querySelector(".ark-diagram__edge-line") as Element).strokeDasharray;
+    el.highlight = { edges: ["e5"], failedEdges: ["e4"] };
+    await expect(dash("e5")).not.toBe("none");
+    await expect(dash("e4")).not.toBe("none");
+    await expect(dash("e4")).not.toBe(dash("e5"));
     // A story termina com a falha à vista.
     el.highlight = SAMPLE_STEPS[4];
   }
@@ -557,6 +565,61 @@ export const Interactive = {
     await expect(document.activeElement).toBe(node(el, "lb"));
     await expect(el.focusNode("nada")).toBe(false);
     canvasElement.removeEventListener("keydown", onOutsideKey);
+  }
+};
+
+// No toque não há Esc, e tocar de novo no nó selecionado não avisa o app: um botão limpa a seleção, e a gaveta que ela abriu
+// a limpa ao fechar, para o mesmo nó abrir os detalhes outra vez. É a receita do README.
+export const SelectionWithADetailsDrawer = {
+  render: () => {
+    const wrap = frame();
+    const el = createDiagramElement({
+      label: "Arquitetura da aplicação",
+      interactive: true,
+      lang: "pt",
+      theme: "light"
+    });
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.textContent = "Limpar seleção";
+    clear.style.marginTop = "8px";
+    clear.addEventListener("click", () => {
+      el.selected = null;
+      el.selectedEdge = null;
+    });
+    const drawer = document.createElement("ark-drawer");
+    drawer.setAttribute("label", "Detalhes");
+    drawer.setAttribute("lang", "pt");
+    const details = document.createElement("p");
+    drawer.append(details);
+    el.addEventListener("ark-select", (event) => {
+      const { id } = (event as CustomEvent<{ id: string | null }>).detail;
+      if (!id) return;
+      details.textContent = id;
+      drawer.show();
+    });
+    drawer.addEventListener("ark-close", (event) => {
+      // O `ark-close` de um componente de dentro também sobe até a gaveta.
+      if (event.target === drawer) el.selected = null;
+    });
+    wrap.append(el, clear, drawer);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-diagram") as ArkDiagram;
+    const drawer = canvasElement.querySelector("ark-drawer") as ArkDrawer;
+    // Fechada a gaveta, o mesmo nó a abre outra vez.
+    for (let time = 1; time <= 2; time++) {
+      await userEvent.click(node(el, "app"));
+      await waitFor(() => expect(drawer.open, `${time}ª vez`).toBe(true));
+      await expect(el).toHaveAttribute("selected", "app");
+      drawer.close();
+      await expect(el).not.toHaveAttribute("selected");
+      await waitFor(() => expect(drawer).not.toHaveAttribute("data-ark-state"));
+    }
+    el.selected = "db";
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Limpar seleção" }));
+    await expect(el).not.toHaveAttribute("selected");
   }
 };
 
@@ -1362,6 +1425,65 @@ export const Categories = {
     // Duas pontas no "both", nenhuma no "none".
     await expect(edge(el, "bc").querySelectorAll(".ark-diagram__edge-head")).toHaveLength(2);
     await expect(edge(el, "bd").querySelectorAll(".ark-diagram__edge-head")).toHaveLength(0);
+  }
+};
+
+// A faixa do nó e a borda da zona de cada intent contra o fundo: pelo menos 3:1 (WCAG 1.4.11) nos dois temas. O amarelo
+// do `warning` tinha 1,9:1 no claro.
+export const CategoryContrast = {
+  tags: ["!autodocs"],
+  render: () => {
+    const intents = ["primary", "secondary", "success", "warning", "danger", "info", "neutral"];
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "display:grid;gap:12px;width:min(760px,92vw)";
+    for (const theme of ["light", "dark"]) {
+      const box = document.createElement("div");
+      box.style.cssText = `padding:8px;color-scheme:${theme};background:var(--ark-color-surface)`;
+      const place = (index: number) => ({ x: 10 + 180 * (index % 4), y: 10 + 130 * Math.floor(index / 4) });
+      const zones = intents.map((category, index) => ({
+        id: `z-${category}`,
+        label: category,
+        ...place(index),
+        width: 170,
+        height: 120,
+        category
+      }));
+      const nodes = zones.map(({ category, x, y }) => ({
+        id: category,
+        label: category,
+        x: x + 15,
+        y: y + 40,
+        category
+      }));
+      box.append(
+        createDiagramElement({
+          label: `Tema ${theme}`,
+          lang: "pt",
+          theme,
+          spec: { width: 740, height: 270, zones, nodes }
+        })
+      );
+      wrap.append(box);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const low: string[] = [];
+    for (const el of Array.from(canvasElement.querySelectorAll("ark-diagram")) as ArkDiagram[]) {
+      const page = getComputedStyle(el.parentElement as Element).backgroundColor;
+      for (const { id } of el.spec?.nodes ?? []) {
+        const zone = el.querySelector(`[data-ark="diagram-zone"][data-id="z-${id}"] .ark-diagram__zone-box`) as Element;
+        const part = (name: string): CSSStyleDeclaration =>
+          getComputedStyle(node(el, id).querySelector(`.ark-diagram__${name}`) as Element);
+        const pairs = {
+          faixa: contrast(rgbOf(part("node-stripe").fill), rgbOf(part("node-box").fill)),
+          borda: contrast(rgbOf(getComputedStyle(zone).stroke), rgbOf(page))
+        };
+        for (const [where, ratio] of Object.entries(pairs))
+          if (ratio < 3) low.push(`${el.getAttribute("theme")}, ${where} de ${id}: ${ratio.toFixed(2)}`);
+      }
+    }
+    await expect(low).toEqual([]);
   }
 };
 

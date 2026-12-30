@@ -262,7 +262,9 @@ function accentValue(category: string | null): string | null {
   // Só as chaves da tabela: "constructor", que todo objeto traz, é uma categoria do app como outra qualquer.
   const intent = Object.getOwnPropertyDescriptor(INTENT_COLORS, category)?.value;
   const own = `--ark-diagram-category-${category}`;
-  return intent ? `var(${own}, var(--ark-color-${category}, ${intent}))` : `var(${own})`;
+  // O amarelo do `warning` some no fundo claro (1,9:1); o do anel passa de 3:1 nos dois temas (WCAG 1.4.11).
+  const token = category === "warning" ? "warning-ring" : category;
+  return intent ? `var(${own}, var(--ark-color-${token}, ${intent}))` : `var(${own})`;
 }
 
 function setAccent(el: SVGElement, category: string | null): void {
