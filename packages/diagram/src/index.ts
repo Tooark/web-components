@@ -6,6 +6,7 @@ export { ArkDiagram } from "./components";
 // Engine imperativo (uso avançado / sem Custom Element)
 export { createDiagram, DIAGRAM_NODE_SIZE } from "./engine";
 export { resolveDiagramLabels } from "./i18n";
+export { inferDiagramZones } from "./infer-zones";
 export { registerTooarkDiagram } from "./register";
 export { isSafeIconUrl } from "./security";
 export { DIAGRAM_STYLE_ID, diagramCss } from "./styles";

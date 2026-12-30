@@ -123,6 +123,8 @@ Um componente standalone por elemento: `ark-button` → `ArkButtonComponent` (`<
 
 `@tooark/angular/diagram` (`ArkDiagramComponent`, `<ark-diagram-wrapper>`) faz o mesmo para o `@tooark/diagram` (peer opcional, sem dependência própria): `[spec]` e `[highlight]` são property bindings, reatribuídos só com valor novo, e `[selected]`, `[selectedEdge]`, `[interactive]`, `[selectableEdges]`, `edgeRouting`, `[noFlow]`, `theme`, `lang`, `localeJson`, `ariaLabel`, `ariaLabelledby` e `ariaDescribedby` são inputs; outputs `(arkSelect)` e `(arkHover)` (`$event.detail.id` e `$event.detail.kind`, `node` ou `edge`), só os do próprio diagrama.
 
+Quatro atributos do `ark-diagram` para tela estreita e toque pedem o `@tooark/diagram` 1.15+: `[minScale]`, `[followHighlight]`, `[labelLines]` e `[clearable]`. O `inferDiagramZones(spec)`, da mesma versão, aninha as zonas pelas coordenadas; chame-o quando os dados chegam, ou dentro de um `computed()`, nunca no template: um `spec` novo desenha o diagrama de novo.
+
 ### Testes
 
 No Testing Library, procure um campo pelo papel e pelo nome: `getByRole("textbox", { name: "E-mail" })`, em que o nome é o `label` ou o `ariaLabel` que você deu a ele. Essa consulta acha só o controle. Uma consulta pelo `placeholder` acha dois ou três nós e falha por ambiguidade, porque o atributo está também no elemento `ark-*` e, quando você o escreve sem colchetes, no wrapper. O campo da paleta de comandos é um `combobox`, e o nome dele é o `placeholder`. O motivo está no [README da raiz](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#hooks-para-testes-e2e), em "Atributos espelhados no host".

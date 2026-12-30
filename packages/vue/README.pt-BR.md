@@ -146,6 +146,8 @@ Um wrapper por elemento, com o nome dele: `ark-button` → `ArkButton`, `ark-kv-
 
 `@tooark/vue/diagram` (`ArkDiagram`) faz o mesmo para o `@tooark/diagram` (peer opcional, sem dependência própria): `spec` e `highlight` entram como propriedades, desembrulhadas do proxy do Vue e só quando a referência muda; `selected` e `selectedEdge` só são gravados quando você os passa, então um novo render não apaga a seleção do usuário; `selectableEdges` e `edgeRouting` entram como atributos. Eventos: `@ark-select` e `@ark-hover` (`$event.detail.id` e `$event.detail.kind`, `node` ou `edge`), só os do próprio diagrama.
 
+Quatro atributos do `ark-diagram` para tela estreita e toque pedem o `@tooark/diagram` 1.15+: `minScale`, `followHighlight`, `labelLines` e `clearable`. O `inferDiagramZones(spec)`, da mesma versão, aninha as zonas pelas coordenadas; chame-o dentro de um `computed`: um `spec` novo desenha o diagrama de novo.
+
 ### Testes
 
 No Testing Library, procure um campo pelo papel e pelo nome: `getByRole("textbox", { name: "E-mail" })`, em que o nome é o `label` ou o `aria-label` que você deu a ele. Essa consulta acha só o controle. Uma consulta pelo atributo (`getByPlaceholderText`, ou `getByLabelText` com `aria-label`) acha também o elemento `ark-*`, que guarda o atributo e o copia para o controle de dentro, e falha por ambiguidade. O campo do `ArkCommandPalette` é um `combobox`, e o nome dele é o `placeholder`. As outras consultas que funcionam estão no [README da raiz](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#hooks-para-testes-e2e), em "Atributos espelhados no host".

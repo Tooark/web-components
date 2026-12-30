@@ -1,6 +1,6 @@
 import { setArkLocale } from "@tooark/core";
-import type { ArkDiagram, ArkDiagramHighlight, ArkDiagramSpec } from "@tooark/diagram";
-import { createDiagram } from "@tooark/diagram";
+import type { ArkDiagram, ArkDiagramHighlight, ArkDiagramSelectDetail, ArkDiagramSpec } from "@tooark/diagram";
+import { createDiagram, inferDiagramZones } from "@tooark/diagram";
 import type { ArkDrawer } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
@@ -623,6 +623,82 @@ export const SelectionWithADetailsDrawer = {
   }
 };
 
+// Com `clearable`, escolher de novo o item selecionado limpa a seleção, e a área vazia do desenho também: é a saída de
+// quem usa o dedo, que não tem Esc. O `ark-select` sai com `id: null`, como no Esc.
+export const ClearableSelection = {
+  render: () => {
+    const wrap = frame();
+    const el = createDiagramElement({
+      label: "Arquitetura da aplicação",
+      interactive: true,
+      lang: "pt",
+      theme: "light"
+    });
+    el.setAttribute("clearable", "");
+    el.setAttribute("selectable-edges", "");
+    wrap.append(el);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-diagram") as ArkDiagram;
+    const svg = el.querySelector("svg") as SVGSVGElement;
+    const log: string[] = [];
+    el.addEventListener("ark-select", (event) => {
+      const { id, kind } = (event as CustomEvent<ArkDiagramSelectDetail>).detail;
+      log.push(`${kind} ${id}`);
+    });
+
+    // O nó, pelo clique e pelo teclado: escolhe, limpa, escolhe.
+    const app = node(el, "app");
+    await userEvent.click(app);
+    await expect(app).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(app);
+    await expect(app).toHaveAttribute("aria-pressed", "false");
+    await expect(el).not.toHaveAttribute("selected");
+    el.focusNode("db");
+    await userEvent.keyboard("{Enter}{Enter} ");
+    await expect(el).toHaveAttribute("selected", "db");
+    await expect(log.splice(0)).toEqual(["node app", "node null", "node db", "node null", "node db"]);
+    // Com outro item, a seleção só muda de lugar.
+    await userEvent.click(app);
+    await expect(log.splice(0)).toEqual(["node app"]);
+    // Segurada, a tecla se repete e vale uma vez.
+    el.focusNode("db");
+    for (const repeat of [false, true, true]) {
+      node(el, "db").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, repeat }));
+    }
+    await expect(log.splice(0)).toEqual(["node db"]);
+
+    // A aresta, pela linha e pelo rótulo dela.
+    await userEvent.click(edge(el, "e3").querySelector(".ark-diagram__edge-hit") as Element);
+    await userEvent.click(el.querySelector('[data-ark="diagram-edge-label"][data-id="e3"]') as Element);
+    await expect(el).not.toHaveAttribute("selected-edge");
+    await expect(log.splice(0)).toEqual(["edge e3", "edge null"]);
+
+    // A área vazia: um ponto do desenho sem nada, e uma zona. Sem seleção, ela não avisa.
+    const { left, top } = svg.getBoundingClientRect();
+    const blank = document.elementFromPoint(left + 4, top + 4) as Element;
+    await expect(blank === svg).toBe(true);
+    for (const place of [blank, el.querySelector('[data-ark="diagram-zone"][data-id="vpc"] rect') as Element]) {
+      el.selected = "app";
+      await userEvent.click(place);
+      await expect(el).not.toHaveAttribute("selected");
+      await userEvent.click(place);
+      await expect(log.splice(0)).toEqual(["node null"]);
+    }
+
+    // Sem o atributo, a seleção fica até o Esc.
+    el.clearable = false;
+    await userEvent.click(app);
+    await userEvent.click(app);
+    await userEvent.click(blank);
+    await expect(el).toHaveAttribute("selected", "app");
+    await expect(log.splice(0)).toEqual(["node app"]);
+    el.clearable = true;
+    el.selected = null;
+  }
+};
+
 const DESCRIBED_SPEC: ArkDiagramSpec = {
   ...SAMPLE_SPEC,
   zones: (SAMPLE_SPEC.zones ?? []).map((z) =>
@@ -841,6 +917,260 @@ export const FocusStaysInView = {
     // Um navegador pode parar também na caixa que rola, antes do diagrama.
     if (document.activeElement === box) await pressTab();
     await expectInView(node(el, "f"));
+  }
+};
+
+/** Quantos px da caixa de um nó estão fora da parte visível do diagrama, no lado em que falta mais. */
+function hiddenPart(el: ArkDiagram, id: string): number {
+  const box = (node(el, id).querySelector(".ark-diagram__node-box") as Element).getBoundingClientRect();
+  const view = el.getBoundingClientRect();
+  return Math.round(Math.max(0, view.left - box.left, box.right - view.right));
+}
+
+/** O tamanho do desenho na tela: 1 é o do `spec`. */
+function scaleOf(el: ArkDiagram): number {
+  const svg = el.querySelector("svg") as SVGSVGElement;
+  return svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+}
+
+// Num celular, o desenho inteiro cabe na largura e o texto fica com uns 5 px. Com `min-scale`, ele para de encolher nessa
+// escala e o próprio elemento rola na horizontal; com `follow-highlight`, cada passo traz os nós acesos à vista.
+export const NarrowScreen = {
+  render: () => {
+    const wrap = frame(328);
+    const el = createDiagramElement({ label: "Caminho da requisição", lang: "pt", theme: "light" });
+    el.setAttribute("min-scale", "0.8");
+    el.setAttribute("follow-highlight", "");
+    let step = 1;
+    el.highlight = SAMPLE_STEPS[step];
+    const next = plainButton("Próximo passo");
+    next.style.marginTop = "12px";
+    const status = document.createElement("p");
+    status.setAttribute("role", "status");
+    status.textContent = STEP_TEXTS[step];
+    next.addEventListener("click", () => {
+      step = (step % 4) + 1;
+      el.highlight = SAMPLE_STEPS[step];
+      status.textContent = STEP_TEXTS[step];
+    });
+    wrap.append(el, next, status);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-diagram") as ArkDiagram;
+    const wrap = el.parentElement as HTMLElement;
+    const next = within(canvasElement).getByRole("button", { name: "Próximo passo" });
+    // Quem rola é o elemento, e não a página; ele entra no Tab, para o teclado rolar.
+    await expect(scaleOf(el)).toBeCloseTo(0.8, 3);
+    await expect(el.scrollWidth).toBeGreaterThan(el.clientWidth);
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
+    await expect(el).toHaveAttribute("tabindex", "0");
+    // O espaço do anel de foco entra no desenho, para a borda do elemento não o cortar.
+    await expect(el.querySelector("svg")).toHaveAttribute("viewBox", "-8 -8 916 456");
+
+    // O passo 1 já nasce à vista. No 3, os dois nós estão do outro lado; no 4, um ao lado do outro.
+    await expect(hiddenPart(el, "internet")).toBe(0);
+    await expect(hiddenPart(el, "app")).toBeGreaterThan(0);
+    const page = [window.scrollX, window.scrollY];
+    for (const ids of [["gateway", "lb"], ["lb"], ["app", "db"], ["internet"]]) {
+      next.click();
+      await waitFor(() => expect(ids.map((id) => hiddenPart(el, id))).toEqual(ids.map(() => 0)));
+    }
+    await expect([window.scrollX, window.scrollY]).toEqual(page);
+
+    // Num espaço em que o desenho cabe, nada muda: nem rolagem, nem parada de Tab, nem margem.
+    wrap.style.width = "900px";
+    await waitFor(() => expect(el).not.toHaveAttribute("data-ark-scrolls"));
+    await expect(el).not.toHaveAttribute("tabindex");
+    await expect(el.querySelector("svg")).toHaveAttribute("viewBox", "0 0 900 440");
+    await expect(getComputedStyle(el).overflowX).toBe("visible");
+    await expect(scaleOf(el)).toBeCloseTo(1, 3);
+    el.highlight = SAMPLE_STEPS[4];
+    // De volta ao estreito, o passo que está na tela aparece sem ninguém pedir.
+    wrap.style.removeProperty("width");
+    wrap.style.width = "328px";
+    await waitFor(() => expect([hiddenPart(el, "app"), hiddenPart(el, "db")]).toEqual([0, 0]));
+    el.highlight = SAMPLE_STEPS[1];
+    await waitFor(() => expect(hiddenPart(el, "internet")).toBe(0));
+  }
+};
+
+// O que `min-scale` não estraga (teste): um elemento que toma a largura do conteúdo não pode ficar trocando de estado a
+// cada quadro, o `tabindex` do app fica, e com nós clicáveis a parada de Tab continua neles.
+export const MinScaleInEveryContainer = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "display:grid;gap:12px;justify-items:start";
+    for (const [name, css] of [
+      ["flex", "display:flex;width:1000px"],
+      ["conteudo", "width:fit-content;max-width:1000px"],
+      ["flex-estreito", "display:flex;width:300px"],
+      ["escondido", "display:none;width:300px"],
+      ["tabindex", "width:300px"],
+      ["interativo", "width:300px"]
+    ]) {
+      const box = document.createElement("div");
+      box.id = name;
+      box.style.cssText = css;
+      const el = createDiagramElement({
+        label: name,
+        lang: "pt",
+        theme: "light",
+        interactive: name === "interativo"
+      });
+      if (name === "tabindex") el.setAttribute("tabindex", "-1");
+      el.minScale = 0.8;
+      el.style.minWidth = "0";
+      box.append(el);
+      wrap.append(box);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const box = (name: string) => canvasElement.querySelector(`#${name}`) as HTMLElement;
+    const at = (name: string) => box(name).querySelector("ark-diagram") as ArkDiagram;
+    const frames = async (count: number): Promise<void> => {
+      for (let n = 0; n < count; n++) await new Promise((resolve) => requestAnimationFrame(resolve));
+    };
+    box("escondido").style.display = "block";
+    await frames(3);
+    const changes: string[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const record of records) changes.push((record.target as Element).getAttribute("aria-label") ?? "");
+    });
+    observer.observe(canvasElement, { subtree: true, attributes: true, attributeFilter: ["data-ark-scrolls"] });
+    await frames(6);
+    observer.disconnect();
+    await expect(changes).toEqual([]);
+
+    const names = ["flex", "conteudo", "flex-estreito", "escondido", "tabindex", "interativo"];
+    await expect(names.map((name) => [name, Math.round(scaleOf(at(name)) * 100) >= 80])).toEqual(
+      names.map((name) => [name, true])
+    );
+    // Só para no Tab quem tem o que rolar, e nunca por cima do que o app escreveu.
+    await expect(names.map((name) => `${name} ${at(name).getAttribute("tabindex")}`)).toEqual([
+      "flex null",
+      "conteudo null",
+      "flex-estreito 0",
+      "escondido 0",
+      "tabindex -1",
+      "interativo null"
+    ]);
+    at("flex-estreito").interactive = true;
+    await expect(at("flex-estreito")).not.toHaveAttribute("tabindex");
+    at("flex-estreito").interactive = false;
+    await expect(at("flex-estreito")).toHaveAttribute("tabindex", "0");
+    // Sem o atributo, ou com um valor que não é uma escala, o desenho volta a encolher até caber.
+    for (const value of [null, "muito", "-1"]) {
+      at("escondido").setAttribute("min-scale", "0.8");
+      await expect(at("escondido")).toHaveAttribute("data-ark-scrolls");
+      if (value === null) at("escondido").minScale = null;
+      else at("escondido").setAttribute("min-scale", value);
+      await expect(at("escondido")).not.toHaveAttribute("data-ark-scrolls");
+      await expect(at("escondido")).not.toHaveAttribute("tabindex");
+      await expect(at("escondido").querySelector("svg")).toHaveAttribute("viewBox", "0 0 900 440");
+    }
+    // Tirado da página, o elemento não leva a parada de Tab dele; de volta, ela também volta.
+    const moved = at("flex-estreito");
+    moved.remove();
+    await expect(moved).not.toHaveAttribute("tabindex");
+    box("flex-estreito").append(moved);
+    await expect(moved).toHaveAttribute("tabindex", "0");
+    at("tabindex").minScale = null;
+    await expect(at("tabindex")).toHaveAttribute("tabindex", "-1");
+
+    // As setas do teclado rolam o diagrama que recebeu o Tab.
+    if (!("__vitest_browser__" in globalThis)) return;
+    const { userEvent: keyboard } = await import("vitest/browser");
+    moved.focus();
+    moved.scrollLeft = 0;
+    await keyboard.keyboard("{ArrowRight}");
+    await waitFor(() => expect(moved.scrollLeft).toBeGreaterThan(0));
+  }
+};
+
+// Para onde `follow-highlight` rola (teste): todos os nós do passo quando cabem juntos, senão o primeiro, com o caminho até
+// o seguinte; nada quando já estão à vista; sem animação com movimento reduzido; e, num elemento com altura limitada,
+// também na vertical.
+export const FollowHighlight = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = frame(328);
+    const el = createDiagramElement({ label: "Diagrama alto", lang: "pt", theme: "light", spec: TALL_SPEC });
+    el.style.maxHeight = "240px";
+    el.minScale = 0.8;
+    el.followHighlight = true;
+    wrap.append(el);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-diagram") as ArkDiagram;
+    const original = window.matchMedia;
+    const jumps: unknown[] = [];
+    const scrollBy = el.scrollBy.bind(el);
+    el.scrollBy = ((options: ScrollToOptions) => {
+      jumps.push(options.behavior);
+      scrollBy({ ...options, behavior: "instant" });
+    }) as typeof el.scrollBy;
+    const seen = (...ids: string[]): boolean[] =>
+      ids.map((id) => {
+        const b = (node(el, id).querySelector(".ark-diagram__node-box") as Element).getBoundingClientRect();
+        const v = el.getBoundingClientRect();
+        return b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom;
+      });
+
+    await expect(seen("a", "f")).toEqual([true, false]);
+    el.highlight = { nodes: ["e", "f"] };
+    await expect(seen("e", "f")).toEqual([true, true]);
+    // Longe demais um do outro: vale o primeiro da lista, encostado na borda oposta ao outro.
+    const gaps = (id: string): number[] => {
+      const b = (node(el, id).querySelector(".ark-diagram__ring--focus") as Element).getBoundingClientRect();
+      const v = el.getBoundingClientRect();
+      return [b.left - v.left, v.left + el.clientWidth - b.right].map(Math.round);
+    };
+    el.highlight = { nodes: ["d", "f"] };
+    await expect(seen("d", "f")).toEqual([true, false]);
+    await expect(Math.abs(gaps("d")[0])).toBeLessThanOrEqual(1);
+    el.highlight = { nodes: ["f", "d"] };
+    await expect(seen("d", "f")).toEqual([false, true]);
+    await expect(Math.abs(gaps("f")[1])).toBeLessThanOrEqual(1);
+    // O nó com falha conta, e sem nó nenhum vale a aresta.
+    el.highlight = { failedNodes: ["c"] };
+    await expect(seen("c")).toEqual([true]);
+    el.highlight = { edges: ["ef"] };
+    await expect(seen("c")).toEqual([false]);
+    await expect(jumps.splice(0)).toEqual(["smooth", "smooth", "smooth", "smooth", "smooth"]);
+    // Já à vista, um id que não existe, sem destaque: nada rola.
+    const place = [el.scrollLeft, el.scrollTop];
+    for (const highlight of [{ edges: ["ef"] }, { nodes: ["nenhum"] }, {}, null]) el.highlight = highlight;
+    await expect([el.scrollLeft, el.scrollTop]).toEqual(place);
+    await expect(jumps).toEqual([]);
+
+    try {
+      window.matchMedia = ((query: string) => {
+        const list = original.call(window, query);
+        if (!query.includes("prefers-reduced-motion")) return list;
+        return Object.defineProperty(Object.create(list), "matches", { value: true });
+      }) as typeof window.matchMedia;
+      el.highlight = { nodes: ["a"] };
+      await expect(jumps.splice(0)).toEqual(["instant"]);
+    } finally {
+      window.matchMedia = original;
+    }
+
+    // Sem o atributo o passo não rola nada; ligado depois, ele traz o passo que está na tela.
+    el.followHighlight = false;
+    el.highlight = { nodes: ["f"] };
+    await expect(seen("a", "f")).toEqual([true, false]);
+    el.followHighlight = true;
+    await expect(seen("a", "f")).toEqual([false, true]);
+    // O destaque que chega antes do desenho dele espera por ele.
+    el.highlight = { nodes: ["novo"] };
+    el.spec = { ...TALL_SPEC, nodes: [...TALL_SPEC.nodes, { id: "novo", label: "Novo", x: 20, y: 20 }] };
+    await expect(seen("novo")).toEqual([true]);
+    el.spec = TALL_SPEC;
+    el.highlight = null;
   }
 };
 
@@ -1353,6 +1683,71 @@ export const ZoneLabelContrast = {
   }
 };
 
+// Um `spec` sem `parent` nem `zone`, com as zonas em qualquer ordem: `inferDiagramZones` lê a hierarquia nas caixas, e o
+// desenho e o texto ficam iguais aos de quem a declara. Sem ela, a zona de fora listada por último cobre as outras, e o
+// leitor de tela não ouve onde cada nó está.
+export const InferredZones = {
+  render: () => {
+    const wrap = frame();
+    const { zones = [], nodes } = SAMPLE_SPEC;
+    const spec = {
+      ...SAMPLE_SPEC,
+      zones: zones.map(({ parent, ...zone }) => zone).reverse(),
+      nodes: nodes.map(({ zone, ...item }) => item)
+    };
+    wrap.append(
+      createDiagramElement({
+        label: "Hierarquia pelas caixas",
+        lang: "pt",
+        theme: "light",
+        spec: inferDiagramZones(spec)
+      })
+    );
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-diagram") as ArkDiagram;
+    const parents = (spec: ArkDiagramSpec | null) =>
+      Object.fromEntries((spec?.zones ?? []).map((zone) => [zone.id, zone.parent]));
+    const places = (spec: ArkDiagramSpec | null) =>
+      Object.fromEntries((spec?.nodes ?? []).map((item) => [item.id, item.zone]));
+    await expect(parents(el.spec)).toEqual(parents(SAMPLE_SPEC));
+    await expect(places(el.spec)).toEqual(places(SAMPLE_SPEC));
+    await expect(el).toHaveAccessibleDescription(
+      /Banco de dados, Réplica em espera, em Sub-rede privada, Rede principal/
+    );
+
+    // O declarado vence, e um texto vazio deixa o nó fora. Zonas que só se cruzam não têm mãe, e nem o nó que passa da
+    // borda. Entre caixas iguais, a de dentro é a listada depois. O `spec` do app fica como está.
+    const box = { x: 0, y: 0, width: 300, height: 200 };
+    const given: ArkDiagramSpec = {
+      width: 800,
+      height: 400,
+      zones: [
+        { id: "fora", label: "Fora", ...box },
+        { id: "igual", label: "Igual", ...box },
+        { id: "cruza", label: "Cruza", ...box, x: 250 },
+        { id: "dito", label: "Dito", ...box, x: 10, y: 10, width: 200, height: 100, parent: "cruza" }
+      ],
+      nodes: [
+        { id: "dentro", label: "Dentro", x: 20, y: 20 },
+        { id: "padrao", label: "Do tamanho padrão", x: 100, y: 20 },
+        { id: "solto", label: "Solto", x: 20, y: 20, zone: "" },
+        { id: "declarado", label: "Declarado", x: 20, y: 20, zone: "fora" }
+      ]
+    };
+    const copy = structuredClone(given);
+    const inferred = inferDiagramZones(given);
+    await expect(parents(inferred)).toEqual({ fora: undefined, igual: "fora", cruza: undefined, dito: "cruza" });
+    await expect(places(inferred)).toEqual({ dentro: "dito", padrao: "igual", solto: "", declarado: "fora" });
+    await expect(given).toEqual(copy);
+    // Dado de autor: o que falta ou não serve não derruba o resto, como no elemento.
+    const broken = { width: 10, height: 10, zones: [null, { id: "x" }], nodes: [null, { id: "n", x: "1" }] };
+    await expect(inferDiagramZones(broken as unknown as ArkDiagramSpec).nodes).toHaveLength(1);
+    await expect(inferDiagramZones({ width: 10, height: 10 } as ArkDiagramSpec).nodes).toEqual([]);
+  }
+};
+
 // Esc dentro de um ark-dialog: com um nó selecionado o primeiro Esc limpa a seleção e o dialog continua aberto; o
 // segundo fecha o dialog.
 export const EscapeInsideDialog = {
@@ -1425,6 +1820,59 @@ export const Categories = {
     // Duas pontas no "both", nenhuma no "none".
     await expect(edge(el, "bc").querySelectorAll(".ark-diagram__edge-head")).toHaveLength(2);
     await expect(edge(el, "bd").querySelectorAll(".ark-diagram__edge-head")).toHaveLength(0);
+  }
+};
+
+// O traço e o rótulo das zonas por variáveis: `--ark-diagram-zone-dash` (`none` é uma linha contínua) e
+// `--ark-diagram-zone-fg`, para todas ou, pelo `data-category`, para as de uma categoria. A zona acesa fica contínua.
+export const ZoneOutline = {
+  render: () => {
+    const wrap = frame(640);
+    const style = document.createElement("style");
+    style.textContent = `
+      ark-diagram { --ark-diagram-zone-dash: none; }
+      ark-diagram [data-ark="diagram-zone"][data-category="info"] {
+        --ark-diagram-zone-dash: 2 3;
+        --ark-diagram-zone-fg: var(--ark-color-info);
+      }`;
+    const el = createDiagramElement({
+      label: "Traço das zonas",
+      lang: "pt",
+      theme: "light",
+      spec: {
+        width: 640,
+        height: 160,
+        zones: [
+          { id: "a", label: "Linha contínua", x: 10, y: 10, width: 300, height: 140 },
+          { id: "b", label: "Pontilhada, com a cor dela", x: 330, y: 10, width: 300, height: 140, category: "info" }
+        ],
+        nodes: [
+          { id: "n1", label: "Serviço", x: 90, y: 60, zone: "a" },
+          { id: "n2", label: "Fila", x: 410, y: 60, zone: "b" }
+        ]
+      }
+    });
+    wrap.append(style, el);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-diagram") as ArkDiagram;
+    const part = (id: string, name: string): CSSStyleDeclaration =>
+      getComputedStyle(el.querySelector(`[data-ark="diagram-zone"][data-id="${id}"] .ark-diagram__${name}`) as Element);
+    const dashes = (): string[] =>
+      ["a", "b"].map((id) => part(id, "zone-box").strokeDasharray.replace(/px|,/g, "").replace(/\s+/g, " "));
+    await expect(dashes()).toEqual(["none", "2 3"]);
+    await expect(part("a", "zone-label").fill).not.toBe(part("b", "zone-label").fill);
+    el.highlight = { zones: ["b"] };
+    await expect(dashes()).toEqual(["none", "none"]);
+    el.highlight = null;
+    // Sem as variáveis, o tracejado de sempre.
+    const style = canvasElement.querySelector("style") as HTMLStyleElement;
+    const css = style.textContent;
+    style.textContent = "";
+    await expect(dashes()).toEqual(["5 4", "5 4"]);
+    await expect(part("a", "zone-label").fill).toBe(part("b", "zone-label").fill);
+    style.textContent = css;
   }
 };
 
@@ -1628,14 +2076,14 @@ export const UntrustedSpec = {
   }
 };
 
-// Rótulo comprido: cortado com reticências para caber; o texto inteiro fica na dica (`<title>`) sem `interactive` e
-// no nome do botão com ele.
+// Rótulo comprido: cortado com reticências para caber, também com espaços em dobro (o SVG os desenha como um só); o
+// texto inteiro fica na dica (`<title>`) sem `interactive` e no nome do botão com ele.
 export const LongLabels = {
   render: () => {
     const wrap = frame(520);
     const spec: ArkDiagramSpec = {
       width: 520,
-      height: 120,
+      height: 200,
       nodes: [
         {
           id: "long",
@@ -1645,7 +2093,8 @@ export const LongLabels = {
           y: 30,
           width: 200
         },
-        { id: "short", label: "Curto", x: 300, y: 30, width: 200 }
+        { id: "short", label: "Curto", x: 300, y: 30, width: 200 },
+        { id: "spaces", label: "Fila  de   mensagens  com  reprocessamento", x: 20, y: 120, width: 200 }
       ],
       edges: [{ id: "e", from: "long", to: "short", label: "eventos" }]
     };
@@ -1660,6 +2109,10 @@ export const LongLabels = {
     await expect(label.getComputedTextLength()).toBeLessThanOrEqual(200 - 24);
     await expect(label.querySelector("title")?.textContent).toBe("Serviço de processamento de pagamentos recorrentes");
     await expect(node(el, "short").querySelector(".ark-diagram__node-label")?.textContent).toBe("Curto");
+    const spaces = node(el, "spaces").querySelector(".ark-diagram__node-label") as SVGTextElement;
+    await expect(spaces.firstChild?.textContent).toMatch(/^Fila de mensagens .*…$/);
+    await expect(spaces.getComputedTextLength()).toBeLessThanOrEqual(200 - 24);
+    await expect(spaces.querySelector("title")?.textContent).toBe("Fila de mensagens com reprocessamento");
 
     el.setAttribute("interactive", "");
     await expect(
@@ -1669,6 +2122,177 @@ export const LongLabels = {
     ).toBeInTheDocument();
     await expect(node(el, "long").querySelector("title")).toBeNull();
     el.removeAttribute("interactive");
+  }
+};
+
+/** As linhas de um rótulo, na ordem do desenho, sem a dica do texto inteiro. */
+const rowsOf = (el: ArkDiagram, id: string): string[] =>
+  Array.from((node(el, id).querySelector(".ark-diagram__node-label") as Element).childNodes)
+    .filter((child) => child.nodeName !== "title")
+    .map((child) => child.textContent ?? "");
+
+// Com `label-lines`, o rótulo quebra em mais de uma linha antes de ser cortado: no toque, o nome cortado não aparece em
+// lugar nenhum. A quebra é num espaço, depois de um hífen ou no meio de uma palavra maior que a linha, e só acontece
+// onde a altura do nó dá.
+export const WrappedLabels = {
+  render: () => {
+    const wrap = frame(620);
+    const place = (index: number) => ({ x: 20 + 200 * (index % 3), y: 20 + 80 * Math.floor(index / 3), width: 180 });
+    const spec: ArkDiagramSpec = {
+      width: 620,
+      height: 180,
+      nodes: [
+        { id: "words", label: "Pagamentos das assinaturas", sublabel: "3 instâncias" },
+        { id: "hyphens", label: "gateway-de-pagamentos-web" },
+        { id: "word", label: "Anticonstitucionalissimamente" },
+        { id: "cut", label: "Processamento de pagamentos recorrentes com reprocessamento automático" },
+        { id: "low", label: "Pagamentos das assinaturas", height: 30 },
+        { id: "short", label: "Curto", sublabel: "Uma linha só" }
+      ].map((item, index) => ({ ...item, ...place(index) }))
+    };
+    const el = createDiagramElement({ label: "Rótulos em duas linhas", lang: "pt", theme: "light", spec });
+    el.setAttribute("label-lines", "2");
+    wrap.append(el);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-diagram") as ArkDiagram;
+    const labelOf = (id: string) => node(el, id).querySelector(".ark-diagram__node-label") as SVGTextElement;
+    await waitFor(() => expect(rowsOf(el, "words")).toHaveLength(2));
+    // O nome inteiro, em duas linhas que cabem no nó.
+    for (const [id, name, end] of [
+      ["words", "Pagamentos das assinaturas", " "],
+      ["hyphens", "gateway-de-pagamentos-web", "-"],
+      ["word", "Anticonstitucionalissimamente", ""]
+    ]) {
+      const rows = rowsOf(el, id);
+      await expect(rows).toHaveLength(2);
+      await expect(rows.join("")).toBe(name);
+      await expect(rows[0].endsWith(end)).toBe(true);
+      await expect(labelOf(id).querySelector("title")).toBeNull();
+    }
+    // O que não cabe em duas linhas é cortado na segunda, com o texto inteiro na dica.
+    const cut = rowsOf(el, "cut");
+    await expect(cut).toHaveLength(2);
+    await expect(cut[1].endsWith("…")).toBe(true);
+    await expect(labelOf("cut").querySelector("title")?.textContent).toMatch(/reprocessamento automático$/);
+    await expect(rowsOf(el, "short")).toEqual(["Curto"]);
+    // Sem altura para duas linhas, vale uma só.
+    await expect(rowsOf(el, "low")).toEqual([expect.stringMatching(/…$/)]);
+    // Nenhum texto sai da caixa do nó.
+    const out: string[] = [];
+    for (const { id } of el.spec?.nodes ?? []) {
+      const box = (node(el, id).querySelector(".ark-diagram__node-box") as SVGRectElement).getBBox();
+      for (const text of Array.from(node(el, id).querySelectorAll("text"))) {
+        const t = text.getBBox();
+        const past = Math.max(box.y - t.y, t.y + t.height - box.y - box.height, t.x + t.width - box.x - box.width);
+        if (past > 0) out.push(`${id}: ${past.toFixed(1)}`);
+      }
+    }
+    await expect(out).toEqual([]);
+
+    // Sem o atributo, uma linha, na altura de sempre; o segundo texto acompanha.
+    const heights = () =>
+      Array.from(node(el, "words").querySelectorAll("text")).map((text) => Number(text.getAttribute("y")));
+    await expect(heights()).toEqual([37.5, 67.5]);
+    el.labelLines = null;
+    await expect(rowsOf(el, "words")).toEqual([expect.stringMatching(/…$/)]);
+    await expect(heights()).toEqual([45, 60]);
+    el.labelLines = 2;
+  }
+};
+
+// O selo de texto do nó, no lugar do ícone: até 4 caracteres na cor da categoria, que segue o tema, ao contrário de uma
+// imagem. É enfeite: o que ele diz e importa vai no rótulo ou na segunda linha.
+export const NodeTags = {
+  render: () => {
+    const wrap = frame(640);
+    const icon =
+      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%230369a1'/%3E%3C/svg%3E";
+    const spec: ArkDiagramSpec = {
+      width: 640,
+      height: 90,
+      nodes: [
+        { id: "lb", label: "Entrada", sublabel: "Balanceador", x: 10, y: 15, tag: "ALB", category: "primary" },
+        { id: "app", label: "Pedidos", sublabel: "Contêineres", x: 170, y: 15, tag: "ECS", category: "info", icon },
+        { id: "db", label: "Dados", sublabel: "PostgreSQL", x: 330, y: 15, tag: "Postgres", category: "success" },
+        { id: "cdn", label: "Imagens", x: 490, y: 15, icon }
+      ],
+      edges: [
+        { id: "e1", from: "lb", to: "app" },
+        { id: "e2", from: "app", to: "db" }
+      ]
+    };
+    wrap.append(createDiagramElement({ label: "Selos", lang: "pt", theme: "light", spec }));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-diagram") as ArkDiagram;
+    const tag = (id: string) => node(el, id).querySelector('[data-ark="diagram-node-tag"]') as SVGGElement;
+    // Vence o ícone, para no quarto caractere, e quem não tem selo fica com o ícone.
+    await expect(node(el, "app").querySelector("image")).toBeNull();
+    await expect(tag("db").textContent).toBe("Post");
+    await expect(tag("cdn")).toBeNull();
+    await expect(node(el, "cdn").querySelector("image")).not.toBeNull();
+    // O texto cabe no selo, e o rótulo começa depois dele.
+    for (const id of ["lb", "app", "db"]) {
+      const box = (tag(id).querySelector("rect") as SVGRectElement).getBBox();
+      const text = (tag(id).querySelector("text") as SVGTextElement).getBBox();
+      const label = (node(el, id).querySelector(".ark-diagram__node-label") as SVGTextElement).getBBox();
+      await expect([text.x > box.x, text.x + text.width < box.x + box.width, label.x > box.x + box.width]).toEqual([
+        true,
+        true,
+        true
+      ]);
+    }
+    // Na cor da categoria, como a faixa. O leitor de tela ouve o rótulo, e não o selo.
+    const fill = (id: string, name: string) =>
+      getComputedStyle(node(el, id).querySelector(`.ark-diagram__${name}`) as Element).fill;
+    await expect(fill("lb", "tag-box")).toBe(fill("lb", "node-stripe"));
+    await expect(fill("lb", "tag-box")).not.toBe(fill("db", "tag-box"));
+    el.interactive = true;
+    await expect(within(canvasElement).getByRole("button", { name: "Entrada, Balanceador" })).toBeInTheDocument();
+    await expect(tag("lb")).toHaveAttribute("aria-hidden", "true");
+    el.interactive = false;
+  }
+};
+
+// O texto do selo sobre a cor de cada intent: pelo menos 4,5:1 (WCAG 1.4.3) nos dois temas.
+export const TagContrast = {
+  tags: ["!autodocs"],
+  render: () => {
+    const intents = ["primary", "secondary", "success", "warning", "danger", "info", "neutral"];
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "display:grid;gap:12px;width:min(640px,92vw)";
+    for (const theme of ["light", "dark"]) {
+      const box = document.createElement("div");
+      box.style.cssText = `padding:8px;color-scheme:${theme};background:var(--ark-color-surface)`;
+      const nodes = intents.map((category, index) => ({
+        id: category,
+        label: category,
+        tag: "ABCD",
+        x: 10 + 155 * (index % 4),
+        y: 10 + 70 * Math.floor(index / 4),
+        category
+      }));
+      box.append(
+        createDiagramElement({ label: `Tema ${theme}`, lang: "pt", theme, spec: { width: 640, height: 150, nodes } })
+      );
+      wrap.append(box);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const low: string[] = [];
+    for (const el of Array.from(canvasElement.querySelectorAll("ark-diagram")) as ArkDiagram[]) {
+      for (const { id } of el.spec?.nodes ?? []) {
+        const color = (name: string) =>
+          rgbOf(getComputedStyle(node(el, id).querySelector(`.ark-diagram__tag-${name}`) as Element).fill);
+        const ratio = contrast(color("text"), color("box"));
+        if (ratio < 4.5) low.push(`${el.getAttribute("theme")} ${id}: ${ratio.toFixed(2)}`);
+      }
+    }
+    await expect(low).toEqual([]);
   }
 };
 
@@ -1742,6 +2366,7 @@ export const TestHooks = {
     const wrap = frame();
     const spec = {
       ...SAMPLE_SPEC,
+      nodes: SAMPLE_SPEC.nodes.map((n) => (n.id === "db" ? { ...n, tag: "DB" } : n)),
       edges: (SAMPLE_SPEC.edges ?? []).map((e) => (e.id === "e2" ? { ...e, category: "info" } : e))
     };
     const el = createDiagramElement({ label: "Hooks", lang: "pt", theme: "light", spec, highlight: SAMPLE_STEPS[2] });
@@ -1754,6 +2379,10 @@ export const TestHooks = {
     await expect(el.querySelector('[data-ark="diagram"]')).toHaveAttribute("data-testid", "rede");
     await expect(el.querySelector('[data-ark="diagram-zone"]')).toHaveAttribute("data-testid", "rede-zone");
     await expect(node(el, "app")).toHaveAttribute("data-testid", "rede-node");
+    await expect(node(el, "db").querySelector('[data-ark="diagram-node-tag"]')).toHaveAttribute(
+      "data-testid",
+      "rede-node-tag"
+    );
     await expect(edge(el, "e1")).toHaveAttribute("data-testid", "rede-edge");
     await expect(el.querySelector('[data-ark="diagram-edge-label"]')).toHaveAttribute("data-testid", "rede-edge-label");
     await expect(el.querySelector('[data-ark="diagram-flow"]')).toHaveAttribute("data-testid", "rede-flow");

@@ -31,6 +31,14 @@ export const DIAGRAM_NODE_SIZE = { width: 128, height: 56 } as const;
 
 /** Duração do ponto animado sem `--ark-diagram-flow-duration`, em ms. */
 const FLOW_DURATION_MS = 1500;
+/** Distância entre as linhas de texto de um nó. */
+const LINE_HEIGHT = 15;
+/** Altura do selo de texto e a menor largura dele. */
+const TAG_SIZE = 22;
+/** Quantos caracteres o selo mostra. */
+const TAG_LENGTH = 4;
+/** Quanto o anel de foco e o selo de falha passam da caixa de um nó. */
+const RING_MARGIN = 8;
 /** Comprimento da ponta da seta. */
 const HEAD_LENGTH = 9;
 
@@ -65,6 +73,7 @@ type NodeModel = {
   zone: string | null;
   category: string | null;
   icon: string | null;
+  tag: string | null;
   description: string | null;
 };
 
@@ -102,6 +111,13 @@ type Model = {
 type ItemRef = { kind: ArkDiagramItemKind; id: string };
 
 type NodeView = { group: SVGGElement; badge: SVGGElement | null; descriptionId: string | null };
+/** Os textos de um nó, que mudam de lugar com a largura do selo e o número de linhas do rótulo. */
+type NodeTexts = {
+  node: NodeModel;
+  tag: { box: SVGRectElement; text: SVGTextElement } | null;
+  label: SVGTextElement;
+  sublabel: SVGTextElement | null;
+};
 type EdgeView = {
   group: SVGGElement;
   label: SVGGElement | null;
@@ -188,6 +204,7 @@ function normalize(spec: ArkDiagramSpec | null | undefined): Model | null {
       zone: zone && zoneById.has(zone) ? zone : null,
       category: sanitizeCategory(raw.category),
       icon: isSafeIconUrl(raw.icon) ? raw.icon.trim() : null,
+      tag: [...(text(raw.tag) ?? "").trim()].slice(0, TAG_LENGTH).join("") || null,
       description: text(raw.description)
     });
   }
@@ -293,6 +310,29 @@ function pullBack(from: Point, to: Point, amount: number): Point {
   return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
 }
 
+// Onde começa a linha seguinte de um texto que, a partir de `from`, cabe até `end`: depois do último espaço; sem espaço,
+// depois do último hífen, barra, ponto ou sublinhado (`pedidos-internos`, `fila.entrada`); sem nenhum, no meio da palavra.
+function lineBreak(value: string, from: number, end: number): number {
+  // O espaço da ponta não ocupa lugar: vale também o que vem logo depois do que coube.
+  const space = value.lastIndexOf(" ", end);
+  if (space > from) return space + 1;
+  const mark = value.slice(from, end).search(/[-/._:][^-/._:]*$/);
+  return mark >= 0 ? from + mark + 1 : end;
+}
+
+/** Ids de uma lista do `highlight`, na ordem dela; o que não é texto fica de fora. */
+const idsOf = (list: unknown): Set<string> =>
+  new Set(Array.isArray(list) ? list.filter((id): id is string => typeof id === "string") : []);
+
+/** Linhas do rótulo: um inteiro a partir de 1. */
+const lineCount = (value: unknown): number => Math.max(1, Math.floor(finite(value) ?? 1));
+
+/** Menor escala do desenho, acima de zero; qualquer outra coisa é sem limite. */
+const scaleOf = (value: unknown): number | null => {
+  const scale = finite(value);
+  return scale && scale > 0 ? scale : null;
+};
+
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function"
     ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -326,6 +366,10 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
       ? { kind: "node", id: options.selected }
       : null;
   let interactive = options.interactive === true;
+  let clearable = options.clearable === true;
+  let labelLines = lineCount(options.labelLines);
+  let minScale = scaleOf(options.minScale);
+  let followHighlight = options.followHighlight === true;
   let flow = options.flow !== false;
   let theme: ArkDiagramTheme = options.theme ?? "auto";
   let routing: ArkDiagramEdgeRouting = options.edgeRouting === "orthogonal" ? "orthogonal" : "straight";
@@ -349,12 +393,19 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
   const edgeViews = new Map<string, EdgeView>();
   const zoneViews = new Map<string, SVGGElement>();
   let flowLayer: SVGGElement | null = null;
-  /** Textos que podem ser cortados: o texto inteiro e a largura disponível. */
+  const nodeTexts: NodeTexts[] = [];
+  /** Rótulos de zona, que podem ser cortados: o texto inteiro e a largura disponível. */
   const fitted = new Map<SVGTextElement, { full: string; max: number }>();
   /** Rótulos de aresta: o texto e a caixa que o envolve. */
   const edgeLabels: Array<{ text: SVGTextElement; box: SVGRectElement; at: Point }> = [];
   /** O item com a parada de Tab. */
   let tabStop: ItemRef | null = null;
+  /** O desenho está na menor escala, e o contêiner rola se ele não couber. */
+  let scrolls = false;
+  /** O `tabindex` do contêiner foi posto aqui, e não pelo app. */
+  let ownsTabIndex = false;
+  /** Há um destaque que ainda não foi trazido à vista. */
+  let unfollowed = true;
   let pointerHover: ItemRef | null = null;
   let focusHover: ItemRef | null = null;
   let lastHover: ItemRef | null = null;
@@ -434,6 +485,7 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
     nodeViews.clear();
     edgeViews.clear();
     zoneViews.clear();
+    nodeTexts.length = 0;
     fitted.clear();
     edgeLabels.length = 0;
     flowLayer = null;
@@ -445,9 +497,9 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
       root.setAttribute("aria-hidden", "true");
       description.replaceChildren();
       itemDescriptions.replaceChildren();
+      updateScroll();
       return;
     }
-    root.setAttribute("viewBox", `0 0 ${model.width} ${model.height}`);
     if (interactive) {
       root.removeAttribute("aria-hidden");
       root.setAttribute("role", "none");
@@ -558,8 +610,20 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
           "ark-diagram__node-stripe"
         )
       );
-      let textX = x + 14;
-      if (node.icon) {
+      let tag: NodeTexts["tag"] = null;
+      if (node.tag) {
+        const side = Math.min(TAG_SIZE, Math.max(0, height - 8));
+        const mark = svg("g", { "aria-hidden": "true" });
+        hooks(mark, "node-tag");
+        const middle = y + height / 2;
+        tag = {
+          box: svg("rect", { x: x + 14, y: middle - side / 2, height: side, rx: 5 }, "ark-diagram__tag-box"),
+          text: svg("text", { y: middle + 4, "text-anchor": "middle" }, "ark-diagram__tag-text")
+        };
+        tag.text.textContent = node.tag;
+        mark.append(tag.box, tag.text);
+        group.append(mark);
+      } else if (node.icon) {
         const icon = svg("image", {
           x: x + 14,
           y: y + (height - 24) / 2,
@@ -569,23 +633,12 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
         });
         icon.setAttribute("href", node.icon);
         group.append(icon);
-        textX += 32;
       }
-      const max = Math.max(0, x + width - 10 - textX);
-      const label = svg(
-        "text",
-        { x: textX, y: node.sublabel ? y + height / 2 - 3 : y + height / 2 + 4.5 },
-        "ark-diagram__node-label"
-      );
-      label.textContent = node.label;
-      fitted.set(label, { full: node.label, max });
+      const label = svg("text", {}, "ark-diagram__node-label");
       group.append(label);
-      if (node.sublabel) {
-        const sublabel = svg("text", { x: textX, y: y + height / 2 + 12 }, "ark-diagram__node-sublabel");
-        sublabel.textContent = node.sublabel;
-        fitted.set(sublabel, { full: node.sublabel, max });
-        group.append(sublabel);
-      }
+      const sublabel = node.sublabel ? svg("text", {}, "ark-diagram__node-sublabel") : null;
+      if (sublabel) group.append(sublabel);
+      nodeTexts.push({ node, tag, label, sublabel });
       let descriptionId: string | null = null;
       if (interactive) {
         descriptionId = `${uid}-node-${index}`;
@@ -598,6 +651,7 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
     });
 
     root.append(zonesLayer, edgesLayer, labelsLayer, flowLayer, nodesLayer);
+    updateScroll();
     measure();
     applyState();
     if (focused && interactive) {
@@ -607,54 +661,192 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
     }
   }
 
-  // Corta com reticências o que não cabe (o nome acessível e o `<title>` ficam com o texto inteiro) e ajusta o fundo
-  // dos rótulos de aresta à largura do texto. Medir pede o SVG à vista: dentro de um pai `display: none` (dialog
-  // fechado, aba inativa) o texto não tem largura, e a medida espera o SVG ganhar tamanho (o ResizeObserver abaixo).
+  // Corta com reticências o que não cabe (o nome acessível e o `<title>` ficam com o texto inteiro) e ajusta o selo de
+  // cada nó e o fundo dos rótulos de aresta à largura do texto. Medir pede o SVG à vista: dentro de um pai
+  // `display: none` (dialog fechado, aba inativa) o texto não tem largura, e a medida espera o SVG ganhar tamanho (o
+  // ResizeObserver abaixo).
   function measure(): void {
-    if (!root.isConnected || root.getBoundingClientRect().width === 0) {
-      unmeasured = true;
-      return;
-    }
-    unmeasured = false;
+    unmeasured = !root.isConnected || root.getBoundingClientRect().width === 0;
+    // Sem medida, o rótulo fica numa linha só, e o selo, com uma largura estimada.
+    nodeTexts.forEach(layoutNode);
+    if (unmeasured) return;
     for (const [el, { full, max }] of fitted) fit(el, full, max);
     for (const { text: label, box, at } of edgeLabels) {
-      let width = (label.textContent?.length ?? 0) * 6.2;
-      try {
-        width = label.getComputedTextLength() || width;
-      } catch {
-        // Sem layout: a estimativa fica.
-      }
+      const width = widthOf(label, 6.2);
       box.setAttribute("x", String(at.x - width / 2 - 6));
       box.setAttribute("width", String(width + 12));
     }
   }
 
-  function fit(el: SVGTextElement, full: string, max: number): void {
-    el.textContent = full;
-    el.querySelector("title")?.remove();
+  /** Largura de um texto, nas unidades do desenho; sem layout, uma estimativa. */
+  function widthOf(el: SVGTextElement, perCharacter: number): number {
+    const estimate = (el.textContent?.length ?? 0) * perCharacter;
     try {
-      if (el.getComputedTextLength() <= max) return;
+      return el.getComputedTextLength() || estimate;
+    } catch {
+      return estimate;
+    }
+  }
+
+  // Da esquerda para a direita, o selo (ou o ícone) e os textos; na altura, as linhas do rótulo e a segunda linha ficam
+  // centradas no nó. O rótulo só quebra até onde a altura dá.
+  function layoutNode({ node, tag, label, sublabel }: NodeTexts): void {
+    const { x, y, width, height } = node.box;
+    let start = x + 14;
+    if (tag) {
+      const tagWidth = Math.max(TAG_SIZE, widthOf(tag.text, 7.5) + 10);
+      tag.box.setAttribute("width", String(tagWidth));
+      tag.text.setAttribute("x", String(start + tagWidth / 2));
+      start += tagWidth + 8;
+    } else if (node.icon) start += 32;
+    const max = Math.max(0, x + width - 10 - start);
+    const below = sublabel ? 1 : 0;
+    const lines = Math.max(1, Math.min(labelLines, Math.floor((height - 8) / LINE_HEIGHT) - below));
+    label.setAttribute("x", String(start));
+    const rows = fit(label, node.label, max, lines);
+    const baseline = (row: number): string =>
+      String(y + height / 2 + 4.5 + (row - (rows + below - 1) / 2) * LINE_HEIGHT);
+    label.setAttribute("y", baseline(0));
+    if (!sublabel) return;
+    sublabel.setAttribute("x", String(start));
+    sublabel.setAttribute("y", baseline(rows));
+    fit(sublabel, node.sublabel ?? "", max);
+  }
+
+  /** Escreve o texto em até `lines` linhas de `max` de largura, corta o que sobra e devolve quantas linhas ele tomou. */
+  function fit(el: SVGTextElement, value: string, max: number, lines = 1): number {
+    // As posições contam os caracteres como o SVG os desenha, com um espaço no lugar de vários. Com o texto como veio, a
+    // medida das reticências cairia fora dele, e o rótulo ficaria sem corte.
+    const full = value.replace(/[ \t\r\n\f]+/g, " ").trim();
+    el.textContent = full;
+    try {
+      if (el.getComputedTextLength() <= max) return 1;
       el.textContent = `${full}…`;
       const ellipsis = el.getSubStringLength(full.length, 1);
-      let low = 0;
-      let high = full.length;
-      while (low < high) {
-        const mid = Math.ceil((low + high) / 2);
-        if (el.getSubStringLength(0, mid) + ellipsis <= max) low = mid;
-        else high = mid - 1;
+      /** Quantos caracteres cabem em `width` a partir de `from`. */
+      const count = (from: number, width: number): number => {
+        let low = 0;
+        let high = full.length - from;
+        while (low < high) {
+          const mid = Math.ceil((low + high) / 2);
+          if (el.getSubStringLength(from, mid) <= width) low = mid;
+          else high = mid - 1;
+        }
+        // Não corta um par substituto (emoji) ao meio.
+        return low > 0 && /[\uD800-\uDBFF]/.test(full[from + low - 1]) ? low - 1 : low;
+      };
+      const rows: string[] = [];
+      let from = 0;
+      while (rows.length < lines - 1) {
+        const end = from + count(from, max);
+        if (end === from || end === full.length) break;
+        const next = lineBreak(full, from, end);
+        rows.push(full.slice(from, next));
+        from = next;
       }
-      // Não corta um par substituto (emoji) ao meio.
-      if (low > 0 && /[\uD800-\uDBFF]/.test(full[low - 1])) low--;
-      el.textContent = `${full.slice(0, low).trimEnd()}…`;
+      const cut = el.getSubStringLength(from, full.length - from) > max;
+      rows.push(cut ? `${full.slice(from, from + count(from, max - ellipsis)).trimEnd()}…` : full.slice(from));
+      el.textContent = rows[0];
+      for (const row of rows.slice(1)) {
+        const line = svg("tspan", { x: el.getAttribute("x") ?? 0, dy: LINE_HEIGHT });
+        line.textContent = row;
+        el.append(line);
+      }
       // Fora do modo interativo o SVG é aria-hidden: o `<title>` é só a dica do texto inteiro para o mouse. Nos nós
       // interativos ele viraria descrição do botão, que já tem o nome inteiro.
-      if (!interactive) {
+      if (cut && !interactive) {
         const title = svg("title");
         title.textContent = full;
         el.append(title);
       }
+      return rows.length;
     } catch {
       el.textContent = full;
+      return 1;
+    }
+  }
+
+  // --- Escala mínima ---
+
+  /** Largura para o desenho dentro do contêiner; zero fora da página ou com ele escondido. */
+  function roomWidth(): number {
+    const { paddingLeft, paddingRight } = getComputedStyle(container);
+    return container.clientWidth - (Number.parseFloat(paddingLeft) || 0) - (Number.parseFloat(paddingRight) || 0);
+  }
+
+  // Com `minScale`, o desenho que não cabe para de encolher na menor escala, e o contêiner rola na horizontal. Onde ele
+  // cabe nada muda: sempre ligada, a rolagem cortaria o anel de um nó encostado na borda.
+  function updateScroll(): void {
+    const floor = model && minScale ? model.width * minScale : 0;
+    const room = floor ? roomWidth() : 0;
+    // Escondido (dialog fechado, aba inativa) não há o que medir: fica como está até aparecer.
+    let next = room > 0 ? room < floor : floor > 0 && scrolls;
+    const entered = next && !scrolls;
+    if (scrolls && !next && floor) {
+      // Num contêiner do tamanho do conteúdo é a largura mínima que abre o espaço: sem ela o desenho deixaria de caber,
+      // e os dois estados se alternariam a cada quadro.
+      applyScroll(false);
+      next = roomWidth() < floor;
+    }
+    applyScroll(next);
+    if (entered) unfollowed = true;
+    follow(false);
+  }
+
+  function applyScroll(next: boolean): void {
+    scrolls = next;
+    if (container.hasAttribute("data-ark-scrolls") !== next) container.toggleAttribute("data-ark-scrolls", next);
+    if (model) {
+      // Quem rola corta o que passa da borda: o desenho leva junto o espaço dos anéis.
+      const margin = next ? RING_MARGIN : 0;
+      const width = model.width + margin * 2;
+      root.setAttribute("viewBox", `${-margin} ${-margin} ${width} ${model.height + margin * 2}`);
+      if (next) root.style.setProperty("--_min-width", `${width * (minScale ?? 0)}px`);
+      else root.style.removeProperty("--_min-width");
+    }
+    // Sem botões dentro, o próprio contêiner entra no Tab, para o teclado rolar: o WebKit não dá foco sozinho a uma área
+    // que rola. Um `tabindex` do app fica como está.
+    const stop = next && focusables().length === 0 && container.scrollWidth > container.clientWidth + 1;
+    if (stop && !container.hasAttribute("tabindex")) {
+      container.setAttribute("tabindex", "0");
+      ownsTabIndex = true;
+    } else if (!stop && ownsTabIndex) {
+      if (container.getAttribute("tabindex") === "0") container.removeAttribute("tabindex");
+      ownsTabIndex = false;
+    }
+  }
+
+  // Traz o passo à vista: rola o contêiner, nunca a página, e só o que falta para os nós acesos aparecerem, depois as
+  // arestas. Pelos retângulos, porque o Firefox não rola até um grupo do SVG.
+  function follow(smooth: boolean): void {
+    if (!followHighlight || !scrolls || !unfollowed) return;
+    const shapes = [
+      ...[...idsOf(highlight?.nodes), ...idsOf(highlight?.failedNodes)].map((id) =>
+        nodeViews.get(id)?.group.querySelector(".ark-diagram__ring--focus")
+      ),
+      ...[...idsOf(highlight?.edges), ...idsOf(highlight?.failedEdges)].map((id) => edgeViews.get(id)?.line)
+    ];
+    const boxes = shapes.flatMap((shape) => (shape ? [shape.getBoundingClientRect()] : []));
+    if (!boxes.length) return;
+    unfollowed = false;
+    const view = container.getBoundingClientRect();
+    /** Quanto rolar num eixo: `at` é onde começa a parte visível, e `size`, o tamanho dela. */
+    const distance = (start: "left" | "top", end: "right" | "bottom", at: number, size: number): number => {
+      let low = boxes[0][start];
+      let high = boxes[0][end];
+      for (const box of boxes) {
+        const span = [Math.min(low, box[start]), Math.max(high, box[end])];
+        // Este já não cabe com os de antes: eles encostam na borda oposta, para o caminho até ele aparecer.
+        if (span[1] - span[0] > size) return span[0] < low ? high - at - size : low - at;
+        [low, high] = span;
+      }
+      return low < at ? low - at : Math.max(0, high - at - size);
+    };
+    const left = distance("left", "right", view.left + container.clientLeft, container.clientWidth);
+    const top = distance("top", "bottom", view.top + container.clientTop, container.clientHeight);
+    // Menos de um pixel é resto de conta, e não algo fora da vista.
+    if (Math.abs(left) >= 1 || Math.abs(top) >= 1) {
+      container.scrollBy({ left, top, behavior: smooth && !prefersReducedMotion() ? "smooth" : "instant" });
     }
   }
 
@@ -662,13 +854,11 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
 
   function applyState(): void {
     if (!model) return;
-    const ids = (list: unknown): Set<string> =>
-      new Set(Array.isArray(list) ? list.filter((id): id is string => typeof id === "string") : []);
-    const activeNodes = ids(highlight?.nodes);
-    const activeEdges = ids(highlight?.edges);
-    const activeZones = ids(highlight?.zones);
-    const failedNodes = ids(highlight?.failedNodes);
-    const failedEdges = ids(highlight?.failedEdges);
+    const activeNodes = idsOf(highlight?.nodes);
+    const activeEdges = idsOf(highlight?.edges);
+    const activeZones = idsOf(highlight?.zones);
+    const failedNodes = idsOf(highlight?.failedNodes);
+    const failedEdges = idsOf(highlight?.failedEdges);
     const any = activeNodes.size + activeEdges.size + activeZones.size + failedNodes.size + failedEdges.size > 0;
 
     for (const [id, group] of zoneViews) {
@@ -964,10 +1154,16 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
     return { x: at.x, y: at.y, width: 0, height: 0 };
   }
 
+  /** O usuário escolheu um item: seleciona ou, com `clearable`, limpa o que já estava selecionado. */
+  function choose(item: ItemRef): void {
+    select(clearable && sameItem(item, selected) ? null : item, true);
+  }
+
   const onClick = (event: MouseEvent): void => {
     if (!interactive) return;
     const item = itemOf(event.target);
-    if (item) select(item, true);
+    if (item) choose(item);
+    else if (clearable) select(null, true);
   };
 
   const onKeyDown = (event: KeyboardEvent): void => {
@@ -1001,7 +1197,8 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
       case "Enter":
       case " ":
         event.preventDefault();
-        select(item, true);
+        // Segurada, a tecla se repete: com `clearable`, a seleção ficaria indo e voltando.
+        if (!clearable || !event.repeat) choose(item);
         return;
       case "Escape":
         // Só com algo selecionado: sem seleção o Esc segue adiante (um dialog em volta fecha como sempre).
@@ -1064,6 +1261,18 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
       : null;
   resizeObserver?.observe(root);
 
+  // No quadro seguinte: entrar ou sair da menor escala muda a altura do contêiner, e dentro do ResizeObserver isso
+  // levantaria na página o erro "ResizeObserver loop".
+  let scrollFrame = 0;
+  const roomObserver =
+    typeof ResizeObserver === "function"
+      ? new ResizeObserver(() => {
+          cancelAnimationFrame(scrollFrame);
+          scrollFrame = requestAnimationFrame(updateScroll);
+        })
+      : null;
+  if (minScale) roomObserver?.observe(container);
+
   render();
   // As fontes da página podem chegar depois do primeiro desenho e mudar a largura dos textos.
   if (typeof document !== "undefined" && document.fonts?.ready) {
@@ -1088,6 +1297,8 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
     setHighlight(next) {
       highlight = next ?? null;
       applyState();
+      unfollowed = true;
+      follow(true);
     },
     setSelected(id) {
       select(id ? { kind: "node", id } : selected?.kind === "node" ? null : selected, false);
@@ -1122,6 +1333,27 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
       resetPointer();
       render();
     },
+    setClearable(next) {
+      clearable = next;
+    },
+    setLabelLines(next) {
+      const value = lineCount(next);
+      if (value === labelLines) return;
+      labelLines = value;
+      measure();
+    },
+    setMinScale(next) {
+      const value = scaleOf(next);
+      if (value === minScale) return;
+      minScale = value;
+      if (value) roomObserver?.observe(container);
+      else roomObserver?.disconnect();
+      updateScroll();
+    },
+    setFollowHighlight(next) {
+      followHighlight = next;
+      follow(false);
+    },
     setLabels(next) {
       labels = mergeDiagramLabels(DIAGRAM_LABELS_EN, next);
       render();
@@ -1154,6 +1386,9 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
     destroy() {
       destroyed = true;
       resizeObserver?.disconnect();
+      roomObserver?.disconnect();
+      cancelAnimationFrame(scrollFrame);
+      applyScroll(false);
       motion?.removeEventListener?.("change", onMotionChange);
       root.removeEventListener("click", onClick);
       root.removeEventListener("keydown", onKeyDown);

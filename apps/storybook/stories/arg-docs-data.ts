@@ -935,6 +935,29 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
         "Id da aresta selecionada, com a faixa nos dois modos. A seleção é uma só: gravar este atributo tira o `selected`, e o contrário também.",
       type: "string"
     },
+    clearable: {
+      description:
+        "Com `interactive`, clique, Enter ou Espaço no item selecionado limpa a seleção, e o clique na área vazia também (`ark-select` com `id: null`, como no Esc). É a saída do toque, que não tem Esc.",
+      type: "boolean",
+      default: "false"
+    },
+    "label-lines": {
+      description:
+        "Em quantas linhas o rótulo de um nó pode quebrar antes de ser cortado, até onde a altura do nó dá (duas, com a segunda linha de apoio, nos 56 do tamanho padrão).",
+      type: "number",
+      default: "1"
+    },
+    "min-scale": {
+      description:
+        "Menor escala do desenho: `0.8` não o deixa com menos de 80% da largura do `spec`. Onde ele não cabe, o elemento rola na horizontal e, sem `interactive`, entra no Tab; onde cabe, nada muda. Sem o atributo, o desenho encolhe até caber.",
+      type: "number"
+    },
+    "follow-highlight": {
+      description:
+        "Com `min-scale`, um `highlight` novo rola o elemento, nunca a página, até os nós acesos: todos os que cabem juntos, a partir do primeiro. Sem animação com movimento reduzido.",
+      type: "boolean",
+      default: "false"
+    },
     "selectable-edges": {
       description:
         "Com `interactive`, as arestas também são botões: clique na linha ou no rótulo, setas, Enter e Espaço. Uma aresta do `spec` com `selectable` vence o atributo.",

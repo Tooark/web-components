@@ -67,4 +67,15 @@ export async function expectDiagramWrapper(
   await expect(el).not.toHaveAttribute("selected");
   await expect(e3).toHaveAttribute("aria-pressed", "true");
   await userEvent.unhover(e3.querySelector(".ark-diagram__edge-hit") as Element);
+
+  // As opções da cena para o toque e para telas estreitas (`clearable`, `labelLines` 2, `minScale` 0.5 e
+  // `followHighlight`) chegam como atributos, e o clique na mesma conexão limpa a seleção também no estado do app.
+  await expect(el).toHaveAttribute("label-lines", "2");
+  await expect(el).toHaveAttribute("min-scale", "0.5");
+  await expect(el).toHaveAttribute("follow-highlight");
+  await expect(el).toHaveAttribute("clearable");
+  await userEvent.click(e3.querySelector(".ark-diagram__edge-hit") as Element);
+  await expect(log).toContain("select:edge:null");
+  await waitFor(() => expect(e3).toHaveAttribute("aria-pressed", "false"));
+  await expect(el).not.toHaveAttribute("selected-edge");
 }

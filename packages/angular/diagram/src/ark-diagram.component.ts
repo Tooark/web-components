@@ -22,6 +22,10 @@ import {
     [attr.selected]="selected"
     [attr.selected-edge]="selectedEdge"
     [attr.interactive]="interactive ? '' : null"
+    [attr.clearable]="clearable ? '' : null"
+    [attr.label-lines]="labelLines"
+    [attr.min-scale]="minScale"
+    [attr.follow-highlight]="followHighlight ? '' : null"
     [attr.selectable-edges]="selectableEdges ? '' : null"
     [attr.edge-routing]="edgeRouting"
     [attr.no-flow]="noFlow ? '' : null"
@@ -58,6 +62,14 @@ export class ArkDiagramComponent {
   @Input() selectedEdge: string | null | undefined;
   /** Nós focáveis e selecionáveis por mouse e teclado. Padrão: false. */
   @Input() interactive = false;
+  /** Com `interactive`, o item selecionado limpa a seleção quando escolhido de novo, e a área vazia também. Padrão: false. */
+  @Input() clearable = false;
+  /** Em quantas linhas o rótulo de um nó pode quebrar antes de ser cortado. Padrão: 1. */
+  @Input() labelLines: number | undefined;
+  /** Menor escala do desenho (0.8 = 80%): abaixo dela o elemento rola na horizontal. Sem ela, o desenho encolhe até caber. */
+  @Input() minScale: number | undefined;
+  /** Um `highlight` novo rola o elemento até os nós acesos (com `minScale`). Padrão: false. */
+  @Input() followHighlight = false;
   /** Arestas clicáveis também (com `interactive`), salvo as que dizem `selectable` no `spec`. Padrão: false. */
   @Input() selectableEdges = false;
   /** Traçado das arestas que não dizem o próprio `routing`: straight ou orthogonal. Padrão: "straight". */
