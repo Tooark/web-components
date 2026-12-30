@@ -267,6 +267,8 @@ export class ArkDialog extends HTMLElementBase {
 
   /** Foco inicial: `autofocus`, senão o primeiro focável fora do cabeçalho, senão o botão de fechar, senão o painel. */
   private initialFocus(): HTMLElement {
+    // Aberto numa parte da página que o app escondeu, nada aceita o foco ainda: quando aparecer, ele vai ao painel.
+    if (this.checkVisibility?.() === false) return this;
     const stops = focusableElements(this);
     const auto = autofocusTarget(this, stops);
     if (auto) return auto;

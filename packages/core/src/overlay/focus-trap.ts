@@ -2,6 +2,7 @@
 // `inert` ao resto da página: o trap cobre teclado e ponteiro no lugar dele.
 
 import { canHoldFocus, focusableElements, mayTakeFocus, tabRoute } from "./focusable";
+import { isOffScreen, watchScreen } from "./on-screen";
 import { isPopoverClosing, isPopoverOpen } from "./popover";
 
 /** Opções do focus trap. */
@@ -20,9 +21,11 @@ type Trap = {
   pause(): void;
   /** Traz o foco para dentro: o último elemento focado, senão `initial`, senão o container. */
   restore(): void;
+  /** O painel ficou por cima sem ter aberto agora: o foco entra nele, se não está nele nem num popover por cima. */
+  enter(): void;
 };
 
-/** Eventos de ponteiro cancelados na captura quando começam fora do container. */
+/** Eventos de ponteiro cancelados na captura fora do container. Os do arraste são os de um arquivo solto num campo. */
 const POINTER_EVENTS = [
   "pointerdown",
   "pointerup",
@@ -31,10 +34,14 @@ const POINTER_EVENTS = [
   "mouseup",
   "click",
   "auxclick",
+  "dblclick",
   "contextmenu",
   "touchstart",
   "touchend",
-  "touchcancel"
+  "touchcancel",
+  "dragenter",
+  "dragover",
+  "drop"
 ];
 
 /**
@@ -45,6 +52,19 @@ const GESTURE_END = ["click", "auxclick", "contextmenu", "pointercancel", "touch
 
 // Traps aninhados (dialog que abre dialog): só o do topo escuta; os de baixo pausam até ele ser liberado.
 const stack: Trap[] = [];
+
+/** O trap que vale: o mais recente entre os que estão na tela. O de um painel escondido com a página espera a vez. */
+function topTrap(): Trap | undefined {
+  return stack.filter((trap) => !isOffScreen(trap.container)).pop();
+}
+
+/** Passa a escuta ao trap que vale agora, e o devolve. */
+function arrange(): Trap | undefined {
+  const top = topTrap();
+  for (const trap of stack) if (trap !== top) trap.pause();
+  top?.activate();
+  return top;
+}
 
 // Para onde o foco de cada container volta. O `returnTo` de um overlay pode estar em outro que fechou antes dele (um
 // diálogo trocado por outro): a devolução sobe por aqui até achar um elemento que ainda aceite o foco.
@@ -95,7 +115,9 @@ function lightDismissOpen(doc: Document): Element[] {
  * `components.css` tira do ponteiro os iframes de trás, e o clique cai na página, como em qualquer ponto de fora.
  */
 function markModals(doc: Document): void {
-  const open = stack.map((trap) => trap.container).filter((el) => el.ownerDocument === doc && isPopoverOpen(el));
+  const open = stack
+    .map((trap) => trap.container)
+    .filter((el) => el.ownerDocument === doc && isPopoverOpen(el) && !isOffScreen(el));
   doc.documentElement.toggleAttribute("data-ark-modal", open.length > 0);
   open.forEach((el, index) => {
     el.toggleAttribute("data-ark-covered", index < open.length - 1);
@@ -184,7 +206,8 @@ export function returnFocus(target: HTMLElement | null): boolean {
  * página, ficou `disabled`, entrou em `inert`, deixou de ser desenhado) vai para o container, nunca para outro
  * controle; se o elemento estava num popover por cima (um botão de toast), volta para onde estava. Um Esc com o foco no
  * body (depois de um blur() do app, de um clique no texto de um toast) é entregue ao container, salvo se o app já o
- * cancelou ou com um popover `auto` aberto por cima, que o navegador fecha com ele.
+ * cancelou ou com um popover `auto` aberto por cima, que o navegador fecha com ele. Enquanto o app esconde a parte da
+ * página em que o container está, o trap espera e a página fica livre; quando ele volta à tela, o foco entra nele.
  *
  * Ao liberar, o foco volta a `returnTo` num microtask, e só se ainda estiver no container ou sem dono (`body`): um
  * framework que refoca ao fim da própria atualização o elemento focado antes dela (o React, a cada commit) desfaria
@@ -247,6 +270,17 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
     if (tryFocus(lastFocused)) return;
     if (!container.contains(lastFocused) && tryFocus(options.initial)) return;
     focusContainer();
+  };
+
+  // Aberto fora da tela, o painel recebe o foco inicial só quando aparece.
+  let entered = false;
+  const focusFirst = (): void => {
+    entered = true;
+    const initial = options.initial;
+    if (initial !== container && tryFocus(initial)) return;
+    const first = initial === container ? undefined : focusableElements(container)[0];
+    if (first) first.focus();
+    else focusContainer();
   };
 
   // Foca um destino do Tab e diz se o foco andou: numa área que rola, só o navegador sabe se ela o aceita.
@@ -429,6 +463,9 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
     if (owns(event.target, true)) return;
     event.preventDefault();
     event.stopPropagation();
+    // Cancelar o dragover diz ao navegador que ali se pode soltar: sem isto o cursor prometia copiar o arquivo.
+    const transfer = (event as DragEvent).dataTransfer;
+    if (transfer) transfer.dropEffect = "none";
     if (event.type === "pointerdown") {
       gesture = true;
       options.onOutsidePointer?.(event as PointerEvent);
@@ -441,6 +478,7 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
   const trap: Trap = {
     container,
     activate(): void {
+      if (listening) return;
       listening = true;
       doc.addEventListener("keydown", handleKeydown, true);
       doc.addEventListener("keydown", handleTab);
@@ -465,37 +503,36 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
       leaving = null;
       if (!gesture) unbindPointer();
     },
-    restore: focusInside
+    restore: focusInside,
+    enter(): void {
+      if (owns(doc.activeElement, false)) return;
+      if (entered) focusInside();
+      else focusFirst();
+    }
   };
 
   returns.set(container, returnTo);
-  stack[stack.length - 1]?.pause();
   stack.push(trap);
-  trap.activate();
+  const onScreen = arrange() === trap;
   markModals(doc);
+  if (onScreen) focusFirst();
 
-  const initial = options.initial;
-  if (initial === container) {
-    focusContainer();
-  } else if (!tryFocus(initial)) {
-    const first = focusableElements(container)[0];
-    if (first) {
-      first.focus();
-    } else {
-      focusContainer();
-    }
-  }
+  const unwatch = watchScreen(container, () => {
+    const top = arrange();
+    markModals(doc);
+    top?.enter();
+  });
 
   let released = false;
   return () => {
     if (released) return;
     released = true;
+    unwatch();
     trap.pause();
 
     const index = stack.indexOf(trap);
-    const wasTop = index === stack.length - 1;
     if (index >= 0) stack.splice(index, 1);
-    if (wasTop) stack[stack.length - 1]?.activate();
+    arrange();
     container.removeAttribute("data-ark-covered");
     markModals(doc);
 
@@ -509,7 +546,7 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
       // Ninguém aceitou o foco (quem abriu saiu da página junto com o fechamento). Com outro overlay embaixo o foco
       // vai para ele: no body, com um modal aberto, o teclado ficava sem dono e o Esc não chegava ao diálogo. Sem
       // overlay embaixo fica como no <dialog> nativo, e o app escolhe o destino.
-      stack[stack.length - 1]?.restore();
+      topTrap()?.restore();
     });
   };
 }

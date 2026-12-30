@@ -1,6 +1,7 @@
-import type { ArkButton, ArkDialog, ArkMenu, ArkPopover } from "@tooark/web-components";
+import { isScrollLocked } from "@tooark/core";
+import type { ArkButton, ArkDialog, ArkFileInput, ArkMenu, ArkPopover } from "@tooark/web-components";
 import type { ArkWysiwygEditor } from "@tooark/wysiwyg";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 const meta = {
   title: "Core/OverlayPanels",
@@ -462,6 +463,206 @@ export const FocusInTheStickyBandsKeepsThePlace = {
       }
       panel.close();
       await closed(panel);
+    }
+  }
+};
+
+// --- A página por trás ---
+
+// O app esconde a parte da página em que o painel está aberto: uma aba que só esconde o conteúdo, o <Suspense> do React.
+// O painel sumia e a página continuava presa a ele: sem rolar, com o Tab parado e o primeiro clique perdido. Ele continua
+// aberto, porque quem fecha é o app, e volta a valer quando aparece.
+export const HiddenWithThePage = {
+  render: () =>
+    mount(`
+      <button type="button" data-outside>Fora</button>
+      ${PANELS.map(
+        (tag) => `
+          <section>
+            <button type="button">Abrir</button>
+            <${tag} label="Editar"><input aria-label="Nome"></${tag}>
+          </section>`
+      ).join("")}`),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const outside = canvasElement.querySelector<HTMLElement>("[data-outside]")!;
+    const click = fn();
+    outside.addEventListener("click", click);
+    // Prender e soltar a página dentro do ResizeObserver levantaria nela o erro "ResizeObserver loop".
+    const errors: string[] = [];
+    const onError = (event: ErrorEvent): number => errors.push(event.message);
+    window.addEventListener("error", onError);
+    /** A página está livre: rola, o Tab anda e o primeiro clique chega. */
+    const free = async (panel: Panel, step: string): Promise<void> => {
+      const where = `${panel.localName}, ${step}`;
+      await waitFor(() => {
+        expect(isScrollLocked(), where).toBe(false);
+        expect(document.documentElement, where).not.toHaveAttribute("data-ark-modal");
+      });
+      click.mockClear();
+      await userEvent.click(outside);
+      await expect(click, where).toHaveBeenCalledTimes(1);
+      await expect(outside, where).toHaveFocus();
+      await expect(panel, where).toHaveAttribute("open");
+    };
+
+    for (const tag of PANELS) {
+      const panel = canvasElement.querySelector<Panel>(tag)!;
+      const section = panel.parentElement!;
+      const opener = section.querySelector("button")!;
+      opener.focus();
+      panel.show();
+      await hasFocus(panel);
+      await expect(isScrollLocked(), tag).toBe(true);
+
+      section.hidden = true;
+      await free(panel, "escondido aberto");
+
+      // De volta, prende como antes: o foco entra nele e, com o Esc, vai a quem o abriu.
+      section.hidden = false;
+      await hasFocus(panel);
+      await expect(isScrollLocked(), tag).toBe(true);
+      await pressEscape();
+      await closed(panel);
+      await waitFor(() => expect(opener, tag).toHaveFocus());
+      await expect(isScrollLocked(), tag).toBe(false);
+
+      // Aberto com aquela parte já escondida (um aviso que chega noutra aba), ele espera aparecer.
+      section.hidden = true;
+      panel.show();
+      await free(panel, "aberto escondido");
+      section.hidden = false;
+      await hasFocus(panel);
+      await expect(isScrollLocked(), tag).toBe(true);
+
+      // Fechado enquanto está escondido, não deixa nada preso.
+      section.hidden = true;
+      await free(panel, "escondido outra vez");
+      panel.close();
+      await closed(panel);
+      section.hidden = false;
+      await expect(isScrollLocked(), tag).toBe(false);
+      await expect(document.documentElement, tag).not.toHaveAttribute("data-ark-modal");
+    }
+    window.removeEventListener("error", onError);
+    await expect(errors).toEqual([]);
+  }
+};
+
+// Só o painel de cima foi escondido: quem prende a página passa a ser o de baixo, até ele voltar.
+export const HiddenOverAnotherPanel = {
+  render: () =>
+    mount(`
+      <ark-dialog label="Pedido" id="op-outer">
+        <input aria-label="Cliente">
+        <section><ark-dialog label="Endereço" id="op-inner"><input aria-label="Rua"></ark-dialog></section>
+      </ark-dialog>`),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const outer = canvasElement.querySelector<ArkDialog>("#op-outer")!;
+    const inner = canvasElement.querySelector<ArkDialog>("#op-inner")!;
+    const client = outer.querySelector("input")!;
+    outer.show();
+    await waitFor(() => expect(client).toHaveFocus());
+    inner.show();
+    await hasFocus(inner);
+    await expect(outer).toHaveAttribute("data-ark-covered");
+
+    inner.parentElement!.hidden = true;
+    await waitFor(() => expect(client).toHaveFocus());
+    await expect(outer).not.toHaveAttribute("data-ark-covered");
+    await expect(isScrollLocked()).toBe(true);
+
+    inner.parentElement!.hidden = false;
+    await hasFocus(inner);
+    await expect(outer).toHaveAttribute("data-ark-covered");
+    for (const panel of [inner, outer]) {
+      await pressEscape();
+      await closed(panel);
+    }
+    await expect(isScrollLocked()).toBe(false);
+  }
+};
+
+// Um arquivo solto num campo coberto pelo painel era aceito, e o cursor prometia a cópia. O campo de dentro o recebe.
+export const NothingDropsBehind = {
+  render: () => {
+    const field = '<ark-file-input label="Anexo"></ark-file-input>';
+    return mount(field + PANELS.map((tag) => `<${tag} label="Editar">${field}</${tag}>`).join(""));
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const behind = canvasElement.querySelector<ArkFileInput>("ark-file-input")!;
+    /** Arrasta um arquivo sobre o campo e o solta; devolve o efeito que o cursor mostrou. */
+    const drop = (field: ArkFileInput): string => {
+      const zone = field.querySelector('[data-ark="file-input-zone"]')!;
+      const effects = ["dragenter", "dragover", "drop"].map((type) => {
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(new File(["x"], "nota.pdf", { type: "application/pdf" }));
+        dataTransfer.dropEffect = "copy";
+        zone.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+        return dataTransfer.dropEffect;
+      });
+      return effects[1];
+    };
+    const doubleClick = fn();
+    behind.addEventListener("dblclick", doubleClick);
+
+    for (const tag of PANELS) {
+      const panel = canvasElement.querySelector<Panel>(tag)!;
+      const inside = panel.querySelector<ArkFileInput>("ark-file-input")!;
+      panel.show();
+      await hasFocus(panel);
+
+      await expect(drop(behind), tag).toBe("none");
+      await expect(behind.files, tag).toHaveLength(0);
+      await expect(behind, tag).not.toHaveAttribute("data-ark-dragover");
+      behind.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+      await expect(doubleClick, tag).not.toHaveBeenCalled();
+
+      drop(inside);
+      await expect(inside.files, tag).toHaveLength(1);
+      panel.close();
+      await closed(panel);
+    }
+
+    drop(behind);
+    await expect(behind.files).toHaveLength(1);
+  }
+};
+
+// A receita do README para desmontar o conteúdo só depois da animação de saída: o `toggle` nativo, no próprio elemento.
+// A gaveta no fluxo da página não é um popover e não o tem; nela, é o `data-ark-state` que sai.
+export const ContentStaysUntilTheExitEnds = {
+  render: () =>
+    mount(`
+      ${PANELS.map((tag) => `<${tag} label="Editar"><p data-content>Conteúdo</p></${tag}>`).join("")}
+      <ark-drawer mode="inline" label="Console"><p data-content>Conteúdo</p></ark-drawer>`),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const panel of Array.from(canvasElement.querySelectorAll<Panel>(PANELS.join(",")))) {
+      const inline = panel.getAttribute("mode") === "inline";
+      const text = panel.querySelector("[data-content]")!;
+      let running: number | null = null;
+      const unmount = (): void => {
+        running = panel.getAnimations().filter((animation) => animation.playState === "running").length;
+        text.remove();
+      };
+      if (inline) {
+        new MutationObserver((_records, observer) => {
+          if (panel.hasAttribute("data-ark-state")) return;
+          observer.disconnect();
+          unmount();
+        }).observe(panel, { attributes: true, attributeFilter: ["data-ark-state"] });
+      } else {
+        panel.addEventListener("toggle", (event) => {
+          if ((event as ToggleEvent).newState === "closed") unmount();
+        });
+      }
+
+      panel.show();
+      await waitFor(() => expect(text).toBeVisible());
+      await Promise.all(panel.getAnimations().map((animation) => animation.finished));
+      panel.close();
+      await expect(text.isConnected, panel.localName).toBe(true);
+      await waitFor(() => expect(text.isConnected, panel.localName).toBe(false));
+      await expect(running, panel.localName).toBe(0);
     }
   }
 };

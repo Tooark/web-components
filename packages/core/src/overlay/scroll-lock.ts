@@ -3,8 +3,26 @@
 // para o conteúdo não pular. Contada por dono: a página só destrava quando o
 // último dono libera, então dialog sobre dialog não solta a trava cedo.
 
+import { watchScreen } from "./on-screen";
+
 const owners = new Set<object>();
+/** Donos que são um painel escondido com a parte da página em que está: a trava deles espera ele voltar à tela. */
+const waiting = new Set<object>();
+/** Quem para de observar cada painel. */
+const watches = new Map<object, () => void>();
 let restore: (() => void) | null = null;
+
+/** Trava a página enquanto há um dono que não está esperando, e a solta quando não há. */
+function sync(): void {
+  const locked = Array.from(owners).some((owner) => !waiting.has(owner));
+  if (locked === (restore !== null)) return;
+  if (locked) {
+    apply();
+  } else {
+    restore?.();
+    restore = null;
+  }
+}
 
 function apply(): void {
   const root = document.documentElement;
@@ -45,17 +63,29 @@ function apply(): void {
 export function lockScroll(owner: object): void {
   if (typeof document === "undefined" || owners.has(owner)) return;
   owners.add(owner);
-  if (owners.size === 1) apply();
+  sync();
+}
+
+/** A trava de `host` só vale com ele na tela. Interno ao core: o `openPopover` chama depois de mostrá-lo. */
+export function unlockOffScreen(host: HTMLElement): void {
+  if (!owners.has(host) || watches.has(host)) return;
+  const unwatch = watchScreen(host, (offScreen) => {
+    if (offScreen) waiting.add(host);
+    else waiting.delete(host);
+    sync();
+  });
+  watches.set(host, unwatch);
 }
 
 /** Libera a trava de `owner`; a página volta a rolar quando o último dono libera. No-op para quem não travou. */
 export function unlockScroll(owner: object): void {
-  if (!owners.delete(owner) || owners.size > 0) return;
-  restore?.();
-  restore = null;
+  watches.get(owner)?.();
+  watches.delete(owner);
+  waiting.delete(owner);
+  if (owners.delete(owner)) sync();
 }
 
 /** Indica se alguma trava de rolagem está ativa. */
 export function isScrollLocked(): boolean {
-  return owners.size > 0;
+  return restore !== null;
 }
