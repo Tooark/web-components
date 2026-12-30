@@ -9,8 +9,11 @@ import type { ArkMotionTargets, ArkStaggerOptions } from "./types";
  */
 export async function arkStaggerEnter(targets: ArkMotionTargets, options: ArkStaggerOptions = {}): Promise<void> {
   // Resolve os elementos de destino para garantir que estamos lidando com uma lista de elementos.
-  const elements = resolveTargets(targets);
+  await enter(resolveTargets(targets), options);
+}
 
+/** A entrada em si. `onStop` avisa que outra animação tomou o lugar dela: nesse caso a promessa da lib não termina. */
+export async function enter(elements: HTMLElement[], options: ArkStaggerOptions, onStop?: () => void): Promise<void> {
   // Retorna imediatamente se não houver elementos para animar.
   if (elements.length === 0) {
     return;
@@ -50,6 +53,7 @@ export async function arkStaggerEnter(targets: ArkMotionTargets, options: ArkSta
   await animate(elements, keyframes, {
     duration: resolveDurationSec(elements[0], options.duration, "default"),
     ease: resolveEase(elements[0], options.ease) as never,
-    delay: stagger((options.interval ?? 60) / 1000, { from: options.from ?? "first" })
+    delay: stagger((options.interval ?? 60) / 1000, { from: options.from ?? "first" }),
+    onStop
   });
 }
