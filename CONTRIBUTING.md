@@ -59,10 +59,11 @@ Shared, repo-wide files:
 - [`pnpm-workspace.yaml`](pnpm-workspace.yaml) — workspace and dependency policy (security floors)
 - [`scripts/`](scripts/) — `rollup-externals.mjs` (what stays out of each Rollup bundle, read from the `package.json`; an
   undeclared import fails the build), `css-layers.mjs` and `check-css.mjs` (layers and smoke test of the published CSS),
-  `check-publish.mjs` (publint + attw on the tarballs, plus the `NOTICE` each one carries), `check-ssr.mjs` (imports
-  every build without a DOM), `check-consumer.mjs` (a small app built with Vite, compared in Chromium),
-  `check-readme-tables.mjs` (the README tables against the manifests), `sync-versions.mjs` (lockstep versioning),
-  `changelog-section.mjs` (release notes from `CHANGELOG.md`)
+  `check-treeshake.mjs` (an app that imports one export does not carry the rest), `check-publish.mjs` (publint + attw
+  on the tarballs, plus the `NOTICE` each one carries), `check-ssr.mjs` (imports every build without a DOM),
+  `check-consumer.mjs` (a small app built with Vite, compared in Chromium), `check-readme-tables.mjs` (the README
+  tables against the manifests), `sync-versions.mjs` (lockstep versioning), `changelog-section.mjs` (release notes from
+  `CHANGELOG.md`), `storybook-title.mjs` (the page title of the published Storybook)
 - [`.github/workflows/`](.github/workflows/) — `tests.yml` (lint, build, `check:publish`, `check:ssr`,
   `check:consumer`, test suite), `release.yml` (publish on `main`), `docs.yml` (Storybook on GitHub Pages), `dco.yml` (sign-off check)
 
@@ -90,6 +91,7 @@ pinned version from `packageManager`).
    ```bash
    pnpm check:fix                # Biome: lint + format + import order (apply safe fixes)
    pnpm -r build                 # TypeScript strict per package + the CSS smoke test
+   pnpm check:ssr                # every build imported in Node without a DOM
    pnpm --filter storybook test  # the whole suite, or one file:
    pnpm --filter storybook exec vitest run --project storybook stories/ark-switch.stories.ts
    VITEST_BROWSER=firefox pnpm --filter storybook test   # or webkit; worth it for focus, touch and overlays
@@ -117,10 +119,13 @@ change together"). In short, a new `ark-x` touches:
    in `components.css` when the host is the container).
 3. `ArkXStyleOptions` (+ behavior types) in `packages/core/src/types/style.ts`,
    exported from `core/src/index.ts`.
-4. Wrappers in react/vue/angular (+ their `index` exports and the React
-   `jsx-intrinsics.d.ts`).
+4. Wrappers in react/vue/angular, exported from their `elements` entry (the
+   main entry re-exports it), the React `jsx-intrinsics.d.ts` and the case in
+   `apps/storybook/stories/hydration-cases.ts`.
 5. `apps/storybook/stories/ark-x.stories.ts` (title `Core/ArkX`), with a
-   `TestHooks` story and `play` tests for keyboard and events.
+   `TestHooks` story and `play` tests for keyboard and events, and `argTypes:
+   withDocs("ark-x", …)`: the text, type and default of each attribute, event
+   and JS property go in `stories/arg-docs-data.ts`.
 6. README (`en` + `pt-BR`): components table, key attributes, E2E hooks table.
 
 Rules that reviewers will check:
@@ -188,8 +193,8 @@ fails with the list of unsigned commits; fix them with
   configuration, components, usage examples, dependencies, contributing, help &
   security, support, license); a new attribute, event or export goes into both.
 - Storybook `docs.description` on the component and on non-obvious stories is
-  the living documentation; write it in Portuguese without accents, like the
-  stories themselves.
+  the living documentation; write it in Portuguese, with accents (only the
+  commit messages go without them).
 - `CLAUDE.md` is the authoring guide: when a new rule or pattern is
   established, add it there, or to the `docs/claude/` file its table points to
   when it only matters for that area.
@@ -206,7 +211,8 @@ fails with the list of unsigned commits; fix them with
   also adds the `## [X.Y.Z]` section to `CHANGELOG.md`, and a PR to `main`. The `release.yml` workflow sees a version
   that is not on npm yet (or not tagged yet: a publish that stopped midway runs again), runs lint, build, `pnpm check:publish`, `pnpm check:ssr` and the test suite, publishes
   every package (`latest`, or `next` for prereleases) with provenance, creates the `vX.Y.Z`
-  tag and a GitHub Release with that changelog section. Contributors do not bump versions in PRs.
+  tag and a GitHub Release with that changelog section. Contributors do not bump versions in PRs, nor edit
+  `CHANGELOG.md`, where independent PRs would conflict: a `feat` or a `fix` brings its entry, in English, at the end of the PR description.
 - `pnpm check:publish` packs every package and runs publint + attw on the tarballs; run it
   when you touch a `package.json`, an `exports` map or a Rollup config.
 - `pnpm check:ssr` imports every built package in Node without a DOM and renders the React and

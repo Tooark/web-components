@@ -238,9 +238,12 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     }
   },
   "ark-code-block": {
-    code: "O código, como texto (nunca HTML); a propriedade também aceita a string.",
+    code: {
+      description: "O código, como texto (nunca HTML); a propriedade também aceita a string.",
+      type: "string"
+    },
     language: { description: "Linguagem passada ao `highlight`.", type: "string" },
-    filename: "Nome do arquivo, no cabeçalho.",
+    filename: { description: "Nome do arquivo, no cabeçalho.", type: "string" },
     "line-numbers": "Números de linha, fora da seleção e da árvore de acessibilidade.",
     "highlight-lines": { description: "Linhas destacadas em `<mark>`.", type: "1,3-5" },
     wrap: "Quebra as linhas longas em vez de rolar na horizontal.",
@@ -254,7 +257,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   },
   "ark-empty": {
     heading: "Título próprio (`h3`, ou o nível de `heading-level`) no início do host.",
-    description: "Parágrafo próprio abaixo do título."
+    description: { description: "Parágrafo próprio abaixo do título.", type: "string" }
   },
   "ark-input": {
     type: {
@@ -430,8 +433,12 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     "step-minutes": { description: "Passo dos minutos no relógio.", type: "number", default: "1" },
     "hours-format": { description: "24 h, ou 12 h com coluna AM/PM.", type: "24 | 12", default: "24" },
     "full-width": "Com `input`, o campo ocupa a largura do contêiner.",
-    "keep-invalid":
-      "Com `input`, um texto recusado fica no campo, em erro e com a mensagem, até ser corrigido; o envio do formulário espera.",
+    "keep-invalid": {
+      description:
+        "Com `input`, um texto recusado fica no campo, em erro e com a mensagem, até ser corrigido; o envio do formulário espera.",
+      type: "boolean",
+      default: "false"
+    },
     name: "Nome do input oculto com o valor ISO.",
     autocomplete: { description: "Com `input`, espelhado no campo de texto.", type: "string" },
     placeholder: "Texto do campo vazio; padrão o formato em minúsculas."
@@ -816,7 +823,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     "bulk-format": { description: "Formato do modo em massa.", type: "lines | json", default: "lines" },
     types: { description: "Tipos de valor oferecidos por linha, separados por vírgula.", type: "string" },
     secret: "Coluna de cadeado por linha (valor como senha).",
-    description: "Coluna de descrição por linha.",
+    description: { description: "Coluna de descrição por linha.", type: "boolean", default: "false" },
     "key-placeholder": { description: "Placeholder do campo de chave.", type: "string" },
     "value-placeholder": { description: "Placeholder do campo de valor.", type: "string" },
     "description-placeholder": { description: "Placeholder do campo de descrição.", type: "string" },
@@ -828,7 +835,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   },
   "ark-carousel": {
     "slides-per-view": { description: "Slides visíveis por vez.", type: "number", default: "1" },
-    gap: { description: "Espaço entre slides em px.", type: "number", default: "0" },
+    gap: { description: "Espaço entre slides em px.", type: "number", default: "12" },
     "start-index": { description: "Slide inicial.", type: "number", default: "0" },
     loop: "Volta ao início depois do último.",
     autoplay: "Avança sozinho; pausa com hover ou foco e desliga sob movimento reduzido.",
@@ -874,6 +881,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       description: "`chip`: pílulas soltas em vez da faixa de segmentos, gravado nos itens.",
       type: "default | chip",
       default: "default"
+    },
+    intent: {
+      description: 'Cor dos itens pressionados com `variant="chip"`; na faixa de segmentos não muda nada.',
+      type: INTENTS,
+      default: "primary"
     }
   },
   "ark-button-group": {

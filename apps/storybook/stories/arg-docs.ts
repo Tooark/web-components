@@ -24,17 +24,19 @@ const HIDDEN = new Set(["class", "tabindex"]);
 const kebab = (s: string): string => s.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
 const camel = (s: string): string => s.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 
+const asDoc = (doc: string | ArgDoc | undefined): ArgDoc | undefined =>
+  typeof doc === "string" ? { description: doc } : doc;
+
+// A descrição é a do elemento, senão a comum. O tipo e o padrão andam juntos e vêm do primeiro que diz o tipo: a
+// entrada do elemento, a comum ou a lista dos booleanos. Um tipo próprio não recebe o padrão de outro.
 function docOf(tag: string, attr: string): ArgDoc | undefined {
-  const own = ATTRS[tag]?.[attr];
-  if (typeof own === "string") return { description: own, ...typeOf(attr) };
-  if (own) return { ...typeOf(attr), ...own };
-  const shared = SHARED[attr];
-  if (shared)
-    return typeof shared === "string" ? { description: shared, ...typeOf(attr) } : { ...typeOf(attr), ...shared };
-  return undefined;
+  const shared = asDoc(SHARED[attr]);
+  const doc = asDoc(ATTRS[tag]?.[attr]) ?? shared;
+  if (!doc || doc.type) return doc;
+  return { ...(shared?.type ? { type: shared.type, default: shared.default } : typeOf(attr)), ...doc };
 }
 
-// Tipo e padrão dos atributos de presença (booleanos) e dos comuns, quando a tabela não diz.
+// Tipo e padrão dos atributos de presença (booleanos), quando nenhuma das duas entradas diz.
 function typeOf(attr: string): Pick<ArgDoc, "type" | "default"> {
   if (BOOLEAN.has(attr)) return { type: "boolean", default: "false" };
   return {};
@@ -112,9 +114,11 @@ const BOOLEAN = new Set([
   "close-button",
   "bulk",
   "secret",
-  "description",
-  "fill",
-  "indeterminate"
+  "error",
+  "autofocus",
+  "copy",
+  "filter",
+  "checkboxes"
 ]);
 
 // Os atributos observados pela classe registrada mais os que `arg-docs-data.ts` documenta para a tag sem que o
@@ -138,11 +142,13 @@ function entry(tag: string, attr: string, category?: string): ArgType {
 function extras(
   tag: string,
   category: string | undefined,
-  kind: "Eventos" | "Propriedades JS"
+  kind: "Eventos" | "Propriedades JS",
+  known: ReadonlySet<string> = new Set()
 ): Record<string, ArgType> {
   const source = kind === "Eventos" ? EVENTS[tag] : PROPS[tag];
   const out: Record<string, ArgType> = {};
   for (const [name, text] of Object.entries(source ?? {})) {
+    if (known.has(name)) continue;
     const doc: ArgDoc = typeof text === "string" ? { description: text } : text;
     const table: NonNullable<ArgType["table"]> = { category: category ? `${category}: ${kind}` : kind };
     if (doc.type) table.type = { summary: doc.type };
@@ -186,7 +192,13 @@ export function withDocs(
   }
   // argTypes da story que não são atributos (um `label` de texto do exemplo, um `html`): ficam como estão.
   for (const key of declared.values()) out[key] = argTypes[key];
-  Object.assign(out, extras(tag, undefined, "Eventos"), extras(tag, undefined, "Propriedades JS"));
+  // O evento ou a propriedade que a story já descreve não sai de novo. O controle de um atributo não conta: a
+  // propriedade de mesmo nome tem o texto dela.
+  const known = new Set([
+    ...declared.values(),
+    ...Object.keys(argTypes).filter((key) => argTypes[key].control === false)
+  ]);
+  Object.assign(out, extras(tag, undefined, "Eventos", known), extras(tag, undefined, "Propriedades JS", known));
 
   for (const child of options.children ?? []) {
     for (const attr of attributes(child)) out[`${child}/${attr}`] = entry(child, attr, child);
