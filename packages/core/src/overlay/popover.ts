@@ -3,7 +3,7 @@
 
 import { arkEnter, arkExit } from "../motion/animate";
 import type { ArkMotionOptions, ArkMotionPreset } from "../motion/types";
-import { lockScroll, unlockScroll } from "./scroll-lock";
+import { lockScroll, unlockOffScreen, unlockScroll } from "./scroll-lock";
 
 /** Opções de `openPopover`: as da animação de entrada mais a trava de rolagem. */
 export type ArkPopoverOptions = ArkMotionOptions & {
@@ -40,7 +40,7 @@ function cancelAnimations(host: HTMLElement): void {
  * Mostra o host como popover (top layer) e anima a entrada com `arkEnter`; resolve ao fim da entrada, imediato
  * com movimento reduzido. O host precisa do atributo `popover` e de estar conectado. Uma saída ainda em curso é
  * cancelada. Com `lockScroll`, a página para de rolar até o `closePopover` (ou `unlockScroll(host)`) do mesmo
- * host. Sem suporte à Popover API só anima.
+ * host, e rola enquanto o app esconde a parte dela em que o host está. Sem suporte à Popover API só anima.
  */
 export function openPopover(
   host: HTMLElement,
@@ -59,6 +59,8 @@ export function openPopover(
       // Já aberto ou desconectado: nada a fazer.
     }
   }
+  // Depois de mostrar: antes disso o painel não está na tela.
+  if (options.lockScroll) unlockOffScreen(host);
 
   return arkEnter(host, preset, options);
 }
