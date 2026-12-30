@@ -288,6 +288,32 @@ export const NavbarCollapsed = {
   render: Playground.render
 };
 
+// Numa tela estreita a faixa rola e esconde itens; com `flex-wrap`, uma classe do app, ela mostra todos em mais linhas.
+export const NavbarWraps = {
+  render: () => {
+    const nav = createNav({ variant: "navbar", value: "/environments", label: "Principal" });
+    nav.classList.add("flex-wrap");
+    nav.prepend(createHeader());
+    nav.appendChild(createFooter());
+    return createPage(nav, { position: "top", width: "w-80" });
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const nav = canvasElement.querySelector("ark-nav")!;
+    const around = nav.getBoundingClientRect();
+    const items = Array.from(nav.querySelectorAll("ark-nav-item:not([divider])"), (item) =>
+      item.getBoundingClientRect()
+    );
+    await expect(items).toHaveLength(6);
+    for (const box of items) {
+      await expect(box.left).toBeGreaterThanOrEqual(around.left);
+      await expect(box.right).toBeLessThanOrEqual(around.right);
+      await expect(box.bottom).toBeLessThanOrEqual(around.bottom);
+    }
+    await expect(new Set(items.map((box) => Math.round(box.top))).size).toBeGreaterThan(1);
+    await expect(nav.scrollWidth).toBe(nav.clientWidth);
+  }
+};
+
 export const Tabbar = {
   render: () => {
     const nav = createNav({ variant: "tabbar", value: "/", label: "Principal" }, MOBILE);
@@ -449,6 +475,85 @@ export const FocusOnThePinnedEndsKeepsThePlace = {
       await new Promise((resolve) => setTimeout(resolve, 100));
       await expect(nav.scrollTop, end).toBe(120);
     }
+  }
+};
+
+// O item focado vinha para a vista, e o atual não: quem abria a página de um item do fim via o menu sem nada marcado.
+export const CurrentItemInView = {
+  // Cena de teste: fica fora da Docs (as navs só aparecem na rolagem), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const many: ItemSpec[] = Array.from({ length: 12 }, (_, index) => ({
+      href: `/p${index + 1}`,
+      label: `Página ${index + 1}`
+    }));
+    const wrap = document.createElement("div");
+    // Abaixo da tela: trazer o item para a vista não pode rolar a página.
+    wrap.style.cssText = "width: 320px; padding-top: 150vh";
+    const sidebar = createNav({ collapsible: "rail", value: "/p12", lang: "pt", label: "Lateral" }, many);
+    sidebar.prepend(createHeader());
+    sidebar.appendChild(createFooter());
+    sidebar.style.height = "300px";
+    // Sem `value` no nav, cada item diz se é o atual.
+    const own = createNav({ variant: "navbar", label: "Pelo item" }, many);
+    own.lastElementChild!.setAttribute("current", "");
+    const grouped = createNav({ value: "/g2", label: "Num grupo fechado" }, [
+      ...many,
+      {
+        group: "Relatórios",
+        expandable: true,
+        items: [
+          { href: "/g1", label: "Vendas" },
+          { href: "/g2", label: "Custos" }
+        ]
+      }
+    ]);
+    grouped.style.height = "200px";
+    wrap.append(createNav({ variant: "navbar", value: "/p12", label: "Topo" }, many), sidebar, own, grouped);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [navbar, sidebar, own, grouped] = Array.from(canvasElement.querySelectorAll("ark-nav"));
+    const item = (nav: Element, href: string): Element => nav.querySelector(`[href="${href}"]`)!;
+    /** O trecho da nav em que os itens aparecem: na sidebar, entre o cabeçalho e o rodapé. */
+    const area = (nav: Element): { left: number; right: number; top: number; bottom: number } => {
+      const { left, right, top, bottom } = nav.getBoundingClientRect();
+      const header = nav.querySelector('[slot="header"]')?.getBoundingClientRect();
+      const footer = nav.querySelector('[slot="footer"]')?.getBoundingClientRect();
+      return { left, right, top: header?.bottom ?? top, bottom: footer?.top ?? bottom };
+    };
+    const inView = (nav: Element, target: Element): Promise<void> =>
+      waitFor(() => {
+        const box = target.getBoundingClientRect();
+        const around = area(nav);
+        expect(box.left).toBeGreaterThanOrEqual(around.left - 1);
+        expect(box.right).toBeLessThanOrEqual(around.right + 1);
+        expect(box.top).toBeGreaterThanOrEqual(around.top - 1);
+        expect(box.bottom).toBeLessThanOrEqual(around.bottom + 1);
+      }) as Promise<void>;
+
+    for (const nav of [navbar, sidebar]) {
+      await inView(nav, item(nav, "/p12"));
+      for (const value of ["/p1", "/p7", "/p12"]) {
+        nav.setAttribute("value", value);
+        await inView(nav, item(nav, value));
+      }
+      // Quem rolou o menu atrás de outro item não perde o lugar com uma mudança que não é do item atual.
+      nav.scrollTo(0, 0);
+      nav.setAttribute("size", "sm");
+      nav.append(createItem({ href: "/novo", label: "Novo" }));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await expect([nav.scrollLeft, nav.scrollTop]).toEqual([0, 0]);
+    }
+
+    await inView(own, item(own, "/p12"));
+    item(own, "/p12").removeAttribute("current");
+    item(own, "/p1").setAttribute("current", "");
+    await inView(own, item(own, "/p1"));
+
+    // Num grupo fechado o item não aparece, e vale o cabeçalho do grupo.
+    await inView(grouped, grouped.querySelector('[data-ark="nav-group-heading"]')!);
+    await expect(window.scrollY).toBe(0);
   }
 };
 
