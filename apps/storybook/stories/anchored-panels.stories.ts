@@ -338,3 +338,32 @@ export const FollowsAMovingAnchor = {
     await waitFor(() => expect(drawer.matches(":popover-open")).toBe(false));
   }
 };
+
+// Com a página ocupada no fim da entrada, o WebKit às vezes dá a animação como terminada e ainda responde o lugar em
+// que a âncora estava. A cena repete essa resposta atrasada nos três motores: o painel se acerta no quadro seguinte.
+export const AnchorReadLateAtTheEnd = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.style.padding = "1rem";
+    const panel = document.createElement("div");
+    panel.popover = "manual";
+    panel.textContent = "Painel do app";
+    wrap.append(createButton("anchored-late"), panel);
+    return wrap;
+  },
+  play: async ({ canvasElement }: Ctx) => {
+    const trigger = canvasElement.querySelector("button")!;
+    const panel = canvasElement.querySelector<HTMLElement>("[popover]")!;
+    const entry = trigger.animate([{ transform: "translateX(120px)" }, { transform: "none" }], 150);
+    const read = (): DOMRect => Element.prototype.getBoundingClientRect.call(trigger);
+    const before = read();
+    let late = 0;
+    trigger.getBoundingClientRect = () => (entry.playState === "running" || ++late > 1 ? read() : before);
+    panel.showPopover();
+    const stop = positionAnchored(panel, trigger);
+    await waitFor(() => expect(late).toBeGreaterThan(0));
+    await waitFor(() => expect(panel.style.left).toBe(`${Math.round(read().left)}px`));
+    stop();
+    panel.hidePopover();
+  }
+};
