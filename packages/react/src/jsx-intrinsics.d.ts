@@ -193,7 +193,9 @@ interface ArkIntrinsicElements {
   "ark-split-pane": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
     direction?: "horizontal" | "vertical";
+    breakpoint?: number;
     sizes?: string;
+    "step-buttons"?: boolean;
     theme?: ArkTheme;
     lang?: ArkLang;
     "locale-json"?: string;

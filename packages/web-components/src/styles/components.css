@@ -1354,9 +1354,27 @@
     display: grid;
   }
 
+  /* Com os botões de passo a faixa tem a largura deles, e eles não cobrem a borda dos painéis. */
+  ark-split-pane[step-buttons] {
+    --ark-split-pane-handle: 1.5rem;
+  }
+
   ark-split-pane > :not([data-ark-chrome]) {
     min-width: 0;
     min-height: 0;
+  }
+
+  /*
+   * Painel com data-collapsible recolhido em 0: sai da vista, do Tab e do leitor de tela, e a alça dele fica. O padding
+   * e a borda não cabem na faixa de 0: na ponta eles passariam do host, e a página rolaria para o lado.
+   */
+  ark-split-pane > [data-ark-collapsed] {
+    /* biome-ignore-start lint/complexity/noImportantStyles: vence as classes do app no painel */
+    visibility: hidden !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    border-width: 0 !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: fim do trecho */
   }
 
   /* Arrastando: nada dentro dos painéis captura o ponteiro nem seleciona texto. */

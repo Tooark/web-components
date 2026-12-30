@@ -1,6 +1,7 @@
-import { type ArkLocale, type ArkSplitPaneDirection, resolveLocale } from "@tooark/core";
+import { type ArkLocale, type ArkSplitPaneDirection, coerceBooleanAttr, resolveLocale } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { NarrowHost, pxAttr } from "./narrow-host";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -8,9 +9,24 @@ import { upgradeProperties } from "./upgrade-properties";
 /** Passo das setas em pontos percentuais; com Shift, o grande. */
 const STEP = 2;
 const BIG_STEP = 10;
+/** Passo de um toque nos botões de `step-buttons`. */
+const TAP_STEP = 5;
+
+/** Seta que diminui o painel anterior: para a esquerda ou, com os painéis empilhados, girada para cima. */
+const DECREASE_SVG = `
+  <svg class="ark:h-3.5 ark:w-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12.5 5l-5 5 5 5"></path>
+  </svg>`;
+
+/** Seta que aumenta o painel anterior: para a direita ou para baixo. */
+const INCREASE_SVG = `
+  <svg class="ark:h-3.5 ark:w-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M7.5 5l5 5-5 5"></path>
+  </svg>`;
 
 /** Um painel desenhado, com os tamanhos em percentual do espaço que os painéis desenhados dividem. */
 type Track = {
+  panel: HTMLElement;
   /** Posição do painel entre todos os filhos, os escondidos também: é a dele em `sizes`. */
   index: number;
   /** O que `sizes` pede. */
@@ -18,9 +34,13 @@ type Track = {
   /** `data-min` e `data-max` no espaço de agora. */
   min: number;
   max: number;
+  /** `data-collapsible`: o painel pode ir a 0, abaixo do mínimo dele, e voltar. */
+  collapsible: boolean;
   /** O que aparece na tela. */
   size: number;
 };
+
+const isCollapsed = (track: Track): boolean => track.collapsible && track.size === 0;
 
 type Drag = {
   handle: number;
@@ -73,34 +93,49 @@ const listSizes = (sizes: number[]): string => sizes.map((size) => size.toFixed(
  * `data-ark-chrome`), nunca intercalados. O host é uma grid cujas faixas vêm
  * de `sizes` (painel, alça, painel...): cada alça recebe a coluna/linha
  * explícita e os painéis se auto-posicionam nas faixas restantes na ordem do
- * DOM, sem que o componente os toque (`data-min`/`data-max` só são lidos).
- * Alças são `role="separator"` focáveis: setas redimensionam por teclado e o
- * arrasto usa pointer capture. `sizes` é a fonte da verdade (o atributo é
- * reescrito a cada mudança) e `ark-resize` publica os tamanhos; persistir é
- * do app. O que aparece é `sizes` dentro dos limites, só entre os painéis
- * desenhados: um painel escondido, ou um espaço pequeno demais para o que foi
- * pedido, não reescreve o atributo. Nada anima: redimensionar é interação de
- * alta frequência.
+ * DOM, sem que o componente os toque (`data-min`, `data-max`, `data-label` e
+ * `data-collapsible` só são lidos; um painel recolhido ganha a marca
+ * `data-ark-collapsed`, que o tira do Tab e do leitor de tela). Alças são
+ * `role="separator"` focáveis: setas redimensionam por teclado, Enter recolhe
+ * e devolve um painel com `data-collapsible`, e o arrasto usa pointer capture.
+ * Com `step-buttons`, dois botões por alça fazem o mesmo com toques, para quem
+ * não arrasta. `sizes` é a fonte da verdade (o atributo é reescrito a cada
+ * mudança) e `ark-resize` publica os tamanhos; persistir é do app. O que
+ * aparece é `sizes` dentro dos limites, só entre os painéis desenhados: um
+ * painel escondido, ou um espaço pequeno demais para o que foi pedido, não
+ * reescreve o atributo. Com `breakpoint`, os painéis se empilham enquanto o
+ * PRÓPRIO componente é mais estreito que ele. Nada anima: redimensionar é
+ * interação de alta frequência.
  */
 export class ArkSplitPane extends HTMLElementBase {
   static readonly tagName = "ark-split-pane";
 
   private handles: HTMLDivElement[] = [];
+  /** Os dois botões de cada alça, na ordem delas; só com `step-buttons`. */
+  private steps: HTMLDivElement[] = [];
   private observer: MutationObserver | null = null;
   private resize: ResizeObserver | null = null;
   /** Os filhos que os dois observadores acompanham. */
   private watched: HTMLElement[] = [];
   /** O que está na tela, da última conta. */
   private shown: Track[] = [];
+  /** O tamanho que um painel recolhido tinha, para voltar com ele. */
+  private readonly lastSizes = new WeakMap<HTMLElement, number>();
   /** Eixo e quantidade de faixas da grid atual: com outra, as alças ainda não têm largura para medir. */
   private grid = "";
   private frame = 0;
   private ownClasses: string[] = [];
   private syncingClass = false;
   private drag: Drag | null = null;
+  /** A largura que empilha os painéis; sem `breakpoint` nada é medido. */
+  private readonly width = new NarrowHost(
+    this,
+    () => this.breakpoint,
+    () => this.turn()
+  );
 
   static get observedAttributes(): string[] {
-    return ["direction", "sizes", "lang", "locale-json", "theme", "class", "testid"];
+    return ["direction", "breakpoint", "sizes", "step-buttons", "lang", "locale-json", "theme", "class", "testid"];
   }
 
   connectedCallback(): void {
@@ -111,6 +146,7 @@ export class ArkSplitPane extends HTMLElementBase {
       if (typeof ResizeObserver !== "undefined") this.resize = new ResizeObserver(this.handleResize);
       this.watch([]);
     }
+    this.width.sync();
     this.updateAppearance();
   }
 
@@ -123,6 +159,7 @@ export class ArkSplitPane extends HTMLElementBase {
     this.resize = null;
     this.watched = [];
     cancelAnimationFrame(this.frame);
+    this.width.disconnect();
   }
 
   attributeChangedCallback(name: string): void {
@@ -131,16 +168,27 @@ export class ArkSplitPane extends HTMLElementBase {
       return;
     }
     if (!this.isConnected) return;
+    if (name === "breakpoint") this.width.sync();
     this.updateAppearance();
   }
 
-  /** Eixo dos painéis. Padrão: "horizontal" (lado a lado). */
+  /** Eixo dos painéis na tela: abaixo de `breakpoint`, sempre "vertical". Padrão: "horizontal" (lado a lado). */
   get direction(): ArkSplitPaneDirection {
+    if (this.width.narrow) return "vertical";
     return (this.getAttribute("direction") || "").toLowerCase() === "vertical" ? "vertical" : "horizontal";
   }
 
   set direction(value: ArkSplitPaneDirection | null | undefined) {
     reflectAttr(this, "direction", value);
+  }
+
+  /** Largura do componente, em px, abaixo da qual os painéis se empilham. Sem o atributo, `null`: nunca. */
+  get breakpoint(): number | null {
+    return pxAttr(this, "breakpoint", null);
+  }
+
+  set breakpoint(value: number | string | null | undefined) {
+    reflectAttr(this, "breakpoint", value);
   }
 
   /** Tamanhos dos painéis em percentuais que somam 100, na ordem do DOM (faltantes são distribuídos). */
@@ -156,6 +204,15 @@ export class ArkSplitPane extends HTMLElementBase {
     }
     // React 19 e Vue entregam aqui a string do atributo ("30,70") quando a prop vem do wrapper.
     this.setAttribute("sizes", typeof value === "string" ? value : value.map((size) => String(size)).join(","));
+  }
+
+  /** Dois botões em cada alça, para mudar o tamanho com toques, sem arrastar. Padrão: false. */
+  get stepButtons(): boolean {
+    return this.hasAttribute("step-buttons");
+  }
+
+  set stepButtons(value: boolean) {
+    this.toggleAttribute("step-buttons", coerceBooleanAttr(value));
   }
 
   // --- Painéis e medidas ---
@@ -224,13 +281,15 @@ export class ArkSplitPane extends HTMLElementBase {
     const panels = this.panels();
     const sizes = this.normalizedSizes(panels.length);
     const tracks = panels.map((panel, index) => ({
+      panel,
       index,
       asked: sizes[index],
       min: this.constraint(panel, "min", space),
       max: this.constraint(panel, "max", space),
+      collapsible: coerceBooleanAttr(panel.getAttribute("data-collapsible")),
       size: 0
     }));
-    return fit(tracks.filter((track) => this.isShown(panels[track.index])));
+    return fit(tracks.filter((track) => this.isShown(track.panel)));
   }
 
   // --- Observadores ---
@@ -246,7 +305,7 @@ export class ArkSplitPane extends HTMLElementBase {
     for (const panel of panels) {
       this.observer?.observe(panel, {
         attributes: true,
-        attributeFilter: ["hidden", "style", "class", "data-min", "data-max"]
+        attributeFilter: ["hidden", "style", "class", "id", "data-min", "data-max", "data-label", "data-collapsible"]
       });
       this.resize?.observe(panel);
     }
@@ -267,6 +326,12 @@ export class ArkSplitPane extends HTMLElementBase {
     this.frame = requestAnimationFrame(() => this.updateAppearance());
   };
 
+  // A largura cruzou o `breakpoint` (o celular girou). Um arrasto em andamento contava no outro eixo, e termina aqui.
+  private turn(): void {
+    this.endDrag();
+    this.updateAppearance();
+  }
+
   // --- Redimensionamento ---
 
   /** Até onde a alça `index` leva o painel anterior, com os limites dos dois lados dela. */
@@ -276,17 +341,53 @@ export class ArkSplitPane extends HTMLElementBase {
     return { pair, min: Math.max(a.min, pair - b.max), max: Math.min(a.max, pair - b.min) };
   }
 
-  // Leva o painel anterior à alça `index` a `wanted`%, a partir do que estava na tela em `tracks`, e grava em `sizes`.
-  // Sem espaço para os dois mínimos não há para onde ir. Se nada se move na tela nada é gravado, mesmo que `sizes` peça
-  // outra coisa. Um painel escondido fica com a parte dele, para voltar do tamanho que tinha.
-  private resizePair(index: number, wanted: number, tracks: Track[]): void {
-    if (index + 1 >= tracks.length) return;
+  // Os tamanhos com o painel anterior à alça `index` em `wanted`%, a partir do que estava na tela em `tracks`. Sem
+  // espaço para os dois mínimos não há para onde ir, e o limite não leva para o lado contrário do pedido: a seta que
+  // diminui não abre um painel recolhido em 0.
+  private moved(index: number, wanted: number, tracks: Track[]): number[] | null {
+    if (index + 1 >= tracks.length) return null;
     const { pair, min, max } = this.pairRange(index, tracks);
-    if (min > max) return;
-    const next = tracks.map((track) => track.size);
-    next[index] = Math.min(Math.max(wanted, min), max);
-    next[index + 1] = pair - next[index];
-    if (next.every((size, i) => Math.abs(size - this.shown[i]?.size) < 0.001)) return;
+    const from = tracks[index].size;
+    const to = Math.min(Math.max(wanted, min), max);
+    if (min > max || (to !== from && Math.sign(to - from) !== Math.sign(wanted - from))) return null;
+    return this.withPair(index, to, pair, tracks);
+  }
+
+  /** Os tamanhos com `size`% no painel anterior à alça `index` e o resto do par no seguinte. */
+  private withPair(index: number, size: number, pair: number, tracks: Track[]): number[] {
+    return tracks.map((track, i) => (i === index ? size : i === index + 1 ? pair - size : track.size));
+  }
+
+  // Recolhe `track`, um dos dois painéis da alça `index`, e o vizinho fica com o espaço; já recolhido, ele volta ao
+  // tamanho que tinha. Sem um tamanho guardado (a página abriu assim), volta com uma parte igual. Os limites valem se
+  // couberem os dois.
+  private flipped(index: number, track: Track, tracks: Track[]): number[] {
+    const { pair, min, max } = this.pairRange(index, tracks);
+    const size = track.size > 0 ? 0 : Math.min(this.lastSizes.get(track.panel) ?? 100 / tracks.length, pair);
+    let to = track === tracks[index] ? size : pair - size;
+    if (size > 0 && min <= max) to = Math.min(Math.max(to, min), max);
+    return this.withPair(index, to, pair, tracks);
+  }
+
+  // Os tamanhos depois de um toque num botão da alça `index`: `sign` é -1 no que diminui o painel anterior e 1 no que o
+  // aumenta. O toque que passa do mínimo recolhe um painel com `data-collapsible`, e o toque contrário o devolve.
+  private tapped(index: number, sign: number, tracks: Track[]): number[] | null {
+    const pair = [tracks[index], tracks[index + 1]];
+    const [shrinks, grows] = sign < 0 ? pair : pair.reverse();
+    if (isCollapsed(grows)) return this.flipped(index, grows, tracks);
+    const next = this.moved(index, tracks[index].size + sign * TAP_STEP, tracks);
+    if (this.changes(next)) return next;
+    return shrinks.collapsible && shrinks.size > 0 ? this.flipped(index, shrinks, tracks) : null;
+  }
+
+  private changes(next: number[] | null): next is number[] {
+    return next !== null && !next.every((size, i) => Math.abs(size - this.shown[i]?.size) < 0.001);
+  }
+
+  // Grava em `sizes` os tamanhos `next` e avisa o app. Se nada se move na tela nada é gravado, mesmo que `sizes` peça
+  // outra coisa. Um painel escondido fica com a parte dele, para voltar do tamanho que tinha.
+  private commit(next: number[] | null, tracks: Track[]): void {
+    if (!this.changes(next)) return;
     const sizes = this.sizes;
     const share = tracks.reduce((sum, track) => sum + sizes[track.index], 0) || 100;
     tracks.forEach((track, i) => {
@@ -327,7 +428,7 @@ export class ArkSplitPane extends HTMLElementBase {
     if (!drag || event.pointerId !== drag.pointerId || drag.space === 0) return;
     const position = this.direction === "horizontal" ? event.clientX : event.clientY;
     const delta = ((position - drag.start) / drag.space) * 100;
-    this.resizePair(drag.handle, (drag.tracks[drag.handle]?.size ?? 0) + delta, drag.tracks);
+    this.commit(this.moved(drag.handle, (drag.tracks[drag.handle]?.size ?? 0) + delta, drag.tracks), drag.tracks);
   };
 
   private readonly handlePointerUp = (event: PointerEvent): void => {
@@ -353,6 +454,16 @@ export class ArkSplitPane extends HTMLElementBase {
     const decrease = horizontal ? "ArrowLeft" : "ArrowUp";
     const increase = horizontal ? "ArrowRight" : "ArrowDown";
     const tracks = this.measure(this.panelSpace());
+    // Enter recolhe e devolve o painel anterior ou, se só ele tem `data-collapsible`, o seguinte (uma lateral à direita,
+    // um terminal embaixo).
+    if (event.key === "Enter") {
+      const pair = tracks.slice(index, index + 2);
+      const target = pair.find(isCollapsed) ?? pair.find((track) => track.collapsible);
+      if (!target || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      event.preventDefault();
+      this.commit(this.flipped(index, target, tracks), tracks);
+      return;
+    }
     const step = event.shiftKey ? BIG_STEP : STEP;
     let wanted: number | null = null;
     const size = tracks[index]?.size ?? 0;
@@ -362,7 +473,15 @@ export class ArkSplitPane extends HTMLElementBase {
     else if (event.key === "End") wanted = 100;
     if (wanted === null) return;
     event.preventDefault();
-    this.resizePair(index, wanted, tracks);
+    this.commit(this.moved(index, wanted, tracks), tracks);
+  };
+
+  private readonly handleStep = (event: MouseEvent): void => {
+    const button = event.currentTarget as HTMLButtonElement;
+    const index = this.steps.findIndex((steps) => steps.contains(button));
+    if (index < 0) return;
+    const tracks = this.measure(this.panelSpace());
+    this.commit(this.tapped(index, button.previousElementSibling ? 1 : -1, tracks), tracks);
   };
 
   // --- Aparência ---
@@ -371,31 +490,57 @@ export class ArkSplitPane extends HTMLElementBase {
     return resolveLocale(this.getAttribute("lang"), this.getAttribute("locale-json") || undefined);
   }
 
-  // Uma alça a menos que painéis, sempre ao fim do host: um painel que o usuário acrescenta depois entra
-  // atrás das alças existentes, então elas são reencaixadas no fim (nós próprios podem se mover).
+  // Uma alça a menos que painéis, cada uma seguida dos botões dela, sempre ao fim do host: um painel que o usuário
+  // acrescenta depois entra atrás delas, então quem ficou fora do lugar volta ao fim (nós próprios podem se mover). De
+  // trás para a frente, e só quem está fora: mover uma alça tiraria o foco dela.
   private syncHandles(count: number): void {
+    const stepped = this.stepButtons ? count : 0;
     while (this.handles.length > count) this.handles.pop()?.remove();
-    if (this.handles.length > 0 && this.handles[0] !== this.children[this.children.length - this.handles.length]) {
-      this.append(...this.handles);
+    while (this.steps.length > stepped) this.steps.pop()?.remove();
+    while (this.handles.length < count) this.handles.push(this.createHandle());
+    while (this.steps.length < stepped) this.steps.push(this.createSteps());
+    const own = this.handles.flatMap((handle, i) => (this.steps[i] ? [handle, this.steps[i]] : [handle]));
+    let next: Element | null = null;
+    for (const node of own.reverse()) {
+      if (node.parentNode !== this || node.nextElementSibling !== next) this.insertBefore(node, next);
+      next = node;
     }
-    while (this.handles.length < count) {
-      const handle = document.createElement("div");
-      handle.setAttribute("data-ark-chrome", "handle");
-      handle.setAttribute("role", "separator");
-      handle.tabIndex = 0;
-      const line = document.createElement("span");
-      line.setAttribute("aria-hidden", "true");
-      const grip = document.createElement("span");
-      grip.setAttribute("aria-hidden", "true");
-      handle.append(line, grip);
-      handle.addEventListener("pointerdown", this.handlePointerDown);
-      handle.addEventListener("pointermove", this.handlePointerMove);
-      handle.addEventListener("pointerup", this.handlePointerUp);
-      handle.addEventListener("pointercancel", this.handlePointerUp);
-      handle.addEventListener("keydown", this.handleKeydown);
-      this.appendChild(handle);
-      this.handles.push(handle);
+  }
+
+  private createHandle(): HTMLDivElement {
+    const handle = document.createElement("div");
+    handle.setAttribute("data-ark-chrome", "handle");
+    handle.setAttribute("role", "separator");
+    handle.tabIndex = 0;
+    const line = document.createElement("span");
+    line.setAttribute("aria-hidden", "true");
+    const grip = document.createElement("span");
+    grip.setAttribute("aria-hidden", "true");
+    handle.append(line, grip);
+    handle.addEventListener("pointerdown", this.handlePointerDown);
+    handle.addEventListener("pointermove", this.handlePointerMove);
+    handle.addEventListener("pointerup", this.handlePointerUp);
+    handle.addEventListener("pointercancel", this.handlePointerUp);
+    handle.addEventListener("keydown", this.handleKeydown);
+    return handle;
+  }
+
+  // Os botões ficam ao lado da alça no DOM, e não dentro: o leitor de tela não vê o que há dentro de um `separator`.
+  // Fora do Tab, porque pelo teclado as setas da alça já fazem o mesmo.
+  private createSteps(): HTMLDivElement {
+    const steps = document.createElement("div");
+    steps.setAttribute("data-ark-chrome", "steps");
+    for (const icon of [DECREASE_SVG, INCREASE_SVG]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.tabIndex = -1;
+      button.innerHTML = icon;
+      // O aperto não tira o foco de onde ele está.
+      button.addEventListener("mousedown", (event) => event.preventDefault());
+      button.addEventListener("click", this.handleStep);
+      steps.appendChild(button);
     }
+    return steps;
   }
 
   private applyOwnClasses(next: string[]): void {
@@ -418,9 +563,21 @@ export class ArkSplitPane extends HTMLElementBase {
     this.style.gridTemplateRows = horizontal ? "minmax(0, 1fr)" : tracks;
     this.handles.forEach((handle, index) => {
       const track = String(index * 2 + 2);
-      handle.style.gridColumn = horizontal ? track : "1";
-      handle.style.gridRow = horizontal ? "1" : track;
+      for (const node of [handle, this.steps[index]]) {
+        if (!node) continue;
+        node.style.gridColumn = horizontal ? track : "1";
+        node.style.gridRow = horizontal ? "1" : track;
+      }
     });
+  }
+
+  // Guarda o tamanho de um painel que acaba de chegar a 0, para ele voltar com o mesmo: o do começo do arrasto ou, sem
+  // arrasto, o que estava na tela. Seta a seta até o fim, o último passo não é um tamanho que alguém escolheu.
+  private remember(before: Track[]): void {
+    for (const { panel, size } of this.shown) {
+      const was = before.find((track) => track.panel === panel)?.size ?? 0;
+      if (size === 0 && was > STEP) this.lastSizes.set(panel, was);
+    }
   }
 
   private updateAppearance(): void {
@@ -443,14 +600,27 @@ export class ArkSplitPane extends HTMLElementBase {
     if (this.grid !== grid) this.layOut(Array.from({ length: count }, () => 1));
     this.grid = grid;
     const space = this.panelSpace();
+    const before = this.drag?.tracks ?? this.shown;
     this.shown = this.measure(space);
+    this.remember(before);
     this.layOut(this.shown.map((track) => track.size));
+    this.shown.forEach((track, index) => {
+      const collapsed = isCollapsed(track);
+      // O foco que estava no painel não some com ele: vai para a alça que o devolve.
+      if (collapsed && track.panel.matches(":focus-within")) {
+        this.handles[Math.min(index, this.handles.length - 1)]?.focus({ preventScroll: true });
+      }
+      track.panel.toggleAttribute("data-ark-collapsed", collapsed);
+    });
 
     this.handles.forEach((handle, index) => {
+      const { panel, index: position, size: now } = this.shown[index];
+      const steps = this.steps[index];
+      const name = panel.getAttribute("data-label")?.trim();
       handle.setAttribute("aria-orientation", horizontal ? "vertical" : "horizontal");
-      handle.setAttribute("aria-label", locale.resize);
+      handle.setAttribute("aria-label", name ? locale.resizePanel.replace("{label}", () => name) : locale.resize);
+      reflectAttr(handle, "aria-controls", (name && panel.id) || null);
       const { min, max } = this.pairRange(index, this.shown);
-      const now = this.shown[index].size;
       // O valor fica dentro da faixa também num painel recolhido em 0, ou apertado abaixo do mínimo dele.
       handle.setAttribute("aria-valuemin", String(Math.round(Math.min(min, now))));
       handle.setAttribute("aria-valuemax", String(Math.round(Math.max(max, now))));
@@ -462,9 +632,11 @@ export class ArkSplitPane extends HTMLElementBase {
       );
       handle.style.setProperty("--ark-split-pane-touch", touch.join(" "));
       // A faixa inteira é a área de arrasto: divisor de 1px ao fundo e um pegador no meio, que ganha a cor
-      // primary com hover/foco (e a faixa, o tint soft) para a alça ser reconhecível sem ser pesada.
+      // primary com hover/foco (e a faixa, o tint soft) para a alça ser reconhecível sem ser pesada. Com os botões no
+      // lugar do pegador, a cor vai para o divisor, e o foco ganha um anel.
       handle.className = [
         "ark:group ark:relative ark:flex ark:shrink-0 ark:items-center ark:justify-center ark:outline-none ark:select-none ark:transition-colors ark:duration-(--ark-duration-quick) ark:hover:bg-primary-soft ark:focus-visible:bg-primary-soft ark:data-[ark-active]:bg-primary-soft",
+        steps ? "ark:focus-visible:ring-2 ark:focus-visible:ring-primary-ring ark:focus-visible:ring-inset" : "",
         // Lado a lado, o dedo que sobe ou desce a partir da alça rola a página: ela só fica com o gesto do eixo dela.
         horizontal ? "ark:cursor-col-resize ark:touch-pan-y" : "ark:cursor-row-resize ark:touch-none"
       ].join(" ");
@@ -473,6 +645,9 @@ export class ArkSplitPane extends HTMLElementBase {
       if (line) {
         line.className = [
           "ark:pointer-events-none ark:absolute ark:bg-border-strong ark:forced-colors:bg-[CanvasText]",
+          steps
+            ? "ark:group-hover:bg-primary ark:group-focus-visible:bg-primary ark:group-data-[ark-active]:bg-primary"
+            : "",
           horizontal
             ? "ark:inset-y-0 ark:left-1/2 ark:w-px ark:-translate-x-1/2"
             : "ark:inset-x-0 ark:top-1/2 ark:h-px ark:-translate-y-1/2"
@@ -482,13 +657,45 @@ export class ArkSplitPane extends HTMLElementBase {
       if (grip && grip !== line) {
         grip.className = [
           "ark:pointer-events-none ark:relative ark:rounded-full ark:bg-border-strong ark:group-hover:bg-primary ark:group-focus-visible:bg-primary ark:group-data-[ark-active]:bg-primary ark:forced-colors:bg-[CanvasText]!",
-          horizontal ? "ark:h-8 ark:w-1" : "ark:h-1 ark:w-8"
+          horizontal ? "ark:h-8 ark:w-1" : "ark:h-1 ark:w-8",
+          steps ? "ark:hidden" : ""
         ].join(" ");
       }
       applyTestHooks(this, "split-pane", handle, "handle");
+      if (steps) {
+        this.updateSteps(steps, index, name || locale.panelNumber.replace("{panel}", String(position + 1)), locale);
+      }
     });
 
     applyTestHooks(this, "split-pane", this);
+  }
+
+  /** Nome, desenho e estado dos dois botões da alça `index`; `name` é o painel que eles diminuem e aumentam. */
+  private updateSteps(steps: HTMLDivElement, index: number, name: string, locale: ArkLocale): void {
+    const horizontal = this.direction === "horizontal";
+    // Posicionados, como a alça: sem isso ela ficaria por cima deles.
+    steps.className = [
+      "ark:relative ark:flex ark:gap-1 ark:place-self-center",
+      horizontal ? "ark:flex-col" : "ark:flex-row"
+    ].join(" ");
+    const [decrease, increase] = Array.from(steps.children) as HTMLButtonElement[];
+    for (const [button, sign, label, part] of [
+      [decrease, -1, locale.shrinkPanel, "decrease"],
+      [increase, 1, locale.growPanel, "increase"]
+    ] as const) {
+      button.setAttribute(
+        "aria-label",
+        label.replace("{label}", () => name)
+      );
+      // `aria-disabled`, e não `disabled`: quem chegou ao limite pelo leitor de tela continua no botão.
+      reflectAttr(button, "aria-disabled", this.changes(this.tapped(index, sign, this.shown)) ? null : "true");
+      button.className = [
+        "ark:flex ark:h-6 ark:w-6 ark:shrink-0 ark:cursor-pointer ark:touch-manipulation ark:items-center ark:justify-center ark:rounded-full ark:border ark:border-border-strong ark:bg-surface ark:text-fg-muted ark:outline-none ark:transition-colors ark:hover:bg-primary-soft ark:hover:text-fg ark:focus-visible:ring-2 ark:focus-visible:ring-primary-ring ark:aria-disabled:cursor-not-allowed ark:aria-disabled:bg-surface ark:aria-disabled:[&>svg]:opacity-40",
+        horizontal ? "" : "ark:[&>svg]:rotate-90"
+      ].join(" ");
+      applyTestHooks(this, "split-pane", button, part);
+    }
+    applyTestHooks(this, "split-pane", steps, "steps");
   }
 }
 

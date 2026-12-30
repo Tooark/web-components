@@ -831,7 +831,19 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   },
   "ark-split-pane": {
     direction: { description: "Lado a lado ou empilhado.", type: "horizontal | vertical", default: "horizontal" },
-    sizes: { description: "Porcentagens dos painéis, separadas por vírgula; reescrito a cada arraste.", type: "string" }
+    breakpoint: {
+      description: "Largura do componente, em px, abaixo da qual os painéis se empilham, com os mesmos `sizes`.",
+      type: "number"
+    },
+    sizes: {
+      description: "Porcentagens dos painéis, separadas por vírgula; reescrito a cada arraste.",
+      type: "string"
+    },
+    "step-buttons": {
+      description: "Dois botões em cada alça, para mudar o tamanho com toques, sem arrastar. Cada toque move 5 pontos.",
+      type: "boolean",
+      default: "false"
+    }
   },
   "ark-carousel": {
     "slides-per-view": { description: "Slides visíveis por vez.", type: "number", default: "1" },
@@ -1287,7 +1299,10 @@ export const PROPS: Record<string, Record<string, Doc>> = {
     "delete(id)": "Remove a linha.",
     "focus()": "Foca a chave da primeira linha; sem linhas, o botão de adicionar; no modo em massa, o texto."
   },
-  "ark-split-pane": { sizes: "Os tamanhos como array de números." },
+  "ark-split-pane": {
+    sizes: "Os tamanhos como array de números.",
+    direction: "O eixo na tela, também com os painéis empilhados por `breakpoint`."
+  },
   "ark-carousel": { index: "Slide atual.", slides: "Os slides.", "next()": "Próximo.", "prev()": "Anterior." },
   "ark-color-swatches": {
     defaultValue:
