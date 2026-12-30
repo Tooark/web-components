@@ -1,5 +1,5 @@
-import { StreamLanguage, type StreamParser } from "@codemirror/language";
-import { Prec } from "@codemirror/state";
+import { foldCode, StreamLanguage, type StreamParser } from "@codemirror/language";
+import { EditorState, Prec } from "@codemirror/state";
 import {
   Decoration,
   type DecorationSet,
@@ -2496,6 +2496,104 @@ function gutterOrder(editor: ArkCodeEditor): string[] {
 function tokenSpan(editor: ArkCodeEditor, text: string): HTMLElement | undefined {
   return Array.from(editor.querySelectorAll<HTMLElement>(".cm-line span")).find((el) => el.textContent === text);
 }
+
+// A receita do README do pacote: as palavras do próprio CodeMirror, que saem em inglês seja qual for o idioma da página.
+const PHRASES = {
+  Find: "Localizar",
+  Replace: "Substituir por",
+  next: "próxima",
+  previous: "anterior",
+  all: "todas",
+  "match case": "diferenciar maiúsculas",
+  regexp: "expressão regular",
+  "by word": "palavra inteira",
+  replace: "substituir",
+  "replace all": "substituir todas",
+  close: "fechar",
+  "Go to line": "Ir para a linha",
+  go: "ir",
+  "current match": "ocorrência atual",
+  "on line": "na linha",
+  "replaced match on line $": "ocorrência substituída na linha $",
+  "replaced $ matches": "ocorrências substituídas: $",
+  "Fold line": "Recolher linha",
+  "Unfold line": "Expandir linha",
+  "Folded lines": "Linhas recolhidas",
+  "Unfolded lines": "Linhas expandidas",
+  to: "a",
+  "folded code": "código recolhido",
+  unfold: "expandir",
+  Completions: "Sugestões",
+  "Selection deleted": "Seleção apagada",
+  "Control character": "Caractere de controle"
+};
+
+export const WordsInAnotherLanguage = {
+  tags: ["!autodocs"],
+  args: { language: "json", minHeight: "8rem", ariaLabel: "Corpo", value: '{\n  "nome": "Ana",\n  "par": 2\n}' },
+  render: (args: StoryArgs) => {
+    const editor = createEditor(args);
+    editor.completions = [{ label: "nome" }];
+    editor.extensions = [EditorState.phrases.of(PHRASES)];
+    return editor;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-code-editor") as ArkCodeEditor;
+    // O CodeMirror apaga o aviso depois de 200 ms: guarda o que passou pela região.
+    const region = await waitFor(() => {
+      const el = editor.querySelector<HTMLElement>(".cm-announced");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    const spoken: string[] = [];
+    new MutationObserver(() => spoken.push(region.textContent ?? "")).observe(region, { childList: true });
+    const announced = (text: RegExp) => waitFor(() => expect(spoken).toContainEqual(expect.stringMatching(text)));
+    const open = async (keys: string, selector: string): Promise<HTMLElement> => {
+      await userEvent.click(editor.view!.contentDOM);
+      await userEvent.keyboard(keys);
+      return waitFor(() => {
+        const el = editor.querySelector<HTMLElement>(selector);
+        expect(el).not.toBeNull();
+        return el!;
+      });
+    };
+
+    // A busca inteira: um texto novo do CodeMirror apareceria aqui em inglês.
+    const search = await open("{Control>}f{/Control}", ".cm-search");
+    const names = Array.from(search.querySelectorAll("input:not([type=checkbox]), button, label"), (el) =>
+      (el.getAttribute("aria-label") ?? el.textContent)?.trim()
+    );
+    await expect(names).toEqual([
+      "Localizar",
+      "próxima",
+      "anterior",
+      "todas",
+      "diferenciar maiúsculas",
+      "expressão regular",
+      "palavra inteira",
+      "Substituir por",
+      "substituir",
+      "substituir todas",
+      "fechar"
+    ]);
+    const field = search.querySelector<HTMLInputElement>('[name="search"]')!;
+    await userEvent.clear(field);
+    await userEvent.type(field, "nome");
+    await userEvent.click(search.querySelector<HTMLButtonElement>('[name="next"]')!);
+    await announced(/^ocorrência atual\. .*, na linha 2\.$/);
+    await userEvent.click(search.querySelector<HTMLButtonElement>('[name="close"]')!);
+
+    // A lista de sugestões e as setas que recolhem linhas.
+    const list = await open("{Control>}{End}{/Control}{Control>} {/Control}", ".cm-tooltip-autocomplete > ul");
+    await expect(list).toHaveAttribute("aria-label", "Sugestões");
+    await userEvent.keyboard("{Escape}");
+    await expect(editor.querySelector('.cm-foldGutter [title="Recolher linha"]')).not.toBeNull();
+    editor.view!.dispatch({ selection: { anchor: 0 } });
+    foldCode(editor.view!);
+    await announced(/^Linhas recolhidas 1 a 4\.$/);
+    await expect(editor.querySelector(".cm-foldPlaceholder")).toHaveAttribute("aria-label", "código recolhido");
+  }
+};
 
 export const Extensions = {
   args: { language: "text", theme: "light", readonly: true, minHeight: "8rem", extensions: true },

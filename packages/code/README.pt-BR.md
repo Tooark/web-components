@@ -109,6 +109,47 @@ Nada muda até o app atribuir `extensions`, uma propriedade JS que recebe extens
 - Monte-as com as mesmas cópias dos pacotes `@codemirror/*` que o editor usa (são peer dependencies): um segundo `@codemirror/state` lança "Unrecognized extension value", e uma gramática de um segundo `@codemirror/language` não é realçada.
 - Em `single-line` as extensões do app continuam valendo: deixe calhas de fora de um campo de uma linha.
 
+As palavras do próprio CodeMirror saem em inglês seja qual for o idioma da página: o painel de busca, as setas que recolhem linhas, a lista de sugestões e o que ele conta ao leitor de tela. `EditorState.phrases` as troca, e estas são as 27 que ele usa neste editor, em português (`$` é um número):
+
+```js
+import { EditorState } from "@codemirror/state";
+
+const phrases = EditorState.phrases.of({
+  // Busca
+  Find: "Localizar",
+  Replace: "Substituir por",
+  next: "próxima",
+  previous: "anterior",
+  all: "todas",
+  "match case": "diferenciar maiúsculas",
+  regexp: "expressão regular",
+  "by word": "palavra inteira",
+  replace: "substituir",
+  "replace all": "substituir todas",
+  close: "fechar",
+  "Go to line": "Ir para a linha",
+  go: "ir",
+  "current match": "ocorrência atual",
+  "on line": "na linha",
+  "replaced match on line $": "ocorrência substituída na linha $",
+  "replaced $ matches": "ocorrências substituídas: $",
+  // Dobra
+  "Fold line": "Recolher linha",
+  "Unfold line": "Expandir linha",
+  "Folded lines": "Linhas recolhidas",
+  "Unfolded lines": "Linhas expandidas",
+  to: "a",
+  "folded code": "código recolhido",
+  unfold: "expandir",
+  // O resto
+  Completions: "Sugestões",
+  "Selection deleted": "Seleção apagada",
+  "Control character": "Caractere de controle"
+});
+
+editor.extensions = [phrases];
+```
+
 Selecionar a linha pelo número, sem importar nada (o clique com Shift fica de fora):
 
 ```js

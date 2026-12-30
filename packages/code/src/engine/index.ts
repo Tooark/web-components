@@ -221,7 +221,8 @@ const SIZES: Record<ArkSize, { font: string; paddingX: string }> = {
   xl: { font: "1.125rem", paddingX: "1.25rem" }
 };
 
-function normalizeSize(size: string | undefined): ArkSize {
+/** Um dos passos de `size`, ou "md" para o que não é nenhum deles. */
+export function normalizeSize(size: string | undefined): ArkSize {
   return size && Object.keys(SIZES).includes(size) ? (size as ArkSize) : "md";
 }
 
@@ -669,10 +670,13 @@ function singleLineExtensions(on: boolean, submit: () => void): Extension {
 
 // --- Recuo, fim de linha e formatação ---
 
-// Espaços por nível, de 1 a 16; um valor inválido vale o padrão. A mesma conta no Tab e no `format()`.
+/** Maior recuo aceito, em espaços por nível. */
+export const MAX_INDENT = 16;
+
+// Espaços por nível, de 1 a `MAX_INDENT`; um valor inválido vale o padrão. A mesma conta no Tab e no `format()`.
 function indentWidth(size: number): number {
   const width = Math.floor(size);
-  return width >= 1 ? Math.min(16, width) : 2;
+  return width >= 1 ? Math.min(MAX_INDENT, width) : 2;
 }
 
 function indentText(style: ArkCodeIndentStyle, size: number): string {
@@ -862,7 +866,7 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
   const leaveHintExtension = (): Extension => (tabIndentOn && !singleLine && !readonlyOn ? tabHint(tabHintOn) : []);
   const searchExtension = (): Extension => (singleLine ? [] : keymap.of(searchKeymap));
   const lineModeExtension = (): Extension =>
-    singleLineExtensions(singleLine, () => options.onSubmit?.(view.state.doc.toString().split("\n").join(eol())));
+    singleLineExtensions(singleLine, () => options.onSubmit?.(toValue(view.state.doc)));
 
   // Variáveis com escopo primeiro; as `variableKeys` que elas não cobrem entram só como completion.
   const variableEntries = (): VariableEntry[] => [
@@ -876,7 +880,21 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
   const reconfigureCompletion = (): void => {
     view.dispatch({ effects: completion.reconfigure(completionExtension()) });
   };
+  const reconfigureMarks = (): void => {
+    view.dispatch({ effects: variableMarks.reconfigure(marksExtension()) });
+  };
+  // O texto que o app grava não volta para ele em `onChange`.
+  const silently = (change: () => void): void => {
+    applying = true;
+    try {
+      change();
+    } finally {
+      applying = false;
+    }
+  };
   const eol = (): "\n" | "\r\n" => ((lineEnding === "auto" ? detected : lineEnding) === "crlf" ? "\r\n" : "\n");
+  // Texto como o app recebe, no fim de linha em vigor.
+  const toValue = (doc: EditorState["doc"]): string => doc.toString().split("\n").join(eol());
   // Texto como o documento guarda: sempre LF e, em `singleLine`, sem quebras.
   const toDoc = (value: string): string => {
     const text = normalizeNewlines(value);
@@ -963,7 +981,7 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
       variableMarks.of(marksExtension()),
       lineMode.of(lineModeExtension()),
       EditorView.updateListener.of((update) => {
-        if (update.docChanged && !applying) options.onChange?.(update.state.doc.toString().split("\n").join(eol()));
+        if (update.docChanged && !applying) options.onChange?.(toValue(update.state.doc));
       }),
       // As do app vêm por último: na mesma precedência, keymaps, calhas e linguagem da lib vêm antes, e quem precisa
       // passar à frente usa `Prec`.
@@ -987,17 +1005,14 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
 
   return {
     view,
-    getValue: () => view.state.doc.toString().split("\n").join(eol()),
+    getValue: () => toValue(view.state.doc),
     setValue: (value) => {
       detected = detectLineEnding(value);
       const text = toDoc(value);
       if (text === view.state.doc.toString()) return;
-      applying = true;
-      try {
-        view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, selection: { anchor: 0 } });
-      } finally {
-        applying = false;
-      }
+      silently(() =>
+        view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, selection: { anchor: 0 } })
+      );
     },
     setLanguage: (next) => {
       currentLanguage = next;
@@ -1060,16 +1075,16 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
       variableKeys = keys;
       reconfigureCompletion();
       // As chaves só completam, mas contam como conhecidas para a marcação das desconhecidas.
-      view.dispatch({ effects: variableMarks.reconfigure(marksExtension()) });
+      reconfigureMarks();
     },
     setVariables: (next) => {
       variables = normalizeVariables(next);
       reconfigureCompletion();
-      view.dispatch({ effects: variableMarks.reconfigure(marksExtension()) });
+      reconfigureMarks();
     },
     setMarkUnknownVariables: (on) => {
       markUnknown = on;
-      view.dispatch({ effects: variableMarks.reconfigure(marksExtension()) });
+      reconfigureMarks();
     },
     setSingleLine: (on) => {
       if (on === singleLine) return;
@@ -1089,12 +1104,7 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
       // O filtro só age nas próximas edições: o texto que já estava junta aqui, como um `setValue`.
       const text = view.state.doc.toString();
       if (!on || !text.includes("\n")) return;
-      applying = true;
-      try {
-        view.dispatch({ changes: { from: 0, to: text.length, insert: toDoc(text) } });
-      } finally {
-        applying = false;
-      }
+      silently(() => view.dispatch({ changes: { from: 0, to: text.length, insert: toDoc(text) } }));
     },
     setSize: (size) => applySize(normalizeSize(size)),
     setCompletions: (items) => {

@@ -1,6 +1,13 @@
 import type { EditorView } from "@codemirror/view";
-import { ARK_SIZE_CSS, type ArkSize, type ArkThemeSelected, observeColorScheme } from "@tooark/tokens";
-import { type ArkCodeEditorInstance, boundaryText, createCodeEditor, lineEndingOf } from "../engine";
+import { type ArkSize, type ArkThemeSelected, observeColorScheme } from "@tooark/tokens";
+import {
+  type ArkCodeEditorInstance,
+  boundaryText,
+  createCodeEditor,
+  lineEndingOf,
+  MAX_INDENT,
+  normalizeSize
+} from "../engine";
 import { ensureHostStyles } from "../host-styles";
 import type {
   ArkCodeCompletion,
@@ -171,8 +178,7 @@ export class ArkCodeEditor extends HTMLElementBase {
 
   /** Escala da fonte e do recuo; em `single-line`, também a altura (atributo `size`). Padrão: "md". */
   get size(): ArkSize {
-    const value = (this.getAttribute("size") || "md").toLowerCase();
-    return Object.keys(ARK_SIZE_CSS).includes(value) ? (value as ArkSize) : "md";
+    return normalizeSize(this.getAttribute("size")?.toLowerCase());
   }
 
   set size(value: ArkSize | null | undefined) {
@@ -233,10 +239,10 @@ export class ArkCodeEditor extends HTMLElementBase {
     reflectAttr(this, "indent-style", value);
   }
 
-  /** Espaços por nível, ou largura da tabulação (atributo `indent-size`). Padrão: 2. */
+  /** Espaços por nível, ou largura da tabulação (atributo `indent-size`), de 1 a 16. Padrão: 2. */
   get indentSize(): number {
     const raw = Number(this.getAttribute("indent-size"));
-    return this.hasAttribute("indent-size") && Number.isInteger(raw) && raw >= 1 && raw <= 16 ? raw : 2;
+    return Number.isInteger(raw) && raw >= 1 && raw <= MAX_INDENT ? raw : 2;
   }
 
   set indentSize(value: number | null | undefined) {
