@@ -129,7 +129,7 @@ const BUTTON: Record<string, Doc> = {
   },
   "status-label": {
     description:
-      "Texto anunciado ao leitor de tela quando `status` vira `success` ou `error`; o `status` com que o botão é montado não é anunciado.",
+      "Texto anunciado ao leitor de tela quando `status` vira `success` ou `error`; sem ele, nada é dito. O `status` com que o botão é montado não é anunciado.",
     type: "string"
   },
   "text-color": { description: "Cor CSS do texto, com `color`.", type: "color" },
@@ -1060,7 +1060,8 @@ export const EVENTS: Record<string, Record<string, Doc>> = {
   "ark-clock": { "ark-change": "Hora escolhida (`detail: { value }`, `HH:mm:ss`)." },
   "ark-scheduler": {
     "ark-event-click": "Clique num evento (`detail: { event, id }`).",
-    "ark-slot-click": "Clique numa faixa vazia (`detail: { start, end, allDay }`).",
+    "ark-slot-click":
+      "Clique numa faixa vazia (`detail: { start, end, allDay }`); na semana e no dia, só pelo ponteiro.",
     "ark-view-change": "Vista trocada (`detail: { view }`).",
     "ark-range-change": "Intervalo visível mudou (`detail: { start, end, view }`)."
   },
@@ -1228,7 +1229,7 @@ export const PROPS: Record<string, Record<string, Doc>> = {
     isPlaying: "Avanço automático em curso (só leitura).",
     "previous()": "Vai para o passo anterior.",
     "next()": "Vai para o próximo passo.",
-    "play()": "Retoma o avanço automático.",
+    "play()": "Retoma o avanço automático; no último passo, recomeça do primeiro.",
     "pause()": "Pausa o avanço automático."
   },
   "ark-step": { "focus()": "Foca o botão do passo." },

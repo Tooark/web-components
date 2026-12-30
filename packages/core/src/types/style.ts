@@ -128,7 +128,7 @@ export type ArkButtonStyleOptions = {
   loading?: boolean;
   /** Feedback do resultado: "success" ou "error" trocam o glifo (loading vence). Padrão: "idle". */
   status?: ArkButtonStatus;
-  /** Texto anunciado ao leitor de tela (announce do core) quando status vira success ou error. */
+  /** Texto anunciado ao leitor de tela (announce do core) quando status vira success ou error. Sem ele, nada é dito. */
   statusLabel?: string;
   /** Botão quadrado, com min-width igual ao token de tamanho. */
   iconOnly?: boolean;
