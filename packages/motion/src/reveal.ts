@@ -1,6 +1,6 @@
 import { prefersReducedMotion } from "@tooark/core";
 import { resolveTargets } from "./internal";
-import { arkStaggerEnter } from "./stagger";
+import { enter } from "./stagger";
 import type { ArkMotionTargets, ArkRevealOptions } from "./types";
 
 /** Fração da área visível que o pedaço pedido em `amount` pode ocupar antes de o alvo contar como alto. */
@@ -47,6 +47,10 @@ export function arkReveal(targets: ArkMotionTargets, options: ArkRevealOptions =
   const fraction = amount === "all" ? 1 : amount === "some" ? 0 : amount;
   const shown = new Set<Element>();
   const areas = new Map<Element, Element[]>();
+  // Com `once: false`, a entrada em curso de cada alvo. Ela o desloca: medido no meio dela, ele parece sair e voltar, e
+  // piscava sem parar perto do ponto de entrada. Até ela acabar, o observador não decide nada sobre ele.
+  const entering = new Map<Element, object>();
+  let stopped = false;
 
   // O pedaço pedido apareceu. Num alvo alto ele pode nunca caber na tela, ou na área que rola em volta, e o alvo ficaria
   // escondido para sempre: aí basta ele ocupar metade dessa área. Depois de entrar, só sai quando some de vista.
@@ -63,17 +67,31 @@ export function arkReveal(targets: ArkMotionTargets, options: ArkRevealOptions =
     return shown.has(el) || entry.intersectionRect.height >= room * TALL_ENTER_FRACTION;
   };
 
+  const reveal = (el: HTMLElement): void => {
+    shown.add(el);
+    el.style.opacity = "";
+    const entrance = {};
+    // Com o alvo no lugar, observar de novo traz a medida que vale, e o que saiu durante a entrada é escondido.
+    const settle = (): void => {
+      if (entering.get(el) !== entrance) return;
+      entering.delete(el);
+      if (stopped) return;
+      observer.unobserve(el);
+      observer.observe(el);
+    };
+    if (once) observer.unobserve(el);
+    else entering.set(el, entrance);
+    void enter([el], { ...options, interval: 0 }, settle).then(settle);
+  };
+
   const observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
         const el = entry.target as HTMLElement;
         const seen = isSeen(entry);
-        if (seen === shown.has(el)) continue;
+        if (entering.has(el) || seen === shown.has(el)) continue;
         if (seen) {
-          shown.add(el);
-          el.style.opacity = "";
-          void arkStaggerEnter([el], { ...options, interval: 0 });
-          if (once) observer.unobserve(el);
+          reveal(el);
         } else {
           // Saiu da viewport: re-esconde para animar de novo.
           shown.delete(el);
@@ -90,5 +108,8 @@ export function arkReveal(targets: ArkMotionTargets, options: ArkRevealOptions =
     observer.observe(el);
   }
 
-  return () => observer.disconnect();
+  return () => {
+    stopped = true;
+    observer.disconnect();
+  };
 }

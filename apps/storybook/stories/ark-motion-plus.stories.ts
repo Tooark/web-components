@@ -761,6 +761,76 @@ export const RevealTallBlockInScrollArea = {
   }
 };
 
+// A entrada desloca o bloco, e com `once: false` o observador via nisso uma saída: perto do ponto de entrada o bloco
+// piscava sem parar. E o que saía de vista no meio da entrada terminava à mostra, e não entrava de novo na volta.
+export const RevealLeavesMidEntrance = {
+  // Cena de teste: fica fora da Docs (o conteúdo só existe durante o play), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  parameters: { layout: "fullscreen" },
+  render: (): HTMLElement => {
+    const page = document.createElement("div");
+    for (const name of ["que sai", "na borda", "por um fio"]) {
+      const spacer = document.createElement("div");
+      spacer.style.height = "150vh";
+      page.append(spacer, createCard(name, 200));
+    }
+    const rest = document.createElement("div");
+    rest.style.height = "150vh";
+    page.append(rest);
+    return page;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [leaving, edge, sliver] = Array.from(canvasElement.querySelectorAll<HTMLElement>(".rounded-xl"));
+    const opacity = (el: HTMLElement): number => Number(getComputedStyle(el).opacity);
+    // Quantos pixels do alvo ficam à vista, no pé da tela.
+    const show = (el: HTMLElement, pixels: number): void => {
+      window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight + pixels);
+    };
+    const stops = [arkReveal(leaving, { once: false, duration: 600 })];
+
+    for (const round of ["primeira", "segunda"]) {
+      show(leaving, 300);
+      expect(await seenInMotion(() => opacity(leaving) > 0 && opacity(leaving) < 1), `${round} entrada`).toBe(true);
+      window.scrollTo(0, 0);
+      expect(leaving.getAnimations(), `${round} entrada: saiu antes do fim dela`).not.toHaveLength(0);
+      await waitFor(() => expect(leaving.getAnimations()).toHaveLength(0));
+      await waitFor(() => expect(leaving.style.opacity).toBe("0"));
+      await tick(100);
+      expect(opacity(leaving)).toBe(0);
+      expect(getComputedStyle(leaving).transform).toBe("none");
+    }
+    // Quem sai e volta durante a mesma entrada fica à mostra.
+    show(leaving, 300);
+    await seenInMotion(() => opacity(leaving) > 0 && opacity(leaving) < 1);
+    window.scrollTo(0, 0);
+    await nextFrame();
+    show(leaving, 300);
+    await settled(leaving);
+
+    // Parado com 24 dos 80 pixels à vista, 25% dele mais um pouco; e com 6, para quem pede qualquer pedaço.
+    stops.push(arkReveal(edge, { once: false }), arkReveal(sliver, { once: false, amount: "some" }));
+    for (const [el, pixels] of [
+      [edge, 24],
+      [sliver, 6]
+    ] as const) {
+      show(el, pixels);
+      await settled(el);
+      let changes = 0;
+      const watcher = new MutationObserver((records) => {
+        changes += records.length;
+      });
+      watcher.observe(el, { attributes: true, attributeFilter: ["style"] });
+      await tick(500);
+      watcher.disconnect();
+      expect(changes, `${el.textContent}: parado`).toBe(0);
+      expect(opacity(el)).toBe(1);
+    }
+
+    for (const stop of stops) stop();
+    window.scrollTo(0, 0);
+  }
+};
+
 // Com uma curva ou uma duração que a lib Motion não conhece a lista aparecia, mas a promessa não terminava, e o código
 // depois do `await` nunca rodava.
 export const UnknownOptionsStillFinish = {
