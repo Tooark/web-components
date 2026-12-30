@@ -10,10 +10,12 @@ ark-wysiwyg-editor:where(:not([hidden]), [hidden="until-found"]),
 ark-wysiwyg-viewer:where(:not([hidden]), [hidden="until-found"]) {
   display: block;
 }
-/* Item de flex ou de grade nao encolhe abaixo da maior palavra, e um link comprido faria a pagina rolar de lado. Numa
-   camada e sem peso, para uma classe do app com min-width continuar valendo. */
+/* Item de flex ou de grade nao encolhe abaixo da maior palavra, e um link comprido faria a pagina rolar de lado. A
+   letra minima do que se digita e o app que define: o Safari do iPhone amplia a pagina ao focar um campo com letra
+   menor que 16 px. Numa camada e sem peso, para uma regra do app sobre o mesmo continuar valendo. */
 @layer base {
   :where(ark-wysiwyg-editor, ark-wysiwyg-viewer) { min-width: 0; }
+  :where(ark-wysiwyg-editor .ProseMirror) { font-size: max(1em, var(--ark-field-font-min, 0px)); }
 }
 .ark-wysiwyg {
   display: flex;
@@ -111,7 +113,7 @@ ark-wysiwyg-viewer:where(:not([hidden]), [hidden="until-found"]) {
   background: #ffffff;
   color: inherit;
   font: inherit;
-  font-size: 13px;
+  font-size: max(13px, var(--ark-field-font-min, 0px));
   cursor: pointer;
 }
 .ark-wysiwyg__select:focus-visible { outline: 2px solid #6366f1; outline-offset: 1px; }
@@ -181,7 +183,7 @@ ark-wysiwyg-viewer:where(:not([hidden]), [hidden="until-found"]) {
   background: #ffffff;
   color: inherit;
   font: inherit;
-  font-size: 13px;
+  font-size: max(13px, var(--ark-field-font-min, 0px));
 }
 .ark-wysiwyg__input:focus-visible { outline: 2px solid #6366f1; outline-offset: 1px; }
 .ark-wysiwyg__input[aria-invalid="true"] { border-color: #dc2626; }

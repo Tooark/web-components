@@ -50,7 +50,15 @@ export const DependenciesFirst = {
       if (original) Object.defineProperty(window, "customElements", original);
       else delete (window as unknown as { customElements?: unknown }).customElements;
     }
-    await expect(defined).toEqual(["ark-input", "ark-calendar", "ark-clock", "ark-datepicker", "ark-tab", "ark-tabs"]);
+    await expect(defined).toEqual([
+      "ark-input",
+      "ark-calendar",
+      "ark-clock",
+      "ark-button",
+      "ark-datepicker",
+      "ark-tab",
+      "ark-tabs"
+    ]);
     await expect(window.customElements.get("ark-button")).toBeDefined();
   }
 };

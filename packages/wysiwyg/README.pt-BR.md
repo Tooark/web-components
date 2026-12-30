@@ -83,6 +83,16 @@ Escolha os grupos da toolbar por instância com `toolbar` e, para ligar imagens 
   }
   ```
 
+- No iPhone: o Safari amplia a página quando um campo com letra menor que 16 px recebe o foco. `--ark-field-font-min` define a menor letra do texto, do seletor de estilo, do campo do link e de todos os campos do `@tooark/web-components`:
+
+  ```css
+  @media (pointer: coarse) {
+    :root {
+      --ark-field-font-min: 16px;
+    }
+  }
+  ```
+
 - Teclado: numa lista, o Tab recua o item e o Shift+Tab o tira dela, e o Tab no começo do parágrafo logo depois de uma lista o puxa para dentro. Sem mais o que mudar, os dois levam o foco adiante, como no resto do texto. A WCAG 2.1.2 pede que a pessoa seja avisada de como sair de um campo que fica com o Tab: se o seu texto tem listas, diga isso perto do editor.
 
 ### `ark-wysiwyg-viewer`

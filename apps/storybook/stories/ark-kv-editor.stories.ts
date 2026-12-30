@@ -174,6 +174,195 @@ export const WithTypesAndSecret = {
   }
 };
 
+/** Os controles de cada linha, na ordem do DOM: a parte e a caixa na tela. */
+const rowsOf = (editor: HTMLElement): Array<Array<[part: string, box: DOMRect]>> =>
+  Array.from(editor.querySelectorAll('[data-ark="kv-editor-row"]'), (row) =>
+    Array.from(row.children, (child) => [
+      (child.getAttribute("data-ark") ?? child.localName).replace("kv-editor-", ""),
+      child.getBoundingClientRect()
+    ])
+  );
+
+// Numa lista estreita `stack-rows` dá a cada campo a linha toda; sem ele, com as quatro colunas, sobrava uma letra ou
+// duas de cada um. A largura que conta é a da lista, e não a da janela: vale também num painel ou numa gaveta.
+export const StackedRows = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`stack-rows` empilha os campos de cada linha quando a lista é estreita demais para eles lado a lado, como num celular ou num painel lateral. O limite sai das colunas ligadas, e onde os campos cabem a linha é a de sempre."
+      }
+    }
+  },
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-wrap items-start gap-6";
+    for (const width of ["20.5rem", "56rem"]) {
+      const editor = createEditor(ENV_ARGS, ENV_ROWS.slice(0, 3));
+      editor.style.width = width;
+      editor.setAttribute("stack-rows", "");
+      wrap.append(editor);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [narrow, wide] = Array.from(canvasElement.querySelectorAll<EditorEl>("ark-kv-editor"));
+    // Lado a lado, como sem o atributo.
+    const before = rowsOf(wide).map((row) => row.map(([, box]) => [box.left, box.top, box.width, box.height]));
+    wide.removeAttribute("stack-rows");
+    await expect(rowsOf(wide).map((row) => row.map(([, box]) => [box.left, box.top, box.width, box.height]))).toEqual(
+      before
+    );
+
+    for (const row of rowsOf(narrow)) {
+      await expect(row.map(([part]) => part)).toEqual([
+        "enabled",
+        "key",
+        "value",
+        "secret",
+        "type",
+        "description",
+        "delete"
+      ]);
+      const [enabled, key, value, secret, type, description, remove] = row.map(([, box]) => box);
+      const middle = (box: DOMRect): number => Math.round(box.top + box.height / 2);
+      // Quatro linhas: a chave ao lado da caixa, o valor com o cadeado, o tipo, e a descrição com o de remover.
+      await expect(middle(enabled)).toBe(middle(key));
+      await expect(middle(secret)).toBe(middle(value));
+      await expect(middle(remove)).toBe(middle(description));
+      for (const [above, below] of [
+        [key, value],
+        [value, type],
+        [type, description]
+      ]) {
+        await expect(below.top).toBeGreaterThanOrEqual(above.bottom);
+        await expect(Math.round(below.left)).toBe(Math.round(above.left));
+      }
+      await expect(Math.round(type.right)).toBe(Math.round(key.right));
+      await expect(Math.round(description.right)).toBe(Math.round(value.right));
+      for (const field of [key, value, type, description]) await expect(field.width).toBeGreaterThan(200);
+    }
+
+    // O Tab segue a ordem da tela, que é a do DOM.
+    narrow.querySelector<HTMLElement>('[data-ark="kv-editor-key"] input')?.focus();
+    const stops: Array<string | null | undefined> = [];
+    for (let i = 0; i < 5; i++) {
+      await userEvent.tab();
+      stops.push(document.activeElement?.closest('[data-ark^="kv-editor-"]')?.getAttribute("data-ark"));
+    }
+    await expect(stops).toEqual(
+      ["value", "secret", "type", "description", "delete"].map((part) => `kv-editor-${part}`)
+    );
+  }
+};
+
+/** As colunas ligadas, o limite em rem da largura da lista e as linhas de tela de cada par empilhado. */
+const STACKS = [
+  ["", 28, 2],
+  ["secret", 30, 2],
+  ["types", 34, 3],
+  ["secret types", 36, 3],
+  ["description", 38, 3],
+  ["secret description", 40, 3],
+  ["types description", 44, 4],
+  ["secret types description", 46, 4]
+] as const;
+
+function setColumns(editor: EditorEl, columns: string): void {
+  editor.toggleAttribute("secret", columns.includes("secret"));
+  editor.toggleAttribute("description", columns.includes("description"));
+  editor.types = columns.includes("types") ? ["string", "number", "url"] : [];
+}
+
+/** Quantas linhas de tela a primeira linha do editor ocupa. */
+const linesOf = (editor: HTMLElement): number =>
+  new Set(rowsOf(editor)[0].map(([, box]) => Math.round(box.top + box.height / 2))).size;
+
+// Cada combinação de colunas tem o próprio limite: um pouco abaixo dele a linha se empilha, e um pouco acima os campos
+// ainda ficam lado a lado, com 10rem ou mais. Uma célula do app no lugar do campo de valor segue a mesma regra.
+export const StackedRowsLimits = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const editor = createEditor({ lang: "pt", size: "sm" }, ENV_ROWS.slice(0, 1));
+    editor.setAttribute("stack-rows", "");
+    return editor;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-kv-editor") as EditorEl;
+    const widths = (): number[] =>
+      rowsOf(editor)[0]
+        .filter(([part]) => ["key", "value", "description"].includes(part))
+        .map(([, box]) => box.width);
+    // A borda do editor fica fora da lista, que é quem conta.
+    const listWidth = (rem: number): void => {
+      editor.style.width = `calc(${rem}rem + 2px)`;
+    };
+    const problems: string[] = [];
+    for (const app of [false, true]) {
+      editor.valueField = app ? () => document.createElement("ark-textarea") : null;
+      for (const [columns, limit, stacked] of STACKS) {
+        setColumns(editor, columns);
+        const name = `${columns || "nenhuma"}${app ? " (campo do app)" : ""}`;
+        listWidth(limit - 0.5);
+        if (linesOf(editor) !== stacked) problems.push(`${name}: ${linesOf(editor)} linhas abaixo de ${limit}rem`);
+        listWidth(limit + 0.5);
+        if (linesOf(editor) !== 1) problems.push(`${name}: ${linesOf(editor)} linhas acima de ${limit}rem`);
+        const narrowest = Math.min(...widths());
+        if (narrowest < 160) problems.push(`${name}: campo de ${narrowest}px acima de ${limit}rem`);
+        // Na largura de um celular nada sai da lista, e cada campo tem ao menos metade dela.
+        listWidth(18);
+        const list = (editor.querySelector('[data-ark="kv-editor-list"]') as HTMLElement).getBoundingClientRect();
+        for (const [part, box] of rowsOf(editor)[0]) {
+          if (box.right > list.right || box.left < list.left) problems.push(`${name}: ${part} fora da lista`);
+        }
+        if (Math.min(...widths()) < list.width / 2) problems.push(`${name}: ${widths()} em ${list.width}px`);
+      }
+    }
+    await expect(problems).toEqual([]);
+  }
+};
+
+// A lista que se empilha é um contêiner, que não mede o que tem dentro. Onde a largura sai do conteúdo ela fica com a
+// que teria sem o atributo, e num celular, dentro de uma grade ou de um flex, cabe na tela.
+export const StackedRowsInAnyLayout = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const editor = createEditor({ lang: "pt" }, ENV_ROWS.slice(0, 1));
+    editor.style.width = "";
+    const item = document.createElement("div");
+    item.append(editor);
+    const frame = document.createElement("div");
+    frame.append(item);
+    return frame;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-kv-editor") as EditorEl;
+    const frame = canvasElement.firstElementChild as HTMLElement;
+    const problems: string[] = [];
+    for (const layout of ["display: flex", "display: grid", "display: grid; justify-items: start"]) {
+      for (const [columns] of STACKS) {
+        setColumns(editor, columns);
+        const name = `${layout}, ${columns || "nenhuma"}`;
+        frame.style.cssText = `${layout}; width: 1400px`;
+        editor.removeAttribute("stack-rows");
+        const natural = editor.getBoundingClientRect().width;
+        editor.setAttribute("stack-rows", "");
+        const { width } = editor.getBoundingClientRect();
+        // As letras e os botões de cada motor mudam um pouco a largura natural.
+        if (Math.abs(width - natural) > 64) problems.push(`${name}: ${width}px, e ${natural}px sem o atributo`);
+        if (linesOf(editor) !== 1) problems.push(`${name}: ${linesOf(editor)} linhas em ${width}px`);
+
+        frame.style.width = "328px";
+        if (frame.scrollWidth > 328) problems.push(`${name}: ${frame.scrollWidth}px numa tela de 328px`);
+        if (linesOf(editor) === 1) problems.push(`${name}: lado a lado numa tela de 328px`);
+      }
+    }
+    await expect(problems).toEqual([]);
+  }
+};
+
 // Só o cadeado, sem tipos nem descrição: o caso de uma lista de credenciais.
 export const SecretOnly = {
   render: () =>

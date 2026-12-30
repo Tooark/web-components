@@ -1,4 +1,12 @@
-import type { ArkKvBulkFormat, ArkKvRow, ArkKvValueField, ArkLang, ArkSize, ArkTheme } from "@tooark/core";
+import type {
+  ArkAutocapitalize,
+  ArkKvBulkFormat,
+  ArkKvRow,
+  ArkKvValueField,
+  ArkLang,
+  ArkSize,
+  ArkTheme
+} from "@tooark/core";
 import { ArkKvEditor as ArkKvEditorElement } from "@tooark/web-components";
 import { defineComponent, h, onBeforeUnmount, onMounted, type PropType, ref, watch } from "vue";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
@@ -19,6 +27,11 @@ export const ArkKvEditor = defineComponent({
     keyPlaceholder: { type: String, default: undefined },
     valuePlaceholder: { type: String, default: undefined },
     descriptionPlaceholder: { type: String, default: undefined },
+    /** Maiúscula e correção automáticas do teclado nos campos de chave e valor. */
+    autocapitalize: { type: String as PropType<ArkAutocapitalize>, default: undefined },
+    autocorrect: { type: String as PropType<"on" | "off">, default: undefined },
+    /** Numa lista estreita os campos de cada linha se empilham, em vez de encolher. */
+    stackRows: { type: Boolean, default: false },
     readonly: { type: Boolean, default: false },
     /** Cria a célula de valor de cada linha no lugar do ark-input; linhas secretas mantêm o campo de senha. */
     valueField: { type: Function as PropType<ArkKvValueField>, default: undefined },
@@ -72,6 +85,9 @@ export const ArkKvEditor = defineComponent({
         "key-placeholder": props.keyPlaceholder,
         "value-placeholder": props.valuePlaceholder,
         "description-placeholder": props.descriptionPlaceholder,
+        autocapitalize: props.autocapitalize,
+        autocorrect: props.autocorrect,
+        "stack-rows": props.stackRows ? "" : undefined,
         readonly: props.readonly ? "" : undefined,
         size: props.size,
         theme: props.theme,

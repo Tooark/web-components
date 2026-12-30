@@ -7,6 +7,7 @@ import {
   resolveLocale
 } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { CORRECTION_ATTRS, mirrorAttrs } from "./input-attrs";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
@@ -71,8 +72,8 @@ let arkInputIdCounter = 0;
  * campo — nada é movido, e o recuo do texto segue a largura deles. Com
  * `reveal` num campo de senha, o componente cria um botão de mostrar/ocultar
  * na ponta direita; enviar ou limpar o formulário esconde a senha de novo.
- * Atributos nativos como `maxlength` ou `inputmode` são espelhados no <input>
- * sem interpretação.
+ * Atributos nativos como `maxlength` ou `enterkeyhint` são espelhados no
+ * <input> sem interpretação.
  */
 export class ArkInput extends HTMLElementBase {
   static readonly tagName = "ark-input";
@@ -92,8 +93,6 @@ export class ArkInput extends HTMLElementBase {
   private revealed = false;
   /** Formulário ouvido enquanto a senha está à mostra. */
   private watchedForm: HTMLFormElement | null = null;
-  /** O que o app tinha no <input> e a senha à mostra substitui; `null` com ela escondida. */
-  private hiddenAttrs: Record<string, string | null> | null = null;
   /** Prefixo e sufixo que o `affixObserver` mede. */
   private affixes: Record<"prefix" | "suffix", Element | null> = { prefix: null, suffix: null };
   private affixObserver: ResizeObserver | null = null;
@@ -114,6 +113,8 @@ export class ArkInput extends HTMLElementBase {
       "error-message",
       "disabled",
       "required",
+      "enterkeyhint",
+      ...CORRECTION_ATTRS,
       "readonly",
       "reveal",
       "lang",
@@ -301,20 +302,10 @@ export class ArkInput extends HTMLElementBase {
   }
 
   // À mostra, a senha está num campo de texto comum: a correção automática do navegador passaria a mexer nela. Ao
-  // esconder volta o que o app tinha no <input> (o `spellcheck` do host volta pelo espelho dos atributos).
+  // esconder volta o que o host ou o app tinha no <input> (o `spellcheck` do host volta pelo espelho dos atributos).
   private syncRevealed(input: HTMLInputElement): void {
-    if (this.revealed) {
-      this.hiddenAttrs ??= {
-        autocorrect: input.getAttribute("autocorrect"),
-        autocapitalize: input.getAttribute("autocapitalize")
-      };
-      input.setAttribute("autocorrect", "off");
-      input.setAttribute("autocapitalize", "off");
-      input.setAttribute("spellcheck", "false");
-    } else if (this.hiddenAttrs) {
-      for (const [name, value] of Object.entries(this.hiddenAttrs)) reflectAttr(input, name, value);
-      this.hiddenAttrs = null;
-    }
+    mirrorAttrs(this, input, CORRECTION_ATTRS, this.revealed ? "off" : null);
+    if (this.revealed) input.setAttribute("spellcheck", "false");
     this.watchForm(this.revealed ? input.form : null);
   }
 
@@ -370,6 +361,7 @@ export class ArkInput extends HTMLElementBase {
         this.inputEl.setAttribute(name, value);
       }
     }
+    mirrorAttrs(this, this.inputEl, ["enterkeyhint"]);
     this.syncRevealed(this.inputEl);
 
     // Altura do campo pelo token --ark-size-* (min-height), igual ao ark-button. `pad` é o recuo mínimo do texto numa
@@ -387,7 +379,7 @@ export class ArkInput extends HTMLElementBase {
       }
     > = {
       xs: {
-        input: "ark:min-h-(--ark-size-xs) ark:px-2 ark:py-0.5 ark:text-xs",
+        input: "ark:min-h-(--ark-size-xs) ark:px-2 ark:py-0.5 ark:field-text-xs",
         label: "ark:text-2xs",
         pad: { text: 2, affix: 7, reveal: 8, both: 12 },
         gap: "0.25rem",
@@ -395,7 +387,7 @@ export class ArkInput extends HTMLElementBase {
         revealOffset: "2rem"
       },
       sm: {
-        input: "ark:min-h-(--ark-size-sm) ark:px-2.5 ark:py-1 ark:text-xs",
+        input: "ark:min-h-(--ark-size-sm) ark:px-2.5 ark:py-1 ark:field-text-xs",
         label: "ark:text-2xs",
         pad: { text: 2.5, affix: 8, reveal: 8, both: 14 },
         gap: "0.25rem",
@@ -403,7 +395,7 @@ export class ArkInput extends HTMLElementBase {
         revealOffset: "2rem"
       },
       md: {
-        input: "ark:min-h-(--ark-size-md) ark:px-3 ark:py-1.5 ark:text-sm",
+        input: "ark:min-h-(--ark-size-md) ark:px-3 ark:py-1.5 ark:field-text-sm",
         label: "ark:text-xs",
         pad: { text: 3, affix: 9, reveal: 9, both: 16 },
         gap: "0.5rem",
@@ -411,7 +403,7 @@ export class ArkInput extends HTMLElementBase {
         revealOffset: "2.25rem"
       },
       lg: {
-        input: "ark:min-h-(--ark-size-lg) ark:px-4 ark:py-2 ark:text-base",
+        input: "ark:min-h-(--ark-size-lg) ark:px-4 ark:py-2 ark:field-text-base",
         label: "ark:text-sm",
         pad: { text: 4, affix: 10, reveal: 10, both: 20 },
         gap: "0.5rem",
@@ -419,7 +411,7 @@ export class ArkInput extends HTMLElementBase {
         revealOffset: "2.25rem"
       },
       xl: {
-        input: "ark:min-h-(--ark-size-xl) ark:px-5 ark:py-2.5 ark:text-lg",
+        input: "ark:min-h-(--ark-size-xl) ark:px-5 ark:py-2.5 ark:field-text-lg",
         label: "ark:text-base",
         pad: { text: 5, affix: 12, reveal: 12, both: 24 },
         gap: "0.5rem",

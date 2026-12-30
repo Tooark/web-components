@@ -80,6 +80,8 @@ The stylesheet does not shrink with it: it is one file for every component, abou
 
 Declare the page's `color-scheme` to pick the theme (`light`, `dark` or `light dark` to follow the system); set `theme="light|dark"` on an element to force one side, and `lang="en|pt|es"` on the elements that show text; a tag with a region (`pt-BR`, `es-419`) uses its base language. `locale-json` replaces strings key by key over the language of `lang` (`lang="pt" locale-json='{"close":"Sair"}'`), and `lang="custom"` starts from English. To set the language once for the app, call `setArkLocale("pt-BR")` from `@tooark/core`: every element without its own `lang` follows it, mounted ones included.
 
+On an iPhone, Safari zooms the page in when a field with letters under 16 px gets the focus. One line of your CSS avoids it, `--ark-field-font-min: 16px` in `:root` inside `@media (pointer: coarse)`; it is in the root README, with the other options for [fields on a phone](https://github.com/Tooark/web-components#fields-on-a-phone).
+
 Two cases need a line in your app, both in the [root README](https://github.com/Tooark/web-components#theming-and-design-tokens): a global reset, or the base styles of Tailwind v3, goes into `@layer base.app`, because CSS outside any layer beats the components; and a production build with Vite 8 only honors `theme` on an element with `css: { lightningcss: { exclude: Features.LightDark } }`.
 
 ---

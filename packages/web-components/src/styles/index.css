@@ -38,6 +38,53 @@
 }
 
 /*
+ * A letra do que se digita: a do `size` ou, quando o app define `--ark-field-font-min` e ela é maior, essa. O Safari
+ * do iPhone amplia a página ao focar um campo com letra menor que 16 px. A linha cresce o mesmo tanto que a letra, e
+ * não na proporção dela, para o campo continuar na altura do controle. Sem a variável as duas contas dão o que
+ * `text-*` dá, também num campo com outra letra no CSS do app (`1em` é a letra dele).
+ */
+@utility field-text-xs {
+  --ark-field-font-extra: max(0px, var(--ark-field-font-min, 0px) - var(--ark-text-xs));
+  font-size: max(var(--ark-text-xs), var(--ark-field-font-min, 0px));
+  line-height: calc(
+    1em *
+    var(--ark-text-xs--line-height) -
+    var(--ark-field-font-extra) *
+    (var(--ark-text-xs--line-height) - 1)
+  );
+}
+@utility field-text-sm {
+  --ark-field-font-extra: max(0px, var(--ark-field-font-min, 0px) - var(--ark-text-sm));
+  font-size: max(var(--ark-text-sm), var(--ark-field-font-min, 0px));
+  line-height: calc(
+    1em *
+    var(--ark-text-sm--line-height) -
+    var(--ark-field-font-extra) *
+    (var(--ark-text-sm--line-height) - 1)
+  );
+}
+@utility field-text-base {
+  --ark-field-font-extra: max(0px, var(--ark-field-font-min, 0px) - var(--ark-text-base));
+  font-size: max(var(--ark-text-base), var(--ark-field-font-min, 0px));
+  line-height: calc(
+    1em *
+    var(--ark-text-base--line-height) -
+    var(--ark-field-font-extra) *
+    (var(--ark-text-base--line-height) - 1)
+  );
+}
+@utility field-text-lg {
+  --ark-field-font-extra: max(0px, var(--ark-field-font-min, 0px) - var(--ark-text-lg));
+  font-size: max(var(--ark-text-lg), var(--ark-field-font-min, 0px));
+  line-height: calc(
+    1em *
+    var(--ark-text-lg--line-height) -
+    var(--ark-field-font-extra) *
+    (var(--ark-text-lg--line-height) - 1)
+  );
+}
+
+/*
  * Cores forçadas (o alto contraste do Windows): o navegador apaga as sombras, e o anel de foco da lib é uma sombra
  * (`ring-*`), com o contorno nativo desligado. Quem desliga o contorno o recebe de volta no foco, na cor de destaque do
  * sistema; fora desse modo nada muda. Por dentro onde o anel também é por dentro, e na opção do relógio: ali a caixa

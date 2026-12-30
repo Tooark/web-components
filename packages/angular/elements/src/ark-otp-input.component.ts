@@ -41,8 +41,8 @@ export class ArkOtpInputComponent {
   @Input() value: string | undefined;
   /** Quantidade de caracteres. Padrão: 6. */
   @Input() length: number | undefined;
-  /** Máximo de linhas em que as caixas se distribuem. Padrão: 1. */
-  @Input() rows: number | undefined;
+  /** Máximo de linhas em que as caixas se distribuem; "auto" quebra só onde não cabem. Padrão: 1. */
+  @Input() rows: number | "auto" | undefined;
   @Input() type: ArkOtpType | undefined;
   /** Rótulo visível do campo. */
   @Input() label: string | undefined;

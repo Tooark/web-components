@@ -100,8 +100,9 @@ export class ArkOtpInput extends HTMLElementBase {
     else this.setAttribute("length", String(value));
   }
 
-  /** Máximo de linhas em que as caixas se distribuem (de 1 até `length`). Padrão: 1. */
+  /** Máximo de linhas em que as caixas se distribuem (de 1 até `length`, que é o de "auto"). Padrão: 1. */
   get rows(): number {
+    if (this.wraps()) return this.length;
     const raw = Math.floor(Number(this.getAttribute("rows")));
     return Number.isFinite(raw) && raw >= 1 ? Math.min(raw, this.length) : 1;
   }
@@ -147,6 +148,11 @@ export class ArkOtpInput extends HTMLElementBase {
   private clean(text: string): string {
     const allowed = this.type === "alphanumeric" ? /[^0-9A-Za-z]/g : /\D/g;
     return text.replace(allowed, "").slice(0, this.length);
+  }
+
+  /** `rows="auto"`: as caixas ficam numa linha, e quebram em mais só onde não cabem. */
+  private wraps(): boolean {
+    return (this.getAttribute("rows") || "").trim().toLowerCase() === "auto";
   }
 
   private render(): void {
@@ -294,8 +300,14 @@ export class ArkOtpInput extends HTMLElementBase {
     fieldEl.className = "ark:relative ark:inline-flex";
     // Uma linha: a faixa de sempre. Com `rows`, uma grade de linhas iguais (a última pode ficar mais curta); o número
     // de colunas é do código, então vai inline.
-    const rows = this.rows;
-    boxesEl.className = rows > 1 ? "ark:inline-grid ark:gap-2" : "ark:inline-flex ark:gap-2";
+    const wraps = this.wraps();
+    const rows = wraps ? 1 : this.rows;
+    boxesEl.className =
+      rows > 1
+        ? "ark:inline-grid ark:gap-2"
+        : wraps
+          ? "ark:inline-flex ark:flex-wrap ark:gap-2"
+          : "ark:inline-flex ark:gap-2";
     const columns = rows > 1 ? `repeat(${Math.ceil(length / rows)}, max-content)` : "";
     if (boxesEl.style.gridTemplateColumns !== columns) boxesEl.style.gridTemplateColumns = columns;
     // O campo cobre as caixas, invisível: recebe clique, foco, colagem e o código do SMS; o texto de 1rem evita o zoom do iOS.

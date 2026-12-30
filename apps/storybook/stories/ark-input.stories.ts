@@ -605,6 +605,7 @@ export const PassThroughAttributes = {
   render: () => {
     const el = createInput({ label: "CEP" });
     el.setAttribute("inputmode", "numeric");
+    el.setAttribute("enterkeyhint", "search");
     el.setAttribute("maxlength", "9");
     el.setAttribute("pattern", "[0-9-]*");
     el.setAttribute("autocomplete", "postal-code");
@@ -617,6 +618,7 @@ export const PassThroughAttributes = {
     const input = host.querySelector<HTMLInputElement>('[data-ark="input"]')!;
 
     await expect(input).toHaveAttribute("inputmode", "numeric");
+    await expect(input).toHaveAttribute("enterkeyhint", "search");
     await expect(input).toHaveAttribute("maxlength", "9");
     await expect(input).toHaveAttribute("pattern", "[0-9-]*");
     await expect(input).toHaveAttribute("autocomplete", "postal-code");

@@ -37,6 +37,7 @@ import {
   ArkEmptyComponent,
   ArkFileInputComponent,
   ArkInputComponent,
+  ArkKvEditorComponent,
   ArkMenuComponent,
   ArkMenuGroupComponent,
   ArkMenuItemComponent,
@@ -107,6 +108,7 @@ import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from 
 import { expectOtpWrapper } from "./otp-wrapper";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectOwnChildAttrs } from "./own-child-attrs";
+import { expectPhoneFieldsWrapper } from "./phone-fields-wrapper";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
 import {
   expectRowIntentWrapper,
@@ -1719,6 +1721,61 @@ export const MoreOptInAttributes = {
     const toggles = Array.from(canvasElement.querySelectorAll("ark-toggle"));
     const [short, long, other] = toggles.map((toggle) => Math.round(toggle.getBoundingClientRect().width));
     await expect([short, other]).toEqual([long, long]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class PhoneFieldsHost {
+  options = COMBOBOX_OPTIONS;
+  pairs = [];
+  on = true;
+}
+
+const phoneCorrection = `
+  [autocapitalize]="on ? 'none' : undefined"
+  [autocorrect]="on ? 'off' : undefined"`;
+const phoneKeyboard = `
+  [inputmode]="on ? 'numeric' : undefined"
+  [enterkeyhint]="on ? 'next' : undefined"${phoneCorrection}`;
+
+// O teclado, a câmera, o botão de concluir, o código que quebra em linhas e os pares empilhados pelos wrappers
+// (phone-fields-wrapper.ts).
+export const PhoneFields = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [
+        ArkInputComponent,
+        ArkTextareaComponent,
+        ArkComboboxComponent,
+        ArkDatepickerComponent,
+        ArkFileInputComponent,
+        ArkOtpInputComponent,
+        ArkKvEditorComponent
+      ],
+      template: `
+        <form>
+          <ark-input-wrapper label="Nome" ${phoneKeyboard}></ark-input-wrapper>
+          <ark-textarea-wrapper label="Nota" ${phoneKeyboard}></ark-textarea-wrapper>
+          <ark-combobox-wrapper label="Cidade" [options]="options" ${phoneKeyboard}></ark-combobox-wrapper>
+          <ark-datepicker-wrapper label="Entrega" [input]="true" [doneButton]="on" ${phoneKeyboard}>
+          </ark-datepicker-wrapper>
+          <ark-file-input-wrapper label="Foto" [capture]="on ? 'environment' : undefined"></ark-file-input-wrapper>
+          <ark-otp-input-wrapper label="Código" [rows]="on ? 'auto' : undefined"></ark-otp-input-wrapper>
+          <ark-kv-editor-wrapper [rows]="pairs" [stackRows]="on" ${phoneCorrection}></ark-kv-editor-wrapper>
+        </form>`
+    })(PhoneFieldsHost);
+
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectPhoneFieldsWrapper(canvasElement.lastElementChild as HTMLElement, (on) => {
+      host.on = on;
+      detect();
+    });
+    await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();
   }

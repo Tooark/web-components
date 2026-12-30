@@ -1,4 +1,4 @@
-import type { ArkTextareaResize, ArkTextareaStyleOptions } from "@tooark/core";
+import type { ArkKeyboardOptions, ArkTextareaResize, ArkTextareaStyleOptions } from "@tooark/core";
 import { ArkTextarea as ArkTextareaElement } from "@tooark/web-components";
 import React, { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
@@ -41,7 +41,7 @@ export type ArkTextareaProps = PropsWithChildren<
       className?: string;
       onInput?: (event: Event) => void;
       onChange?: (event: Event) => void;
-    }
+    } & ArkKeyboardOptions
   >
 >;
 

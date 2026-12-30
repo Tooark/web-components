@@ -252,7 +252,9 @@ function chromeTheme(side: ArkThemeSelected): Extension {
         color: v("fg", f.fg),
         border: `1px solid ${v("border", f.border)}`,
         borderRadius: "0.5rem",
-        fontSize: "var(--ark-code-font-size, 0.875rem)",
+        // `--ark-field-font-min` é a letra mínima dos campos, que o app define: o Safari do iPhone amplia a página ao
+        // focar um campo com letra menor que 16 px.
+        fontSize: "max(var(--ark-code-font-size, 0.875rem), var(--ark-field-font-min, 0px))",
         minHeight: "var(--ark-code-min-height, 8rem)",
         // Sem `max-height` a variável não existe e o editor cresce com o conteúdo; com ela o scroller do CodeMirror
         // (overflow-x auto, logo também y) rola por dentro.
@@ -367,6 +369,7 @@ function chromeTheme(side: ArkThemeSelected): Extension {
         fontSize: "0.75rem"
       },
       ".cm-panel.cm-search input": {
+        fontSize: "max(0.75rem, var(--ark-field-font-min, 0px))",
         backgroundColor: v("surface", f.surface),
         color: v("fg", f.fg),
         border: `1px solid ${v("border", f.border)}`,

@@ -9,6 +9,7 @@ import {
   resolveLocale
 } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { mirrorAttrs } from "./input-attrs";
 import { normalizeIntent } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
@@ -87,7 +88,7 @@ type ArkFileInputPalette = {
  * recebe o foco. Com `directory` o campo escolhe uma pasta: o seletor abre em
  * modo pasta, uma pasta solta é lida até o fim, a lista vira um resumo e
  * `change` leva também o caminho de cada arquivo. Sem ele, uma pasta solta é
- * recusada com aviso.
+ * recusada com aviso. `capture` faz o celular abrir a câmera direto.
  */
 export class ArkFileInput extends HTMLElementBase {
   static readonly tagName = "ark-file-input";
@@ -128,6 +129,7 @@ export class ArkFileInput extends HTMLElementBase {
   static get observedAttributes(): string[] {
     return [
       "accept",
+      "capture",
       "strict-accept",
       "max-size",
       "transient",
@@ -857,6 +859,7 @@ export class ArkFileInput extends HTMLElementBase {
     } else {
       this.inputEl.removeAttribute("accept");
     }
+    mirrorAttrs(this, this.inputEl, ["capture"]);
 
     const roundedMap: Record<ArkRounded, string> = {
       none: "ark:rounded-none",

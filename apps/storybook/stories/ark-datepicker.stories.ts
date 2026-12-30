@@ -1038,6 +1038,141 @@ export const TimeOnly = {
   }
 };
 
+/** O botão que fecha o popup com hora; sem `done-button`, ou só com a data, não existe. */
+const doneOf = (picker: HTMLElement): HTMLElement | null => picker.querySelector('[data-ark="datepicker-done"]');
+
+// Com hora o popup não fecha ao escolher, e o jeito de sair era tocar fora dele ou no campo. O botão fecha e devolve o
+// foco ao campo, com o que foi escolhido.
+export const DoneButton = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`done-button` põe no fim do popup com hora um botão que o fecha. Escolher a data e a hora não fecha o popup, e num celular os painéis tomam quase a tela toda, sem sobrar onde tocar fora. Com `mode="date"` não há botão: escolher o dia já fecha.'
+      }
+    }
+  },
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid justify-items-start gap-4";
+    for (const [mode, label, value] of [
+      ["datetime", "Entrega", "2026-08-15T10:30:00"],
+      ["time", "Horário", "10:30:00"],
+      ["date", "Data", "2026-08-15"]
+    ] as const) {
+      const picker = createDatepicker({ input: true, mode, lang: "pt", value });
+      picker.setAttribute("label", label);
+      picker.setAttribute("done-button", "");
+      wrap.append(picker);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [entrega, horario, data] = Array.from(canvasElement.querySelectorAll<Picker>("ark-datepicker"));
+    await expect(doneOf(data)).toBeNull();
+
+    // Escolher o dia e a hora deixa o popup aberto; o botão fecha e devolve o foco, com o valor escolhido.
+    let popup = popupOf(entrega);
+    await userEvent.click(toggleOf(entrega));
+    await userEvent.click(popup.querySelector('[data-date="2026-08-20"]') as HTMLElement);
+    await userEvent.click(popup.querySelector('[data-ark="clock-hours"] button[data-value="9"]') as HTMLElement);
+    await expect(popup.matches(":popover-open")).toBe(true);
+    const done = doneOf(entrega) as HTMLElement;
+    await expect(done).toHaveAccessibleName("Concluir");
+    await userEvent.click(done);
+    await waitFor(() => expect(popup.matches(":popover-open")).toBe(false));
+    await expect(fieldOf(entrega)).toHaveFocus();
+    await expect(entrega.value).toBe("2026-08-20T09:30:00");
+    await expect(fieldOf(entrega)).toHaveValue("20/08/2026 09:30");
+
+    // Pelo teclado ele é a última parada do popup.
+    popup = popupOf(horario);
+    fieldOf(horario).focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() => expect(popup.contains(document.activeElement)).toBe(true));
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect(doneOf(horario)).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(popup.matches(":popover-open")).toBe(false));
+    await expect(fieldOf(horario)).toHaveFocus();
+    await expect(horario.value).toBe("10:30:00");
+
+    // O texto segue o idioma, e a cor e a altura, o campo. O modo e o atributo põem e tiram o botão.
+    horario.setAttribute("lang", "en");
+    horario.setAttribute("intent", "success");
+    horario.setAttribute("size", "lg");
+    await expect(doneOf(horario)).toHaveAccessibleName("Done");
+    await expect(doneOf(horario)).toHaveAttribute("intent", "success");
+    await expect(doneOf(horario)).toHaveAttribute("size", "lg");
+    data.setAttribute("mode", "datetime");
+    await expect(doneOf(data)).not.toBeNull();
+    data.setAttribute("mode", "date");
+    await expect(doneOf(data)).toBeNull();
+    entrega.removeAttribute("done-button");
+    await expect(doneOf(entrega)).toBeNull();
+    await expect(popupOf(entrega).children).toHaveLength(1);
+  }
+};
+
+// Numa tela baixa os cartões rolam e o botão fica preso embaixo, à vista do começo ao fim, sem nada aparecendo abaixo
+// dele; o dia e a hora que recebem o foco pelo teclado param acima dele.
+export const DoneButtonStaysInSight = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  ...inWindow(320, 300),
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "p-4";
+    const picker = createDatepicker({ input: true, lang: "pt", value: "2026-08-01T10:30:00", testid: "entrega" });
+    picker.setAttribute("label", "Entrega");
+    picker.setAttribute("done-button", "");
+    wrap.append(picker);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const picker = canvasElement.querySelector("ark-datepicker") as Picker;
+    const popup = popupOf(picker);
+    const done = doneOf(picker) as HTMLElement;
+    fieldOf(picker).focus();
+    await userEvent.keyboard("{ArrowDown}");
+    const box = await openAndStill(popup);
+    await expect(popup.scrollHeight).toBeGreaterThan(popup.clientHeight);
+    await expect(done).toHaveAttribute("data-testid", "entrega-done");
+
+    const inSight = async (): Promise<void> => {
+      const { top, bottom, left, width, height } = done.getBoundingClientRect();
+      await expect(document.elementFromPoint(left + width / 2, top + height / 2)).toBe(done);
+      // Até 4 px, a folga que o popup deixa para a sombra dos cartões; o que passa disso é o arredondamento da rolagem.
+      await expect(box.bottom - bottom).toBeGreaterThanOrEqual(-0.5);
+      await expect(box.bottom - bottom).toBeLessThan(5);
+    };
+    await inSight();
+    await expect(Math.round(done.getBoundingClientRect().bottom)).toBe(Math.round(box.bottom));
+
+    // O dia 29 e a hora escolhida ficariam atrás do botão. O WebKit rola até o foco um instante depois.
+    const above = (): Promise<void> =>
+      waitFor(() => {
+        const focused = (document.activeElement as HTMLElement).getBoundingClientRect();
+        expect(focused.bottom).toBeLessThanOrEqual(done.getBoundingClientRect().top);
+        expect(focused.top).toBeGreaterThanOrEqual(box.top);
+      });
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
+    await expect(document.activeElement).toHaveAttribute("data-date", "2026-08-29");
+    await above();
+    popup.scrollTop = 0;
+    popup.querySelector<HTMLElement>('ark-clock [tabindex="0"]')?.focus();
+    await above();
+    await inSight();
+
+    popup.scrollTop = popup.scrollHeight;
+    await inSight();
+    await userEvent.click(done);
+    await waitFor(() => expect(popup.matches(":popover-open")).toBe(false));
+    await expect(fieldOf(picker)).toHaveFocus();
+  }
+};
+
 export const TimeWithSeconds = {
   args: { input: true, mode: "time", lang: "pt", seconds: true, stepMinutes: 5 },
   render: Playground.render

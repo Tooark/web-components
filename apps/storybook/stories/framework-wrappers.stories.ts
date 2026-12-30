@@ -178,6 +178,7 @@ import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from 
 import { expectOtpWrapper } from "./otp-wrapper";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
 import { expectOwnChildAttrs } from "./own-child-attrs";
+import { expectPhoneFieldsWrapper } from "./phone-fields-wrapper";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
 import {
   expectRowIntentWrapper,
@@ -3928,6 +3929,97 @@ export const VueMoreOptInAttributes = {
     await nextTick();
     await expect(problems).toEqual([]);
     await expectMoreOptInAttributes(canvasElement, log);
+    app.unmount();
+  }
+};
+
+// O teclado, a câmera, o botão de concluir, o código que quebra em linhas e os pares empilhados pelos wrappers
+// (phone-fields-wrapper.ts).
+export const ReactPhoneFields = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const scene = (on: boolean): ReactNode => {
+      const correction = on ? ({ autocapitalize: "none", autocorrect: "off" } as const) : {};
+      const keyboard = on ? ({ inputmode: "numeric", enterkeyhint: "next", ...correction } as const) : {};
+      return createElement(
+        "form",
+        null,
+        createElement(ReactArkInput, { label: "Nome", ...keyboard }),
+        createElement(ReactArkTextarea, { label: "Nota", ...keyboard }),
+        createElement(ReactArkCombobox, { label: "Cidade", options: COMBOBOX_OPTIONS, ...keyboard }),
+        createElement(ReactArkDatepicker, { label: "Entrega", input: true, doneButton: on, ...keyboard }),
+        createElement(ReactArkFileInput, { label: "Foto", capture: on ? "environment" : undefined }),
+        createElement(ReactArkOtpInput, { label: "Código", rows: on ? "auto" : undefined }),
+        createElement(ReactArkKvEditor, { rows: [], stackRows: on, ...correction })
+      );
+    };
+    render(scene(true));
+    await expect(errors).toEqual([]);
+    await expectPhoneFieldsWrapper(canvasElement.lastElementChild as HTMLElement, (on) => {
+      render(scene(on));
+    });
+
+    // Os nomes do React para as mesmas props, que ele escreve ora como propriedade, ora como atributo: no wrapper e na
+    // tag direta.
+    const names = {
+      inputMode: "numeric",
+      enterKeyHint: "next",
+      autoCapitalize: "none",
+      autoCorrect: "off"
+    } as const;
+    const root = render(
+      createElement(
+        "form",
+        null,
+        createElement(ReactArkInput, { label: "Nome", ...names }),
+        createElement("ark-input", { label: "Nome", ...names }),
+        createElement("ark-input", { label: "Nome", spellcheck: "false" })
+      )
+    );
+    const [wrapper, tag, spelling] = Array.from(canvasElement.querySelectorAll("ark-input"));
+    for (const host of [wrapper, tag]) {
+      const field = host.querySelector("input") as HTMLInputElement;
+      for (const [name, value] of Object.entries(names)) {
+        await waitFor(() => expect([name, field.getAttribute(name)]).toEqual([name, value]));
+      }
+    }
+    await expect(spelling).toHaveAttribute("spellcheck", "false");
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VuePhoneFields = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const on = ref(true);
+    const app = createApp({
+      render: () => {
+        const correction = on.value ? ({ autocapitalize: "none", autocorrect: "off" } as const) : {};
+        const keyboard = on.value ? ({ inputmode: "numeric", enterkeyhint: "next", ...correction } as const) : {};
+        return h("form", [
+          h(VueArkInput, { label: "Nome", ...keyboard }),
+          h(VueArkTextarea, { label: "Nota", ...keyboard }),
+          h(VueArkCombobox, { label: "Cidade", options: COMBOBOX_OPTIONS, ...keyboard }),
+          h(VueArkDatepicker, { label: "Entrega", input: true, doneButton: on.value, ...keyboard }),
+          h(VueArkFileInput, { label: "Foto", capture: on.value ? "environment" : undefined }),
+          h(VueArkOtpInput, { label: "Código", rows: on.value ? "auto" : undefined }),
+          h(VueArkKvEditor, { rows: [], stackRows: on.value, ...correction })
+        ]);
+      }
+    });
+    app.config.warnHandler = (text) => problems.push(text);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expectPhoneFieldsWrapper(host, async (next) => {
+      on.value = next;
+      await nextTick();
+    });
+    await expect(problems).toEqual([]);
     app.unmount();
   }
 };

@@ -323,6 +323,47 @@
     min-width: 0;
   }
 
+  /*
+   * Com stack-rows, numa lista estreita cada campo toma a linha toda, à
+   * direita da caixa de ativar; o que tem um botão logo depois (o cadeado, o
+   * de remover) a divide com ele. A ordem na tela continua a do DOM. As duas
+   * variáveis vêm das classes da linha, que têm o limite de cada combinação de
+   * colunas; numa lista larga elas não existem, e a grade é a de sempre.
+   */
+  ark-kv-editor[stack-rows] [data-ark="kv-editor-row"] > :is([data-ark-field], ark-select) {
+    grid-column: var(--ark-kv-line, auto);
+  }
+  ark-kv-editor[stack-rows] [data-ark="kv-editor-row"] > :is([data-ark-field], ark-select):has(+ ark-button) {
+    grid-column: var(--ark-kv-cell, auto);
+  }
+
+  /*
+   * A lista é um contêiner, e um contêiner não mede o que tem dentro: num flex
+   * ou numa grade sem largura definida o editor ficaria com a do cabeçalho.
+   * Esta faixa sem altura pede a largura que ele tem sem stack-rows, a da chave
+   * e do valor mais a de cada coluna ligada, e aceita qualquer uma menor. O
+   * contain-intrinsic-size não aceita: num celular a lista sairia da tela.
+   */
+  ark-kv-editor[stack-rows]::before {
+    display: grid;
+    grid-template-columns:
+      minmax(0, 32rem) minmax(0, var(--ark-kv-secret, 0rem)) minmax(0, var(--ark-kv-types, 0rem))
+      minmax(0, var(--ark-kv-description, 0rem));
+    content: "";
+  }
+
+  ark-kv-editor[stack-rows][secret] {
+    --ark-kv-secret: 3rem;
+  }
+
+  ark-kv-editor[stack-rows][types]:not([types=""]) {
+    --ark-kv-types: 7rem;
+  }
+
+  ark-kv-editor[stack-rows][description] {
+    --ark-kv-description: 13rem;
+  }
+
   /* ---------- ark-dialog: painel em popover; cabeçalho e rodapé fixos por sticky ---------- */
 
   /*

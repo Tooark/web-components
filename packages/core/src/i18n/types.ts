@@ -42,6 +42,8 @@ export interface ArkLocale {
   chooseTime: string;
   /** Nome do popup do datepicker de data e hora. */
   chooseDateTime: string;
+  /** Botão que fecha o popup do datepicker com hora, onde escolher não fecha (`done-button`). */
+  done: string;
   /** Descrição do campo do datepicker sem dica própria; `{format}` dá lugar ao formato esperado. */
   expectedFormat: string;
   /** O texto digitado no datepicker não é uma data; `{format}` dá lugar ao formato esperado. */

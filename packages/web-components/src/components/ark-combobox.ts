@@ -13,6 +13,7 @@ import {
 } from "@tooark/core";
 import { objectItems } from "./data-items";
 import { HTMLElementBase } from "./html-element-base";
+import { KEYBOARD_ATTRS, mirrorAttrs } from "./input-attrs";
 import { normalizeIntent } from "./intent-colors";
 import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
@@ -36,35 +37,35 @@ const CHECK_SVG = `<svg class="ark:h-4 ark:w-4 ark:shrink-0" viewBox="0 0 20 20"
  */
 const SIZES: Record<ArkSize, { field: string; clearable: string; label: string; button: string; option: string }> = {
   xs: {
-    field: "ark:min-h-(--ark-size-xs) ark:py-0.5 ark:pr-8 ark:pl-2 ark:text-xs",
+    field: "ark:min-h-(--ark-size-xs) ark:py-0.5 ark:pr-8 ark:pl-2 ark:field-text-xs",
     clearable: "ark:pr-14.5",
     label: "ark:text-2xs",
     button: "ark:p-1.75",
     option: "ark:px-2 ark:py-1 ark:text-xs"
   },
   sm: {
-    field: "ark:min-h-(--ark-size-sm) ark:py-1 ark:pr-8 ark:pl-2.5 ark:text-xs",
+    field: "ark:min-h-(--ark-size-sm) ark:py-1 ark:pr-8 ark:pl-2.5 ark:field-text-xs",
     clearable: "ark:pr-14.5",
     label: "ark:text-2xs",
     button: "ark:p-1.75",
     option: "ark:px-2.5 ark:py-1.5 ark:text-xs"
   },
   md: {
-    field: "ark:min-h-(--ark-size-md) ark:py-1.5 ark:pr-9 ark:pl-3 ark:text-sm",
+    field: "ark:min-h-(--ark-size-md) ark:py-1.5 ark:pr-9 ark:pl-3 ark:field-text-sm",
     clearable: "ark:pr-16",
     label: "ark:text-xs",
     button: "ark:p-1.5",
     option: "ark:px-3 ark:py-1.5 ark:text-sm"
   },
   lg: {
-    field: "ark:min-h-(--ark-size-lg) ark:py-2 ark:pr-10 ark:pl-4 ark:text-base",
+    field: "ark:min-h-(--ark-size-lg) ark:py-2 ark:pr-10 ark:pl-4 ark:field-text-base",
     clearable: "ark:pr-18",
     label: "ark:text-sm",
     button: "ark:p-1.5",
     option: "ark:px-4 ark:py-2 ark:text-base"
   },
   xl: {
-    field: "ark:min-h-(--ark-size-xl) ark:py-2.5 ark:pr-12 ark:pl-5 ark:text-lg",
+    field: "ark:min-h-(--ark-size-xl) ark:py-2.5 ark:pr-12 ark:pl-5 ark:field-text-lg",
     clearable: "ark:pr-20",
     label: "ark:text-base",
     button: "ark:p-1",
@@ -165,6 +166,7 @@ export class ArkCombobox extends HTMLElementBase {
       "mode",
       "loading",
       "clearable",
+      ...KEYBOARD_ATTRS,
       "size",
       "intent",
       "theme",
@@ -719,6 +721,7 @@ export class ArkCombobox extends HTMLElementBase {
     input.disabled = disabled;
     input.required = this.hasAttribute("required");
     input.placeholder = this.getAttribute("placeholder") || "";
+    mirrorAttrs(this, input, KEYBOARD_ATTRS);
     this.hiddenEl.name = this.getAttribute("name") || "";
     this.hiddenEl.disabled = disabled;
     // Sem `label` visível o nome vem de um aria-label do host, espelhado no campo e na lista.

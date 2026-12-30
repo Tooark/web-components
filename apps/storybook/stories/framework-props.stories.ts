@@ -482,6 +482,8 @@ export const OverlayOpenBeforeRegistration = {
 // O valor de cada propriedade global do HTML que a classe base refaz, com o texto que ele deixa no atributo.
 const GLOBAL_PROPS: Array<[prop: string, value: unknown, text: string]> = [
   ["accessKey", "k", "k"],
+  ["autocapitalize", "none", "none"],
+  ["autocorrect", "off", "off"],
   ["dir", "rtl", "rtl"],
   ["draggable", true, "true"],
   ["draggable", "false", "false"],
@@ -490,6 +492,8 @@ const GLOBAL_PROPS: Array<[prop: string, value: unknown, text: string]> = [
   ["inputMode", "numeric", "numeric"],
   ["lang", "pt-BR", "pt-BR"],
   ["slot", "footer", "footer"],
+  ["spellcheck", "false", "false"],
+  ["spellcheck", false, "false"],
   ["tabIndex", 0, "0"],
   ["tabIndex", -1, "-1"],
   ["title", "Preencha o nome", "Preencha o nome"],

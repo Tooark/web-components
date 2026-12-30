@@ -3,7 +3,8 @@ import type {
   ArkComboboxMode,
   ArkComboboxOption,
   ArkComboboxQueryDetail,
-  ArkComboboxStyleOptions
+  ArkComboboxStyleOptions,
+  ArkKeyboardOptions
 } from "@tooark/core";
 import { ArkCombobox as ArkComboboxElement } from "@tooark/web-components";
 import React, { forwardRef, type PropsWithChildren, useEffect } from "react";
@@ -37,7 +38,7 @@ export type ArkComboboxProps = PropsWithChildren<
       className?: string;
       onChange?: (event: CustomEvent<ArkComboboxChangeDetail>) => void;
       onQuery?: (event: CustomEvent<ArkComboboxQueryDetail>) => void;
-    }
+    } & ArkKeyboardOptions
   >
 >;
 

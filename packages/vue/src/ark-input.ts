@@ -1,4 +1,13 @@
-import type { ArkInputType, ArkIntent, ArkLang, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
+import type {
+  ArkAutocapitalize,
+  ArkEnterKeyHint,
+  ArkInputType,
+  ArkIntent,
+  ArkLang,
+  ArkRounded,
+  ArkSize,
+  ArkTheme
+} from "@tooark/core";
 import { ArkInput as ArkInputElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
@@ -32,6 +41,10 @@ export const ArkInput = defineComponent({
     autocomplete: { type: String, default: undefined },
     autofocus: { type: Boolean, default: false },
     inputmode: { type: String, default: undefined },
+    /** O que o teclado do celular obedece, copiado para o campo interno. */
+    enterkeyhint: { type: String as PropType<ArkEnterKeyHint>, default: undefined },
+    autocapitalize: { type: String as PropType<ArkAutocapitalize>, default: undefined },
+    autocorrect: { type: String as PropType<"on" | "off">, default: undefined },
     /** Id de um `<datalist>` da página com as sugestões do campo. */
     list: { type: String, default: undefined },
     maxlength: { type: Number, default: undefined },
@@ -72,6 +85,9 @@ export const ArkInput = defineComponent({
           autocomplete: props.autocomplete,
           autofocus: props.autofocus ? "" : undefined,
           inputmode: props.inputmode,
+          enterkeyhint: props.enterkeyhint,
+          autocapitalize: props.autocapitalize,
+          autocorrect: props.autocorrect,
           list: props.list,
           maxlength: props.maxlength,
           minlength: props.minlength,
