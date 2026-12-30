@@ -9,6 +9,74 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- `@tooark/motion` depends on `motion` ^15.0.3 (was ^14.14.0). The re-exported functions keep the same types and the
+  helpers look the same. Motion 15 creates the animation right after the call returns, so code that reads
+  `getAnimations()` on the target waits for the next frame. An app that also installs `motion` 14 carries both versions
+  until it moves to 15.
+- `@tooark/wysiwyg` depends on `@tiptap/*` ^3.35.3 (was ^3.35.0).
+
+### Fixed
+
+Three of these fixes can be noticed in an app that already uses `ark-diagram` or `ark-wysiwyg-editor`. What was there
+before was a mistake, and the code of your app does not have to change:
+
+- `ark-diagram`: a failed connection (`highlight.failedEdges`) has shorter dashes than a `dashed` one. It was a mistake
+  that the two had the same line: beside a lit one, only the color told the failure apart, which the README says never
+  happens.
+- `ark-diagram`: the `warning` category takes the amber of the focus ring, much darker in the light theme and a little
+  in the dark one, on nodes, zones and connections. It was a mistake: in the light theme the color had 1.9:1 against
+  the background, and WCAG 1.4.11 asks for 3:1. To keep the old one, set
+  `--ark-diagram-category-warning: var(--ark-color-warning)`. Without the Tooark tokens on the page nothing changes.
+- `ark-wysiwyg-editor`: the text color, highlight and link buttons no longer have `aria-haspopup`. It was a mistake: it
+  announced a menu and a dialog, with keys that do not exist there, and what opens is a plain box. The browser already
+  says whether the box is open, and nothing changes on screen. If a test of your app finds these buttons by
+  `aria-haspopup`, look for their name instead.
+
+The others:
+
+- `ark-dialog`, `ark-drawer`, `ark-command-palette`, and `trapFocus` and `openPopover` (`@tooark/core`): when the app
+  hides the part of the page an open panel is in (a tab that only hides its content, React's `<Suspense>`), the page
+  is no longer held by a panel nobody sees. It scrolls, Tab moves and the first click arrives. The panel stays open
+  and takes the focus again when it shows.
+- With one of them open, a file dropped on a field behind it is refused, and a double click does not reach the page.
+- `trapFocus` (`@tooark/core`), and with it `ark-dialog`, `ark-drawer` and `ark-command-palette`: in Firefox, Tab out of
+  an `iframe` at the end of the panel goes on to the close button. After a click inside the `iframe` the focus went back
+  to the field before it, and in Firefox 162 it entered the `iframe` once more.
+- `positionAnchored` (`@tooark/core`), and with it `ark-tooltip`, `ark-menu` and `ark-popover`: in WebKit, a panel whose
+  button moves with an animation (the entrance of a drawer) could stop short of the button when the page was busy at the
+  end of it. The panel is placed once more in the next frame.
+- `ark-toaster`: a toast no longer leaves while the pointer or the focus is on it, nor while the tab is hidden. The
+  timers of all the toasts in view stop together and then go on from where they were. Changing an attribute of the
+  element while a toast is on its way out no longer brings the whole card back.
+- `ark-nav` and `ark-tabs`: a strip that scrolls opens with the current item in view, and scrolls to it when it
+  changes. It used to stay at the start, with nothing marked. Only the strip scrolls, never the page. When `label` is
+  removed, the `aria-label` your app had set comes back.
+- `ark-kv-editor`: leaving the bulk mode empties its hidden `textarea`, which kept the secret values in clear text
+  within reach of a session recorder. The text is written again from the rows on the way back.
+- `ark-wysiwyg-editor`: a screen reader hears a field of several lines (`aria-multiline`), and `aria-busy` is `"true"`
+  during an upload. The text used to be announced as a field of one line, and an empty `aria-busy` counts as `false`.
+- `ark-wysiwyg-editor`: pasted HTML crafted to carry text inside a divider, a line break or a media block no longer
+  leaves the document outside the schema of the editor; the text goes in next to them.
+- Forced colors (the contrast themes of Windows): what is chosen, pressed or current takes the selection colors of the
+  system, and the lines, bars and dots that were only a background show again. It was not possible to tell the chosen
+  day, the pressed toggle, the current tab, page or step from the others. What exists to show a color keeps it:
+  `ark-status-dot`, `ark-color-swatches`, the marker of `ark-timeline-item`. Also in `ark-diagram`, in the toolbar of
+  `ark-wysiwyg-editor`, in the completion list of `ark-code-editor` and in the series of `ark-chart` with
+  `palette="tokens"`, which all came out black.
+- `arkReveal` (`@tooark/motion`) with `once: false`: a block that stopped near the point where it enters blinked
+  without end, because its own entrance moved it across that point, and a block that left the view before its entrance
+  was over stayed shown and did not enter again on the way back.
+
+### Documentation
+
+- READMEs: limits that were found only in use, each one with a way around it: free slots of `ark-scheduler` by
+  keyboard, `ark-carousel` without a pause button, `ark-tooltip` on a touch screen, labels of `ark-stepper` with
+  `variant="dots"`, `ark-toggle-group` left with no choice, and `cloneNode` of an element that is already built.
+- READMEs of the chart, diagram and code packages: series told apart without color, a way to clear the selection on a
+  touch screen, and the words that CodeMirror shows in English, ready to translate.
+
 ## [1.14.0] - 2026-12-29
 
 ### Added
