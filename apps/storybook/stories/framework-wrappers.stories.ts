@@ -189,6 +189,7 @@ import {
 import { expectSelectFollowsState, type SelectState } from "./select-value-options";
 import { expectSliderWrapper, formatPercent } from "./slider-wrapper";
 import { expectStepperWrapper } from "./stepper-wrapper";
+import { expectStripOptionsWrapper } from "./strip-options-wrapper";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
 import { CELL_COLUMNS, CELL_ROWS, type CellRow, type CellScene, expectCellWrapper } from "./table-cell-wrapper";
 import { expectTimelineWrapper } from "./timeline-wrapper";
@@ -3214,6 +3215,70 @@ export const VueTabPanels = {
     await nextTick();
     await expect(problems).toEqual([]);
     await expectTabPanelsWrapper(host);
+    app.unmount();
+  }
+};
+
+// As opções de faixa do ark-tabs e do ark-nav pelos wrappers (strip-options-wrapper.ts).
+export const ReactStripOptions = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const draw = (on: boolean): Root =>
+      render([
+        createElement(
+          ReactArkTabs,
+          { key: "tabs", label: "Abas", activation: "manual", overflow: "arrows", separateActions: on },
+          createElement(ReactArkTab, { key: "a", value: "a" }, "Um"),
+          createElement(ReactArkTab, { key: "b", value: "b" }, "Dois")
+        ),
+        createElement(
+          ReactArkNav,
+          { key: "bar", label: "Barra", variant: "navbar", overflow: "fade" },
+          createElement(ReactArkNavItem, { value: "a", label: "Início" })
+        ),
+        createElement(
+          ReactArkNav,
+          { key: "menu", label: "Menu", collapsible: true, collapsed: true, railLabels: on },
+          createElement(ReactArkNavItem, { value: "a", label: "Início" })
+        )
+      ]);
+    const root = draw(true);
+    await expect(errors).toEqual([]);
+    await expectStripOptionsWrapper(canvasElement.lastElementChild as HTMLElement, () => draw(false));
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueStripOptions = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const on = ref(true);
+    const app = createApp({
+      setup: () => () => [
+        h(VueArkTabs, { label: "Abas", activation: "manual", overflow: "arrows", separateActions: on.value }, () => [
+          h(VueArkTab, { value: "a" }, () => "Um"),
+          h(VueArkTab, { value: "b" }, () => "Dois")
+        ]),
+        h(VueArkNav, { label: "Barra", variant: "navbar", overflow: "fade" }, () =>
+          h(VueArkNavItem, { value: "a", label: "Início" })
+        ),
+        h(VueArkNav, { label: "Menu", collapsible: true, collapsed: true, railLabels: on.value }, () =>
+          h(VueArkNavItem, { value: "a", label: "Início" })
+        )
+      ]
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expect(problems).toEqual([]);
+    await expectStripOptionsWrapper(host, () => {
+      on.value = false;
+    });
     app.unmount();
   }
 };

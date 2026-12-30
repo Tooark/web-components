@@ -1,7 +1,9 @@
-import type { ArkIntent, ArkRounded, ArkSize, ArkTabsFill, ArkTabsVariant, ArkTheme } from "@tooark/core";
+import type { ArkIntent, ArkOverflow, ArkRounded, ArkSize, ArkTabsFill, ArkTabsVariant, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
 import { colorContrast } from "./contrast";
+import { edgeOf, expectClearOfEdges, expectEdges, isHit, layoutOf, measured } from "./strip-overflow";
+import { expectTabPath } from "./tab-path";
 
 const meta = {
   title: "Core/ArkTabs",
@@ -9,7 +11,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Faixa de abas: o host `ark-tabs` é o `role="tablist"` e cada `ark-tab` é o próprio `role="tab"` (ícone, texto e badge como filhos livres). Três variantes: `underline` (padrão), `chips` (filtros) e `editor` (abas fecháveis com `closable`, ponto de não salvo com `dirty`; o "x", o clique do meio e Delete fecham). Setas, Home e End movem e selecionam; um filho `slot="actions"` vai para o fim da faixa. Os painéis são do app (o grupo emite `change` com `detail: { value }` e a aba emite `ark-close`) ou, opt-in, elementos `ark-tab-panel` depois da faixa, que ela mostra e liga às abas. Sem motion na troca.'
+          'Faixa de abas: o host `ark-tabs` é o `role="tablist"` e cada `ark-tab` é o próprio `role="tab"` (ícone, texto e badge como filhos livres). Três variantes: `underline` (padrão), `chips` (filtros) e `editor` (abas fecháveis com `closable`, ponto de não salvo com `dirty`; o "x", o clique do meio e Delete fecham). Setas, Home e End movem e selecionam (com `activation="manual"` só movem, e Enter ou Espaço selecionam); um filho `slot="actions"` vai para o fim da faixa, e `separate-actions` o tira da lista de abas. Quando as abas não cabem, a faixa rola, e `overflow` diz que há mais ao lado. Os painéis são do app (o grupo emite `change` com `detail: { value }` e a aba emite `ark-close`) ou, opt-in, elementos `ark-tab-panel` depois da faixa, que ela mostra e liga às abas. Sem motion na troca.'
       }
     }
   },
@@ -171,6 +173,237 @@ export const ActionsBesideTheStrip = {
     // A faixa vai até o botão, e quem não cabe rola dentro dela.
     await expect(Math.abs(add.getBoundingClientRect().left - tabs.getBoundingClientRect().right)).toBeLessThan(1);
     await expect(tabs.scrollWidth).toBeGreaterThan(tabs.clientWidth);
+  }
+};
+
+// `separate-actions`: o `role="tablist"` passa do host para um nó próprio, que aponta para as abas por `aria-owns`. O
+// botão continua na faixa e sai da lista, que só pode conter abas: aqui o axe roda com todas as regras.
+export const SeparateActions = {
+  render: () => {
+    const wrap = document.createElement("div");
+    const heading = document.createElement("h3");
+    heading.id = "titulo-da-faixa";
+    heading.textContent = "Requisições abertas";
+    const tabs = createTabs({ variant: "editor", value: "req-2", label: "Requisições" }, REQUESTS, "requests");
+    tabs.setAttribute("separate-actions", "");
+    const add = document.createElement("ark-button");
+    add.setAttribute("slot", "actions");
+    add.setAttribute("variant", "ghost");
+    add.setAttribute("size", "xs");
+    add.setAttribute("icon-only", "");
+    add.setAttribute("aria-label", "Nova requisição");
+    add.textContent = "+";
+    tabs.append(add);
+    wrap.append(heading, tabs);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const tabs = canvasElement.querySelector("ark-tabs")!;
+    const list = canvas.getByRole("tablist", { name: "Requisições" });
+    const all = () => Array.from(tabs.querySelectorAll("ark-tab"));
+    const owned = () => (list.getAttribute("aria-owns") ?? "").split(" ").map((id) => document.getElementById(id));
+
+    await expect(list).toHaveAttribute("data-ark", "tabs-list");
+    await expect(list).toHaveAttribute("data-testid", "requests-list");
+    await expect(list).not.toContainElement(canvas.getByRole("button", { name: "Nova requisição" }));
+    await expect(tabs).not.toHaveAttribute("role");
+    await expect(tabs).not.toHaveAttribute("aria-label");
+    await expect(owned()).toEqual(all());
+
+    // A lista acompanha a aba que entra, a que muda de id e a que sai, na ordem da faixa.
+    const extra = createTab({ value: "req-0", label: "DELETE /users/1", closable: true });
+    all()[0].before(extra);
+    await waitFor(() => expect(owned()).toEqual(all()));
+    extra.id = "aba-do-app";
+    await waitFor(() => expect(owned()).toEqual(all()));
+    extra.remove();
+    await waitFor(() => expect(owned()).toEqual(all()));
+    await expect(all()).toHaveLength(3);
+
+    // O nome que o app dá ao host vai para a lista; o `label` vence.
+    tabs.setAttribute("aria-labelledby", "titulo-da-faixa");
+    await expect(list).toHaveAccessibleName("Requisições");
+    tabs.removeAttribute("label");
+    await expect(list).toHaveAccessibleName("Requisições abertas");
+    tabs.removeAttribute("aria-labelledby");
+    tabs.setAttribute("label", "Requisições");
+    await expect(list).toHaveAccessibleName("Requisições");
+
+    // Sem o atributo, o papel e o nome voltam para o host.
+    tabs.removeAttribute("separate-actions");
+    await expect(canvas.getByRole("tablist", { name: "Requisições" })).toBe(tabs);
+    await expect(tabs.querySelector('[data-ark="tabs-list"]')).toBeNull();
+    tabs.setAttribute("separate-actions", "");
+    await expect(canvas.getByRole("tablist", { name: "Requisições" })).not.toBe(tabs);
+  }
+};
+
+const MANY: TabSpec[] = Array.from({ length: 10 }, (_, index) => ({
+  value: `s${index + 1}`,
+  label: `Seção ${index + 1}`
+}));
+
+function createOverflowing(overflow: ArkOverflow, args: Partial<StoryArgs> = {}, testid?: string): HTMLElement {
+  const tabs = createTabs({ value: "s1", label: "Seções", ...args }, MANY, testid);
+  tabs.setAttribute("overflow", overflow);
+  return tabs;
+}
+
+// `overflow`: quando as abas não cabem, a ponta em que ainda há abas diz isso, com um degradê ou com ele e uma seta
+// para o mouse. Sem o atributo a faixa rola igual, e nada avisa. Nenhum item muda de lugar.
+export const Overflow = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col gap-4";
+    wrap.style.width = "320px";
+    wrap.append(
+      createOverflowing("fade"),
+      createOverflowing("arrows", {}, "sections"),
+      createOverflowing("arrows", { variant: "chips" }),
+      createOverflowing("arrows", { variant: "editor" })
+    );
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const tabs of Array.from(canvasElement.querySelectorAll<HTMLElement>("ark-tabs"))) {
+      const plain = createTabs({ variant: tabs.getAttribute("variant") as ArkTabsVariant, value: "s1" }, MANY);
+      tabs.after(plain);
+      await measured();
+      await expect(layoutOf(tabs, "ark-tab")).toEqual(layoutOf(plain, "ark-tab"));
+      await expect(tabs.offsetHeight).toBe(plain.offsetHeight);
+      plain.remove();
+
+      await expectEdges(tabs, ["end"]);
+      tabs.scrollLeft = 100;
+      await expectEdges(tabs, ["start", "end"]);
+      tabs.scrollLeft = tabs.scrollWidth;
+      await expectEdges(tabs, ["start"]);
+      tabs.scrollLeft = 0;
+      await expectEdges(tabs, ["end"]);
+
+      // Só para quem vê: as pontas ficam fora da árvore de acessibilidade, e a seta não é uma parada de Tab.
+      await expect(edgeOf(tabs, "end")).toHaveAttribute("aria-hidden", "true");
+      await expect(tabs.querySelectorAll('[data-ark-chrome^="edge-"] :is(button, a, [tabindex])')).toHaveLength(0);
+      const arrows = tabs.getAttribute("overflow") === "arrows" ? 2 : 0;
+      await expect(tabs.querySelectorAll('[data-ark^="tabs-scroll-"]')).toHaveLength(arrows);
+    }
+
+    const [first, second] = Array.from(canvasElement.querySelectorAll<HTMLElement>("ark-tabs"));
+    await expect(edgeOf(second, "end")).toHaveAttribute("data-testid", "sections-edge-end");
+    await expect(second.querySelector('[data-ark="tabs-scroll-end"]')).toHaveAttribute(
+      "data-testid",
+      "sections-scroll-end"
+    );
+    first.removeAttribute("overflow");
+    await expect(first.querySelectorAll('[data-ark-chrome^="edge-"]')).toHaveLength(0);
+    await expect(first).not.toHaveAttribute("data-ark-overflow");
+    first.setAttribute("overflow", "fade");
+    await expectEdges(first, ["end"]);
+  }
+};
+
+// A seta rola a faixa menos as duas pontas, então a aba cortada de um lado aparece inteira do outro. O foco e a aba
+// ativa ficam onde estão, também no clique a mais de quem chegou ao fim. Da direita para a esquerda, tudo espelhado.
+export const OverflowArrows = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col gap-4";
+    wrap.style.width = "320px";
+    for (const [dir, label] of [
+      ["ltr", "Da esquerda para a direita"],
+      ["rtl", "Da direita para a esquerda"]
+    ]) {
+      const box = document.createElement("div");
+      box.dir = dir;
+      box.append(createOverflowing("arrows", { label }));
+      wrap.append(box);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const received: string[] = [];
+    canvasElement.addEventListener("change", (event) => received.push((event as CustomEvent).detail.value));
+    for (const tabs of Array.from(canvasElement.querySelectorAll<HTMLElement>("ark-tabs"))) {
+      const sign = getComputedStyle(tabs).direction === "rtl" ? -1 : 1;
+      const arrow = (edge: string) => tabs.querySelector(`[data-ark="tabs-scroll-${edge}"]`)!;
+      const at = (left: number) =>
+        waitFor(() => expect(Math.abs(tabs.scrollLeft * sign - left)).toBeLessThan(2), { timeout: 3000 });
+      const first = tabs.querySelector<HTMLElement>("ark-tab")!;
+      const step = tabs.clientWidth - 2 * edgeOf(tabs, "end").offsetWidth;
+
+      await expectEdges(tabs, ["end"]);
+      await expect(isHit(arrow("end"))).toBe(true);
+      first.focus();
+      await userEvent.click(arrow("end"));
+      await at(step);
+      await expectEdges(tabs, ["start", "end"]);
+      await userEvent.click(arrow("start"));
+      await at(0);
+
+      // No fim a seta some, mas segura o ponteiro por um instante: a aba de baixo não recebe o clique a mais.
+      const arrived = new Promise((resolve) => {
+        tabs.addEventListener("scroll", () => requestAnimationFrame(resolve), { once: true });
+      });
+      tabs.scrollLeft = sign * tabs.scrollWidth;
+      await arrived;
+      await expect(edgeOf(tabs, "end")).not.toHaveAttribute("data-ark-more");
+      await expect(isHit(arrow("end"))).toBe(true);
+      await expectEdges(tabs, ["start"]);
+      await expect(isHit(arrow("end"))).toBe(false);
+
+      await expect(first).toHaveFocus();
+      await expect(first).toHaveAttribute("aria-selected", "true");
+    }
+    await expect(received).toEqual([]);
+  }
+};
+
+// A aba com o foco e a ativa param fora do degradê, e as pontas acompanham a largura da faixa e as abas que entram e
+// saem.
+export const OverflowFollowsTheTabs = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const box = document.createElement("div");
+    box.style.width = "320px";
+    box.append(createOverflowing("fade"));
+    return box;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const tabs = canvasElement.querySelector<HTMLElement>("ark-tabs")!;
+    const all = () => Array.from(tabs.querySelectorAll<HTMLElement>("ark-tab"));
+    all()[0].focus();
+    for (const tab of all().slice(1)) {
+      await userEvent.keyboard("{ArrowRight}");
+      await expect(tab).toHaveFocus();
+      await expectClearOfEdges(tabs, tab);
+    }
+    for (const index of [1, 5, 9, 4]) {
+      tabs.setAttribute("value", MANY[index].value);
+      await expectClearOfEdges(tabs, all()[index]);
+    }
+
+    // Uma faixa que nasce na largura exata das abas: nada fica de fora, e nenhuma ponta aparece.
+    const exact = document.createElement("div");
+    exact.style.width = `${tabs.scrollWidth}px`;
+    exact.append(createOverflowing("fade", { label: "Largura exata" }));
+    canvasElement.append(exact);
+    await measured();
+    const fits = exact.querySelector<HTMLElement>("ark-tabs")!;
+    await expect(fits.scrollWidth).toBe(fits.clientWidth);
+    await expect(fits.querySelectorAll("[data-ark-more]")).toHaveLength(0);
+    exact.style.width = "320px";
+    await expectEdges(fits, ["end"]);
+    exact.remove();
+
+    tabs.scrollLeft = 0;
+    for (const tab of all().slice(2)) tab.remove();
+    await expectEdges(tabs, []);
+    for (const spec of MANY.slice(2)) tabs.append(createTab(spec));
+    await expectEdges(tabs, ["end"]);
   }
 };
 
@@ -810,6 +1043,99 @@ export const Panels = {
     // Um display dado pelo app ao painel não mostra um painel inativo.
     panel("params").className = "flex";
     await expect(panel("params")).not.toBeVisible();
+  }
+};
+
+// `activation="manual"`: a seta só move o foco, e Enter, Espaço ou o clique trocam a aba. É para a troca que carrega
+// dados e para as abas que são rotas. A parada de Tab vai com o foco: dali o Tab sai da faixa, e a volta cai na aba
+// ativa.
+export const ManualActivation = {
+  render: () => {
+    const wrap = createPanels();
+    wrap.querySelector("ark-tabs")!.setAttribute("activation", "manual");
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const tabs = canvasElement.querySelector("ark-tabs")!;
+    const tab = (name: string) => within(canvasElement).getByRole("tab", { name });
+    const panel = (value: string) => canvasElement.querySelector(`ark-tab-panel[value="${value}"]`);
+    const stops = () => Array.from(tabs.querySelectorAll('[tabindex="0"]'), (el) => el.textContent);
+    const received: string[] = [];
+    tabs.addEventListener("change", (event) => received.push((event as CustomEvent).detail.value));
+
+    tab("Params").focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(tab("Headers")).toHaveFocus();
+    await expect(tab("Headers")).toHaveAttribute("aria-selected", "false");
+    await expect(panel("params")).toBeVisible();
+    await expect(stops()).toEqual(["Headers"]);
+
+    // Com a tecla de verdade: o Tab não passa pela aba ativa antes de sair, e o Shift+Tab volta a ela.
+    if (await expectTabPath(["Parâmetros da URL."])) {
+      await expect(stops()).toEqual(["Params"]);
+      await expectTabPath(["Params"], true);
+    }
+    await expect(received).toEqual([]);
+
+    tab("Params").focus();
+    for (const [key, name, value] of [
+      ["{Enter}", "Headers", "headers"],
+      [" ", "Body", "body"]
+    ]) {
+      await userEvent.keyboard("{ArrowRight}");
+      await expect(tab(name)).toHaveFocus();
+      await userEvent.keyboard(key);
+      await expect(tab(name)).toHaveAttribute("aria-selected", "true");
+      await expect(panel(value)).toBeVisible();
+    }
+    await userEvent.click(tab("Params"));
+    await expect(received).toEqual(["headers", "body", "params"]);
+
+    // De volta à automática com o foco na faixa: a parada volta à aba ativa, e a seta troca a aba.
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(stops()).toEqual(["Headers"]);
+    tabs.removeAttribute("activation");
+    await expect(stops()).toEqual(["Params"]);
+    await userEvent.keyboard("{Home}{ArrowRight}");
+    await expect(tabs).toHaveAttribute("value", "headers");
+  }
+};
+
+// Na ativação manual, fechar pelo teclado uma aba que não é a ativa deixa o foco na que ficou no lugar dela: várias se
+// fecham em seguida, sem voltar à ativa. Fechada a última, o foco vai para a anterior.
+export const ManualActivationClosing = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const specs = Array.from({ length: 5 }, (_, i) => ({ value: `f${i}`, label: `arquivo-${i}.ts`, closable: true }));
+    const tabs = createTabs({ variant: "editor", value: "f0", label: "Arquivos" }, specs);
+    tabs.setAttribute("activation", "manual");
+    tabs.addEventListener("ark-close", (event) => {
+      tabs.querySelector(`[value="${(event as CustomEvent<{ value: string }>).detail.value}"]`)?.remove();
+    });
+    return tabs;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const tabs = canvasElement.querySelector("ark-tabs")!;
+    const focused = () => document.activeElement?.getAttribute("value");
+    const received: string[] = [];
+    tabs.addEventListener("change", (event) => received.push((event as CustomEvent).detail.value));
+
+    tabs.querySelector<HTMLElement>("ark-tab")!.focus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    await expect(focused()).toBe("f2");
+    for (const next of ["f3", "f4", "f1"]) {
+      await userEvent.keyboard("{Delete}");
+      await waitFor(() => expect(focused()).toBe(next));
+      await expect(tabs).toHaveAttribute("value", "f0");
+    }
+    await expect(received).toEqual([]);
+
+    // Fechada a ativa, a vizinha assume e fica com o foco.
+    await userEvent.keyboard("{Home}{Delete}");
+    await waitFor(() => expect(focused()).toBe("f1"));
+    await expect(tabs).toHaveAttribute("value", "f1");
+    await expect(received).toEqual(["f1"]);
   }
 };
 

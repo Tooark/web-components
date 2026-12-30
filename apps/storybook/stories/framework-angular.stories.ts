@@ -118,6 +118,7 @@ import {
 import { expectSelectFollowsState, type SelectState } from "./select-value-options";
 import { expectSliderWrapper, formatPercent } from "./slider-wrapper";
 import { expectStepperWrapper } from "./stepper-wrapper";
+import { expectStripOptionsWrapper } from "./strip-options-wrapper";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
 import { CELL_COLUMNS, CELL_ROWS, type CellRow, type CellScene, expectCellWrapper } from "./table-cell-wrapper";
 import { expectTimelineWrapper } from "./timeline-wrapper";
@@ -1373,6 +1374,43 @@ export const TabsInitialValue = {
     await expectActive(sections[3], "a");
     await expect(host.events).toEqual([]);
     await expect(host.active).toBe("b");
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class StripOptionsHost {
+  on = true;
+}
+
+// As opções de faixa do ark-tabs e do ark-nav pelos wrappers (strip-options-wrapper.ts).
+export const StripOptions = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkTabsComponent, ArkTabComponent, ArkNavComponent, ArkNavItemComponent],
+      template: `
+        <ark-tabs-wrapper label="Abas" activation="manual" overflow="arrows" [separateActions]="on">
+          <ark-tab-wrapper value="a">Um</ark-tab-wrapper>
+          <ark-tab-wrapper value="b">Dois</ark-tab-wrapper>
+        </ark-tabs-wrapper>
+        <ark-nav-wrapper label="Barra" variant="navbar" overflow="fade">
+          <ark-nav-item-wrapper value="a" label="Início"></ark-nav-item-wrapper>
+        </ark-nav-wrapper>
+        <ark-nav-wrapper label="Menu" [collapsible]="true" [collapsed]="true" [railLabels]="on">
+          <ark-nav-item-wrapper value="a" label="Início"></ark-nav-item-wrapper>
+        </ark-nav-wrapper>`
+    })(StripOptionsHost);
+
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectStripOptionsWrapper(canvasElement.lastElementChild as HTMLElement, () => {
+      host.on = false;
+      detect();
+    });
     await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();

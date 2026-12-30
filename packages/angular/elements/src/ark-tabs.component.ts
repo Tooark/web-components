@@ -10,7 +10,17 @@ import {
   Output,
   ViewChild
 } from "@angular/core";
-import type { ArkIntent, ArkLang, ArkRounded, ArkSize, ArkTabsFill, ArkTabsVariant, ArkTheme } from "@tooark/core";
+import type {
+  ArkIntent,
+  ArkLang,
+  ArkOverflow,
+  ArkRounded,
+  ArkSize,
+  ArkTabsActivation,
+  ArkTabsFill,
+  ArkTabsVariant,
+  ArkTheme
+} from "@tooark/core";
 import {
   ArkTab as ArkTabElement,
   ArkTabPanel as ArkTabPanelElement,
@@ -32,6 +42,9 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.intent]="intent"
     [attr.rounded]="rounded"
     [attr.fill]="fill"
+    [attr.activation]="activation"
+    [attr.overflow]="overflow"
+    [attr.separate-actions]="separateActions ? '' : null"
     [attr.theme]="theme"
     [attr.label]="label"
     [attr.lang]="lang"
@@ -63,6 +76,12 @@ export class ArkTabsComponent implements AfterViewInit, OnDestroy {
   @Input() rounded: ArkRounded | undefined;
   /** Pintura da aba ativa. Padrão: "soft" em chips, "none" nas outras. */
   @Input() fill: ArkTabsFill | undefined;
+  /** Se a seta já troca a aba ("auto") ou só move o foco ("manual"). Padrão: "auto". */
+  @Input() activation: ArkTabsActivation | undefined;
+  /** O que a faixa mostra quando as abas não cabem: nada, um degradê, ou ele e setas. Padrão: "scroll". */
+  @Input() overflow: ArkOverflow | undefined;
+  /** Tira o `slot="actions"` da lista de abas. */
+  @Input() separateActions = false;
   @Input() theme: ArkTheme | undefined;
   /** Nome da faixa: vira o `aria-label` e vence o que o app pôs nele. */
   @Input() label: string | undefined;

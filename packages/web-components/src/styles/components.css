@@ -121,6 +121,102 @@
     margin-left: 0.25rem;
   }
 
+  /* ---------- Faixa que rola (ark-tabs, ark-nav em navbar): as pontas de overflow="fade" e "arrows" ---------- */
+
+  /*
+   * Dois nós próprios presos nas pontas da faixa. Não ocupam lugar nela: a margem negativa devolve a largura do nó e o
+   * gap. O sticky para no padding, e o recuo negativo os leva até a borda; o componente mede os dois, que o app pode
+   * mudar com uma classe. O degradê é uma máscara sobre a cor do fundo: a do app, em --ark-overflow-background, ou, sem
+   * ela, a da própria faixa quando é pintada e a surface quando é transparente (underline e chips). Máscara no host não
+   * serve: apagaria também a linha de base e o fundo dele. O desenho é o da ponta esquerda; o componente espelha o da
+   * direita.
+   */
+  :is(ark-tabs, ark-nav)[data-ark-overflow] {
+    --ark-edge-size: 3rem;
+    /* O item que recebe o foco para antes do degradê. */
+    scroll-padding-inline: var(--ark-edge-size);
+  }
+
+  :is(ark-tabs, ark-nav) > [data-ark-chrome^="edge-"] {
+    position: sticky;
+    z-index: 1;
+    flex: none;
+    align-self: stretch;
+    width: var(--ark-edge-size);
+    background-color: var(--ark-overflow-background, inherit);
+    mask-image: linear-gradient(to right, #000, transparent);
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+    /* Some na hora, mas segura o ponteiro mais um instante: o clique a mais em quem chegou ao fim pela seta cairia no
+       item que estava embaixo dela. */
+    transition:
+      opacity var(--ark-duration-quick, 150ms) linear,
+      visibility 0s linear 500ms;
+  }
+
+  :is(ark-tabs, ark-nav) > [data-ark-chrome^="edge-"][data-ark-more] {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity var(--ark-duration-quick, 150ms) linear;
+  }
+
+  :is(ark-tabs, ark-nav) > [data-ark-chrome="edge-start"] {
+    order: -2;
+    inset-inline-start: var(--ark-edge-inset, 0px);
+    margin-inline-end: calc(-1 * var(--ark-edge-size) - var(--ark-edge-gap, 0px));
+  }
+
+  :is(ark-tabs, ark-nav) > [data-ark-chrome="edge-end"] {
+    order: 2;
+    inset-inline-end: var(--ark-edge-inset, 0px);
+    margin-inline-start: calc(-1 * var(--ark-edge-size) - var(--ark-edge-gap, 0px));
+  }
+
+  :is(ark-tabs, ark-nav) > [data-ark-flip] {
+    scale: -1 1;
+  }
+
+  /* A linha de base da faixa, com o traço da aba ativa sobre ela, segue inteira até a ponta. */
+  ark-tabs:not([variant="chips" i], [variant="editor" i]) > [data-ark-chrome^="edge-"] {
+    margin-bottom: 2px;
+  }
+
+  ark-tabs[variant="editor" i] > [data-ark-chrome^="edge-"] {
+    margin-bottom: 1px;
+  }
+
+  ark-tabs:not([variant="editor" i]) > [data-ark-chrome^="edge-"] {
+    background-color: var(--ark-overflow-background, var(--ark-color-surface));
+  }
+
+  /* A seta só aparece para quem tem mouse: o dedo já rola a faixa, e ela tomaria o lugar de um item. */
+  :is(ark-tabs, ark-nav) > [data-ark-chrome^="edge-"] > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    color: var(--ark-color-fg-muted);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  :is(ark-tabs, ark-nav) > [data-ark-chrome^="edge-"] > span:hover {
+    color: var(--ark-color-fg);
+  }
+
+  @media (pointer: fine) {
+    :is(ark-tabs, ark-nav) > [data-ark-chrome^="edge-"] > span {
+      display: flex;
+    }
+
+    :is(ark-tabs, ark-nav)[data-ark-overflow="arrows"] > [data-ark-chrome^="edge-"] {
+      mask-image: linear-gradient(to right, #000 1.75rem, transparent);
+    }
+  }
+
   /* ---------- ark-textarea: mesma grid do ark-input ---------- */
 
   ark-textarea {
@@ -714,8 +810,10 @@
    * tooltip-bubble e o mesmo visual aqui, sem classes no nó do usuário.
    * Redefine o que o UA dá a [popover]; left/top vêm inline do posicionamento.
    * Fechado fica oculto (um [popover] com display do autor apareceria no fluxo).
+   * O nome do item em foco do ark-nav recolhido (`rail-labels`) tem o mesmo visual.
    */
-  ark-tooltip > [data-ark="tooltip-bubble"] {
+  ark-tooltip > [data-ark="tooltip-bubble"],
+  ark-nav > [data-ark-chrome="rail-label"] {
     position: fixed;
     inset: auto;
     margin: 0;
@@ -733,7 +831,8 @@
 
   /* Nas cores forçadas o fundo do balão é o da página, e o texto ficaria solto sobre ela. */
   @media (forced-colors: active) {
-    ark-tooltip > [data-ark="tooltip-bubble"] {
+    ark-tooltip > [data-ark="tooltip-bubble"],
+    ark-nav > [data-ark-chrome="rail-label"] {
       border: 1px solid CanvasText;
     }
   }

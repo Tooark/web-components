@@ -1,5 +1,14 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, inject, Output } from "@angular/core";
-import type { ArkIntent, ArkLang, ArkNavCollapsible, ArkNavSide, ArkNavVariant, ArkSize, ArkTheme } from "@tooark/core";
+import type {
+  ArkIntent,
+  ArkLang,
+  ArkNavCollapsible,
+  ArkNavSide,
+  ArkNavVariant,
+  ArkOverflow,
+  ArkSize,
+  ArkTheme
+} from "@tooark/core";
 import {
   ArkNav as ArkNavElement,
   ArkNavGroup as ArkNavGroupElement,
@@ -22,6 +31,8 @@ export type ArkNavNavigateDetail = { href: string | null; value: string };
     [attr.value]="value"
     [attr.collapsed]="collapsed ? '' : null"
     [attr.collapsible]="collapsible === true ? '' : (collapsible || null)"
+    [attr.rail-labels]="railLabels ? '' : null"
+    [attr.overflow]="overflow"
     [attr.label]="label"
     [attr.size]="size"
     [attr.intent]="intent"
@@ -57,6 +68,10 @@ export class ArkNavComponent {
   @Input() collapsed = false;
   /** Botão de recolher e o que resta recolhida: true/"rail" (só ícones) ou "hidden" (só o logo e o botão). */
   @Input() collapsible: boolean | ArkNavCollapsible = false;
+  /** Recolhida em ícones, mostra o nome ao lado do ícone no foco do teclado. */
+  @Input() railLabels = false;
+  /** O que a navbar mostra quando os itens não cabem: nada, um degradê, ou ele e setas. Padrão: "scroll". */
+  @Input() overflow: ArkOverflow | undefined;
   /** Nome da navegação: vira o `aria-label` e vence o que o app pôs nele. */
   @Input() label: string | undefined;
   @Input() size: ArkSize | undefined;

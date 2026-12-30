@@ -4,7 +4,10 @@ import { ArkTab } from "./ark-tab";
 import { CurrentInView } from "./current-in-view";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
-import { syncTabPanels } from "./tab-panels";
+import { OwnNodes } from "./own-nodes";
+import { reflectAttr } from "./reflect-attr";
+import { StripEdges } from "./strip-edges";
+import { syncTabPanels, tabId } from "./tab-panels";
 import { applyTestHooks } from "./test-hooks";
 import { TrackedChildren } from "./tracked-children";
 import { upgradeProperties } from "./upgrade-properties";
@@ -20,6 +23,11 @@ const PROPAGATED_ATTRS = ["variant", "size", "intent", "rounded", "fill", "theme
  * grupo publica `change` com o `value` da aba ativa), ou, opt-in, elementos
  * `ark-tab-panel` depois da faixa, que ela mostra e liga às abas. Três variantes:
  * `underline` (padrão), `chips` e `editor` (abas fecháveis, como um editor).
+ *
+ * Opções, todas desligadas: `activation="manual"` (a seta só move o foco),
+ * `overflow` (aviso de que há mais abas ao lado) e `separate-actions`, em que o
+ * `role="tablist"` passa do host para um nó próprio que aponta para as abas por
+ * `aria-owns`: o `slot="actions"` sai da lista de abas, que só pode conter abas.
  *
  * As abas são lidas por atributo, nunca por propriedade: num subárvore
  * inserido de uma vez o grupo pode rodar antes de as abas serem upgraded, e
@@ -38,6 +46,12 @@ export class ArkTabs extends HTMLElementBase {
   /** O `label` vira o `aria-label` do host, por cima do que o app deu; sem ele volta o do app. */
   private readonly written = new WrittenAttrs(this);
   private readonly currentInView = new CurrentInView(this);
+  /** O `role="tablist"` próprio, só com `separate-actions`. */
+  private listEl: HTMLSpanElement | null = null;
+  /** Aviso de que há mais abas ao lado, só com `overflow`. */
+  private readonly edges = new StripEdges(this, "tabs");
+  /** A lista própria e as pontas voltam ao lugar quando o app troca as abas de uma vez. */
+  private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.listEl], end: this.edges.own }));
   /** Posição da última aba ativa, para eleger a vizinha quando ela é removida. */
   private lastSelectedIndex = 0;
   /** Último `value` que era de uma aba da faixa: outra só assume o lugar quando essa sai. */
@@ -46,6 +60,8 @@ export class ArkTabs extends HTMLElementBase {
   private settling = false;
   /** Aba que está com o foco, para ele não cair no `body` quando ela sai da página. */
   private focusedTab: HTMLElement | null = null;
+  /** Lugar da aba com o foco, na ativação manual: fechada ela, o foco segue dali. */
+  private rovingIndex = 0;
 
   static get observedAttributes(): string[] {
     return [
@@ -55,9 +71,13 @@ export class ArkTabs extends HTMLElementBase {
       "intent",
       "rounded",
       "fill",
+      "activation",
+      "overflow",
+      "separate-actions",
       "theme",
       "label",
       "aria-label",
+      "aria-labelledby",
       "lang",
       "locale-json",
       "class",
@@ -76,6 +96,7 @@ export class ArkTabs extends HTMLElementBase {
   connectedCallback(): void {
     upgradeProperties(this);
     followArkLocale(this);
+    this.ownNodes.connect();
     if (!this.observer) {
       this.observer = new MutationObserver(() => {
         this.syncTabs();
@@ -85,7 +106,7 @@ export class ArkTabs extends HTMLElementBase {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["disabled"]
+        attributeFilter: ["disabled", "id"]
       });
     }
     this.updateAppearance();
@@ -93,11 +114,13 @@ export class ArkTabs extends HTMLElementBase {
   }
 
   disconnectedCallback(): void {
+    this.ownNodes.disconnect();
     unfollowArkLocale(this);
     this.observer?.disconnect();
     this.observer = null;
     this.focusedTab = null;
     this.currentInView.disconnect();
+    this.edges.disconnect();
   }
 
   attributeChangedCallback(name: string): void {
@@ -108,7 +131,7 @@ export class ArkTabs extends HTMLElementBase {
     if (this.written.isOwnChange(name) || !this.isConnected) return;
 
     this.updateAppearance();
-    if (this.syncingValue || name === "aria-label") return;
+    if (this.syncingValue || name === "aria-label" || name === "aria-labelledby") return;
     // Sem `value` (o app o tirou) a aba é escolhida como na montagem.
     if (name === "value" && this.value) this.applyValue();
     else this.syncTabs();
@@ -129,6 +152,11 @@ export class ArkTabs extends HTMLElementBase {
   private getVariant(): ArkTabsVariant {
     const variant = (this.getAttribute("variant") || "").toLowerCase();
     return variant === "chips" || variant === "editor" ? variant : "underline";
+  }
+
+  /** `activation="manual"`: a seta só move o foco, e Enter, Espaço ou o clique trocam a aba. */
+  private isManual(): boolean {
+    return (this.getAttribute("activation") || "").toLowerCase() === "manual";
   }
 
   /** As abas desta faixa, em ordem de documento; as de outra faixa posta dentro dela são da outra. */
@@ -164,7 +192,7 @@ export class ArkTabs extends HTMLElementBase {
     this.dispatchEvent(new CustomEvent("change", { detail: { value }, bubbles: true, composed: true }));
   }
 
-  // Setas, Home e End movem o foco entre abas habilitadas e já selecionam (ativação automática).
+  // Setas, Home e End movem o foco entre abas habilitadas e já selecionam (ativação automática), menos na manual.
   private readonly handleKeydown = (event: KeyboardEvent): void => {
     const current = (event.target as HTMLElement | null)?.closest<HTMLElement>("ark-tab");
     if (current?.closest("ark-tabs") !== this) return;
@@ -184,7 +212,7 @@ export class ArkTabs extends HTMLElementBase {
 
     event.preventDefault();
     next.focus();
-    (next as ArkTab).select?.();
+    if (!this.isManual()) (next as ArkTab).select?.();
   };
 
   // --- Foco ---
@@ -192,36 +220,44 @@ export class ArkTabs extends HTMLElementBase {
   private readonly handleFocusIn = (event: FocusEvent): void => {
     const tab = (event.target as HTMLElement).closest<HTMLElement>("ark-tab");
     this.focusedTab = tab?.closest("ark-tabs") === this ? tab : null;
+    if (this.isManual()) this.syncTabStop();
   };
 
   // Remover o elemento com o foco também dispara `focusout` no Chromium: só esquece a aba que continua na faixa.
   private readonly handleFocusOut = (): void => {
     queueMicrotask(() => {
       const tab = this.focusedTab;
-      if (tab && this.contains(tab) && !tab.matches(":focus-within")) this.focusedTab = null;
+      if (!tab || !this.contains(tab) || tab.matches(":focus-within")) return;
+      this.focusedTab = null;
+      if (this.isManual()) this.syncTabStop();
     });
   };
 
-  /** A aba com o foco saiu da página (fechada): ele vai para a aba ativa, a menos que já esteja em outro lugar. */
+  /**
+   * A aba com o foco saiu da página (fechada): ele vai para a aba ativa, ou, na ativação manual, para a que ficou no
+   * lugar da fechada, a menos que já esteja em outro lugar.
+   */
   private keepFocus(): void {
     const closed = this.focusedTab;
     if (!closed || this.contains(closed)) return;
     this.focusedTab = null;
     const focused = document.activeElement;
     if (focused && focused !== document.body) return;
+    const tabs = this.getTabs();
+    if (this.isManual()) {
+      const enabled = tabs.filter((tab) => this.isEnabled(tab));
+      const after = enabled.find((tab) => tabs.indexOf(tab) >= this.rovingIndex);
+      (after ?? enabled[enabled.length - 1])?.focus();
+      return;
+    }
     // Quem fecha com o ponteiro uma aba que não é a ativa não quer que a faixa role até a ativa.
     const preventScroll = !closed.hasAttribute("selected");
-    this.getTabs()
-      .find((tab) => tab.getAttribute("tabindex") === "0")
-      ?.focus({ preventScroll });
+    tabs.find((tab) => tab.getAttribute("tabindex") === "0")?.focus({ preventScroll });
   }
 
   // --- Seleção ---
 
-  /**
-   * Reflete o `value` do grupo em cada aba e garante uma parada de Tab quando nenhuma está ativa, ou quando a ativa está
-   * desabilitada.
-   */
+  /** Reflete o `value` do grupo em cada aba. */
   private applyValue(): void {
     const value = this.value;
     const tabs = this.getTabs();
@@ -230,15 +266,29 @@ export class ArkTabs extends HTMLElementBase {
       this.lastSelectedIndex = tabs.indexOf(active[active.length - 1]);
       this.ownedValue = value;
     }
-    const reserve = active.some((tab) => this.isEnabled(tab)) ? null : tabs.find((tab) => this.isEnabled(tab));
-
     // `toggleAttribute` com o mesmo estado não escreve: a aba só se redesenha quando algo dela muda.
-    for (const tab of tabs) {
-      tab.toggleAttribute("selected", active.includes(tab));
-      tab.toggleAttribute("data-ark-tabstop", tab === reserve);
-    }
+    for (const tab of tabs) tab.toggleAttribute("selected", active.includes(tab));
+    this.syncTabStop();
     this.currentInView.sync(active[0] ?? null, "x");
     syncTabPanels(this);
+  }
+
+  /**
+   * A parada de Tab da faixa é a aba ativa, que a própria aba resolve. Aqui ficam os outros casos: sem aba ativa, ou
+   * com ela desabilitada, a primeira habilitada; na ativação manual, a aba em que o foco está, enquanto ele está na
+   * faixa. Com duas paradas o Tab ia dela para a ativa, e não para fora. Ao sair, a parada volta à ativa, como pede a
+   * WAI-ARIA.
+   */
+  private syncTabStop(): void {
+    const tabs = this.getTabs();
+    const enabled = tabs.filter((tab) => this.isEnabled(tab));
+    const roving = this.isManual() ? enabled.find((tab) => tab === this.focusedTab) : undefined;
+    if (roving) this.rovingIndex = tabs.indexOf(roving);
+    const stop = roving ?? (enabled.some((tab) => tab.hasAttribute("selected")) ? undefined : enabled[0]);
+    for (const tab of tabs) {
+      const mark = tab === stop ? "" : roving && tab.hasAttribute("selected") ? "false" : null;
+      if (tab.getAttribute("data-ark-tabstop") !== mark) reflectAttr(tab, "data-ark-tabstop", mark);
+    }
   }
 
   private readonly handleParsed = (): void => {
@@ -255,6 +305,8 @@ export class ArkTabs extends HTMLElementBase {
 
     const actions = this.getActionsEl();
     if (actions) applyTestHooks(this, "tabs", actions, "actions");
+    if (this.listEl) reflectAttr(this.listEl, "aria-owns", tabs.map(tabId).join(" ") || null);
+    this.edges.sync(tabs);
 
     if (tabs.length === 0) return;
 
@@ -319,10 +371,40 @@ export class ArkTabs extends HTMLElementBase {
     this.syncingClass = false;
   }
 
-  private updateAppearance(): void {
-    this.setAttribute("role", "tablist");
+  /**
+   * O `role="tablist"` e o nome da faixa: no host ou, com `separate-actions`, num nó próprio e vazio. As abas não saem
+   * do lugar: o nó diz que são dele por `aria-owns` (gravado em `syncTabs`), e o que mais há no host fica fora da
+   * lista.
+   */
+  private syncList(): void {
+    const label = this.getAttribute("label") || null;
+    if (!this.hasAttribute("separate-actions")) {
+      this.listEl?.remove();
+      this.listEl = null;
+      this.setAttribute("role", "tablist");
+      this.written.set("aria-label", label);
+      return;
+    }
 
-    this.written.set("aria-label", this.getAttribute("label") || null);
+    if (this.getAttribute("role") === "tablist") this.removeAttribute("role");
+    // O nome que o app deu ao host continua nele, e a lista o repete.
+    this.written.set("aria-label", null);
+    if (!this.listEl) {
+      const list = document.createElement("span");
+      list.setAttribute("data-ark-chrome", "list");
+      list.setAttribute("role", "tablist");
+      // Fora da vista, e não com `display: none`: escondida, ela sairia da árvore de acessibilidade com as abas.
+      list.className = "ark:sr-only";
+      this.prepend(list);
+      this.listEl = list;
+    }
+    reflectAttr(this.listEl, "aria-label", label ?? this.getAttribute("aria-label"));
+    reflectAttr(this.listEl, "aria-labelledby", label ? null : this.getAttribute("aria-labelledby"));
+    applyTestHooks(this, "tabs", this.listEl, "list");
+  }
+
+  private updateAppearance(): void {
+    this.syncList();
 
     // A linha de base da faixa é um box-shadow interno: não ocupa layout e a aba ativa a cobre com a própria
     // borda (underline) ou fundo (editor), sem margens negativas que o overflow-x cortaria.

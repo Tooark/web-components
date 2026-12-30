@@ -16,8 +16,10 @@ import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { OwnNodes } from "./own-nodes";
+import { RailLabel } from "./rail-label";
 import { reflectAttr } from "./reflect-attr";
 import { StickyBands } from "./sticky-bands";
+import { StripEdges } from "./strip-edges";
 import { applyTestHooks } from "./test-hooks";
 import { TrackedChildren } from "./tracked-children";
 import { upgradeProperties } from "./upgrade-properties";
@@ -47,7 +49,8 @@ const CHEVRON_SVG = `
  * `value` marca o item atual pelo `value` (ou `href`) dele; o `ark-navigate`
  * cancelável de cada item sobe pelo host sem ser consolidado. O app posiciona
  * o componente (grid, `position: fixed` no tabbar): ele não faz layout de
- * página.
+ * página. Desligados por padrão: `overflow`, na navbar, avisa que há mais itens
+ * ao lado, e `rail-labels` mostra o nome do item em foco na barra recolhida.
  */
 export class ArkNav extends HTMLElementBase {
   static readonly tagName = "ark-nav";
@@ -55,8 +58,14 @@ export class ArkNav extends HTMLElementBase {
   static readonly dependencies: readonly ArkElementClass[] = [ArkNavItem, ArkNavGroup];
 
   private observer: MutationObserver | null = null;
-  /** O botão de recolher volta ao fim quando o app troca os itens de uma vez. */
-  private readonly ownNodes = new OwnNodes(this, () => ({ end: [this.toggleEl] }));
+  /** Aviso de que há mais itens ao lado, na navbar com `overflow`. */
+  private readonly edges = new StripEdges(this, "nav");
+  /** O nome do item em foco, com `rail-labels` e a barra recolhida em ícones. */
+  private readonly railLabel = new RailLabel(this, "nav");
+  /** O botão de recolher, as pontas e o nome em foco voltam ao fim quando o app troca os itens de uma vez. */
+  private readonly ownNodes = new OwnNodes(this, () => ({
+    end: [...this.edges.own, this.railLabel.own, this.toggleEl]
+  }));
   private toggleEl: HTMLButtonElement | null = null;
   private toggleLabelEl: HTMLSpanElement | null = null;
   private ownClasses: string[] = [];
@@ -75,6 +84,8 @@ export class ArkNav extends HTMLElementBase {
       "value",
       "collapsed",
       "collapsible",
+      "overflow",
+      "rail-labels",
       "label",
       "aria-label",
       "size",
@@ -90,16 +101,39 @@ export class ArkNav extends HTMLElementBase {
   constructor() {
     super();
     this.addEventListener("focusin", this.handleFocusIn);
+    this.addEventListener("focusout", this.handleFocusOut);
   }
 
   // A navbar mais larga que o contêiner rola por dentro; o tabbar só com o overflow-x que o app puser, porque os itens
   // dividem a largura. O foco por Tab chega a um item cortado sem o Chromium rolar a faixa (o link esticado do item é
   // absoluto), então o item focado é trazido para a vista.
   private readonly handleFocusIn = (event: FocusEvent): void => {
+    this.showRailLabel(event.target as Element);
     if (this.variant === "sidebar") return;
     const item = (event.target as Element | null)?.closest?.("ark-nav-item, ark-nav-group");
     if (item && this.contains(item)) item.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   };
+
+  private readonly handleFocusOut = (event: FocusEvent): void => {
+    // De um item para outro, quem decide é o `focusin`: o nome só muda de lugar.
+    if (!(event.relatedTarget instanceof Node && this.contains(event.relatedTarget))) this.railLabel.hide();
+  };
+
+  /**
+   * Com `rail-labels` e só os ícones à vista, mostra o nome do item, ou do botão de recolher, que recebeu o foco do
+   * teclado. O ponteiro continua com o `title`.
+   */
+  private showRailLabel(target: Element): void {
+    const control = target.closest<HTMLElement>('ark-nav-item, [data-ark-chrome="toggle"]');
+    const text = control?.getAttribute(control === this.toggleEl ? "aria-label" : "label");
+    const wanted = this.hasAttribute("rail-labels") && this.isRail() && target.matches(":focus-visible");
+    if (!control || !text || !wanted) {
+      this.railLabel.hide();
+      return;
+    }
+    const side = this.variant === "navbar" ? "bottom" : this.side === "left" ? "right" : "left";
+    this.railLabel.show(control, text, side);
+  }
 
   connectedCallback(): void {
     upgradeProperties(this);
@@ -125,6 +159,8 @@ export class ArkNav extends HTMLElementBase {
     this.observer = null;
     this.bands.disconnect();
     this.currentInView.disconnect();
+    this.edges.disconnect();
+    this.railLabel.hide();
   }
 
   attributeChangedCallback(name: string): void {
@@ -273,6 +309,8 @@ export class ArkNav extends HTMLElementBase {
     // Só na sidebar os dois ficam presos por cima dos itens que rolam.
     const pinned = this.variant === "sidebar";
     this.bands.observe(pinned ? header : null, pinned ? footer : null);
+    // Só a navbar rola para o lado: o tabbar divide a largura entre os itens.
+    this.edges.sync(children, this.variant === "navbar");
     this.showCurrent();
   }
 
@@ -380,6 +418,7 @@ export class ArkNav extends HTMLElementBase {
     this.setAttribute("data-ark-side", this.side);
     this.toggleAttribute("data-ark-rail", this.isRail());
     this.toggleAttribute("data-ark-hidden", this.isHidden());
+    if (!this.isRail() || !this.hasAttribute("rail-labels")) this.railLabel.hide();
 
     this.syncToggle(variant === "sidebar" && this.collapsible !== null, collapsed, this.ringClass());
 

@@ -39,7 +39,8 @@ export type ArkNavProps = PropsWithChildren<
 >;
 
 export const ArkNav = forwardRef<ArkNavElement, ArkNavProps>(function ArkNav(props, forwardedRef): React.JSX.Element {
-  const { children, className, collapsed, collapsible, localeJson, onCollapse, onNavigate, ...rest } = props;
+  const { children, className, collapsed, collapsible, localeJson, onCollapse, onNavigate, railLabels, ...rest } =
+    props;
   const [ref, setRef] = useForwardedRef<ArkNavElement>(forwardedRef);
 
   useEffect(() => {
@@ -69,6 +70,7 @@ export const ArkNav = forwardRef<ArkNavElement, ArkNavProps>(function ArkNav(pro
     class: className,
     collapsed: collapsed ? "" : undefined,
     collapsible: collapsible === true ? "" : collapsible || undefined,
+    "rail-labels": railLabels ? "" : undefined,
     "locale-json": localeJson
   };
 

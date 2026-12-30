@@ -52,6 +52,12 @@ export type ArkDatepickerLang = ArkLang;
 /** Nível (h1 a h6) do título próprio de ark-card, ark-dialog, ark-drawer e ark-empty. */
 export type ArkHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
+/**
+ * O que uma faixa que rola (ark-tabs, ark-nav em navbar) mostra quando há itens fora dela: nada, um degradê na ponta em
+ * que ainda há, ou o degradê e uma seta que rola a faixa com o mouse.
+ */
+export type ArkOverflow = "scroll" | "fade" | "arrows";
+
 // Exports types específicos do componente avatar
 
 /** Forma do ark-avatar. */
@@ -1125,6 +1131,13 @@ export type ArkNavStyleOptions = {
   variant?: ArkNavVariant;
   /** Borda em que a sidebar encosta. Padrão: "left". */
   side?: ArkNavSide;
+  /**
+   * O que a navbar mostra quando os itens não cabem: nada, um degradê na ponta em que ainda há itens, ou ele e setas
+   * para o mouse. Padrão: "scroll".
+   */
+  overflow?: ArkOverflow;
+  /** Recolhida em ícones, mostra o nome ao lado do ícone no foco do teclado. Padrão: false. */
+  railLabels?: boolean;
   /** Altura dos itens via token --ark-size-*. Padrão: "md". */
   size?: ArkSize;
   /** Intenção semântica de cor do item atual e do anel de foco. Padrão: "primary". */
@@ -1492,6 +1505,9 @@ export type ArkTabsVariant = "underline" | "chips" | "editor";
 /** Pintura da aba ativa: nenhuma, a versão suave do intent ou o intent sólido com texto de contraste. */
 export type ArkTabsFill = "none" | "soft" | "solid";
 
+/** O que a seta faz numa faixa de abas: move o foco e já troca a aba, ou só move o foco (Enter e Espaço trocam). */
+export type ArkTabsActivation = "auto" | "manual";
+
 /** Props de estilo do ark-tabs, propagadas a cada ark-tab. */
 export type ArkTabsStyleOptions = {
   /** Propagado como data-testid ao host e sufixado nas partes internas. */
@@ -1506,6 +1522,15 @@ export type ArkTabsStyleOptions = {
   rounded?: ArkRounded;
   /** Pintura da aba ativa. Padrão: "soft" em chips, "none" nas outras variantes. */
   fill?: ArkTabsFill;
+  /** Se a seta já troca a aba ou só move o foco. Padrão: "auto". */
+  activation?: ArkTabsActivation;
+  /**
+   * O que a faixa mostra quando as abas não cabem: nada, um degradê na ponta em que ainda há abas, ou ele e setas para
+   * o mouse. Padrão: "scroll".
+   */
+  overflow?: ArkOverflow;
+  /** Tira o `slot="actions"` da lista de abas: o `role="tablist"` passa do host para um nó próprio. Padrão: false. */
+  separateActions?: boolean;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
   theme?: ArkTheme;
   /** Idioma dos rótulos internos (fechar aba, não salvo). Padrão: o de `setArkLocale()`, senão "en". */

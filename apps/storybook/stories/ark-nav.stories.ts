@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkNavCollapsible, ArkNavSide, ArkNavVariant, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { edgeOf, expectClearOfEdges, expectEdges, isHit, layoutOf, measured } from "./strip-overflow";
 
 // Os itens têm `href` de verdade: um clique sem `preventDefault()` no `ark-navigate` navega o iframe do Storybook e
 // derruba a execução. Toda `play` que clica num item cancela o evento (como um app SPA faz) ou usa um item sem `href`.
@@ -311,6 +312,95 @@ export const NavbarWraps = {
     }
     await expect(new Set(items.map((box) => Math.round(box.top))).size).toBeGreaterThan(1);
     await expect(nav.scrollWidth).toBe(nav.clientWidth);
+  }
+};
+
+const SECTIONS: ItemSpec[] = [
+  { href: "/inicio", label: "Início" },
+  { href: "/produtos", label: "Produtos" },
+  { href: "/relatorios", label: "Relatórios" },
+  { href: "/configuracoes", label: "Configurações" },
+  { href: "/ajuda", label: "Ajuda e suporte" }
+];
+
+// `overflow`: a navbar mais larga que a tela já rolava por dentro, sem dizer que havia mais. A ponta em que ainda há
+// itens ganha um degradê ou, com `arrows`, também uma seta para o mouse. Nenhum item muda de lugar.
+export const NavbarOverflow = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col gap-4";
+    wrap.style.width = "288px";
+    for (const overflow of ["fade", "arrows"]) {
+      const nav = createNav({ variant: "navbar", value: "/inicio", label: `Seções (${overflow})` }, SECTIONS, overflow);
+      nav.setAttribute("overflow", overflow);
+      nav.addEventListener("ark-navigate", (event) => event.preventDefault());
+      wrap.append(nav);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [fade, arrows] = Array.from(canvasElement.querySelectorAll<HTMLElement>("ark-nav"));
+    for (const nav of [fade, arrows]) {
+      const plain = createNav({ variant: "navbar", value: "/inicio", label: "Sem a opção" }, SECTIONS);
+      nav.after(plain);
+      await measured();
+      await expect(layoutOf(nav, "ark-nav-item")).toEqual(layoutOf(plain, "ark-nav-item"));
+      await expect(nav.offsetHeight).toBe(plain.offsetHeight);
+      plain.remove();
+
+      await expectEdges(nav, ["end"]);
+      nav.scrollLeft = 80;
+      await expectEdges(nav, ["start", "end"]);
+      nav.scrollLeft = nav.scrollWidth;
+      await expectEdges(nav, ["start"]);
+      nav.scrollLeft = 0;
+      await expectEdges(nav, ["end"]);
+
+      // O item que recebe o foco, e o atual trocado pelo app, param fora do degradê.
+      for (const item of Array.from(nav.querySelectorAll("ark-nav-item"))) {
+        item.querySelector("a")!.focus({ preventScroll: true });
+        await expectClearOfEdges(nav, item);
+      }
+      for (const { href } of [SECTIONS[1], SECTIONS[4], SECTIONS[2]]) {
+        nav.setAttribute("value", href!);
+        await expectClearOfEdges(nav, nav.querySelector(`[href="${href}"]`)!);
+      }
+      nav.scrollLeft = 0;
+      await expectEdges(nav, ["end"]);
+    }
+
+    // O respiro e o intervalo dados pelo app: as pontas continuam na borda, e nada muda de lugar.
+    const plain = createNav({ variant: "navbar", value: "/inicio", label: "Sem a opção" }, SECTIONS);
+    arrows.after(plain);
+    for (const nav of [arrows, plain]) nav.style.cssText = "gap: 16px; padding-inline: 24px";
+    arrows.scrollLeft = 40;
+    await expectEdges(arrows, ["start", "end"]);
+    arrows.scrollLeft = 0;
+    await expect(layoutOf(arrows, "ark-nav-item")).toEqual(layoutOf(plain, "ark-nav-item"));
+    plain.remove();
+    arrows.removeAttribute("style");
+
+    // A seta rola a barra, e o foco fica onde estava.
+    const arrow = arrows.querySelector('[data-ark="nav-scroll-end"]')!;
+    const first = arrows.querySelector("a")!;
+    first.focus();
+    await waitFor(() => expect(arrows.scrollLeft).toBe(0));
+    await expect(arrow).toHaveAttribute("data-testid", "arrows-scroll-end");
+    await expect(isHit(arrow)).toBe(true);
+    await userEvent.click(arrow);
+    const step = arrows.clientWidth - 2 * edgeOf(arrows, "end").offsetWidth;
+    await waitFor(() => expect(Math.abs(arrows.scrollLeft - step)).toBeLessThan(2), { timeout: 3000 });
+    await expect(first).toHaveFocus();
+    await expect(arrows).toHaveAttribute("value", "/relatorios");
+    arrows.scrollLeft = 0;
+
+    // Só a navbar rola para o lado: nas outras apresentações as pontas saem.
+    for (const variant of ["sidebar", "tabbar"]) {
+      fade.setAttribute("variant", variant);
+      await expect(fade.querySelectorAll('[data-ark-chrome^="edge-"]')).toHaveLength(0);
+    }
+    fade.setAttribute("variant", "navbar");
+    await expectEdges(fade, ["end"]);
   }
 };
 
@@ -743,6 +833,86 @@ export const CollapseToRail = {
   }
 };
 
+// `rail-labels`: recolhida em ícones, a barra mostra o nome do item que recebe o foco do teclado; com o ponteiro
+// continua o `title`. O balão é só para quem vê: o nome do link já é esse.
+export const RailLabels = {
+  render: () => {
+    const nav = createNav(
+      { collapsible: "rail", collapsed: true, value: "/requests", lang: "pt", label: "Principal" },
+      MAIN,
+      "main-nav"
+    );
+    nav.setAttribute("rail-labels", "");
+    return createPage(nav);
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const nav = canvasElement.querySelector<HTMLElement>("ark-nav")!;
+    const label = () => nav.querySelector<HTMLElement>('[data-ark="nav-rail-label"]');
+    const shown = () => (label()?.matches(":popover-open") ? label()!.textContent : null);
+    const beside = (control: Element) =>
+      waitFor(() => {
+        const [box, icon] = [label()!.getBoundingClientRect(), control.getBoundingClientRect()];
+        expect(box.left).toBeGreaterThanOrEqual(icon.right);
+        expect(Math.abs(box.top + box.height / 2 - icon.top - icon.height / 2)).toBeLessThan(2);
+      });
+    await expect(label()).toBeNull();
+
+    const requests = nav.querySelector('[href="/requests"]')!;
+    await userEvent.tab();
+    await waitFor(() => expect(shown()).toBe("Requisições"));
+    await beside(requests);
+    await expect(label()).toHaveAttribute("data-testid", "main-nav-rail-label");
+    await expect(label()).toHaveAttribute("aria-hidden", "true");
+    await expect(requests.querySelector("a")).toHaveAccessibleName("Requisições");
+    await userEvent.tab();
+    await expect(shown()).toBe("Ambientes");
+    await beside(nav.querySelector('[href="/environments"]')!);
+
+    // O Esc dispensa o nome e para ali: a gaveta em volta da barra não fecha com ele. O seguinte passa.
+    const escapes: string[] = [];
+    canvasElement.addEventListener("keydown", (event) => escapes.push(event.key));
+    await userEvent.keyboard("{Escape}");
+    await expect(shown()).toBeNull();
+    await expect(escapes).toEqual([]);
+    await expect(nav.querySelector('[href="/environments"] a')).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await expect(escapes).toEqual(["Escape"]);
+
+    // O botão de recolher também só tem o ícone. Expandida, a barra já mostra os nomes.
+    const toggle = nav.querySelector<HTMLElement>('[data-ark="nav-toggle"]')!;
+    while (document.activeElement !== toggle) await userEvent.tab();
+    await waitFor(() => expect(shown()).toBe("Expandir"));
+    await userEvent.keyboard("{Enter}");
+    await expect(nav).not.toHaveAttribute("collapsed");
+    await expect(shown()).toBeNull();
+    await userEvent.tab({ shift: true });
+    await userEvent.tab();
+    await expect(shown()).toBeNull();
+    await userEvent.keyboard("{Enter}");
+    await expect(nav).toHaveAttribute("collapsed");
+
+    // Encostada à direita, o nome abre do outro lado. Fora da barra ele some.
+    nav.setAttribute("side", "right");
+    nav.parentElement!.append(nav);
+    toggle.focus();
+    await userEvent.tab({ shift: true });
+    await waitFor(() => expect(shown()).toBe("Configurações"));
+    const settings = nav.querySelector('[href="/settings"]')!;
+    await waitFor(() =>
+      expect(label()!.getBoundingClientRect().right).toBeLessThanOrEqual(settings.getBoundingClientRect().left)
+    );
+    (document.activeElement as HTMLElement).blur();
+    await expect(shown()).toBeNull();
+
+    // Sem o atributo, nada aparece.
+    nav.removeAttribute("rail-labels");
+    await userEvent.tab();
+    await expect(nav.contains(document.activeElement)).toBe(true);
+    await expect(shown()).toBeNull();
+    nav.setAttribute("rail-labels", "");
+  }
+};
+
 export const CollapseToHidden = {
   render: () => {
     const attrs = { collapsible: "hidden", collapsed: true, value: "/requests", lang: "en" } as const;
@@ -1028,15 +1198,7 @@ export const NavbarNarrowKeepsFocusVisible = {
   render: () => {
     const box = document.createElement("div");
     box.style.width = "288px";
-    box.append(
-      createNav({ variant: "navbar" }, [
-        { href: "/inicio", label: "Início" },
-        { href: "/produtos", label: "Produtos" },
-        { href: "/relatorios", label: "Relatórios" },
-        { href: "/configuracoes", label: "Configurações" },
-        { href: "/ajuda", label: "Ajuda e suporte" }
-      ])
-    );
+    box.append(createNav({ variant: "navbar" }, SECTIONS));
     return box;
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {

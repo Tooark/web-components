@@ -1,4 +1,14 @@
-import type { ArkIntent, ArkLang, ArkRounded, ArkSize, ArkTabsFill, ArkTabsVariant, ArkTheme } from "@tooark/core";
+import type {
+  ArkIntent,
+  ArkLang,
+  ArkOverflow,
+  ArkRounded,
+  ArkSize,
+  ArkTabsActivation,
+  ArkTabsFill,
+  ArkTabsVariant,
+  ArkTheme
+} from "@tooark/core";
 import {
   ArkTab as ArkTabElement,
   ArkTabPanel as ArkTabPanelElement,
@@ -22,6 +32,12 @@ export const ArkTabs = defineComponent({
     intent: { type: String as PropType<ArkIntent>, default: undefined },
     rounded: { type: String as PropType<ArkRounded>, default: undefined },
     fill: { type: String as PropType<ArkTabsFill>, default: undefined },
+    /** Se a seta já troca a aba ou só move o foco. */
+    activation: { type: String as PropType<ArkTabsActivation>, default: undefined },
+    /** O que a faixa mostra quando as abas não cabem: nada, um degradê, ou ele e setas. */
+    overflow: { type: String as PropType<ArkOverflow>, default: undefined },
+    /** Tira o `slot="actions"` da lista de abas. */
+    separateActions: { type: Boolean, default: false },
     theme: { type: String as PropType<ArkTheme>, default: undefined },
     /** Nome da faixa: vira o `aria-label` e vence o que o app pôs nele. */
     label: { type: String, default: undefined },
@@ -54,6 +70,9 @@ export const ArkTabs = defineComponent({
           intent: props.intent,
           rounded: props.rounded,
           fill: props.fill,
+          activation: props.activation,
+          overflow: props.overflow,
+          "separate-actions": props.separateActions ? "" : undefined,
           theme: props.theme,
           label: props.label,
           lang: props.lang,

@@ -446,9 +446,11 @@ export class ArkTab extends HTMLElementBase {
     } else {
       this.removeAttribute("aria-controls");
     }
-    // Roving tabindex: a aba ativa é a parada de Tab; sem aba ativa o ark-tabs elege uma via data-ark-tabstop. Depois
-    // dos outros: gravar um atributo observado roda aqui mesmo o que o navegador tinha na fila.
-    this.setAttribute("tabindex", !disabled && (selected || this.hasAttribute("data-ark-tabstop")) ? "0" : "-1");
+    // Roving tabindex: a aba ativa é a parada de Tab. Sem aba ativa, ou com o foco noutra na ativação manual, o
+    // ark-tabs elege uma pelo data-ark-tabstop ("false" tira a parada da ativa). Depois dos outros: gravar um atributo
+    // observado roda aqui mesmo o que o navegador tinha na fila.
+    const stop = this.getAttribute("data-ark-tabstop");
+    this.setAttribute("tabindex", !disabled && (stop === null ? selected : stop !== "false") ? "0" : "-1");
 
     const classes = this.computeClasses();
     this.applyOwnClasses(classes.host);

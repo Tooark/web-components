@@ -1,4 +1,13 @@
-import type { ArkIntent, ArkLang, ArkNavCollapsible, ArkNavSide, ArkNavVariant, ArkSize, ArkTheme } from "@tooark/core";
+import type {
+  ArkIntent,
+  ArkLang,
+  ArkNavCollapsible,
+  ArkNavSide,
+  ArkNavVariant,
+  ArkOverflow,
+  ArkSize,
+  ArkTheme
+} from "@tooark/core";
 import {
   ArkNav as ArkNavElement,
   ArkNavGroup as ArkNavGroupElement,
@@ -26,6 +35,10 @@ export const ArkNav = defineComponent({
     collapsed: { type: Boolean, default: false },
     /** Botão de recolher e o que resta recolhida: true/"rail" (só ícones) ou "hidden" (só o logo e o botão). */
     collapsible: { type: [Boolean, String] as PropType<boolean | ArkNavCollapsible>, default: false },
+    /** Recolhida em ícones, mostra o nome ao lado do ícone no foco do teclado. */
+    railLabels: { type: Boolean, default: false },
+    /** O que a navbar mostra quando os itens não cabem: nada, um degradê, ou ele e setas. */
+    overflow: { type: String as PropType<ArkOverflow>, default: undefined },
     /** Nome da navegação: vira o `aria-label` e vence o que o app pôs nele. */
     label: { type: String, default: undefined },
     size: { type: String as PropType<ArkSize>, default: undefined },
@@ -66,6 +79,8 @@ export const ArkNav = defineComponent({
           ...valueProp(props.value),
           collapsed: props.collapsed ? "" : undefined,
           collapsible: props.collapsible === true ? "" : props.collapsible || undefined,
+          "rail-labels": props.railLabels ? "" : undefined,
+          overflow: props.overflow,
           label: props.label,
           size: props.size,
           intent: props.intent,

@@ -540,8 +540,27 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     variant: { description: "Estilo da faixa.", type: "underline | chips | editor", default: "underline" },
     rounded: { description: "Cantos das abas; o padrão depende da variante.", type: ROUNDED },
     fill: { description: "Pintura da aba ativa.", type: "none | soft | solid" },
+    activation: {
+      description:
+        "Se a seta já troca a aba, ou só move o foco e deixa a troca para Enter e Espaço (troca que carrega dados, abas que são rotas).",
+      type: "auto | manual",
+      default: "auto"
+    },
+    overflow: {
+      description:
+        "Quando as abas não cabem: nada além da rolagem, um degradê na ponta em que ainda há abas, ou ele e setas que rolam a faixa com o mouse.",
+      type: "scroll | fade | arrows",
+      default: "scroll"
+    },
+    "separate-actions": {
+      description:
+        'Tira o `slot="actions"` da lista de abas: o `role="tablist"` e o nome passam do host para um nó próprio, ligado às abas por `aria-owns`.',
+      type: "boolean",
+      default: "false"
+    },
     label: "Nome da faixa: vira o `aria-label` e vence o que o app pôs nele.",
-    "aria-label": { description: "Nome da faixa quando não há `label`.", type: "string" }
+    "aria-label": { description: "Nome da faixa quando não há `label`.", type: "string" },
+    "aria-labelledby": { description: "Id do elemento da página que dá nome à faixa.", type: "string" }
   },
   "ark-tab": {
     value: { description: "Identificador da aba.", type: "string" },
@@ -642,7 +661,19 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
         "Botão próprio de recolher: trilho de ícones, ou tudo escondido menos o cabeçalho. Sem o atributo, ou com `false`, não há botão.",
       type: "rail | hidden | false"
     },
-    label: "Nome do landmark: vira o `aria-label` e vence o que o app pôs nele.",
+    "rail-labels": {
+      description: "Recolhido em ícones, mostra o nome ao lado do ícone no foco do teclado; o Esc fecha.",
+      type: "boolean",
+      default: "false"
+    },
+    overflow: {
+      description:
+        "Na navbar, quando os itens não cabem: nada além da rolagem, um degradê na ponta em que ainda há itens, ou ele e setas que rolam a barra com o mouse.",
+      type: "scroll | fade | arrows",
+      default: "scroll"
+    },
+    label:
+      "Nome do landmark: vira o `aria-label` e vence o que o app pôs nele. Com mais de uma navegação na página, cada uma precisa do seu.",
     "aria-label": { description: "Nome do landmark quando não há `label`.", type: "string" },
     size: { description: "Tamanho dos itens; vence o de cada um.", type: SIZES, default: "md" },
     intent: { description: "Cor do item atual e do foco; vence a de cada item.", type: INTENTS, default: "primary" }

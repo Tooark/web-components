@@ -87,6 +87,18 @@ const CHILDREN_CASES: ChildrenCase[] = [
     control: "nav-toggle"
   },
   {
+    tag: "ark-nav",
+    attrs: { label: "Principal", variant: "navbar", overflow: "arrows" },
+    html: `<ark-nav-item label="Início" value="a"></ark-nav-item>`,
+    next: `<ark-nav-item label="Projetos" value="b"></ark-nav-item>`
+  },
+  {
+    tag: "ark-tabs",
+    attrs: { label: "Arquivos", overflow: "arrows", "separate-actions": "" },
+    html: `<ark-tab value="a">a.ts</ark-tab><ark-tab value="b">b.ts</ark-tab>`,
+    next: `<ark-tab value="c">c.ts</ark-tab><ark-tab value="d">d.ts</ark-tab>`
+  },
+  {
     tag: "ark-nav-group",
     attrs: { label: "Projetos", expandable: "" },
     html: `<ark-nav-item label="Um" value="a"></ark-nav-item>`,
@@ -141,7 +153,9 @@ const ALL_ATTRS: Record<string, string> = {
   description: "Descrição",
   content: "Dica",
   helper: "Ajuda",
-  href: "#destino"
+  href: "#destino",
+  overflow: "arrows",
+  "separate-actions": ""
 };
 
 const TAGS = (Object.values(components) as unknown[])
