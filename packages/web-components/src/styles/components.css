@@ -731,6 +731,13 @@
     @apply ark:bg-fg ark:text-surface ark:shadow-md;
   }
 
+  /* Nas cores forçadas o fundo do balão é o da página, e o texto ficaria solto sobre ela. */
+  @media (forced-colors: active) {
+    ark-tooltip > [data-ark="tooltip-bubble"] {
+      border: 1px solid CanvasText;
+    }
+  }
+
   /* A dica rica é um nó do app que vira o balão: um `flex` ou `grid` nele não pode mostrá-lo fechado. */
   ark-tooltip > [slot="content"]:not(:popover-open),
   ark-tooltip > [data-ark="tooltip-bubble"]:not(:popover-open) {
@@ -977,6 +984,13 @@
     bottom: auto;
     width: auto;
     height: 2px;
+  }
+
+  /* A linha é só um fundo, que as cores forçadas apagam. */
+  @media (forced-colors: active) {
+    ark-timeline-item:not([data-ark-last])::before {
+      background: CanvasText;
+    }
   }
 
   /* ---------- ark-tab-panel: bloco; o inativo sai do layout, da leitura e do Tab ---------- */
@@ -1495,6 +1509,14 @@
     bottom: 0.25rem;
     width: 2px;
     background: var(--ark-color-border);
+  }
+
+  /* A linha é só um fundo, que as cores forçadas apagam. */
+  @media (forced-colors: active) {
+    ark-step[data-ark-orientation="horizontal"]:not([data-ark-last])::after,
+    ark-step[data-ark-orientation="vertical"]:not([data-ark-last])::before {
+      background: CanvasText;
+    }
   }
 
   /* ---------- ark-data-view: grid barra de ferramentas / seleção / conteúdo / paginação ---------- */
@@ -2219,6 +2241,13 @@
     gap: 0.25rem;
     margin-inline-start: auto;
     @apply ark:text-xs ark:text-fg-muted;
+  }
+
+  /* No item atual as cores forçadas põem o fundo de destaque do sistema: o cinza da lib podia sumir nele. */
+  @media (forced-colors: active) {
+    ark-nav-item[current] > [slot="trailing"] {
+      color: inherit;
+    }
   }
 
   /* Trilho: só o ícone (o rótulo próprio fica sr-only, para o nome do link); tabbar: ícone e rótulo, sem trailing. Com

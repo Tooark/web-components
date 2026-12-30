@@ -167,11 +167,21 @@ export class ArkStep extends HTMLElementBase {
         : status === "complete" || current
           ? ON[intent]
           : "ark:border-border-strong ark:bg-surface ark:text-fg-muted";
+    // Nas cores forçadas os indicadores ficam iguais: o atual leva a cor de destaque, e o ponto de um passo concluído,
+    // que não tem o check, fica cheio.
+    const forced = current
+      ? "ark:forced-selected"
+      : dots && status === "complete"
+        ? "ark:forced-colors:bg-[ButtonText]"
+        : "";
     indicator.className = [
       "ark:inline-flex ark:shrink-0 ark:items-center ark:justify-center ark:rounded-full ark:border-2 ark:font-medium ark:tabular-nums ark:transition-colors",
       dots ? "ark:size-2.5" : INDICATOR[size],
-      tone
-    ].join(" ");
+      tone,
+      forced
+    ]
+      .filter(Boolean)
+      .join(" ");
     if (label.textContent !== this.label) label.textContent = this.label;
     label.className = dots
       ? "ark:sr-only"

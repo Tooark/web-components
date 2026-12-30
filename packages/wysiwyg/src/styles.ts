@@ -291,6 +291,23 @@ ark-wysiwyg-viewer:where(:not([hidden]), [hidden="until-found"]) {
   color: #64748b;
 }
 .ark-wysiwyg[data-ark-theme="dark"] .ProseMirror p.is-editor-empty:first-child::before { color: #94a3b8; }
+
+/* ---------- Cores forcadas (o alto contraste do Windows) ---------- */
+/* O modo troca fundos e bordas pelas cores do sistema: o botao ligado leva as de uma selecao, e as amostras e a barra da
+   cor atual ficam como sao, porque existem para mostrar a cor. */
+@media (forced-colors: active) {
+  .ark-wysiwyg__btn[aria-pressed="true"] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .ark-wysiwyg__swatch {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+  }
+  .ark-wysiwyg__btn--swatch::after { forced-color-adjust: none; }
+}
 `;
 
 /** Injeta o CSS base no <head> uma única vez. */

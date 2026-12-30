@@ -258,10 +258,8 @@ export class ArkToggle extends HTMLElementBase {
       xl: "ark:min-h-(--ark-size-xl) ark:px-6 ark:py-2.5 ark:text-lg"
     };
 
-    return [base, palette.focusRing, this.pressed ? palette.pressed : palette.base, sizes[normalizeSize(size)]]
-      .join(" ")
-      .split(/\s+/)
-      .filter(Boolean);
+    const state = this.pressed ? `${palette.pressed} ark:forced-selected` : palette.base;
+    return [base, palette.focusRing, state, sizes[normalizeSize(size)]].join(" ").split(/\s+/).filter(Boolean);
   }
 
   private applyOwnClasses(next: string[]): void {

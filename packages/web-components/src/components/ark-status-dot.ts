@@ -79,7 +79,8 @@ export class ArkStatusDot extends HTMLElementBase {
     const intent = normalizeIntent(this.getAttribute("intent"), "neutral");
     this.applyOwnClasses(
       [
-        "ark:inline-block ark:shrink-0 ark:rounded-full ark:align-middle",
+        // A cor é o que o ponto diz: ela fica também nas cores forçadas.
+        "ark:inline-block ark:shrink-0 ark:rounded-full ark:align-middle ark:forced-color-adjust-none",
         this.getSizeClass(),
         this.getColorClass(intent)
       ]

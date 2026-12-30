@@ -630,6 +630,8 @@ export class ArkSlider extends HTMLElementBase {
     // rótulo ou sem marcas ela para na borda do host (a margem da faixa), para não cobrir o vizinho nem criar rolagem.
     trackEl.className = [
       "ark:relative ark:my-2 ark:w-full ark:touch-pan-y ark:rounded-full ark:bg-muted ark:before:absolute ark:before:inset-x-0 ark:before:content-['']",
+      // Nas cores forçadas o fundo da faixa some: um fio a contorna, e a parte cheia fica na cor de destaque.
+      "ark:forced-colors:outline",
       label || this.showValue ? "ark:before:top-[calc(50%-0.75rem)]" : "ark:before:top-[max(50%-0.75rem,-0.5rem)]",
       this.marksEl ? "ark:before:bottom-[calc(50%-0.75rem)]" : "ark:before:bottom-[max(50%-0.75rem,-0.5rem)]",
       sizing.track,
@@ -637,7 +639,7 @@ export class ArkSlider extends HTMLElementBase {
     ].join(" ");
     const start = values.length === 2 ? this.percent(values[0]) : 0;
     const end = this.percent(values[values.length - 1]);
-    fillEl.className = `ark:absolute ark:inset-y-0 ark:rounded-full ${palette.fill}`;
+    fillEl.className = `ark:absolute ark:inset-y-0 ark:rounded-full ark:forced-colors:bg-[Highlight] ${palette.fill}`;
     fillEl.style.left = `${start}%`;
     fillEl.style.width = `${Math.max(0, end - start)}%`;
 

@@ -213,9 +213,13 @@ type PendingResult = { timer: number | null; answered: boolean; saidLoading: boo
 
 /** O que cada passada de renderização precisa saber, calculado uma vez em updateAppearance. */
 // Faixa do destaque (`rowIntent`) no início lógico da linha ou do card: sombra interna, que não muda o tamanho (uma
-// borda deslocaria as colunas) e se soma ao anel de foco do Tailwind; em RTL ela vai para a direita.
+// borda deslocaria as colunas) e se soma ao anel de foco do Tailwind; em RTL ela vai para a direita. Só nas cores
+// forçadas, que apagam a sombra, a faixa é uma borda.
 const INTENT_STRIPE =
-  "ark:shadow-[inset_3px_0_0_var(--ark-data-view-intent)] ark:rtl:shadow-[inset_-3px_0_0_var(--ark-data-view-intent)]";
+  "ark:shadow-[inset_3px_0_0_var(--ark-data-view-intent)] ark:rtl:shadow-[inset_-3px_0_0_var(--ark-data-view-intent)] ark:forced-colors:border-s-[3px]";
+// O escolhido nas cores forçadas, em que o fundo some: um fio recuado, que dá lugar ao contorno do foco.
+const FORCED_ROW =
+  "ark:forced-colors:not-focus-visible:data-[ark-selected]:outline ark:forced-colors:not-focus-visible:data-[ark-selected]:-outline-offset-4";
 
 type RenderContext = {
   locale: ArkLocale;
@@ -1776,6 +1780,7 @@ export class ArkDataView extends HTMLElementBase {
       // não desenha num <tr>).
       tr.className = [
         "ark:border-b ark:border-border ark:transition-colors ark:last:border-b-0 ark:data-[ark-selected]:bg-primary-soft",
+        FORCED_ROW,
         intent ? "ark:bg-(--ark-data-view-intent-soft)" : "",
         ctx.clickable
           ? "ark:cursor-pointer ark:hover:bg-surface-muted ark:focus-visible:bg-surface-muted ark:focus-visible:outline-2 ark:focus-visible:-outline-offset-2 ark:focus-visible:outline-primary-ring"
@@ -1853,6 +1858,7 @@ export class ArkDataView extends HTMLElementBase {
       if (intent) this.paintIntent(card, intent);
       card.className = [
         "ark:relative ark:flex ark:min-w-0 ark:flex-col ark:rounded-lg ark:border ark:border-border ark:text-fg ark:outline-none ark:transition-colors ark:data-[ark-selected]:border-primary ark:data-[ark-selected]:bg-primary-soft",
+        FORCED_ROW,
         intent ? `ark:bg-(--ark-data-view-intent-soft) ${INTENT_STRIPE}` : "ark:bg-surface",
         size.card,
         ctx.clickable

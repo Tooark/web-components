@@ -582,9 +582,10 @@ export class ArkScheduler extends HTMLElementBase {
     button.style.backgroundColor = colors.bg;
     button.style.color = colors.fg;
     // Sob o ponteiro, uma sombra: a opacidade do bloco inteiro clareava também o texto, abaixo de 4,5:1.
+    // Nas cores forçadas, que apagam o fundo, uma borda mostra onde o evento começa e termina.
     button.className = compact
-      ? "ark:flex ark:w-full ark:items-center ark:gap-1 ark:truncate ark:rounded ark:px-1 ark:py-0.5 ark:text-left ark:text-2xs ark:font-medium ark:transition ark:hover:shadow-md ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-ring ark:focus:ring-offset-1 ark:ring-offset-surface"
-      : "ark:flex ark:h-full ark:w-full ark:flex-col ark:overflow-hidden ark:rounded-md ark:px-1.5 ark:py-1 ark:text-left ark:text-2xs ark:leading-tight ark:transition ark:hover:shadow-md ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-ring ark:focus:ring-offset-1 ark:ring-offset-surface";
+      ? "ark:forced-colors:border ark:flex ark:w-full ark:items-center ark:gap-1 ark:truncate ark:rounded ark:px-1 ark:py-0.5 ark:text-left ark:text-2xs ark:font-medium ark:transition ark:hover:shadow-md ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-ring ark:focus:ring-offset-1 ark:ring-offset-surface"
+      : "ark:forced-colors:border ark:flex ark:h-full ark:w-full ark:flex-col ark:overflow-hidden ark:rounded-md ark:px-1.5 ark:py-1 ark:text-left ark:text-2xs ark:leading-tight ark:transition ark:hover:shadow-md ark:focus:outline-none ark:focus:ring-2 ark:focus:ring-ring ark:focus:ring-offset-1 ark:ring-offset-surface";
 
     // O texto que cabe no bloco costuma ser cortado (um evento de 15 minutos, a célula do mês): o corpo ocupa o bloco
     // e leva o `title` com título, horário e local, lidos ao passar o mouse. No próprio botão, nomeado por aria-label,
@@ -760,9 +761,9 @@ export class ArkScheduler extends HTMLElementBase {
           applyTestHooks(this, "scheduler", line, "now");
 
           const dot = document.createElement("span");
-          dot.className = "ark:-ml-1 ark:h-2 ark:w-2 ark:rounded-full ark:bg-danger";
+          dot.className = "ark:-ml-1 ark:h-2 ark:w-2 ark:rounded-full ark:bg-danger ark:forced-colors:bg-[Highlight]";
           const rule = document.createElement("span");
-          rule.className = "ark:h-px ark:flex-1 ark:bg-danger";
+          rule.className = "ark:h-px ark:flex-1 ark:bg-danger ark:forced-colors:bg-[Highlight]";
           line.appendChild(dot);
           line.appendChild(rule);
           column.appendChild(line);
@@ -932,7 +933,7 @@ export class ArkScheduler extends HTMLElementBase {
         applyTestHooks(this, "scheduler", item, "event");
 
         const dot = document.createElement("span");
-        dot.className = "ark:h-2.5 ark:w-2.5 ark:shrink-0 ark:rounded-full";
+        dot.className = "ark:h-2.5 ark:w-2.5 ark:shrink-0 ark:rounded-full ark:forced-color-adjust-none";
         dot.style.backgroundColor = this.eventColors(event).bg;
 
         const time = document.createElement("span");

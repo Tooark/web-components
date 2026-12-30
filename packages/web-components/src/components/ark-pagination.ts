@@ -347,6 +347,7 @@ export class ArkPagination extends HTMLElementBase {
     // A página atual é pintada com o tom do anel: ali o foco é um contorno afastado, como no ark-button sólido.
     const currentPage = [
       palette.current,
+      "ark:forced-selected",
       "ark:focus-visible:ring-0 ark:focus-visible:outline-2 ark:focus-visible:outline-offset-2 ark:focus-visible:outline-solid"
     ].join(" ");
 

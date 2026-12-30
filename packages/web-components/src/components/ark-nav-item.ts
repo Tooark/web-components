@@ -257,7 +257,7 @@ export class ArkNavItem extends HTMLElementBase {
         host: [
           "ark:relative ark:flex ark:min-w-0 ark:flex-1 ark:cursor-pointer ark:select-none ark:flex-col ark:items-center ark:justify-center ark:gap-0.5 ark:px-1 ark:py-1.5 ark:text-2xs ark:font-medium ark:transition-colors",
           focus,
-          current ? palette.text : "ark:text-fg-muted ark:hover:text-fg",
+          current ? `${palette.text} ark:forced-selected` : "ark:text-fg-muted ark:hover:text-fg",
           disabled
         ]
           .join(" ")
@@ -286,7 +286,9 @@ export class ArkNavItem extends HTMLElementBase {
         // No trilho o ícone fica centrado e o rótulo some (sr-only, para o nome do link continuar).
         rail ? `ark:justify-center ark:gap-0 ark:px-0 ${size.rail}` : "",
         focus,
-        current ? palette.soft : "ark:text-fg-muted ark:hover:bg-surface-muted ark:hover:text-fg",
+        current
+          ? `${palette.soft} ark:forced-selected`
+          : "ark:text-fg-muted ark:hover:bg-surface-muted ark:hover:text-fg",
         disabled
       ]
         .join(" ")

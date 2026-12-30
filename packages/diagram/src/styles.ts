@@ -124,6 +124,25 @@ export const diagramCss = `
 }
 :where(.ark-diagram) :where(.ark-diagram__edge-label) { fill: ${muted}; font-size: 11px; }
 :where(.ark-diagram) :where(.ark-diagram__flow) { fill: ${active}; }
+
+/* Cores forçadas (o alto contraste do Windows): o navegador não mexe num SVG, e o desenho ficava nas cores do tema. As
+   das categorias continuam, porque são dado. */
+@media (forced-colors: active) {
+  :where(.ark-diagram) {
+    --ark-diagram-node-bg: Canvas;
+    --ark-diagram-node-hover-bg: Canvas;
+    --ark-diagram-node-fg: CanvasText;
+    --ark-diagram-node-muted: CanvasText;
+    --ark-diagram-node-border: CanvasText;
+    --ark-diagram-zone-border: CanvasText;
+    --ark-diagram-edge: CanvasText;
+    --ark-diagram-edge-label-bg: Canvas;
+    --ark-diagram-active: Highlight;
+    --ark-diagram-selected: Highlight;
+  }
+  :where(.ark-diagram) :where(.ark-diagram__zone-label, .ark-diagram__edge-label) { fill: CanvasText; }
+  :where(.ark-diagram) :where(.ark-diagram__badge-glyph) { stroke: Canvas; }
+}
 `;
 
 /** Injeta o CSS base no <head> uma única vez. */

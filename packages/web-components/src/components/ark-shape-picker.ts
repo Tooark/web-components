@@ -295,7 +295,10 @@ export class ArkShapePicker extends HTMLElementBase {
       option.className = [
         "ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:items-center ark:justify-center ark:rounded-md ark:border ark:outline-none ark:transition-colors ark:duration-(--ark-duration-quick) ark:ease-(--ark-ease-out) ark:focus-visible:ring-2 ark:focus-visible:ring-primary-ring ark:disabled:cursor-not-allowed",
         sizing.option,
-        selected ? "ark:border-border-strong ark:bg-surface-muted" : "ark:border-transparent ark:hover:bg-surface-muted"
+        // Nas cores forçadas a forma escolhida larga a cor de `color`, que podia sumir no fundo de destaque.
+        selected
+          ? "ark:border-border-strong ark:bg-surface-muted ark:forced-selected ark:forced-colors:*:text-inherit!"
+          : "ark:border-transparent ark:hover:bg-surface-muted"
       ].join(" ");
       const mark = option.firstElementChild as ArkMark | null;
       if (mark) {

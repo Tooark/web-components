@@ -101,11 +101,9 @@ export class ArkTimelineItem extends HTMLElementBase {
     const intent = normalizeIntent(this.getAttribute("intent"), "neutral");
     // Na vertical o ponto desce até a primeira linha do título; na horizontal ele tem a própria linha, em cima.
     const horizontal = this.getAttribute("data-ark-orientation") === "horizontal";
-    const classes = icon
-      ? "ark:hidden"
-      : horizontal
-        ? `ark:inline-block ark:size-2.5 ark:shrink-0 ark:rounded-full ark:ring-4 ark:ring-surface ${MARKER[intent]}`
-        : `ark:mt-1.5 ark:inline-block ark:size-2.5 ark:shrink-0 ark:rounded-full ark:ring-4 ark:ring-surface ${MARKER[intent]}`;
+    // A cor do ponto fica também nas cores forçadas, com o anel, que o separa da linha, na cor da página do sistema.
+    const dot = `ark:inline-block ark:size-2.5 ark:shrink-0 ark:rounded-full ark:ring-4 ark:ring-surface ark:forced-color-adjust-none ark:forced-colors:ring-[Canvas] ${MARKER[intent]}`;
+    const classes = icon ? "ark:hidden" : horizontal ? dot : `ark:mt-1.5 ${dot}`;
     if (this.markerEl.className !== classes) this.markerEl.className = classes;
     if (icon) applyTestHooks(this, "timeline-item", icon, "icon");
   }

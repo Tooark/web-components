@@ -55,3 +55,27 @@
     }
   }
 }
+
+/*
+ * O que está escolhido, em cores forçadas: elas trocam o fundo e a borda da lib pelos da página, e o estado que só eles
+ * mostravam some. Quem usa esta classe no estado fica com as cores que o sistema dá a uma seleção; fora desse modo nada
+ * muda. Sem o `forced-color-adjust` o navegador poria uma placa da cor da página atrás das letras. Com `!important`
+ * porque vence também a cor do ponteiro em cima e a que o app põe no `style` (`accent-color`, `color`).
+ */
+@utility forced-selected {
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    /* biome-ignore lint/complexity/noImportantStyles: vence o hover e o style do app */
+    border-color: Highlight !important;
+    /* biome-ignore lint/complexity/noImportantStyles: vence o hover e o style do app */
+    background-color: Highlight !important;
+    /* biome-ignore lint/complexity/noImportantStyles: vence o hover e o style do app */
+    color: HighlightText !important;
+
+    /* O foco que se desenha por dentro cai sobre esse fundo: na cor de destaque ele não apareceria. */
+    &:is([class*="ring-inset"], [role="option"]):focus-visible,
+    &[class*="ring-inset"] > :focus-visible {
+      outline-color: HighlightText;
+    }
+  }
+}

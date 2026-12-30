@@ -663,7 +663,7 @@ export class ArkCombobox extends HTMLElementBase {
   private paintActive(): void {
     if (!this.listEl || !this.inputEl) return;
     const intent = normalizeIntent(this.getAttribute("intent"));
-    const activeClasses = ACTIVE[intent].split(" ");
+    const activeClasses = `${ACTIVE[intent]} ark:forced-selected`.split(" ");
     for (const item of Array.from(this.listEl.children) as HTMLElement[]) {
       const on = Number(item.dataset.index) === this.active;
       item.setAttribute("aria-selected", on ? "true" : "false");
