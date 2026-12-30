@@ -153,6 +153,23 @@ export const PastedHtmlFollowsTheSameRules = {
       }
     }
 
+    // Remontadas pelo `data-pm-slice` com um atributo recusado, uma linha divisória, uma quebra e uma mídia ficavam com
+    // o texto dentro, e o documento saía do esquema do editor: outro programa, mais rígido, o recusaria.
+    editor.uploadFile = async () => ({ src: "/sample-image.svg" });
+    for (const context of [
+      '"horizontalRule",null,"paragraph",{"textAlign":"x"}',
+      '"hardBreak",null,"paragraph",{"textAlign":"x"}',
+      '"image",{"src":"/sample-image.svg","width":"x"}',
+      '"video",{"src":"/sample-video.mp4","title":1}',
+      '"blockquote",null,"image",{"src":"/sample-image.svg","width":"x"}'
+    ]) {
+      editor.content = null;
+      pasteHtml(editor, `<p data-pm-slice='0 0 [${context}]'>dentro</p>`);
+      expect(() => (editor.editor as Editor).state.doc.check(), context).not.toThrow();
+      expect(contentOf(editor).textContent, context).toBe("dentro");
+    }
+    editor.uploadFile = null;
+
     // Uma colagem comum entra inteira.
     editor.content = null;
     pasteHtml(editor, "<h2>Título</h2><ul><li>um<ul><li>dois</li></ul></li></ul><blockquote>citação</blockquote>");

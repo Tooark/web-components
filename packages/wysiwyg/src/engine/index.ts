@@ -343,6 +343,17 @@ function filesOf(list: FileList | null | undefined): File[] {
 }
 
 /**
+ * Quantos níveis o trecho pode ter abertos na ponta `side`. O `Slice.maxOpen` para numa linha divisória, numa quebra ou
+ * numa imagem, que não têm filhos, mas um HTML preparado as traz com o texto dentro: fechadas, elas entravam assim no
+ * documento, fora do esquema. Abertas, o ProseMirror tira o texto de dentro delas.
+ */
+function openLevels(content: Fragment, side: "firstChild" | "lastChild"): number {
+  let levels = 0;
+  for (let node = content[side]; node && (!node.isLeaf || node.childCount > 0); node = node[side]) levels++;
+  return levels;
+}
+
+/**
  * O que é colado, ou arrastado de fora, passa pela mesma tabela do JSON. O ProseMirror remonta blocos por um atributo do
  * HTML (`data-pm-slice`), sem as regras de leitura, e por ali entraria qualquer valor, ou uma imagem num editor que não
  * aceita mídia (`media`).
@@ -360,8 +371,11 @@ function sanitizePasted(slice: Slice, view: EditorView, media: boolean): Slice {
       sanitizeNodes(nodes, schema, Math.max(1, selection.$from.depth), refused)
     );
     if (content.eq(slice.content)) return slice;
-    const { openStart, openEnd } = Slice.maxOpen(content);
-    return new Slice(content, Math.min(slice.openStart, openStart), Math.min(slice.openEnd, openEnd));
+    return new Slice(
+      content,
+      Math.min(slice.openStart, openLevels(content, "firstChild")),
+      Math.min(slice.openEnd, openLevels(content, "lastChild"))
+    );
   } catch (error) {
     // Aninhamento que estoura a pilha antes de ser cortado: não entra nada, em vez de travar o editor.
     console.warn("[ark-wysiwyg-editor] pasted content refused:", error);
@@ -408,8 +422,9 @@ function createInstance(element: HTMLElement, options: InternalOptions): ArkWysi
         return true;
       }
     },
-    // O Tiptap já põe role="textbox" no conteúdo editável; o nome acessível vai junto, só quando o app dá um.
-    ...(options.label ? { attributes: { "aria-label": options.label } } : {}),
+    // O Tiptap já põe role="textbox" no conteúdo editável, que sem o `aria-multiline` é um campo de uma linha só. O nome
+    // acessível vai junto, quando o app dá um. O viewer troca os dois (createWysiwygViewer).
+    attributes: { "aria-multiline": "true", ...(options.label ? { "aria-label": options.label } : {}) },
     handlePaste: (view, { clipboardData: data }) => {
       // O Tiptap monta o bloco de código com a linguagem do VS Code sem passar por `transformPasted`, e qualquer página
       // consegue copiar nesse formato. Fora da regra, entra só o texto.
