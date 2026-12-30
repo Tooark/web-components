@@ -110,8 +110,7 @@ export type ArkDataViewProps<Row extends object = ArkDataViewRow> = PropsWithChi
 
 /** O que desenhar numa célula (ou no corpo de um card): a coluna e o contexto que o elemento deu ao pedir. */
 type Content =
-  | { kind: "cell"; key: string; context: ArkDataViewCellContext }
-  | { kind: "card"; context: ArkDataViewCardContext };
+  { kind: "cell"; key: string; context: ArkDataViewCellContext } | { kind: "card"; context: ArkDataViewCardContext };
 
 /** Um nó que o elemento recebeu no lugar do conteúdo de uma célula (ou do corpo de um card), onde o React desenha. */
 type Bridged = Content & { node: HTMLElement };

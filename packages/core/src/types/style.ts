@@ -22,12 +22,7 @@ export type ArkToastType = "default" | "success" | "info" | "warning" | "error" 
 
 /** Canto da tela onde a pilha de toasts é ancorada. */
 export type ArkToastPosition =
-  | "top-left"
-  | "top-center"
-  | "top-right"
-  | "bottom-left"
-  | "bottom-center"
-  | "bottom-right";
+  "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right";
 
 // Exports types específicos do componente button
 
@@ -255,16 +250,7 @@ export type ArkRadioStyleOptions = {
 
 /** Formas do ark-mark. */
 export type ArkMarkShape =
-  | "circle"
-  | "square"
-  | "triangle"
-  | "diamond"
-  | "star"
-  | "hexagon"
-  | "cross"
-  | "pentagon"
-  | "moon"
-  | "asterisk";
+  "circle" | "square" | "triangle" | "diamond" | "star" | "hexagon" | "cross" | "pentagon" | "moon" | "asterisk";
 
 /** Props de estilo do ark-mark. */
 export type ArkMarkStyleOptions = {
@@ -967,16 +953,7 @@ export type ArkSchedulerStyleOptions = {
 
 /** Tipos de campo do ark-input; qualquer outro vira "text". */
 export type ArkInputType =
-  | "text"
-  | "password"
-  | "email"
-  | "number"
-  | "tel"
-  | "url"
-  | "search"
-  | "date"
-  | "time"
-  | "datetime-local";
+  "text" | "password" | "email" | "number" | "tel" | "url" | "search" | "date" | "time" | "datetime-local";
 
 /** Props de estilo do ark-input. */
 export type ArkInputStyleOptions = {
