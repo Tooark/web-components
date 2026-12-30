@@ -465,7 +465,7 @@ export class ArkSplitPane extends HTMLElementBase {
       const line = handle.firstElementChild as HTMLSpanElement | null;
       if (line) {
         line.className = [
-          "ark:pointer-events-none ark:absolute ark:bg-border-strong",
+          "ark:pointer-events-none ark:absolute ark:bg-border-strong ark:forced-colors:bg-[CanvasText]",
           horizontal
             ? "ark:inset-y-0 ark:left-1/2 ark:w-px ark:-translate-x-1/2"
             : "ark:inset-x-0 ark:top-1/2 ark:h-px ark:-translate-y-1/2"
@@ -474,7 +474,7 @@ export class ArkSplitPane extends HTMLElementBase {
       const grip = handle.lastElementChild as HTMLSpanElement | null;
       if (grip && grip !== line) {
         grip.className = [
-          "ark:pointer-events-none ark:relative ark:rounded-full ark:bg-border-strong ark:group-hover:bg-primary ark:group-focus-visible:bg-primary ark:group-data-[ark-active]:bg-primary",
+          "ark:pointer-events-none ark:relative ark:rounded-full ark:bg-border-strong ark:group-hover:bg-primary ark:group-focus-visible:bg-primary ark:group-data-[ark-active]:bg-primary ark:forced-colors:bg-[CanvasText]!",
           horizontal ? "ark:h-8 ark:w-1" : "ark:h-1 ark:w-8"
         ].join(" ");
       }

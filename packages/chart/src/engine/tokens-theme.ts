@@ -93,7 +93,9 @@ export function createTokenReader(
 ): { read: (token: string) => string; dispose: () => void } {
   const probe = document.createElement("span");
   probe.setAttribute("aria-hidden", "true");
-  probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;color-scheme:${side}`;
+  // Nas cores forçadas o navegador responderia a mesma cor do sistema para todo token, e as séries sairiam iguais.
+  const visual = "position:absolute;visibility:hidden;pointer-events:none;forced-color-adjust:none";
+  probe.style.cssText = `${visual};color-scheme:${side}`;
   element.appendChild(probe);
   const canvas = document.createElement("canvas");
   canvas.width = 1;

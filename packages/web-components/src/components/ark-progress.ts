@@ -316,7 +316,8 @@ export class ArkProgress extends HTMLElementBase {
 
     this.applyOwnClasses(["ark:flex", "ark:w-full", "ark:items-center", "ark:gap-2"]);
     this.trackEl.className = [
-      "ark:relative ark:min-w-0 ark:flex-1 ark:overflow-hidden ark:rounded-full ark:bg-muted",
+      // Nas cores forçadas os fundos somem: a borda desenha o trilho, e a barra fica na cor de destaque.
+      "ark:relative ark:min-w-0 ark:flex-1 ark:overflow-hidden ark:rounded-full ark:bg-muted ark:forced-colors:border",
       sizing.track
     ].join(" ");
 
@@ -333,7 +334,7 @@ export class ArkProgress extends HTMLElementBase {
 
     // Largura pela transição com os tokens; no indeterminado o segmento tem 40% e a animação vem do CSS.
     this.barEl.className = [
-      "ark:h-full ark:rounded-full ark:transition-[width] ark:duration-(--ark-duration-default) ark:ease-(--ark-ease-out)",
+      "ark:h-full ark:rounded-full ark:transition-[width] ark:duration-(--ark-duration-default) ark:ease-(--ark-ease-out) ark:forced-colors:bg-[Highlight]",
       this.getBarColor(intent)
     ].join(" ");
     this.barEl.style.width = indeterminate ? "40%" : `${percent}%`;

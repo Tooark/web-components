@@ -27,4 +27,10 @@ Part of the guidance for Claude Code that [`CLAUDE.md`](../../CLAUDE.md) points 
 
 The motion and syntax tokens sit in `@layer theme`, like the ones Tailwind takes from `@theme`, so an unlayered override of the app wins in any load order (`app-utilities.stories.ts`). The block that zeroes the durations under `prefers-reduced-motion` stays outside any layer on purpose: inside one, its `!important` would beat the `!important` of the app, which is how an app keeps a motion it wants.
 
-Never tell a state or a value by `background-color` alone. Forced colors replaces every background with the page's, and browsers leave backgrounds out of print: add a border, an outline, an icon or a text. "Display modes" in the README lists the components that still break this rule.
+Never tell a state or a value by `background-color` alone. Forced colors replaces every background with the page's, and browsers leave backgrounds out of print: add a border, an outline, an icon or a text. Where only a background can tell it, three classes keep it in forced colors, where the system colors are the only ones left alone:
+
+- `ark:forced-selected` (`index.css`), next to the classes of a chosen, pressed or current state: the node takes the selection colors of the system. Its children inherit `forced-color-adjust: none`, so one with a color of its own (the track icons of `ark-switch`, the mark of `ark-shape-picker`) needs a system color too.
+- `ark:forced-colors:bg-[CanvasText]` (or `[Highlight]`, `[ButtonText]`) for a line, a bar or a dot that is only a background.
+- `ark:forced-color-adjust-none` for a color that is the data itself: a swatch, a status dot.
+
+`ChosenInForcedColors` and `MarksInForcedColors` (`system-preferences.stories.ts`) hold one row per case: add the new one. "Display modes" in the README lists what is left without a mark.

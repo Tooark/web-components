@@ -439,7 +439,7 @@ export class ArkSwitch extends HTMLElementBase {
       "ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:items-center ark:rounded-full ark:border-2 ark:border-transparent ark:transition-colors ark:focus:outline-none ark:focus-visible:ring-2 ark:focus-visible:ring-offset-2 ark:ring-offset-surface ark:disabled:cursor-not-allowed ark:disabled:opacity-50",
       palette.focusRing,
       labels ? sizing.trackLabels : sizing.track,
-      checked ? palette.onTrack : offTrack,
+      checked ? `${palette.onTrack} ark:forced-selected` : offTrack,
       // Com a dica o host é grid: o trilho na primeira linha, na coluna do lado escolhido.
       helper ? (start ? "ark:col-start-2 ark:row-start-1" : "ark:col-start-1 ark:row-start-1") : "",
       // Ao lado de uma frase ele fica no meio da altura, como na linha; com a dica, na altura da primeira linha.
@@ -525,8 +525,13 @@ export class ArkSwitch extends HTMLElementBase {
     this.thumbEl.className = [
       "ark:pointer-events-none ark:inline-flex ark:items-center ark:justify-center ark:rounded-full ark:shadow ark:transition-transform",
       sizing.thumb,
-      checked ? palette.thumbOn : "ark:bg-white",
-      checked ? palette.iconOn : "ark:text-fg-placeholder",
+      // Nas cores forçadas a alça e o ícone trocam de cor entre si, no par do botão ou no da seleção.
+      checked
+        ? `${palette.thumbOn} ark:forced-colors:bg-[HighlightText]`
+        : "ark:bg-white ark:forced-colors:bg-[ButtonText]",
+      checked
+        ? `${palette.iconOn} ark:forced-colors:text-[Highlight]!`
+        : "ark:text-fg-placeholder ark:forced-colors:text-[ButtonFace]",
       checked ? (labels ? sizing.translateLabels : sizing.translate) : "ark:translate-x-0"
     ].join(" ");
     this.thumbEl.style.color = checked && color ? color : "";
@@ -552,6 +557,7 @@ export class ArkSwitch extends HTMLElementBase {
       "ark:left-0 ark:pl-2",
       sizing.label,
       palette.labelOn,
+      "ark:forced-colors:text-[HighlightText]",
       labels && checked ? "ark:opacity-100" : "ark:opacity-0"
     ].join(" ");
     this.labelOffEl.className = [

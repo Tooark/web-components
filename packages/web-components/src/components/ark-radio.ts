@@ -533,7 +533,7 @@ export class ArkRadio extends HTMLElementBase {
     if (!this.dotEl) return;
     const animate = this.dotShown === false && checked;
     this.dotEl.className = [
-      "ark:rounded-full ark:bg-current",
+      "ark:rounded-full ark:bg-current ark:forced-colors:bg-[ButtonText]",
       sizing.dot,
       checked ? "ark:block" : "ark:hidden",
       animate ? "ark-animate-scale-in" : ""

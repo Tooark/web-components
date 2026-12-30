@@ -239,8 +239,9 @@ export class ArkCalendar extends HTMLElementBase {
       dayBase: `ark:h-9 ark:w-9 ark:max-w-full ark:rounded-md ark:text-sm ark:transition ark:focus:outline-none ark:focus:ring-2 ${focusRing}`,
       dayDisabled: "ark:cursor-not-allowed ark:text-fg-faint",
       dayDefault: "ark:text-fg-soft ark:hover:bg-surface-muted",
-      dayToday: intentStyles.today,
-      daySelected: intentStyles.selected,
+      // Nas cores forçadas o anel de hoje, que é uma sombra, vira um contorno.
+      dayToday: `${intentStyles.today} ark:forced-colors:outline ark:forced-colors:-outline-offset-1`,
+      daySelected: `${intentStyles.selected} ark:forced-selected`,
       footerPrimary: `ark:rounded-md ark:px-3 ark:py-1 ark:text-xs ark:font-medium ark:focus:outline-none ark:focus:ring-2 ark:disabled:cursor-not-allowed ark:disabled:opacity-50 ${intentStyles.footer} ${focusRing}`,
       footerSecondary: `ark:rounded-md ark:px-3 ark:py-1 ark:text-xs ark:font-medium ark:text-fg-muted ark:hover:bg-surface-muted ark:focus:outline-none ark:focus:ring-2 ${focusRing}`,
       focusRing
@@ -761,7 +762,7 @@ export class ArkCalendar extends HTMLElementBase {
             applyTestHooks(this, "calendar", dots, "event");
             for (const event of dayEvents.slice(0, 3)) {
               const dot = document.createElement("span");
-              dot.className = "ark:h-1 ark:w-1 ark:rounded-full";
+              dot.className = "ark:h-1 ark:w-1 ark:rounded-full ark:forced-color-adjust-none";
               dot.style.backgroundColor = this.eventColors(event).bg;
               dots.appendChild(dot);
             }

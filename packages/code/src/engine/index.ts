@@ -397,6 +397,17 @@ function chromeTheme(side: ArkThemeSelected): Extension {
       ".cm-completionIcon": {
         color: v("fg-muted", f.fgMuted)
       },
+      // Cores forçadas (o alto contraste do Windows): o fundo da escolhida some, e ela leva as cores de uma seleção.
+      "@media (forced-colors: active)": {
+        ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": {
+          forcedColorAdjust: "none",
+          backgroundColor: "Highlight",
+          color: "HighlightText"
+        },
+        ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] .cm-completionIcon": {
+          color: "inherit"
+        }
+      },
       ".cm-tooltip.cm-completionInfo": {
         overflowWrap: "anywhere"
       },

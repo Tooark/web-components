@@ -135,7 +135,7 @@ export class ArkClock extends HTMLElementBase {
       columnLabel:
         "ark:px-1 ark:pb-1 ark:text-center ark:text-2xs ark:font-medium ark:uppercase ark:tracking-wide ark:text-fg-muted",
       option: "ark:text-fg-soft ark:hover:bg-surface-muted",
-      optionSelected: `${selectedByIntent[intent]} ark:font-semibold`,
+      optionSelected: `${selectedByIntent[intent]} ark:font-semibold ark:forced-selected`,
       focusRing: "ark:focus:ring-ring"
     };
   }

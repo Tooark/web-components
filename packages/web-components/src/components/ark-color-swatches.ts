@@ -259,7 +259,11 @@ export class ArkColorSwatches extends HTMLElementBase {
       swatch.className = [
         "ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:rounded-full ark:border ark:border-border-strong ark:outline-none ark:transition-transform ark:duration-(--ark-duration-quick) ark:ease-(--ark-ease-out) ark:ring-offset-surface ark:focus-visible:ring-2 ark:focus-visible:ring-offset-2 ark:focus-visible:ring-ring ark:disabled:cursor-not-allowed",
         sizeClass,
-        selected ? "ark:scale-110 ark:ring-2 ark:ring-offset-2 ark:ring-fg" : "ark:hover:scale-110"
+        // A amostra existe para mostrar a cor: nas cores forçadas ela fica, com a borda e o anel nas cores do sistema.
+        "ark:forced-color-adjust-none ark:forced-colors:border-[CanvasText]",
+        selected
+          ? "ark:scale-110 ark:ring-2 ark:ring-offset-2 ark:ring-fg ark:forced-colors:ring-[CanvasText] ark:forced-colors:ring-offset-[Canvas]"
+          : "ark:hover:scale-110"
       ].join(" ");
       applyTestHooks(this, "color-swatches", swatch, "swatch");
     });

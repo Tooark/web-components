@@ -316,26 +316,28 @@ export class ArkTab extends HTMLElementBase {
     // box-shadow interno do ark-tabs, então a borda inferior (underline) ou o fundo (editor) da aba ativa a cobre.
     // A borda transparente fica só na aba inativa: ao lado da cor do intent, quem venceria seria a ordem das classes no
     // CSS gerado, e `border-transparent` vem depois de quase todas.
+    // Nas cores forçadas uma borda transparente aparece: a da aba inativa fica na cor da página, e a da ativa, na de
+    // destaque.
     const variants: Record<ArkTabsVariant, string> = {
       underline: [
         "ark:border-b-2",
         rounded("underline"),
         selected
-          ? `${palette.underline} ${fillClasses || "ark:text-fg"}`
-          : "ark:border-transparent ark:text-fg-muted ark:hover:text-fg"
+          ? `${palette.underline} ark:forced-colors:border-[Highlight] ${fillClasses || "ark:text-fg"}`
+          : "ark:border-transparent ark:forced-colors:border-[Canvas] ark:text-fg-muted ark:hover:text-fg"
       ].join(" "),
       chips: [
         rounded("chips"),
         selected
-          ? fillClasses || "ark:bg-surface-muted ark:text-fg"
+          ? `${fillClasses || "ark:bg-surface-muted ark:text-fg"} ark:forced-selected`
           : "ark:text-fg-muted ark:hover:bg-surface-muted ark:hover:text-fg"
       ].join(" "),
       editor: [
         "ark:border-t-2 ark:border-r ark:border-r-border",
         rounded("editor"),
         selected
-          ? `${palette.editorTop} ${fillClasses || "ark:bg-surface ark:text-fg"}`
-          : "ark:border-t-transparent ark:text-fg-muted ark:hover:bg-surface ark:hover:text-fg"
+          ? `${palette.editorTop} ark:forced-colors:border-t-[Highlight] ${fillClasses || "ark:bg-surface ark:text-fg"}`
+          : "ark:border-t-transparent ark:forced-colors:border-t-[Canvas] ark:text-fg-muted ark:hover:bg-surface ark:hover:text-fg"
       ].join(" ")
     };
 
