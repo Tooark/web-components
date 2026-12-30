@@ -385,6 +385,9 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
     queueMicrotask(() => {
       handleFrame();
       recover(target);
+      // Com o foco entrando num iframe por um clique ou, no 162, pelo Tab, o Firefox ainda responde o body aqui. O
+      // iframe só aparece em `activeElement` depois, e sem ele o trap não sabe de onde o foco vai sair.
+      if (doc.activeElement === doc.body) setTimeout(handleFrame);
     });
   };
 

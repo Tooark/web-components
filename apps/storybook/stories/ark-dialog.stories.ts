@@ -679,6 +679,26 @@ export const TabCyclesPastAFrame = {
   }
 };
 
+// Levado por um clique, o foco entra no iframe sem nenhuma tecla na página, e o Tab também sai dali para a volta. O
+// Firefox só mostra o iframe em `activeElement` algum tempo depois do clique, e o foco voltava ao campo de antes.
+export const TabLeavesAClickedFrame = {
+  tags: ["!autodocs"],
+  render: () => createTabScene([createFrame("Mapa", '<input aria-label="Endereço"><button>Ampliar</button>')]),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const dialog = await openTabScene(canvasElement);
+    // O clique de verdade, no campo de dentro: o da Storybook só despacha eventos nesta página. Existe só na suíte.
+    if ("__vitest_browser__" in globalThis) {
+      const { userEvent: mouse } = await import("vitest/browser");
+      const frame = within(dialog).getByTitle("Mapa") as HTMLIFrameElement;
+      await mouse.click(frame, { position: { x: 40, y: 18 } });
+      await waitFor(() => expect(frame.contentDocument?.activeElement?.localName).toBe("input"));
+    }
+    await expectTabPath(["Mapa", "Fechar", "Nome"]);
+    dialog.close();
+    await closed(dialog);
+  }
+};
+
 // O que acontece num iframe não passa pela página, e o trap não via o clique nem o foco num de trás. Com um painel aberto
 // eles saem do ponteiro, e o foco que um deles toma por script volta ao painel, com o teclado junto.
 export const FramesBehindAreOutOfReach = {
