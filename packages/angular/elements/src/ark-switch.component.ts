@@ -11,6 +11,8 @@ import { ensureTooarkElementsRegistered } from "./register";
   <ark-switch
     [attr.testid]="testid"
     [attr.aria-label]="ariaLabel"
+    [attr.aria-labelledby]="ariaLabelledby"
+    [attr.aria-describedby]="ariaDescribedby"
     [attr.checked]="checked ? '' : null"
     [attr.disabled]="disabled ? '' : null"
     [attr.labels]="labels ? '' : null"
@@ -27,6 +29,10 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.label-off]="labelOff"
     [attr.label-position]="labelPosition"
     [attr.helper]="helper"
+    [attr.required]="required ? '' : null"
+    [attr.error]="error ? '' : null"
+    [attr.error-message]="errorMessage"
+    [attr.announce-error]="announceError ? '' : null"
     (change)="onChange($event)">
     <ng-content></ng-content>
   </ark-switch>`
@@ -46,6 +52,10 @@ export class ArkSwitchComponent {
   @Input() testid: string | undefined;
   /** Nome acessível, repassado ao elemento (o aria-label no wrapper ficaria no host errado). */
   @Input() ariaLabel: string | undefined;
+  /** Ids dos textos da página que dão o nome ao controle, no lugar do rótulo próprio. */
+  @Input() ariaLabelledby: string | undefined;
+  /** Ids dos textos da página que descrevem o controle, além da dica ou do erro. */
+  @Input() ariaDescribedby: string | undefined;
   @Input() checked = false;
   @Input() disabled = false;
   @Input() labels = false;
@@ -65,6 +75,13 @@ export class ArkSwitchComponent {
   @Input() labelPosition: "start" | "end" | undefined;
   /** Dica abaixo do rótulo, que descreve o trilho por aria-describedby. */
   @Input() helper: string | undefined;
+  /** O envio do formulário para no interruptor desligado. */
+  @Input() required = false;
+  @Input() error = false;
+  /** Mensagem de erro, no lugar do `helper`. */
+  @Input() errorMessage: string | undefined;
+  /** Fala ao leitor de tela a mensagem de erro que aparece ou muda. */
+  @Input() announceError = false;
   @Output() changed = new EventEmitter<CustomEvent<{ checked: boolean }>>();
 
   onChange(event: Event): void {

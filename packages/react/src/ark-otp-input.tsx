@@ -28,7 +28,19 @@ export type ArkOtpInputProps = ArkDomProps<
 
 export const ArkOtpInput = forwardRef<ArkOtpInputElement, ArkOtpInputProps>(
   function ArkOtpInput(props, forwardedRef): React.JSX.Element {
-    const { className, disabled, onInput, onChange, onComplete, ...rest } = props;
+    const {
+      className,
+      disabled,
+      required,
+      requiredMark,
+      error,
+      errorMessage,
+      announceError,
+      onInput,
+      onChange,
+      onComplete,
+      ...rest
+    } = props;
     const [ref, setRef] = useForwardedRef<ArkOtpInputElement>(forwardedRef);
 
     useEffect(() => {
@@ -57,7 +69,12 @@ export const ArkOtpInput = forwardRef<ArkOtpInputElement, ArkOtpInputProps>(
       ...domAttrs(rest),
       ref: setRef,
       class: className,
-      disabled: disabled ? "" : undefined
+      disabled: disabled ? "" : undefined,
+      required: required ? "" : undefined,
+      error: error ? "" : undefined,
+      "error-message": errorMessage,
+      "announce-error": announceError ? "" : undefined,
+      "required-mark": requiredMark ? "" : undefined
     };
 
     return useArkHost("ark-otp-input", attrs);

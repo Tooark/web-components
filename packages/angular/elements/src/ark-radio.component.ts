@@ -11,6 +11,8 @@ import { ensureTooarkElementsRegistered } from "./register";
   <ark-radio
     [attr.testid]="testid"
     [attr.aria-label]="ariaLabel"
+    [attr.aria-labelledby]="ariaLabelledby"
+    [attr.aria-describedby]="ariaDescribedby"
     [attr.checked]="checked ? '' : null"
     [attr.disabled]="disabled ? '' : null"
     [attr.intent]="intent"
@@ -41,6 +43,10 @@ export class ArkRadioComponent {
   @Input() testid: string | undefined;
   /** Nome acessível, repassado ao elemento (o aria-label no wrapper ficaria no host errado). */
   @Input() ariaLabel: string | undefined;
+  /** Ids dos textos da página que dão o nome ao controle, no lugar do rótulo próprio. */
+  @Input() ariaLabelledby: string | undefined;
+  /** Ids dos textos da página que descrevem o controle, além da dica ou do erro. */
+  @Input() ariaDescribedby: string | undefined;
   @Input() checked = false;
   @Input() disabled = false;
   @Input() intent: ArkIntent = "primary";
@@ -75,6 +81,8 @@ export class ArkRadioComponent {
   <ark-radio-group
     [attr.testid]="testid"
     [attr.aria-label]="ariaLabel"
+    [attr.aria-labelledby]="ariaLabelledby"
+    [attr.aria-describedby]="ariaDescribedby"
     [attr.value]="value"
     [attr.name]="name"
     [defaultValue]="defaultValue"
@@ -82,8 +90,10 @@ export class ArkRadioComponent {
     [attr.helper]="helper"
     [attr.error]="error ? '' : null"
     [attr.error-message]="errorMessage"
+    [attr.announce-error]="announceError ? '' : null"
     [attr.orientation]="orientation"
     [attr.required]="required ? '' : null"
+    [attr.required-mark]="requiredMark ? '' : null"
     [attr.disabled]="disabled ? '' : null"
     [attr.intent]="intent"
     [attr.size]="size"
@@ -108,6 +118,10 @@ export class ArkRadioGroupComponent {
   @Input() testid: string | undefined;
   /** Nome acessível, repassado ao elemento (o aria-label no wrapper ficaria no host errado). */
   @Input() ariaLabel: string | undefined;
+  /** Ids dos textos da página que dão o nome ao controle, no lugar do rótulo próprio. */
+  @Input() ariaLabelledby: string | undefined;
+  /** Ids dos textos da página que descrevem o controle, além da dica ou do erro. */
+  @Input() ariaDescribedby: string | undefined;
   /** O `value` do rádio marcado; atribuído, marca o rádio desse valor, e vazio desmarca todos. */
   @Input() value: string | undefined;
   /** `name` gravado em cada rádio, para o formulário. */
@@ -120,9 +134,13 @@ export class ArkRadioGroupComponent {
   /** Marca o grupo como inválido, com ou sem mensagem. */
   @Input() error = false;
   @Input() errorMessage: string | undefined;
+  /** Fala ao leitor de tela a mensagem de erro que aparece ou muda. */
+  @Input() announceError = false;
   /** Direção da lista. Padrão: "vertical". */
   @Input() orientation: ArkOrientation | undefined;
   @Input() required = false;
+  /** Com `required`, desenha um asterisco no rótulo. */
+  @Input() requiredMark = false;
   @Input() disabled = false;
   // Sem padrão: só o que o app der ao grupo é gravado nos rádios.
   @Input() intent: ArkIntent | undefined;

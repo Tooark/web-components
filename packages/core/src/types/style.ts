@@ -224,6 +224,16 @@ export type ArkCheckboxStyleOptions = {
   indeterminate?: boolean;
   /** `card` faz do host um cartão com borda, marcado pelo intent, com o `helper` como descrição. Padrão: "default". */
   variant?: ArkChoiceVariant;
+  /** Marcar é obrigatório: o envio do formulário para na caixa desmarcada. Padrão: desligado. */
+  required?: boolean;
+  /** Com `required`, desenha um asterisco no rótulo; a legenda que o explica é do app. Padrão: desligado. */
+  requiredMark?: boolean;
+  /** Estado de erro (cores de danger e aria-invalid), com ou sem mensagem. */
+  error?: boolean;
+  /** Mensagem de erro, no lugar do helper. */
+  errorMessage?: string;
+  /** Fala ao leitor de tela, com o nome do campo, a mensagem de erro que aparece ou muda. Padrão: desligado. */
+  announceError?: boolean;
 };
 
 // Exports types específicos do componente radio
@@ -705,6 +715,14 @@ export type ArkSwitchStyleOptions = {
   labelPosition?: "start" | "end";
   /** Dica abaixo do rótulo, que descreve o trilho por aria-describedby. */
   helper?: string;
+  /** Ligar é obrigatório: o envio do formulário para no interruptor desligado. Padrão: desligado. */
+  required?: boolean;
+  /** Estado de erro (cores de danger e aria-invalid), com ou sem mensagem. */
+  error?: boolean;
+  /** Mensagem de erro, no lugar do helper. */
+  errorMessage?: string;
+  /** Fala ao leitor de tela, com o nome do campo, a mensagem de erro que aparece ou muda. Padrão: desligado. */
+  announceError?: boolean;
 };
 
 /** Props de estilo e comportamento do ark-toggle. */
@@ -769,6 +787,10 @@ export type ArkRadioGroupStyleOptions = {
   theme?: ArkTheme;
   /** Aparência gravada em todos os rádios (`card`: cartões). Padrão: cada rádio fica com a sua. */
   variant?: ArkChoiceVariant;
+  /** Com `required`, desenha um asterisco no rótulo; a legenda que o explica é do app. Padrão: desligado. */
+  requiredMark?: boolean;
+  /** Fala ao leitor de tela, com o nome do campo, a mensagem de erro que aparece ou muda. Padrão: desligado. */
+  announceError?: boolean;
 };
 
 /** Props de estilo e comportamento do ark-toggle-group. */
@@ -875,6 +897,13 @@ export type ArkDatepickerStyleOptions = {
   errorMessage?: string;
   /** Campo obrigatório na validação nativa do formulário; só com input. */
   required?: boolean;
+  /** Com `required`, desenha um asterisco no rótulo do campo; só com input. Padrão: desligado. */
+  requiredMark?: boolean;
+  /**
+   * Fala ao leitor de tela, com o nome do campo, a mensagem de erro que aparece ou muda; só com input. Padrão:
+   * desligado, e só o texto digitado que não virou valor é falado, sem o nome.
+   */
+  announceError?: boolean;
   /** Campo só leitura: o texto não muda e o popup não abre; só com input. */
   readonly?: boolean;
   /** Altura e fonte do campo pelo token --ark-size-*; só com input. Padrão: "md". */
@@ -967,6 +996,10 @@ export type ArkInputStyleOptions = {
   size?: ArkSize;
   /** Arredondamento da borda do campo. Padrão: "lg". */
   rounded?: ArkRounded;
+  /** Com `required`, desenha um asterisco no rótulo; a legenda que o explica é do app. Padrão: desligado. */
+  requiredMark?: boolean;
+  /** Fala ao leitor de tela, com o nome do campo, a mensagem de erro que aparece ou muda. Padrão: desligado. */
+  announceError?: boolean;
 };
 
 // Exports types específicos do componente dialog
@@ -1315,6 +1348,10 @@ export type ArkFileInputStyleOptions = {
   maxSize?: number;
   /** Entrega os arquivos no `change` e volta vazio, sem lista própria (envio ao escolher). Padrão: desligado. */
   transient?: boolean;
+  /** Com `required`, desenha um asterisco no rótulo; a legenda que o explica é do app. Padrão: desligado. */
+  requiredMark?: boolean;
+  /** Fala ao leitor de tela, com o nome do campo, a mensagem de erro que aparece ou muda. Padrão: desligado. */
+  announceError?: boolean;
 };
 
 /** Detalhe do `ark-reject` do ark-file-input: os arquivos recusados e o motivo. */
@@ -1394,6 +1431,10 @@ export type ArkSelectStyleOptions = {
   size?: ArkSize;
   /** Arredondamento da borda do campo. Padrão: "lg". */
   rounded?: ArkRounded;
+  /** Com `required`, desenha um asterisco no rótulo; a legenda que o explica é do app. Padrão: desligado. */
+  requiredMark?: boolean;
+  /** Fala ao leitor de tela, com o nome do campo, a mensagem de erro que aparece ou muda. Padrão: desligado. */
+  announceError?: boolean;
 };
 
 // Exports types específicos do componente breadcrumb
@@ -1482,6 +1523,10 @@ export type ArkComboboxStyleOptions = {
   size?: ArkSize;
   /** Arredondamento da borda do campo. Padrão: "lg". */
   rounded?: ArkRounded;
+  /** Com `required`, desenha um asterisco no rótulo; a legenda que o explica é do app. Padrão: desligado. */
+  requiredMark?: boolean;
+  /** Fala ao leitor de tela, com o nome do campo, a mensagem de erro que aparece ou muda. Padrão: desligado. */
+  announceError?: boolean;
 };
 
 // Exports types específicos do componente tabs
@@ -1657,6 +1702,18 @@ export type ArkOtpInputStyleOptions = {
   size?: ArkSize;
   /** Cor da caixa ativa. Padrão: "primary". */
   intent?: ArkIntent;
+  /** Texto de ajuda abaixo das caixas. */
+  helper?: string;
+  /** Campo obrigatório na validação nativa do formulário. */
+  required?: boolean;
+  /** Com `required`, desenha um asterisco no rótulo; a legenda que o explica é do app. Padrão: desligado. */
+  requiredMark?: boolean;
+  /** Estado de erro (cores de danger e aria-invalid), com ou sem mensagem. */
+  error?: boolean;
+  /** Mensagem de erro, no lugar do helper. */
+  errorMessage?: string;
+  /** Fala ao leitor de tela, com o nome do campo, a mensagem de erro que aparece ou muda. Padrão: desligado. */
+  announceError?: boolean;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
   theme?: ArkTheme;
 };
@@ -1704,6 +1761,10 @@ export type ArkTextareaStyleOptions = {
   size?: ArkSize;
   /** Arredondamento da borda do campo. Padrão: "lg". */
   rounded?: ArkRounded;
+  /** Com `required`, desenha um asterisco no rótulo; a legenda que o explica é do app. Padrão: desligado. */
+  requiredMark?: boolean;
+  /** Fala ao leitor de tela, com o nome do campo, a mensagem de erro que aparece ou muda. Padrão: desligado. */
+  announceError?: boolean;
 };
 
 /** Props de estilo e comportamento do ark-clock. */

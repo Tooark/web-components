@@ -22,15 +22,25 @@ export function choiceVariant(host: Element): ArkChoiceVariant {
 
 /**
  * Classes do host em `variant="card"`: com `helper`, grid de duas colunas (controle | rótulo e descrição). `phrase` é o
- * arranjo de um rótulo que é uma frase, no lugar das colunas (ver phraseClasses).
+ * arranjo de um rótulo que é uma frase, no lugar das colunas (ver phraseClasses). Em erro (`error`) a borda é a de
+ * `danger` também no cartão desmarcado; no marcado ela vem do `intent`, que quem chama já troca por `danger`.
  */
-export function choiceCardClasses(intent: ArkIntent, checked: boolean, withHelper: boolean, phrase?: string): string {
+export function choiceCardClasses(
+  intent: ArkIntent,
+  checked: boolean,
+  withHelper: boolean,
+  phrase?: string,
+  error = false
+): string {
   const layout =
     phrase ??
     (withHelper
       ? "ark:grid ark:grid-cols-[auto_minmax(0,1fr)] ark:content-start ark:items-start ark:gap-x-3 ark:gap-y-0.5"
       : "ark:flex ark:items-start ark:gap-3");
-  const state = checked ? CHECKED[intent] : "ark:border-border ark:bg-surface ark:hover:bg-surface-muted";
+  const idle = error
+    ? "ark:border-danger ark:bg-surface ark:hover:bg-surface-muted"
+    : "ark:border-border ark:bg-surface ark:hover:bg-surface-muted";
+  const state = checked ? CHECKED[intent] : idle;
   return [
     layout,
     "ark:cursor-pointer ark:rounded-lg ark:border ark:p-3 ark:transition-colors ark:duration-(--ark-duration-quick) ark:ease-(--ark-ease-out) ark:has-disabled:cursor-not-allowed ark:has-disabled:opacity-50",

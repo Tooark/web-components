@@ -1,4 +1,5 @@
 import type { ArkIntent, ArkRounded, ArkSize } from "@tooark/core";
+import { FIELD_STATE_ATTRS, noteError, syncRefs, writeLabel } from "./field-state";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { reflectAttr } from "./reflect-attr";
@@ -53,7 +54,8 @@ export class ArkTextarea extends HTMLElementBase {
       "required",
       "readonly",
       "testid",
-      ...PASS_THROUGH_ATTRS
+      ...PASS_THROUGH_ATTRS,
+      ...FIELD_STATE_ATTRS
     ];
   }
 
@@ -263,6 +265,7 @@ export class ArkTextarea extends HTMLElementBase {
 
     this.textareaEl.className = [
       "ark:block ark:w-full ark:min-w-0 ark:border ark:transition ark:focus:outline-none ark:focus:ring-2 ark:disabled:cursor-not-allowed ark:disabled:opacity-50",
+      error ? "ark:forced-colors:border-2" : "",
       rounded,
       size.field,
       resize,
@@ -283,7 +286,7 @@ export class ArkTextarea extends HTMLElementBase {
     } else {
       this.labelEl.removeAttribute("for");
     }
-    this.labelEl.textContent = labelText;
+    writeLabel(this, "textarea", this.labelEl, labelText);
     this.labelEl.hidden = !labelText;
     this.labelEl.className = [
       "ark:mb-1 ark:block ark:font-medium ark:break-words",
@@ -301,13 +304,10 @@ export class ArkTextarea extends HTMLElementBase {
       errorMessage ? "ark:text-danger-soft-fg" : "ark:text-fg-muted"
     ].join(" ");
 
-    if (message) {
-      this.messageEl.id = this.messageEl.id || `${this.textareaEl.id}-message`;
-      this.textareaEl.setAttribute("aria-describedby", this.messageEl.id);
-    } else {
-      this.textareaEl.removeAttribute("aria-describedby");
-    }
+    if (message && !this.messageEl.id) this.messageEl.id = `${this.textareaEl.id}-message`;
+    syncRefs(this, this.textareaEl, message ? [this.messageEl.id] : []);
     this.textareaEl.setAttribute("aria-invalid", error ? "true" : "false");
+    noteError(this, errorMessage);
 
     applyTestHooks(this, "textarea", this.textareaEl);
     applyTestHooks(this, "textarea", this.labelEl, "label");

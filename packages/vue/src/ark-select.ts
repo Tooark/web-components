@@ -23,8 +23,12 @@ export const ArkSelect = defineComponent({
     helper: { type: String, default: undefined },
     error: { type: Boolean, default: false },
     errorMessage: { type: String, default: undefined },
+    /** Fala ao leitor de tela a mensagem de erro que aparece ou muda. */
+    announceError: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
-    required: { type: Boolean, default: false }
+    required: { type: Boolean, default: false },
+    /** Com `required`, desenha um asterisco no rótulo. */
+    requiredMark: { type: Boolean, default: false }
   },
   setup(props, { attrs, slots, emit }) {
     ensureTooarkElementsRegistered(ArkSelectElement);
@@ -58,9 +62,11 @@ export const ArkSelect = defineComponent({
           rounded: props.rounded,
           helper: props.helper,
           "error-message": props.errorMessage,
+          "announce-error": props.announceError ? "" : undefined,
           error: props.error ? "" : undefined,
           disabled: props.disabled ? "" : undefined,
           required: props.required ? "" : undefined,
+          "required-mark": props.requiredMark ? "" : undefined,
           onChange: (event: CustomEvent<{ value: string }>) => emit("change", event),
           onInput: (event: Event) => emit("input", event)
         },

@@ -1,7 +1,10 @@
 import { type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
-import { clickOnInnerControl, labelContent, observeLabel, PHRASE_ICONS } from "./choice-label";
+import { childrenText, clickOnInnerControl, labelContent, observeLabel, PHRASE_ICONS } from "./choice-label";
+import { idsOf, noteError, writeIds } from "./field-state";
 import { HTMLElementBase } from "./html-element-base";
+import { NativeRefusal } from "./native-refusal";
 import { OwnNodes } from "./own-nodes";
+import { reflectAttr } from "./reflect-attr";
 import { noteAttributeWrite, notePropertyWrite, trackInitialState, writtenSince } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -46,7 +49,9 @@ let nextId = 0;
  * visível (opt-in por construção): o host passa a ser uma linha com o trilho
  * antes do texto (depois com `label-position="start"`), e um clique no texto
  * alterna, como num `<label>`. `helper` acrescenta uma dica, empilhada sob o
- * rótulo, que descreve o trilho por aria-describedby.
+ * rótulo, que descreve o trilho por aria-describedby, e `error-message` entra
+ * no lugar dela. `required` barra o envio do formulário enquanto desligado,
+ * como no ark-checkbox.
  */
 export class ArkSwitch extends HTMLElementBase {
   static readonly tagName = "ark-switch";
@@ -56,6 +61,8 @@ export class ArkSwitch extends HTMLElementBase {
   private labelOnEl: HTMLSpanElement | null = null;
   private labelOffEl: HTMLSpanElement | null = null;
   private inputEl: HTMLInputElement | null = null;
+  /** Um envio que parou no interruptor `required` desligado. */
+  private refusal: NativeRefusal | null = null;
   /** Dica própria (atributo `helper`); só existe enquanto o atributo existir. */
   private helperEl: HTMLSpanElement | null = null;
   private observer: MutationObserver | null = null;
@@ -86,8 +93,14 @@ export class ArkSwitch extends HTMLElementBase {
       "value",
       "label",
       "aria-label",
+      "aria-labelledby",
+      "aria-describedby",
       "label-position",
       "helper",
+      "required",
+      "error",
+      "error-message",
+      "announce-error",
       "class",
       "testid"
     ];
@@ -128,12 +141,13 @@ export class ArkSwitch extends HTMLElementBase {
   // O navegador devolve o input oculto ao `defaultChecked` depois do evento `reset`, sem avisar; o trilho segue
   // junto, sem `change`. Só um controle com `name` participa do formulário; um reset cancelado não muda nada.
   // Sem `name`, ou com um valor que o app gravou depois do `reset`, o trilho fica como está e o input oculto volta a
-  // acompanhá-lo.
+  // acompanhá-lo. A mensagem de um envio recusado sai.
   private readonly handleFormReset = (event: Event): void => {
     setTimeout(() => {
       if (event.defaultPrevented) return;
       if (this.getAttribute("name") && !writtenSince(event, this, "checked")) this.checked = this.defaultChecked;
-      if (this.inputEl) this.inputEl.checked = this.checked;
+      this.refusal?.clear();
+      this.updateAppearance();
     }, 0);
   };
 
@@ -406,6 +420,7 @@ export class ArkSwitch extends HTMLElementBase {
     this.appendChild(track);
     this.appendChild(input);
 
+    this.refusal = new NativeRefusal(input, track, () => this.updateAppearance());
     this.trackEl = track;
     this.thumbEl = thumb;
     this.labelOnEl = labelOn;
@@ -416,10 +431,23 @@ export class ArkSwitch extends HTMLElementBase {
   private updateAppearance(): void {
     if (!this.trackEl || !this.thumbEl || !this.labelOnEl || !this.labelOffEl || !this.inputEl) return;
 
-    const palette = this.getPalette(this.getIntent());
-    const sizing = this.getSizing();
     const checked = this.checked;
     const disabled = this.hasAttribute("disabled");
+    const required = this.hasAttribute("required");
+
+    // Antes do desenho: a mensagem de um envio recusado é a do input, e some quando ele passa a valer.
+    this.inputEl.defaultChecked = this.defaultChecked ?? checked;
+    this.inputEl.checked = checked;
+    this.inputEl.disabled = disabled;
+    this.inputEl.name = this.getAttribute("name") || "";
+    this.inputEl.value = this.getAttribute("value") || "on";
+    this.refusal?.require(required);
+    const appError = this.getAttribute("error-message") || "";
+    const errorMessage = appError || this.refusal?.message() || "";
+    const error = this.hasAttribute("error") || errorMessage !== "";
+
+    const palette = this.getPalette(error ? "danger" : this.getIntent());
+    const sizing = this.getSizing();
     const labels = this.hasAttribute("labels");
     const icons = this.hasAttribute("icons");
     const color = this.getAttribute("color")?.trim();
@@ -431,12 +459,17 @@ export class ArkSwitch extends HTMLElementBase {
     const start = (this.getAttribute("label-position") || "").toLowerCase() === "start";
     const content = labelContent(this, [this.trackEl, this.inputEl, this.helperEl]);
     const phrase = content === "phrase";
-    const helper = this.syncHelper(sizing, start, phrase);
+    const helper = this.syncHelper(sizing, start, phrase, errorMessage);
 
     this.trackEl.className = [
       phrase ? "ark:absolute" : "ark:relative",
       start ? "ark:order-last" : "ark:order-first",
-      "ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:items-center ark:rounded-full ark:border-2 ark:border-transparent ark:transition-colors ark:focus:outline-none ark:focus-visible:ring-2 ark:focus-visible:ring-offset-2 ark:ring-offset-surface ark:disabled:cursor-not-allowed ark:disabled:opacity-50",
+      "ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:items-center ark:rounded-full ark:border-2 ark:transition-colors ark:focus:outline-none ark:focus-visible:ring-2 ark:focus-visible:ring-offset-2 ark:ring-offset-surface ark:disabled:cursor-not-allowed ark:disabled:opacity-50",
+      // Nas cores forçadas toda borda aparece, da mesma cor: o tracejado diz o erro sem mudar a medida do trilho. Com ele
+      // ligado, a borda e o fundo têm a cor de destaque do sistema, e o fundo para antes dela para o tracejado aparecer.
+      error
+        ? "ark:border-danger ark:forced-colors:border-dashed ark:forced-colors:bg-clip-padding"
+        : "ark:border-transparent",
       palette.focusRing,
       labels ? sizing.trackLabels : sizing.track,
       checked ? `${palette.onTrack} ark:forced-selected` : offTrack,
@@ -450,27 +483,24 @@ export class ArkSwitch extends HTMLElementBase {
       .join(" ");
 
     this.trackEl.setAttribute("aria-checked", checked ? "true" : "false");
+    reflectAttr(this.trackEl, "aria-required", required ? "true" : null);
+    reflectAttr(this.trackEl, "aria-invalid", error ? "true" : null);
     this.trackEl.disabled = disabled;
     this.trackEl.style.backgroundColor = checked && color ? color : "";
 
-    // Nome: aria-label, senão label; sem os dois, os filhos do usuário, por aria-labelledby no host (com id gerado).
-    const label = this.getAttribute("aria-label") || this.getAttribute("label");
+    // Nome: o que o app apontou no aria-labelledby do host, senão aria-label, senão label; sem nenhum, os filhos do
+    // usuário, por aria-labelledby no host (com id gerado).
+    const pointed = idsOf(this, "aria-labelledby");
+    const label = pointed.length > 0 ? null : this.getAttribute("aria-label") || this.getAttribute("label");
     const childLabel = this.hasLabelChildren();
-    if (label) {
-      this.trackEl.setAttribute("aria-label", label);
-      this.trackEl.removeAttribute("aria-labelledby");
-    } else if (childLabel) {
-      if (!this.id) this.id = `ark-switch-${++nextId}-host`;
-      this.trackEl.removeAttribute("aria-label");
-      this.trackEl.setAttribute("aria-labelledby", this.id);
-    } else {
-      this.trackEl.removeAttribute("aria-label");
-      this.trackEl.removeAttribute("aria-labelledby");
-    }
+    const byChildren = pointed.length === 0 && !label && childLabel;
+    if (byChildren && !this.id) this.id = `ark-switch-${++nextId}-host`;
+    reflectAttr(this.trackEl, "aria-label", label || null);
+    writeIds(this.trackEl, "aria-labelledby", byChildren ? [this.id] : pointed);
     // Nomeado pelo host, o trilho levaria a dica no nome: ela sai da árvore e segue como descrição (aria-describedby
     // alcança nós ocultos), como no ark-checkbox.
     if (helper) {
-      if (this.trackEl.getAttribute("aria-labelledby") === this.id) {
+      if (idsOf(this.trackEl, "aria-labelledby").includes(this.id)) {
         helper.setAttribute("aria-hidden", "true");
       } else {
         helper.removeAttribute("aria-hidden");
@@ -481,6 +511,8 @@ export class ArkSwitch extends HTMLElementBase {
     // clique, e com a dica uma grid de duas colunas (trilho numa, rótulo e dica empilhados na outra; os filhos do
     // usuário vão para a coluna do texto pelo components.css). Sem filhos e sem dica, nenhuma classe no host.
     const cursor = disabled ? "ark:cursor-not-allowed" : "ark:cursor-pointer";
+    // O input de um `required` fica por cima do trilho, fora do fluxo: é o host que o segura.
+    const anchor = required ? ["ark:relative"] : [];
     // Uma frase (texto com um link) corre como texto, com o lugar do trilho reservado ao lado. Como no ark-checkbox, a
     // reserva é `!important`, porque o trilho depende dela, e `items-center` e `gap` só agem se o app devolver o flex.
     if (phrase) {
@@ -507,7 +539,8 @@ export class ArkSwitch extends HTMLElementBase {
         "ark:gap-x-2",
         "ark:gap-y-0.5",
         "ark:select-none",
-        cursor
+        cursor,
+        ...anchor
       ]);
     } else if (childLabel) {
       // Com o rótulo antes, numa linha esticada (w-full) o trilho vai para a ponta.
@@ -515,11 +548,12 @@ export class ArkSwitch extends HTMLElementBase {
         ["ark:inline-flex", "ark:items-center", "ark:gap-2", "ark:select-none", cursor].concat(
           start ? ["ark:justify-between"] : [],
           // Num elemento só, uma palavra mais larga que a tela quebra.
-          content === "element" ? ["ark:max-w-full", "ark:break-words", "ark:*:min-w-0"] : []
+          content === "element" ? ["ark:max-w-full", "ark:break-words", "ark:*:min-w-0"] : [],
+          anchor
         )
       );
     } else {
-      this.applyOwnClasses([]);
+      this.applyOwnClasses(anchor);
     }
 
     this.thumbEl.className = [
@@ -570,31 +604,32 @@ export class ArkSwitch extends HTMLElementBase {
     this.labelOnEl.textContent = this.getAttribute("label-on") || "ON";
     this.labelOffEl.textContent = this.getAttribute("label-off") || "OFF";
 
-    this.inputEl.defaultChecked = this.defaultChecked ?? checked;
-    this.inputEl.checked = checked;
-    this.inputEl.disabled = disabled;
-    this.inputEl.name = this.getAttribute("name") || "";
-    this.inputEl.value = this.getAttribute("value") || "on";
+    noteError(this, appError, () => childrenText(this, [this.trackEl, this.inputEl, this.helperEl]));
 
     applyTestHooks(this, "switch", this.trackEl);
     applyTestHooks(this, "switch", this.thumbEl, "thumb");
     applyTestHooks(this, "switch", this.labelOnEl, "label-on");
     applyTestHooks(this, "switch", this.labelOffEl, "label-off");
     applyTestHooks(this, "switch", this.inputEl, "input");
-    if (this.helperEl) applyTestHooks(this, "switch", this.helperEl, "helper");
+    if (this.helperEl) applyTestHooks(this, "switch", this.helperEl, errorMessage ? "error" : "helper");
   }
 
-  // Dica própria: um <span> no fim do host, só enquanto `helper` existir, que descreve o trilho por aria-describedby;
-  // devolve o nó (ou null). `order: 1` a mantém depois de um rótulo que um framework acrescente depois.
-  private syncHelper(sizing: ArkSwitchSizing, start: boolean, phrase: boolean): HTMLSpanElement | null {
+  // Dica própria, ou o erro no lugar dela: um <span> no fim do host, só enquanto houver texto, que descreve o trilho
+  // por aria-describedby; devolve o nó (ou null). `order: 1` a mantém depois de um rótulo que um framework acrescente
+  // depois.
+  private syncHelper(
+    sizing: ArkSwitchSizing,
+    start: boolean,
+    phrase: boolean,
+    errorMessage: string
+  ): HTMLSpanElement | null {
     if (!this.trackEl) return null;
-    const text = this.getAttribute("helper");
+    const described = idsOf(this, "aria-describedby");
+    const text = errorMessage || this.getAttribute("helper");
     if (!text) {
-      if (this.helperEl) {
-        this.helperEl.remove();
-        this.helperEl = null;
-        this.trackEl.removeAttribute("aria-describedby");
-      }
+      this.helperEl?.remove();
+      this.helperEl = null;
+      writeIds(this.trackEl, "aria-describedby", described);
       return null;
     }
     if (!this.helperEl) {
@@ -609,12 +644,13 @@ export class ArkSwitch extends HTMLElementBase {
     if (phrase && this.lastChild !== this.helperEl) this.append(this.helperEl);
     this.helperEl.className = [
       start ? "ark:col-start-1" : "ark:col-start-2",
-      "ark:order-1 ark:text-fg-muted",
+      "ark:order-1",
+      errorMessage ? "ark:text-danger-soft-fg" : "ark:text-fg-muted",
       sizing.helper
     ]
       .concat(phrase ? ["ark:mt-0.5 ark:block"] : [])
       .join(" ");
-    this.trackEl.setAttribute("aria-describedby", this.helperEl.id);
+    writeIds(this.trackEl, "aria-describedby", [this.helperEl.id, ...described]);
     return this.helperEl;
   }
 }

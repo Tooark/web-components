@@ -409,10 +409,14 @@ export const ErrorAndRequired = {
     group.setAttribute("size", "lg");
     await expect(group).toHaveAttribute("aria-describedby", "plan-note");
     await expect(group).toHaveAttribute("aria-required", "true");
-    // Com mensagem a descrição é a do componente; sem ela de novo, o componente só tira a que ele gravou.
+    // A mensagem se soma à descrição do app, que antes sumia com ela e não voltava.
     group.setAttribute("error-message", "Escolha um plano.");
-    await expect(group).toHaveAccessibleDescription("Escolha um plano.");
+    await expect(group).toHaveAccessibleDescription("Escolha um plano. Cobrança mensal.");
+    group.removeAttribute("error-message");
+    await expect(group).toHaveAttribute("aria-describedby", "plan-note");
+    group.setAttribute("error-message", "Escolha um plano.");
     group.removeAttribute("aria-describedby");
+    await expect(group).toHaveAccessibleDescription("Escolha um plano.");
     group.removeAttribute("aria-required");
     group.removeAttribute("size");
     note.remove();

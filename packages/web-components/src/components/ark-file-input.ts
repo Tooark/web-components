@@ -8,9 +8,11 @@ import {
   coerceBooleanAttr,
   resolveLocale
 } from "@tooark/core";
+import { FIELD_STATE_ATTRS, idsOf, noteError, writeIds, writeLabel } from "./field-state";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { NativeRefusal } from "./native-refusal";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeRounded, normalizeSize } from "./valid-values";
@@ -120,10 +122,8 @@ export class ArkFileInput extends HTMLElementBase {
   private ownFiles: File[] | null = null;
   /** Formulário do input oculto enquanto o host está conectado: o `reset` dele esvazia a lista. */
   private resetForm: HTMLFormElement | null = null;
-  /** O navegador acabou de recusar o campo; vale até o fim da tarefa, em que ele escolhe quem recebe o foco. */
-  private refused = false;
-  /** O envio parou neste campo: a mensagem do navegador fica na tela até a próxima seleção. */
-  private missing = false;
+  /** Um envio que parou neste campo vazio: a mensagem do navegador fica na tela até a próxima seleção. */
+  private refusal: NativeRefusal | null = null;
 
   static get observedAttributes(): string[] {
     return [
@@ -146,7 +146,8 @@ export class ArkFileInput extends HTMLElementBase {
       "lang",
       "locale-json",
       "theme",
-      "testid"
+      "testid",
+      ...FIELD_STATE_ATTRS
     ];
   }
 
@@ -283,7 +284,7 @@ export class ArkFileInput extends HTMLElementBase {
     this.droppedPaths = null;
     this.rejected = { accept: [], size: [] };
     this.selectionSeq += 1;
-    this.missing = false;
+    this.refusal?.clear();
     this.setReading(false);
   }
 
@@ -292,30 +293,6 @@ export class ArkFileInput extends HTMLElementBase {
     if (reading) this.zoneEl?.setAttribute("aria-busy", "true");
     else this.zoneEl?.removeAttribute("aria-busy");
   }
-
-  // O navegador recusa o campo no envio, no `reportValidity()` e também no `checkValidity()`, que um app pode chamar a
-  // cada tecla de outro campo para ligar o botão de enviar. O evento é o mesmo; o que muda é que só nos dois primeiros
-  // ele leva o foco ao input, na mesma tarefa, e é esse foco que pede a mensagem (ver `handleInputFocus`). O foco passa
-  // ao botão na tarefa seguinte: aí o balão do navegador já existe e fecha ao perder o campo. Na mesma, ele ficaria por
-  // cima da zona, e o Firefox, que não veria a saída, não voltaria a dar o foco no próximo envio.
-  private readonly handleInvalid = (): void => {
-    this.refused = true;
-    setTimeout(() => {
-      this.refused = false;
-      if (this.inputEl?.matches(":focus")) this.buttonEl?.focus();
-    }, 0);
-  };
-
-  // O input nativo, que ninguém vê, recebe o foco do navegador num envio recusado, quando a mensagem dele passa a fazer
-  // parte da página (o leitor de tela a lê na descrição do botão), e no clique do rótulo, que só vai ao botão.
-  private readonly handleInputFocus = (): void => {
-    if (!this.refused) {
-      this.buttonEl?.focus();
-      return;
-    }
-    this.missing = true;
-    this.updateAppearance();
-  };
 
   // Põe uma lista no input, que só aceita a de um `DataTransfer`.
   private fill(files: File[], transfer = ArkFileInput.transferOf(files)): void {
@@ -680,8 +657,6 @@ export class ArkFileInput extends HTMLElementBase {
     input.tabIndex = -1;
     input.setAttribute("aria-hidden", "true");
     input.addEventListener("change", this.handleChange);
-    input.addEventListener("invalid", this.handleInvalid);
-    input.addEventListener("focus", this.handleInputFocus);
 
     const zone = document.createElement("div");
     zone.setAttribute("data-ark-chrome", "zone");
@@ -710,6 +685,7 @@ export class ArkFileInput extends HTMLElementBase {
     // Ordem visual (label, zona, mensagem) vem das grid-areas em components.css.
     this.append(label, input, zone, message);
 
+    this.refusal = new NativeRefusal(input, button, () => this.updateAppearance());
     this.inputEl = input;
     this.labelEl = label;
     this.zoneEl = zone;
@@ -837,8 +813,6 @@ export class ArkFileInput extends HTMLElementBase {
     const disabled = this.disabled;
     const directory = this.directory;
     const required = this.hasAttribute("required");
-    if (!required || disabled) this.missing = false;
-    const error = this.hasAttribute("error") || Boolean(this.getAttribute("error-message")) || this.missing;
     const dragover = this.hasAttribute("data-ark-dragover");
 
     this.inputEl.name = this.getAttribute("name") || "";
@@ -858,6 +832,10 @@ export class ArkFileInput extends HTMLElementBase {
       this.inputEl.removeAttribute("accept");
     }
 
+    const appError = this.getAttribute("error-message") || "";
+    const errorMessage = appError || this.refusal?.message() || "";
+    const error = this.hasAttribute("error") || errorMessage !== "";
+
     const roundedMap: Record<ArkRounded, string> = {
       none: "ark:rounded-none",
       xs: "ark:rounded-xs",
@@ -871,6 +849,7 @@ export class ArkFileInput extends HTMLElementBase {
 
     this.zoneEl.className = [
       "ark:flex ark:flex-col ark:items-center ark:justify-center ark:border ark:border-dashed ark:text-center ark:transition-colors ark:duration-(--ark-duration-quick) ark:ease-(--ark-ease-out)",
+      ...(error ? ["ark:forced-colors:border-2"] : []),
       rounded,
       sizing.zone,
       dragover
@@ -901,22 +880,20 @@ export class ArkFileInput extends HTMLElementBase {
     this.hintEl.textContent = directory ? locale.dropFolderHint : locale.dropHint;
     this.syncList();
 
-    // Label: associação nativa com o input; o botão é nomeado pelo rótulo mais o próprio texto.
+    // Label: associação nativa com o input; o botão é nomeado pelo rótulo, ou pelo que o app apontou no host, mais o
+    // próprio texto.
     const labelText = this.getAttribute("label") || "";
-    this.labelEl.textContent = labelText;
+    writeLabel(this, "file-input", this.labelEl, labelText);
     this.labelEl.hidden = !labelText;
     this.labelEl.className = ["ark:mb-1 ark:block ark:font-medium ark:break-words ark:text-fg-soft", sizing.label].join(
       " "
     );
-    if (labelText) {
-      this.buttonEl.setAttribute("aria-labelledby", `${this.labelEl.id} ${this.buttonEl.id}`);
-    } else {
-      this.buttonEl.removeAttribute("aria-labelledby");
-    }
+    const pointed = idsOf(this, "aria-labelledby");
+    const names = pointed.length > 0 ? pointed : labelText ? [this.labelEl.id] : [];
+    writeIds(this.buttonEl, "aria-labelledby", names.length > 0 ? [...names, this.buttonEl.id] : []);
 
     // Mensagem (erro tem precedência sobre helper), descrevendo o botão, que é o controle focável. O texto do envio sem
     // arquivo é o do navegador, no idioma dele, igual ao do balão.
-    const errorMessage = this.getAttribute("error-message") || (this.missing ? this.inputEl.validationMessage : "");
     const helper = this.getAttribute("helper") || "";
     const message = errorMessage || helper;
     this.messageEl.textContent = message;
@@ -929,19 +906,14 @@ export class ArkFileInput extends HTMLElementBase {
     // campo pelo teclado não a lê de outro jeito.
     this.requiredEl.textContent = required ? locale.required : "";
     const listed = this.files.length > 0 || this.reading || this.notices(locale).length > 0;
-    const description = [
-      required ? this.requiredEl.id : "",
-      listed && !this.listEl.hidden ? this.listEl.id : "",
-      message ? this.messageEl.id : ""
-    ]
-      .filter(Boolean)
-      .join(" ");
-    if (description) {
-      this.buttonEl.setAttribute("aria-describedby", description);
-    } else {
-      this.buttonEl.removeAttribute("aria-describedby");
-    }
+    writeIds(this.buttonEl, "aria-describedby", [
+      ...(required ? [this.requiredEl.id] : []),
+      ...(listed && !this.listEl.hidden ? [this.listEl.id] : []),
+      ...(message ? [this.messageEl.id] : []),
+      ...idsOf(this, "aria-describedby")
+    ]);
     this.buttonEl.setAttribute("aria-invalid", error ? "true" : "false");
+    noteError(this, appError);
 
     applyTestHooks(this, "file-input", this.inputEl);
     applyTestHooks(this, "file-input", this.labelEl, "label");

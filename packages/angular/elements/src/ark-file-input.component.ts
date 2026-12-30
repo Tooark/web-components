@@ -14,11 +14,15 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.multiple]="multiple ? '' : null"
     [attr.directory]="directory ? '' : null"
     [attr.label]="label"
+    [attr.aria-labelledby]="ariaLabelledby"
+    [attr.aria-describedby]="ariaDescribedby"
     [attr.helper]="helper"
     [attr.error-message]="errorMessage"
+    [attr.announce-error]="announceError ? '' : null"
     [attr.error]="error ? '' : null"
     [attr.disabled]="disabled ? '' : null"
     [attr.required]="required ? '' : null"
+    [attr.required-mark]="requiredMark ? '' : null"
     [attr.name]="name"
     [attr.intent]="intent"
     [attr.size]="size"
@@ -54,13 +58,21 @@ export class ArkFileInputComponent {
   @Input() directory = false;
   /** Rótulo do campo (label for o input oculto; nomeia o botão junto do texto dele). */
   @Input() label: string | undefined;
+  /** Ids dos textos da página que dão o nome ao controle, no lugar do rótulo próprio. */
+  @Input() ariaLabelledby: string | undefined;
+  /** Ids dos textos da página que descrevem o controle, além da dica ou do erro. */
+  @Input() ariaDescribedby: string | undefined;
   @Input() helper: string | undefined;
   /** Mensagem de erro; liga aria-invalid e a borda de erro. */
   @Input() errorMessage: string | undefined;
+  /** Fala ao leitor de tela a mensagem de erro que aparece ou muda. */
+  @Input() announceError = false;
   /** Estado de erro sem mensagem (borda danger e aria-invalid). */
   @Input() error = false;
   @Input() disabled = false;
   @Input() required = false;
+  /** Com `required`, desenha um asterisco no rótulo. */
+  @Input() requiredMark = false;
   /** Nome no formulário (input nativo oculto). */
   @Input() name: string | undefined;
   @Input() intent: ArkIntent = "primary";

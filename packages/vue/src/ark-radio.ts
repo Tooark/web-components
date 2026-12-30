@@ -72,9 +72,13 @@ export const ArkRadioGroup = defineComponent({
     helper: { type: String, default: undefined },
     error: { type: Boolean, default: false },
     errorMessage: { type: String, default: undefined },
+    /** Fala ao leitor de tela a mensagem de erro que aparece ou muda. */
+    announceError: { type: Boolean, default: false },
     /** Direção da lista. Padrão: "vertical". */
     orientation: { type: String as PropType<ArkOrientation>, default: undefined },
     required: { type: Boolean, default: false },
+    /** Com `required`, desenha um asterisco no rótulo. */
+    requiredMark: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
     // Sem padrão: só o que o app der ao grupo é gravado nos rádios.
     intent: { type: String as PropType<ArkIntent>, default: undefined },
@@ -103,8 +107,10 @@ export const ArkRadioGroup = defineComponent({
           variant: props.variant,
           theme: props.theme,
           "error-message": props.errorMessage,
+          "announce-error": props.announceError ? "" : undefined,
           error: props.error ? "" : undefined,
           required: props.required ? "" : undefined,
+          "required-mark": props.requiredMark ? "" : undefined,
           disabled: props.disabled ? "" : undefined,
           // O grupo para o `change` dos rádios e publica o próprio: só o dele (target no host) é reemitido.
           onChange: (event: CustomEvent<{ value: string }>) => {

@@ -16,12 +16,20 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.rows]="rows"
     [attr.type]="type"
     [attr.label]="label"
+    [attr.helper]="helper"
+    [attr.required]="required ? '' : null"
+    [attr.required-mark]="requiredMark ? '' : null"
+    [attr.error]="error ? '' : null"
+    [attr.error-message]="errorMessage"
+    [attr.announce-error]="announceError ? '' : null"
     [attr.name]="name"
     [attr.disabled]="disabled ? '' : null"
     [attr.size]="size"
     [attr.intent]="intent"
     [attr.theme]="theme"
     [attr.aria-label]="ariaLabel"
+    [attr.aria-labelledby]="ariaLabelledby"
+    [attr.aria-describedby]="ariaDescribedby"
     (ark-complete)="completeHandler($event)"></ark-otp-input>`
 })
 export class ArkOtpInputComponent {
@@ -46,12 +54,26 @@ export class ArkOtpInputComponent {
   @Input() type: ArkOtpType | undefined;
   /** Rótulo visível do campo. */
   @Input() label: string | undefined;
+  /** Texto de ajuda abaixo das caixas. */
+  @Input() helper: string | undefined;
+  @Input() required = false;
+  /** Com `required`, desenha um asterisco no rótulo. */
+  @Input() requiredMark = false;
+  @Input() error = false;
+  /** Mensagem de erro, no lugar do `helper`. */
+  @Input() errorMessage: string | undefined;
+  /** Fala ao leitor de tela a mensagem de erro que aparece ou muda. */
+  @Input() announceError = false;
   @Input() name: string | undefined;
   @Input() disabled = false;
   @Input() size: ArkSize | undefined;
   @Input() intent: ArkIntent | undefined;
   @Input() theme: ArkTheme | undefined;
   @Input() ariaLabel: string | undefined;
+  /** Ids dos textos da página que dão o nome ao controle, no lugar do rótulo próprio. */
+  @Input() ariaLabelledby: string | undefined;
+  /** Ids dos textos da página que descrevem o controle, além da dica ou do erro. */
+  @Input() ariaDescribedby: string | undefined;
   @Output() arkComplete = new EventEmitter<CustomEvent<{ value: string }>>();
 
   protected completeHandler = (event: Event) => {

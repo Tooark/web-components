@@ -71,6 +71,16 @@ export function labelContent(host: Element, own: readonly (Element | null)[]): L
   return texts === 0 && elements === 1 ? "element" : "row";
 }
 
+/** O texto do rótulo em filhos, sem os nós do componente (`own`). */
+export function childrenText(host: Element, own: readonly (Element | null)[]): string {
+  return Array.from(host.childNodes)
+    .filter((node) => node instanceof Text || (node instanceof Element && !own.includes(node)))
+    .map((node) => node.textContent)
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** Numa frase o ícone de um link fica na linha do texto: dentro dos `ark-*` todo `svg` nasce como bloco. */
 export const PHRASE_ICONS = "ark:[&>*>svg]:inline-block";
 

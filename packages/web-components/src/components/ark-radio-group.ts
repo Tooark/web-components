@@ -1,6 +1,7 @@
 import { type ArkOrientation, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import type { ArkElementClass } from "../register-elements";
 import { ArkRadio } from "./ark-radio";
+import { FIELD_STATE_ATTRS, noteError, writeIds, writeLabel } from "./field-state";
 import { releaseGroupAttrs, stampGroupAttr } from "./group-attrs";
 import { HTMLElementBase } from "./html-element-base";
 import { OwnNodes } from "./own-nodes";
@@ -76,6 +77,7 @@ export class ArkRadioGroup extends HTMLElementBase {
       "theme",
       "variant",
       "aria-label",
+      ...FIELD_STATE_ATTRS,
       "class",
       "testid"
     ];
@@ -357,7 +359,7 @@ export class ArkRadioGroup extends HTMLElementBase {
   }
 
   // Estado em aria-* no host: o componente grava o que tem a dizer e, sem nada a dizer, só tira o que ele mesmo
-  // gravou. Um aria-describedby (ou aria-invalid, aria-required) que o app pôs no host continua lá.
+  // gravou. Um aria-invalid (ou aria-required) que o app pôs no host continua lá.
   private writeAria(name: string, value: string | null): void {
     const written = this.appliedAria.get(name);
     if (value === null) {
@@ -383,14 +385,14 @@ export class ArkRadioGroup extends HTMLElementBase {
     setAttr(this, "aria-orientation", horizontal ? "horizontal" : "vertical");
     this.writeAria("aria-required", this.required ? "true" : null);
     this.writeAria("aria-invalid", invalid ? "true" : null);
-    this.writeAria("aria-describedby", message ? this.messageEl.id : null);
+    writeIds(this, "aria-describedby", message ? [this.messageEl.id] : []);
 
     // A legenda nomeia o grupo; um aria-label ou um aria-labelledby que o usuário pôs por conta própria vencem.
     const labelledBy = this.getAttribute("aria-labelledby");
     const mine = labelledBy === null || labelledBy === this.appliedLabelledBy;
     if (labelText && !this.hasAttribute("aria-label") && mine) {
-      setAttr(this, "aria-labelledby", this.labelEl.id);
       this.appliedLabelledBy = this.labelEl.id;
+      setAttr(this, "aria-labelledby", this.labelEl.id);
     } else if (this.appliedLabelledBy !== null) {
       if (labelledBy === this.appliedLabelledBy) this.removeAttribute("aria-labelledby");
       this.appliedLabelledBy = null;
@@ -417,7 +419,7 @@ export class ArkRadioGroup extends HTMLElementBase {
         .split(/\s+/)
     );
 
-    if (this.labelEl.textContent !== labelText) this.labelEl.textContent = labelText;
+    writeLabel(this, "radio-group", this.labelEl, labelText);
     this.labelEl.hidden = !labelText;
     setClass(this.labelEl, `ark:block ark:basis-full ark:font-medium ark:text-fg-soft ${size.label}`);
 
@@ -431,6 +433,7 @@ export class ArkRadioGroup extends HTMLElementBase {
     applyTestHooks(this, "radio-group", this);
     applyTestHooks(this, "radio-group", this.labelEl, "label");
     applyTestHooks(this, "radio-group", this.messageEl, errorMessage ? "error" : "helper");
+    noteError(this, errorMessage);
   }
 }
 

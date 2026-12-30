@@ -1,7 +1,9 @@
 import { type ArkChoiceVariant, type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import { choiceCardClasses, choiceVariant } from "./choice-card";
-import { clickOnInnerControl, labelContent, observeLabel, phraseClasses } from "./choice-label";
+import { childrenText, clickOnInnerControl, labelContent, observeLabel, phraseClasses } from "./choice-label";
+import { FIELD_STATE_ATTRS, idsOf, noteError, writeIds, writeLabel } from "./field-state";
 import { HTMLElementBase } from "./html-element-base";
+import { NativeRefusal } from "./native-refusal";
 import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { noteAttributeWrite, notePropertyWrite, trackInitialState, writtenSince } from "./reset-state";
@@ -36,9 +38,11 @@ let nextId = 0;
  * desabilita sem JS. `label` vira um <label for> próprio; sem ele o host
  * precisa de aria-label, ou de filhos (texto livre, links), que dão nome à
  * caixa por aria-labelledby e a alternam ao clique. `helper` acrescenta uma
- * dica abaixo do rótulo, que descreve a caixa por aria-describedby. Os nós
- * próprios ficam no início do host, marcados data-ark-chrome, antes dos filhos
- * do usuário.
+ * dica abaixo do rótulo, que descreve a caixa por aria-describedby, e
+ * `error-message` entra no lugar dela. Com `required`, um envio com a caixa
+ * desmarcada para nela: a caixa recebe o foco e a mensagem do navegador
+ * aparece embaixo. Os nós próprios ficam no início do host, marcados
+ * data-ark-chrome, antes dos filhos do usuário.
  */
 export class ArkCheckbox extends HTMLElementBase {
   static readonly tagName = "ark-checkbox";
@@ -50,6 +54,8 @@ export class ArkCheckbox extends HTMLElementBase {
   private labelEl: HTMLLabelElement | null = null;
   private helperEl: HTMLSpanElement | null = null;
   private inputEl: HTMLInputElement | null = null;
+  /** Um envio que parou na caixa `required` desmarcada. */
+  private refusal: NativeRefusal | null = null;
   private observer: MutationObserver | null = null;
   /** `checked` do HTML ao conectar pela primeira vez: o estado a que um `reset` do formulário volta. */
   /** O `checked` do primeiro connect: o padrão do `reset` quando o app não dá um `defaultChecked`. */
@@ -73,8 +79,12 @@ export class ArkCheckbox extends HTMLElementBase {
       "value",
       "label",
       "helper",
+      "required",
+      "error",
+      "error-message",
       "variant",
       "aria-label",
+      ...FIELD_STATE_ATTRS,
       "size",
       "intent",
       "theme",
@@ -115,7 +125,8 @@ export class ArkCheckbox extends HTMLElementBase {
   // O navegador devolve o input oculto ao `defaultChecked` depois do evento `reset`, sem avisar; a caixa desenhada
   // segue junto, sem `change` (como no input nativo). Só um controle com `name` participa do formulário: sem ele, a
   // caixa fica com o estado que tinha (as caixas internas de um componente composto espelham o estado dele). O que o app
-  // gravou depois do `reset` também fica, e o input oculto volta a acompanhar a caixa. Um reset cancelado não muda nada.
+  // gravou depois do `reset` também fica, e o input oculto volta a acompanhar a caixa. A mensagem de um envio recusado
+  // sai. Um reset cancelado não muda nada.
   private readonly handleFormReset = (event: Event): void => {
     setTimeout(() => {
       if (event.defaultPrevented) return;
@@ -123,7 +134,8 @@ export class ArkCheckbox extends HTMLElementBase {
         if (!writtenSince(event, this, "indeterminate")) this.removeAttribute("indeterminate");
         if (!writtenSince(event, this, "checked")) this.checked = this.defaultChecked;
       }
-      if (this.inputEl) this.inputEl.checked = this.checked;
+      this.refusal?.clear();
+      this.updateAppearance();
     }, 0);
   };
 
@@ -341,6 +353,7 @@ export class ArkCheckbox extends HTMLElementBase {
     // do input porque um <label> do app em volta do host rotula o primeiro controle rotulável dentro dele.
     this.prepend(box, input);
 
+    this.refusal = new NativeRefusal(input, box, () => this.updateAppearance());
     this.boxEl = box;
     this.iconEl = icon;
     this.inputEl = input;
@@ -361,22 +374,24 @@ export class ArkCheckbox extends HTMLElementBase {
       this.labelEl = label;
     }
     this.labelEl.htmlFor = this.boxEl?.id ?? "";
-    this.labelEl.textContent = text;
+    writeLabel(this, "checkbox", this.labelEl, text);
     this.labelEl.className = [
       "ark:col-start-2 ark:min-w-0 ark:cursor-[inherit] ark:select-none ark:text-fg",
       sizing.label
     ].join(" ");
   }
 
-  // Dica própria: um <span> depois do rótulo, só enquanto `helper` existir, que descreve a caixa por aria-describedby.
-  // Com ela o host vira grid (updateAppearance): a caixa na primeira coluna, rótulo e dica empilhados na segunda.
-  private syncHelper(sizing: ArkCheckboxSizing, phrase: boolean, onSoft: boolean): void {
+  // Dica própria, ou o erro no lugar dela: um <span> depois do rótulo, só enquanto houver texto, que descreve a caixa
+  // por aria-describedby. Com ela o host vira grid (updateAppearance): a caixa na primeira coluna, rótulo e dica
+  // empilhados na segunda.
+  private syncHelper(sizing: ArkCheckboxSizing, phrase: boolean, onSoft: boolean, errorMessage: string): void {
     if (!this.boxEl) return;
-    const text = this.getAttribute("helper");
+    const described = idsOf(this, "aria-describedby");
+    const text = errorMessage || this.getAttribute("helper");
     if (!text) {
       this.helperEl?.remove();
       this.helperEl = null;
-      this.boxEl.removeAttribute("aria-describedby");
+      writeIds(this.boxEl, "aria-describedby", described);
       return;
     }
     if (!this.helperEl) {
@@ -394,18 +409,19 @@ export class ArkCheckbox extends HTMLElementBase {
       "ark:col-start-2 ark:order-1",
       phrase ? "ark:mt-0.5 ark:block" : "",
       // Sobre o fundo suave do cartão marcado, o fg-muted fica abaixo de 4,5:1 em danger e info.
-      onSoft ? "ark:text-fg-soft" : "ark:text-fg-muted",
+      errorMessage ? "ark:text-danger-soft-fg" : onSoft ? "ark:text-fg-soft" : "ark:text-fg-muted",
       sizing.helper
     ]
       .filter(Boolean)
       .join(" ");
-    this.boxEl.setAttribute("aria-describedby", this.helperEl.id);
+    writeIds(this.boxEl, "aria-describedby", [this.helperEl.id, ...described]);
   }
 
-  // Nome acessível da caixa: o <label for> próprio; senão aria-label; senão os filhos do usuário, via
-  // aria-labelledby no host (que ganha um id quando falta).
+  // Nome acessível da caixa: o que o app apontou no aria-labelledby do host; senão o <label for> próprio; senão
+  // aria-label; senão os filhos do usuário, via aria-labelledby no host (que ganha um id quando falta).
   private syncName(): void {
     if (!this.boxEl) return;
+    const pointed = idsOf(this, "aria-labelledby");
     const ariaLabel = this.getAttribute("aria-label");
     const hasChildren = Array.from(this.childNodes).some(
       (node) =>
@@ -413,25 +429,16 @@ export class ArkCheckbox extends HTMLElementBase {
         (node.nodeType === Node.ELEMENT_NODE && !(node as Element).hasAttribute("data-ark-chrome"))
     );
 
-    if (this.labelEl) {
-      this.boxEl.removeAttribute("aria-label");
-      this.boxEl.removeAttribute("aria-labelledby");
-    } else if (ariaLabel) {
-      this.boxEl.setAttribute("aria-label", ariaLabel);
-      this.boxEl.removeAttribute("aria-labelledby");
-    } else if (hasChildren) {
-      if (!this.id) this.id = `ark-checkbox-${++nextId}-host`;
-      this.boxEl.removeAttribute("aria-label");
-      this.boxEl.setAttribute("aria-labelledby", this.id);
-    } else {
-      this.boxEl.removeAttribute("aria-label");
-      this.boxEl.removeAttribute("aria-labelledby");
-    }
+    const unnamed = pointed.length === 0 && !this.labelEl;
+    const byChildren = unnamed && !ariaLabel && hasChildren;
+    if (byChildren && !this.id) this.id = `ark-checkbox-${++nextId}-host`;
+    reflectAttr(this.boxEl, "aria-label", unnamed && ariaLabel ? ariaLabel : null);
+    writeIds(this.boxEl, "aria-labelledby", byChildren ? [this.id] : pointed);
 
     // Nomeada pelo host, a dica entraria no nome: sai da árvore e segue como descrição (aria-describedby alcança
     // nós ocultos).
     if (this.helperEl) {
-      if (this.boxEl.getAttribute("aria-labelledby") === this.id) {
+      if (idsOf(this.boxEl, "aria-labelledby").includes(this.id)) {
         this.helperEl.setAttribute("aria-hidden", "true");
       } else {
         this.helperEl.removeAttribute("aria-hidden");
@@ -467,13 +474,28 @@ export class ArkCheckbox extends HTMLElementBase {
   private updateAppearance(): void {
     if (!this.boxEl || !this.inputEl) return;
 
-    const palette = this.getPalette(this.getIntent());
-    const sizing = this.getSizing();
     const checked = this.checked;
     const indeterminate = this.indeterminate;
     const disabled = this.disabled;
+    const required = this.hasAttribute("required");
+
+    // Antes do desenho: a mensagem de um envio recusado é a do input, e some quando ele passa a valer.
+    this.inputEl.defaultChecked = this.defaultChecked ?? checked;
+    this.inputEl.checked = checked;
+    this.inputEl.indeterminate = indeterminate;
+    this.inputEl.disabled = disabled;
+    this.inputEl.name = this.name;
+    this.inputEl.value = this.value;
+    this.refusal?.require(required);
+    const appError = this.getAttribute("error-message") || "";
+    const errorMessage = appError || this.refusal?.message() || "";
+    const error = this.hasAttribute("error") || errorMessage !== "";
+
+    const intent = error ? "danger" : this.getIntent();
+    const palette = this.getPalette(intent);
+    const sizing = this.getSizing();
     const card = choiceVariant(this) === "card";
-    const withHelper = this.hasAttribute("helper");
+    const withHelper = this.hasAttribute("helper") || errorMessage !== "";
     const content = this.getAttribute("label")
       ? "own"
       : labelContent(this, [this.boxEl, this.inputEl, this.labelEl, this.helperEl]);
@@ -490,17 +512,21 @@ export class ArkCheckbox extends HTMLElementBase {
     // por <fieldset disabled>.
     // `variant="card"`: um cartão com borda, marcado pelo intent; o `helper` é a descrição na segunda linha.
     const host = card
-      ? choiceCardClasses(this.getIntent(), checked || indeterminate, withHelper, phrase?.host)
+      ? choiceCardClasses(intent, checked || indeterminate, withHelper, phrase?.host, error)
       : `${layout} ark:cursor-pointer ark:items-center ark:align-middle ark:has-disabled:cursor-not-allowed ark:has-disabled:opacity-50`;
     // Uma palavra mais larga que a tela quebra: no rótulo próprio, na dica, na frase e num elemento só do app. Nas
     // outras linhas (ícone e texto) nenhum item encolhe, e um host mais estreito só deixaria o texto fora dele.
     const breaks = content !== "row" || withHelper ? " ark:max-w-full ark:break-words" : "";
-    this.applyOwnClasses(`${host}${breaks}${content === "element" ? " ark:*:min-w-0" : ""}`.split(" "));
+    const element = content === "element" ? " ark:*:min-w-0" : "";
+    this.applyOwnClasses(`${host}${breaks}${element}${required ? " ark:relative" : ""}`.split(" "));
 
     this.boxEl.className = [
       "ark:col-start-1 ark:row-start-1 ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:items-center ark:justify-center ark:rounded-sm ark:border ark:outline-none ark:transition-colors ark:duration-(--ark-duration-quick) ark:ease-(--ark-ease-out) ark:focus-visible:ring-2 ark:focus-visible:ring-offset-2 ark:ring-offset-surface ark:disabled:cursor-not-allowed",
       palette.ring,
       sizing.box,
+      error ? "ark:forced-colors:border-2" : "",
+      // Com a de `border-strong` ao lado, a borda de `danger` vence: ela vem depois no CSS.
+      error && !(checked || indeterminate) ? "ark:border-danger" : "",
       checked || indeterminate
         ? palette.on
         : "ark:border-border-strong ark:bg-surface ark:text-transparent ark:hover:bg-surface-muted",
@@ -509,24 +535,20 @@ export class ArkCheckbox extends HTMLElementBase {
       .filter(Boolean)
       .join(" ");
     this.boxEl.setAttribute("aria-checked", indeterminate ? "mixed" : checked ? "true" : "false");
+    reflectAttr(this.boxEl, "aria-required", required ? "true" : null);
+    reflectAttr(this.boxEl, "aria-invalid", error ? "true" : null);
     this.boxEl.disabled = disabled;
 
     this.syncIcon(indeterminate ? "mixed" : checked ? "check" : "none");
     this.syncLabel(sizing);
-    this.syncHelper(sizing, phrase !== null, card && (checked || indeterminate));
+    this.syncHelper(sizing, phrase !== null, card && (checked || indeterminate), errorMessage);
     this.syncName();
-
-    this.inputEl.defaultChecked = this.defaultChecked ?? checked;
-    this.inputEl.checked = checked;
-    this.inputEl.indeterminate = indeterminate;
-    this.inputEl.disabled = disabled;
-    this.inputEl.name = this.name;
-    this.inputEl.value = this.value;
+    noteError(this, appError, () => childrenText(this, [this.boxEl, this.inputEl, this.labelEl, this.helperEl]));
 
     applyTestHooks(this, "checkbox", this.boxEl);
     applyTestHooks(this, "checkbox", this.inputEl, "input");
     if (this.labelEl) applyTestHooks(this, "checkbox", this.labelEl, "label");
-    if (this.helperEl) applyTestHooks(this, "checkbox", this.helperEl, "helper");
+    if (this.helperEl) applyTestHooks(this, "checkbox", this.helperEl, errorMessage ? "error" : "helper");
   }
 }
 
