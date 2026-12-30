@@ -5,7 +5,7 @@ import { ArkDiagram } from "@tooark/diagram";
 import * as components from "@tooark/web-components";
 import { ArkWysiwygEditor, ArkWysiwygViewer } from "@tooark/wysiwyg";
 import { expect } from "storybook/test";
-import { argKey } from "./arg-docs";
+import { argKey, withDocs } from "./arg-docs";
 import { ATTRS, EVENTS, PROPS, SHARED } from "./arg-docs-data";
 
 // A tabela de parâmetros da Docs vem de `arg-docs-data.ts`, escrito à mão: um atributo novo sem entrada lá apareceria
@@ -98,8 +98,33 @@ export const EveryObservedAttributeIsDocumented = {
   }
 };
 
-// Um atributo que só o CSS lê (`ark-card[wrap-actions]`) não está em observedAttributes, e a story acima não o vê. Os
-// atributos saem dos seletores do CSS carregado na página.
+// Sem o tipo, a linha da tabela não diz se o atributo é de presença ou se leva um valor.
+export const EveryRowIsTypedOnce = {
+  render: () => document.createElement("div"),
+  play: async () => {
+    const untyped = classes.flatMap(({ tagName }) =>
+      Object.entries(withDocs(tagName))
+        .filter(([key, row]) => !/^(evento|js):/.test(key) && !row.table?.type)
+        .map(([key]) => `${tagName}: ${key}`)
+    );
+    await expect(untyped).toEqual([]);
+
+    // O tipo do elemento vale sobre o comum: `description` é um texto no ark-empty, e `wrap`, no ark-textarea, não
+    // recebe o padrão de um booleano.
+    await expect(withDocs("ark-empty").description.table?.type).toEqual({ summary: "string" });
+    await expect(withDocs("ark-textarea").wrap.table).toEqual({ type: { summary: "string" } });
+
+    // O que a página já descreve não sai de novo. O controle de um atributo não conta: a propriedade tem o texto dela.
+    const names = (rows: ReturnType<typeof withDocs>) => Object.entries(rows).map(([key, row]) => row.name ?? key);
+    const described = names(withDocs("ark-data-view", { rows: { control: false }, "ark-reorder": { control: false } }));
+    await expect(described.filter((name) => name === "rows" || name === "ark-reorder")).toHaveLength(2);
+    const controlled = names(withDocs("ark-kv-editor", { rows: { control: "object" } }));
+    await expect(controlled.filter((name) => name === "rows")).toHaveLength(2);
+  }
+};
+
+// Um atributo que só o CSS lê (`ark-card[wrap-actions]`) não está em observedAttributes, e a primeira story não o vê.
+// Os atributos saem dos seletores do CSS carregado na página.
 export const EveryAttributeOfTheCssIsDocumented = {
   render: () => document.createElement("div"),
   play: async () => {

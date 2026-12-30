@@ -35,6 +35,7 @@ Example: "Closes #42 — ark-select ganha `aria-label` espelhado no <select>."
 - [ ] New component: element + `register.ts`, `base.css` host list, `Ark*StyleOptions` in core, the three wrappers, story with `TestHooks`, README rows (table, key attributes, hooks) — see `CLAUDE.md`
 - [ ] Every utility class is `ark:`-prefixed and written as a complete literal; no `z-index` to stack overlays, no moving user children
 - [ ] `README.md` and `README.pt-BR.md` updated **and in sync** (if public behavior changed)
+- [ ] A `feat` or a `fix` brings its changelog entry, in English, at the end of this description: the release adds it to `CHANGELOG.md`
 
 ## Notes for reviewers
 
