@@ -62,6 +62,11 @@ export type ArkDataViewProps<Row extends object = ArkDataViewRow> = PropsWithChi
       pageSizes?: number[];
       /** Total de registros no servidor (mode "server"). */
       total?: number;
+      /**
+       * Há página seguinte, no mode "server" e sem `total` (uma API por cursor): `true` ou `false` deixam no rodapé
+       * só anterior e próxima. Sem a prop, as páginas são contadas por `total`.
+       */
+      hasNext?: boolean | null;
       /** Ordenação atual: { key, direction } ou "chave:asc". */
       sort?: ArkDataViewSort | string | null;
       /** Texto da busca. */
@@ -141,6 +146,7 @@ const ArkDataViewBase = forwardRef<ArkDataViewElement, ArkDataViewProps>(
       pageSize,
       pageSizes,
       total,
+      hasNext,
       sort,
       search,
       searchable,
@@ -341,6 +347,7 @@ const ArkDataViewBase = forwardRef<ArkDataViewElement, ArkDataViewProps>(
       "page-size": pageSize !== undefined ? String(pageSize) : undefined,
       "page-sizes": pageSizes && pageSizes.length > 0 ? pageSizes.join(",") : undefined,
       total: total !== undefined ? String(total) : undefined,
+      "has-next": hasNext == null ? undefined : hasNext ? "" : "false",
       sort: sort && typeof sort === "object" ? `${sort.key}:${sort.direction}` : sort || undefined,
       search: search || undefined,
       searchable: searchable ? "" : undefined,

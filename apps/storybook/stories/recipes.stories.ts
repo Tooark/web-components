@@ -205,6 +205,106 @@ export const QueryStates = recipe("Loading, empty, no access and error", async (
   }
 });
 
+/** Uma API que pagina por cursor, a posição do primeiro registro da página; cada pedido espera o `answer()`. */
+function cursorApi(count: number) {
+  const orders = Array.from({ length: count }, (_, index) => ({ id: index + 1, name: `A${index + 1}` }));
+  let settle: (failed: boolean) => void = () => {};
+  const list = fn(({ cursor, pageSize = 2 }: { cursor: number | null; pageSize?: number }) => {
+    const start = cursor ?? 0;
+    const end = start + pageSize;
+    return new Promise((resolve, reject) => {
+      settle = (failed) => {
+        if (failed) reject(new Error("offline"));
+        else resolve({ items: orders.slice(start, end), nextCursor: end < count ? end : null });
+      };
+    });
+  });
+  return { list, answer: (failed = false) => settle(failed) };
+}
+
+/** O primeiro e o último registro de um ark-data-view, e quantos há. */
+function rowsOf(root: HTMLElement): string {
+  const keys = Array.from(root.querySelectorAll<HTMLElement>("[data-ark-row]"), (row) => row.dataset.arkRow);
+  return `${keys[0]} a ${keys.at(-1)}, ${keys.length}`;
+}
+
+export const LoadMore = recipe("Load more", async ({ mount, run, t }) => {
+  const root = mount();
+  const api = cursorApi(5);
+  run({ api });
+  const status = within(root).getByRole("status");
+  const more = within(root).getByRole("button", { name: t("Load more", "Carregar mais") });
+  await expect(root.querySelector("ark-skeleton")).toBeVisible();
+  api.answer();
+  await waitFor(() => expect(status).toHaveTextContent(t("2 orders loaded", "2 pedidos carregados")));
+
+  // Um segundo Enter antes da resposta não pede de novo, e o foco fica no botão.
+  more.focus();
+  await userEvent.keyboard("{Enter}{Enter}");
+  await expect(api.list).toHaveBeenCalledTimes(2);
+  api.answer();
+  await waitFor(() => expect(status).toHaveTextContent(t("4 orders loaded", "4 pedidos carregados")));
+  await expect(rowsOf(root)).toBe("1 a 4, 4");
+  await expect(more).toHaveFocus();
+
+  // Uma falha deixa a lista como está, e o mesmo botão tenta de novo.
+  await userEvent.keyboard("{Enter}");
+  api.answer(true);
+  await waitFor(() => expect(status).toHaveTextContent(t("The orders did not load", "Os pedidos não carregaram")));
+  await expect(rowsOf(root)).toBe("1 a 4, 4");
+  await userEvent.keyboard("{Enter}");
+  api.answer();
+  await waitFor(() => expect(status).toHaveTextContent(t("All 5 orders loaded", "Todos os 5 pedidos carregados")));
+  await expect(rowsOf(root)).toBe("1 a 5, 5");
+
+  // No fim da lista o botão para de responder com o foco nele.
+  await expect(more).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  await expect(api.list).toHaveBeenCalledTimes(4);
+});
+
+export const CursorPages = recipe("Pages of an API with a cursor", async ({ mount, run, t }) => {
+  const root = mount();
+  const api = cursorApi(45);
+  const showError = fn();
+  run({ api, showError });
+  const previous = () => within(root).getByRole("button", { name: t("Previous page", "Página anterior") });
+  const next = () => within(root).getByRole("button", { name: t("Next page", "Próxima página") });
+  api.answer();
+  await waitFor(() => expect(rowsOf(root)).toBe("1 a 20, 20"));
+  await expect(within(within(root).getByRole("navigation")).getAllByRole("button")).toEqual([previous(), next()]);
+
+  next().focus();
+  await userEvent.keyboard("{Enter}");
+  api.answer();
+  await waitFor(() => expect(rowsOf(root)).toBe("21 a 40, 20"));
+  await expect(next()).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  api.answer();
+  await waitFor(() => expect(rowsOf(root)).toBe("41 a 45, 5"));
+  await expect(next()).toHaveFocus();
+  await expect(next()).toHaveAttribute("aria-disabled", "true");
+
+  // Uma falha volta à página que está à vista, e a seta tenta de novo.
+  previous().focus();
+  await userEvent.keyboard("{Enter}");
+  api.answer(true);
+  await waitFor(() => expect(showError).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(previous()).toHaveFocus());
+  await expect(rowsOf(root)).toBe("41 a 45, 5");
+  await userEvent.keyboard("{Enter}");
+  await expect(api.list).toHaveBeenLastCalledWith({ cursor: 20, pageSize: 20 });
+  api.answer();
+  await waitFor(() => expect(rowsOf(root)).toBe("21 a 40, 20"));
+
+  await userEvent.selectOptions(within(root).getByRole("combobox"), "50");
+  await expect(api.list).toHaveBeenLastCalledWith({ cursor: null, pageSize: 50 });
+  api.answer();
+  await waitFor(() => expect(rowsOf(root)).toBe("1 a 45, 45"));
+  await expect(next()).toHaveAttribute("aria-disabled", "true");
+  await expect(previous()).toHaveAttribute("aria-disabled", "true");
+});
+
 export const ReorderFields = recipe("Reorder a list of fields", async ({ mount, run, t }) => {
   const root = mount();
   const save = fn();

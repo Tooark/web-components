@@ -15,6 +15,11 @@ export type ArkPaginationProps = ArkDomProps<
     pageSize?: number;
     /** Total de itens. */
     total?: number;
+    /**
+     * Há página seguinte, para uma lista sem `total` (uma API por cursor): `true` ou `false` deixam só anterior e
+     * próxima. Sem a prop, as páginas são contadas por `total`.
+     */
+    hasNext?: boolean | null;
     /** Opções do seletor de itens por página; sem elas o seletor não aparece. */
     pageSizes?: number[];
     /** Páginas vizinhas da atual, de cada lado, até 5. Padrão: 1. */
@@ -28,8 +33,19 @@ export type ArkPaginationProps = ArkDomProps<
 
 export const ArkPagination = forwardRef<ArkPaginationElement, ArkPaginationProps>(
   function ArkPagination(props, forwardedRef): React.JSX.Element {
-    const { className, page, pageSize, total, pageSizes, siblings, disabled, localeJson, onPageChange, ...rest } =
-      props;
+    const {
+      className,
+      page,
+      pageSize,
+      total,
+      hasNext,
+      pageSizes,
+      siblings,
+      disabled,
+      localeJson,
+      onPageChange,
+      ...rest
+    } = props;
     const [ref, setRef] = useForwardedRef<ArkPaginationElement>(forwardedRef);
 
     useEffect(() => {
@@ -52,6 +68,7 @@ export const ArkPagination = forwardRef<ArkPaginationElement, ArkPaginationProps
       page: page !== undefined ? String(page) : undefined,
       "page-size": pageSize !== undefined ? String(pageSize) : undefined,
       total: total !== undefined ? String(total) : undefined,
+      "has-next": hasNext == null ? undefined : hasNext ? "" : "false",
       "page-sizes": pageSizes && pageSizes.length > 0 ? pageSizes.join(",") : undefined,
       siblings: siblings !== undefined ? String(siblings) : undefined,
       disabled: disabled ? "" : undefined,

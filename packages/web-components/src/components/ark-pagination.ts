@@ -26,6 +26,9 @@ const NEXT_SVG =
 const DEFAULT_PAGE_SIZE = 10;
 /** Teto de `siblings`: cada vizinha é um botão refeito a cada troca de página, e um valor enorme prenderia a aba. */
 const MAX_SIBLINGS = 5;
+/** A seta que não leva a lugar nenhum, na lista sem `total`: a aparência de `disabled`, sem perder o foco. */
+const BLOCKED =
+  "ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50 ark:aria-disabled:hover:bg-transparent";
 
 /** Um item da faixa de páginas: um número ou uma reticência. */
 type PageItem = number | "gap";
@@ -59,7 +62,9 @@ function pageItems(page: number, count: number, siblings: number): PageItem[] {
  * `page` (e `page-size`, pelo seletor que `page-sizes` liga), emite
  * `ark-page-change` e anuncia a página ao leitor de tela. Quem pagina os dados
  * é o app: o componente só conta páginas. Trocar os itens por página mantém à
- * vista o primeiro item que estava na tela. Compõe o ark-select.
+ * vista o primeiro item que estava na tela. Sem `total` (uma API por cursor),
+ * `has-next` diz se há página seguinte e ficam só anterior e próxima. Compõe
+ * o ark-select.
  */
 export class ArkPagination extends HTMLElementBase {
   static readonly tagName = "ark-pagination";
@@ -85,6 +90,7 @@ export class ArkPagination extends HTMLElementBase {
       "page",
       "page-size",
       "total",
+      "has-next",
       "page-sizes",
       "siblings",
       "disabled",
@@ -119,9 +125,10 @@ export class ArkPagination extends HTMLElementBase {
     this.updateAppearance();
   }
 
-  /** Página atual, a partir de 1, limitada ao total de páginas. Padrão: 1. */
+  /** Página atual, a partir de 1, limitada ao total de páginas, quando ele é conhecido. Padrão: 1. */
   get page(): number {
-    return Math.min(intAttr(this, "page", 1, 1), this.pageCount);
+    const page = intAttr(this, "page", 1, 1);
+    return this.uncounted ? page : Math.min(page, this.pageCount);
   }
 
   set page(value: number | string | null | undefined) {
@@ -144,6 +151,25 @@ export class ArkPagination extends HTMLElementBase {
 
   set total(value: number | string | null | undefined) {
     reflectAttr(this, "total", value);
+  }
+
+  /**
+   * Há página seguinte (atributo `has-next`), para uma lista sem `total`: `true` ou `false` deixam só anterior e
+   * próxima, e `null`, o padrão, conta as páginas por `total`. Com `total`, não vale.
+   */
+  get hasNext(): boolean | null {
+    const value = this.getAttribute("has-next");
+    return value === null ? null : value !== "false";
+  }
+
+  set hasNext(value: boolean | string | null | undefined) {
+    if (value === null || value === undefined) this.removeAttribute("has-next");
+    else this.setAttribute("has-next", coerceBooleanAttr(value) ? "" : "false");
+  }
+
+  /** Quantas páginas há só se sabe até a atual, ou a seguinte: sem `total` e com `has-next`. */
+  private get uncounted(): boolean {
+    return this.hasNext !== null && !this.hasAttribute("total");
   }
 
   /** Opções do seletor de itens por página (atributo `page-sizes`, separado por vírgula); vazio esconde o seletor. */
@@ -176,8 +202,9 @@ export class ArkPagination extends HTMLElementBase {
     this.toggleAttribute("disabled", coerceBooleanAttr(value));
   }
 
-  /** Total de páginas: pelo menos 1, mesmo sem itens. */
+  /** Total de páginas: pelo menos 1, mesmo sem itens. Com `has-next`, as conhecidas: até a atual, ou a seguinte. */
   get pageCount(): number {
+    if (this.uncounted) return this.page + (this.hasNext ? 1 : 0);
     return Math.max(1, Math.ceil(this.total / this.pageSize));
   }
 
@@ -192,7 +219,10 @@ export class ArkPagination extends HTMLElementBase {
 
   // Vai para `page` (e troca os itens por página): reescreve os atributos, emite e anuncia. Nada muda, nada sai.
   private goTo(page: number, pageSize: number = this.pageSize): void {
-    const pageCount = Math.max(1, Math.ceil(this.total / pageSize));
+    const { uncounted } = this;
+    // Sem o total, quem volta sabe que há a página de onde saiu; das outras vezes, a pedida é a última conhecida.
+    const back = page < this.page && pageSize === this.pageSize;
+    const pageCount = uncounted ? (back ? page + 1 : page) : Math.max(1, Math.ceil(this.total / pageSize));
     const next = Math.min(Math.max(1, page), pageCount);
     if (next === this.page && pageSize === this.pageSize) return;
 
@@ -205,7 +235,8 @@ export class ArkPagination extends HTMLElementBase {
     const detail: ArkPageChangeDetail = { page: next, pageSize, pageCount };
     this.dispatchEvent(new CustomEvent("ark-page-change", { detail, bubbles: true, composed: true }));
     const locale = this.getLocale();
-    announce(locale.pageOf.replace("{page}", String(next)).replace("{count}", String(pageCount)));
+    const spoken = uncounted ? locale.pageNumber : locale.pageOf;
+    announce(spoken.replace("{page}", String(next)).replace("{count}", String(pageCount)));
   }
 
   // --- Renderização ---
@@ -225,8 +256,9 @@ export class ArkPagination extends HTMLElementBase {
       event.stopPropagation();
       const pageSize = Number.parseInt(size.value, 10);
       if (!Number.isFinite(pageSize) || pageSize <= 0) return;
-      // O primeiro item que estava na tela continua nela.
-      const first = (this.page - 1) * this.pageSize;
+      // O primeiro item que estava na tela continua nela. Sem o total a lista recomeça: um cursor que o app guardou
+      // vale para o tamanho com que foi pedido.
+      const first = this.uncounted ? 0 : (this.page - 1) * this.pageSize;
       this.goTo(Math.floor(first / pageSize) + 1, pageSize);
     });
     sizeWrap.append(sizeLabel, size);
@@ -235,7 +267,7 @@ export class ArkPagination extends HTMLElementBase {
     list.setAttribute("data-ark-chrome", "pages");
     list.addEventListener("click", (event) => {
       const button = (event.target as Element | null)?.closest<HTMLButtonElement>("button[data-ark-page]");
-      if (!button || button.disabled) return;
+      if (!button || button.disabled || button.getAttribute("aria-disabled") === "true") return;
       const target = button.dataset.arkPage;
       if (target === "previous") this.goTo(this.page - 1);
       else if (target === "next") this.goTo(this.page + 1);
@@ -297,9 +329,7 @@ export class ArkPagination extends HTMLElementBase {
 
   private syncPages(locale: ArkLocale, size: ArkSize, intent: ArkIntent): void {
     if (!this.listEl) return;
-    const page = this.page;
-    const pageCount = this.pageCount;
-    const disabled = this.disabled;
+    const { page, pageCount, disabled, uncounted } = this;
 
     // Altura e largura mínima pelo token --ark-size-*, como os outros controles: um número de um dígito fica quadrado.
     const sizes: Record<ArkSize, string> = {
@@ -364,7 +394,7 @@ export class ArkPagination extends HTMLElementBase {
     previous.disabled = disabled || page <= 1;
     add(previous, "previous");
 
-    for (const entry of pageItems(page, pageCount, this.siblings)) {
+    for (const entry of uncounted ? [] : pageItems(page, pageCount, this.siblings)) {
       if (entry === "gap") {
         const gap = document.createElement("span");
         gap.setAttribute("aria-hidden", "true");
@@ -391,6 +421,16 @@ export class ArkPagination extends HTMLElementBase {
     next.innerHTML = NEXT_SVG;
     next.disabled = disabled || page >= pageCount;
     add(next, "next");
+
+    // No começo e no fim o foco vai da seta para o número da página atual. Sem os números não há para onde ir: a seta
+    // continua focável, e só não responde.
+    if (uncounted && !disabled) {
+      for (const arrow of [previous, next]) {
+        if (arrow.disabled) arrow.setAttribute("aria-disabled", "true");
+        arrow.disabled = false;
+        arrow.className += ` ${BLOCKED}`;
+      }
+    }
 
     this.listEl.replaceChildren(...items);
   }
@@ -457,7 +497,7 @@ export class ArkPagination extends HTMLElementBase {
         .split(" ")
     );
 
-    // Resumo do intervalo: empurra o resto para a direita; sem itens não há intervalo a mostrar.
+    // Resumo do intervalo: empurra o resto para a direita; sem itens, ou sem o total, não há intervalo a mostrar.
     this.summaryEl.hidden = total === 0;
     this.summaryEl.className = "ark:me-auto ark:tabular-nums ark:text-fg-muted";
     this.summaryEl.textContent = locale.rangeOf

@@ -396,6 +396,8 @@ interface ArkIntrinsicElements {
     page?: number | string;
     "page-size"?: number | string;
     total?: number | string;
+    /** Há página seguinte, numa lista sem `total`: "" ou "false" deixam só anterior e próxima. */
+    "has-next"?: boolean | "false";
     /** Opções do seletor de itens por página, separadas por vírgula; sem ele o seletor não aparece. */
     "page-sizes"?: string;
     siblings?: number | string;
@@ -421,6 +423,8 @@ interface ArkIntrinsicElements {
     "page-size"?: number | string;
     "page-sizes"?: string;
     total?: number | string;
+    /** Há página seguinte, no mode "server" e sem `total`: "" ou "false" deixam só anterior e próxima. */
+    "has-next"?: boolean | "false";
     /** "chave:asc" ou "chave:desc". */
     sort?: string;
     search?: string;

@@ -172,6 +172,7 @@ import { expectDiagramWrapper } from "./diagram-wrapper";
 import { expectFieldValueWrapper } from "./field-value-wrapper";
 import { expectFormDefaultsWrapper } from "./form-default-wrapper";
 import { expectFormNameWrapper } from "./form-name-wrapper";
+import { expectHasNextWrapper, type HasNext } from "./has-next-wrapper";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { moveCaret } from "./move-caret";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
@@ -1505,6 +1506,58 @@ export const VueDataViewAndPagination = {
     await expect(pagination).toHaveAttribute("page-sizes", "10,20");
     (pagination.querySelector('button[data-ark-page="next"]') as HTMLElement).click();
     await expect(pages).toEqual([{ page: 3, pageSize: 10, pageCount: 4 }]);
+    await expect(problems).toEqual([]);
+  }
+};
+
+// `hasNext` numa lista sem `total`, nos dois wrappers que a têm.
+export const ReactHasNext = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    await expectHasNextWrapper(canvasElement, (hasNext) => {
+      render([
+        createElement(ReactArkDataView<Person>, {
+          key: "lista",
+          rows: PEOPLE,
+          columns: PEOPLE_COLUMNS,
+          mode: "server",
+          pageSize: 3,
+          hasNext
+        }),
+        createElement(ReactArkPagination, { key: "avulsa", hasNext, "aria-label": "Avulsa" })
+      ]);
+    });
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueHasNext = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const hasNext = ref<HasNext>();
+    const app = createApp({
+      setup: () => () =>
+        h("div", [
+          h(VueArkDataView, {
+            rows: PEOPLE,
+            columns: PEOPLE_COLUMNS,
+            mode: "server",
+            pageSize: 3,
+            hasNext: hasNext.value
+          }),
+          h(VueArkPagination, { hasNext: hasNext.value, "aria-label": "Avulsa" })
+        ])
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    app.config.errorHandler = (error) => problems.push(String(error));
+    app.mount(mountPoint(canvasElement));
+    await expectHasNextWrapper(canvasElement, async (value) => {
+      hasNext.value = value;
+      await nextTick();
+    });
     await expect(problems).toEqual([]);
   }
 };

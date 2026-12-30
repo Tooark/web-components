@@ -158,6 +158,11 @@ const meta = {
       table: { category: QUERY }
     },
     total: doc(QUERY, 'Total de registros no servidor (`mode="server"`); sem ele vale o tamanho de `rows`', "number"),
+    "has-next": doc(
+      QUERY,
+      'Há página seguinte, em `mode="server"` e sem `total` (uma API por cursor): o rodapé fica só com anterior e próxima',
+      "boolean | false"
+    ),
 
     searchable: {
       control: "boolean",
@@ -247,6 +252,12 @@ const meta = {
       "left"
     ),
     "column.width": doc(COLUMN, "Largura da coluna na tabela (comprimento CSS)", "string"),
+    "column.sticky": doc(
+      COLUMN,
+      "A coluna fica presa no início da tabela enquanto as outras rolam; só a primeira marcada vale",
+      "boolean",
+      "false"
+    ),
     "column.rowHeader": doc(
       COLUMN,
       'A célula da tabela é o cabeçalho da linha (`<th scope="row">`), o campo que identifica o registro',
@@ -256,8 +267,8 @@ const meta = {
     "column.show": doc(COLUMN, "Em que apresentação o campo aparece", '"both" | "table" | "cards"', "both"),
     "column.cardRole": doc(
       COLUMN,
-      "`title` leva o campo ao cabeçalho do card, sem rótulo",
-      '"title" | "field"',
+      "`title` leva o campo ao cabeçalho do card, sem rótulo; `actions` põe a célula (o menu do registro) no fim dele",
+      '"title" | "field" | "actions"',
       "field"
     ),
     "column.cardSpan": doc(COLUMN, "Colunas da grade do card que o campo ocupa", "number", "1"),
@@ -398,6 +409,7 @@ type DataViewEl = HTMLElement & {
   page: number;
   pageSize: number;
   total: number | null;
+  hasNext: boolean | null;
   sort: ArkDataViewSort | null;
   search: string;
   query: ArkDataViewQuery;
@@ -549,6 +561,40 @@ const RICH_COLUMNS: ArkDataViewColumn<User>[] = [
   { key: "team", label: "Time" },
   { key: "active", label: "Status", cardLabel: false, render: ({ row }) => statusBadge(row) },
   { key: "age", label: "Idade", sortable: true, align: "right", show: "table" }
+];
+
+let menuCount = 0;
+
+/** O menu de um registro: um botão só com o ícone, com o nome do registro no dele, e o `ark-menu` que ele abre. */
+function userMenu(user: User): HTMLElement {
+  const wrap = document.createElement("div");
+  const button = document.createElement("ark-button");
+  button.id = `user-actions-${++menuCount}`;
+  button.setAttribute("variant", "ghost");
+  button.setAttribute("size", "sm");
+  button.setAttribute("icon-only", "");
+  button.setAttribute("aria-label", `Ações de ${user.name}`);
+  button.textContent = "⋯";
+  const menu = document.createElement("ark-menu");
+  menu.setAttribute("for", button.id);
+  menu.setAttribute("align", "end");
+  for (const label of ["Editar", "Desativar"]) {
+    const item = document.createElement("ark-menu-item");
+    item.setAttribute("value", label.toLowerCase());
+    item.textContent = label;
+    menu.append(item);
+  }
+  wrap.append(button, menu);
+  return wrap;
+}
+
+const WIDE_COLUMNS: ArkDataViewColumn<User>[] = [
+  { key: "name", label: "Nome", sortable: true, rowHeader: true, sticky: true, cardRole: "title" },
+  { key: "email", label: "E-mail" },
+  { key: "role", label: "Perfil" },
+  { key: "team", label: "Time" },
+  { key: "age", label: "Idade", align: "right" },
+  { key: "actions", label: "Ações", align: "right", cardRole: "actions", render: ({ row }) => userMenu(row) }
 ];
 
 /** Registros do exemplo: os doze de base, repetidos com outro id e nome quando o exemplo pede mais. */
@@ -749,11 +795,148 @@ export const CardBody = {
   }
 };
 
+// As ações do registro ficam na linha do título, à vista em todo card, em vez de virarem um campo da grade. O botão não
+// encolhe quando o nome é longo, e o rótulo da coluna fica para o leitor de tela.
+export const CardActions = {
+  parameters: story(
+    '`cardRole: "actions"`: o botão de menu do registro vai para o fim do cabeçalho do card, ao lado do título. Na tabela a coluna é uma como as outras.'
+  ),
+  render: () =>
+    createDataView(
+      { view: "cards", clickable: true, lang: "pt", label: "Usuários" },
+      [{ ...USERS[0], name: "Ana Beatriz de Albuquerque Cavalcanti Lima" }, ...USERS.slice(1, 4)],
+      WIDE_COLUMNS
+    ),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    const seen: string[] = [];
+    el.addEventListener("ark-row-click", () => seen.push("linha"));
+    el.addEventListener("ark-select", (event) => seen.push((event as CustomEvent<{ value: string }>).detail.value));
+
+    for (const card of canvas.getAllByRole("listitem")) {
+      const button = within(card).getByRole("button", { name: /^Ações de / });
+      const { left, right, width, height } = button.getBoundingClientRect();
+      const end = card.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(card).paddingRight);
+      await expect(Math.abs(end - card.clientLeft - right)).toBeLessThan(1);
+      await expect(width).toBe(height);
+      const title = within(card).getByText(/^(Ana|Bruno|Carla|Diego) /);
+      await expect(title.getBoundingClientRect().right).toBeLessThanOrEqual(left);
+      await expect(Array.from(card.querySelectorAll("dt"), (term) => term.textContent)).toEqual([
+        "E-mail",
+        "Perfil",
+        "Time",
+        "Idade"
+      ]);
+      await expect(within(card).getByText("Ações")).toHaveClass("ark:sr-only");
+    }
+
+    // O menu é do registro, e não abre o card.
+    await userEvent.click(canvas.getByRole("button", { name: "Ações de Bruno Reis" }));
+    await userEvent.click(await canvas.findByRole("menuitem", { name: "Editar" }));
+    await expect(seen).toEqual(["editar"]);
+
+    el.view = "table";
+    await expect(canvas.getByRole("columnheader", { name: "Ações" })).toBeVisible();
+    el.view = "cards";
+  }
+};
+
 export const CustomCells = {
   parameters: story(
     "O `render` da coluna devolve um nó: um ark-avatar ao lado do campo em duas linhas de tamanhos diferentes, e um ark-badge no status. O mesmo `render` vale na tabela e no card."
   ),
   render: () => createDataView({ searchable: true, pageSize: 5, lang: "pt", label: "Usuários" }, USERS, RICH_COLUMNS)
+};
+
+// Numa tabela mais larga que o lugar dela, a coluna presa mostra de quem é a linha enquanto as outras passam por baixo:
+// com o fundo da linha, mesmo no tema escuro, em que ele é translúcido, e do lado certo no RTL. Com a letra da página a
+// 200% ela passaria da metade da largura e cobriria as outras, então rola junto.
+export const StickyColumn = {
+  parameters: story(
+    "`sticky: true` na coluna que diz de quem é a linha: ela fica presa no início enquanto as outras rolam para o lado. Role a tabela, ou leve o foco a ela e use as setas."
+  ),
+  render: () =>
+    createDataView(
+      { view: "table", selectable: true, clickable: true, lang: "pt", label: "Usuários", width: "22rem" },
+      USERS.slice(0, 5),
+      WIDE_COLUMNS
+    ),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    const content = part(el, "content");
+    const cells = () => Array.from(content.querySelectorAll<HTMLElement>("tr > :nth-child(2)"));
+    /** A distância de cada célula da coluna ao início da área de rolagem, que no RTL é o lado direito. */
+    const offsets = (): number[] => {
+      const start = content.getBoundingClientRect().left + content.clientLeft;
+      const end = start + content.clientWidth;
+      const rtl = getComputedStyle(content).direction === "rtl";
+      return cells().map((cell) => {
+        const { left, right } = cell.getBoundingClientRect();
+        return Math.round(rtl ? end - right : left - start);
+      });
+    };
+    const same = (offset: number): number[] => cells().map(() => offset);
+
+    // Parada, a coluna está no lugar dela, depois da das caixas de seleção.
+    await waitFor(() => expect(content).toHaveAttribute("tabindex", "0"));
+    const [rest] = offsets();
+    await expect(rest).toBeGreaterThan(0);
+    await expect(offsets()).toEqual(same(rest));
+    content.scrollLeft = 200;
+    await expect(offsets()).toEqual(same(0));
+    await expect(cells().map((cell) => cell.getBoundingClientRect().width)).toEqual(same(136));
+
+    // Nada aparece por cima nem através dela: o fundo da página, com a cor da linha em cada estado. As cores esperadas
+    // são lidas fora do componente, que se redesenha quando ganha um filho.
+    el.selected = [1];
+    el.rowIntent = intentOf;
+    const swatch = document.createElement("div");
+    canvasElement.append(swatch);
+    for (const theme of ["light", "dark"]) {
+      el.setAttribute("theme", theme);
+      swatch.style.colorScheme = theme;
+      for (const cell of cells()) {
+        const { left, top, width, height } = cell.getBoundingClientRect();
+        await expect(cell).toContainElement(
+          document.elementFromPoint(left + width / 2, top + height / 2) as HTMLElement
+        );
+      }
+      const [, selected, plain, danger] = cells().map((cell) => getComputedStyle(cell));
+      const surface = tokenColor(swatch, "var(--ark-color-surface)");
+      for (const cell of [selected, plain, danger]) await expect(cell.backgroundColor).toBe(surface);
+      await expect(selected.backgroundImage).toContain(tokenColor(swatch, "var(--ark-color-primary-soft)"));
+      await expect(danger.backgroundImage).toContain(tokenColor(swatch, "var(--ark-color-danger-soft)"));
+      await expect(plain.backgroundImage).toContain("rgba(0, 0, 0, 0)");
+    }
+    swatch.remove();
+    el.setAttribute("theme", "light");
+    el.selected = [];
+    el.rowIntent = null;
+
+    el.setAttribute("dir", "rtl");
+    content.scrollLeft = -200;
+    await expect(offsets()).toEqual(same(0));
+    el.removeAttribute("dir");
+
+    try {
+      el.style.width = "352px";
+      document.documentElement.style.fontSize = "200%";
+      content.scrollLeft = 200;
+      await expect(offsets()[0]).toBeLessThan(0);
+    } finally {
+      document.documentElement.style.fontSize = "";
+      el.style.width = "22rem";
+    }
+
+    // Duas parariam no mesmo lugar, uma por cima da outra: vale a primeira.
+    el.columns = WIDE_COLUMNS.map((column) => ({ ...column, sticky: column.key !== "role" }));
+    const pinned = Array.from(content.querySelectorAll("th[scope=col]")).filter(
+      (header) => getComputedStyle(header).position === "sticky"
+    );
+    await expect(pinned.map((header) => header.textContent)).toEqual(["Nome"]);
+    el.columns = WIDE_COLUMNS;
+  }
 };
 
 export const Sizes = {
@@ -851,6 +1034,93 @@ export const ServerSide = {
     simulateServer(el, USERS);
     wrap.append(el, eventLog(el));
     return wrap;
+  }
+};
+
+// Um servidor que pagina por cursor devolve a página e o cursor da seguinte, sem dizer quantos registros há. O app
+// guarda o cursor de cada página, e `has-next` diz ao componente se há outra.
+export const WithoutTotal = {
+  parameters: story(
+    'Uma API por cursor não conta os registros: `has-next` no lugar de `total` deixa no rodapé só anterior e próxima, sem números nem "1–5 de 12".'
+  ),
+  render: () => {
+    const el = createDataView(
+      {
+        view: "table",
+        mode: "server",
+        searchable: true,
+        searchDebounce: 0,
+        pageSize: 5,
+        pageSizes: "5,10",
+        lang: "pt",
+        label: "Usuários"
+      },
+      USERS.slice(0, 5)
+    );
+    el.hasNext = true;
+    // A resposta da primeira página já trouxe o cursor da segunda.
+    const cursors: number[] = [0, 5];
+    el.addEventListener("ark-query-change", (event) => {
+      const { page, pageSize, search, reason } = (event as CustomEvent<ArkDataViewQueryChangeDetail>).detail;
+      if (reason !== "page") cursors.length = 1;
+      el.loading = true;
+      window.setTimeout(() => {
+        const found = USERS.filter((user) => user.name.toLowerCase().includes(search.toLowerCase()));
+        const next = cursors[page - 1] + pageSize;
+        el.rows = found.slice(cursors[page - 1], next);
+        el.hasNext = next < found.length;
+        if (el.hasNext) cursors[page] = next;
+        el.loading = false;
+      }, 50);
+    });
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const el = canvasElement.querySelector("ark-data-view") as unknown as DataViewEl;
+    const pages = () => within(part(el, "pagination")).getAllByRole("button");
+    const next = () => canvas.getByRole("button", { name: "Próxima página" });
+
+    await expect(pages().map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Página anterior",
+      "Próxima página"
+    ]);
+    await expect(part(el, "pagination").querySelector('[data-ark="pagination-summary"]')).not.toBeVisible();
+
+    // A última página para a seta, que segura o foco.
+    await expectSpoken(["Página 2"], () => userEvent.click(next()));
+    await expect(shown(el)).toEqual(["6", "7", "8", "9", "10"]);
+    await expect(el.query.page).toBe(2);
+    await expect(next()).toHaveFocus();
+    await expectSpoken(["Página 3"], async () => {
+      await userEvent.keyboard("{Enter}");
+    });
+    await expect(shown(el)).toEqual(["11", "12"]);
+    await expect(next()).toHaveAttribute("aria-disabled", "true");
+    await expect(next()).toHaveFocus();
+    await expectSpoken(["Página 2"], () => userEvent.click(canvas.getByRole("button", { name: "Página anterior" })));
+    await expect(shown(el)).toEqual(["6", "7", "8", "9", "10"]);
+
+    // A busca volta à primeira. Com mais páginas, a contagem que o leitor de tela ouve é a da página.
+    await expectSpoken(["Página 1, Resultados: 5"], () => searchFor(el, "a"));
+    await expect(el.query.page).toBe(1);
+    await expectSpoken(["Resultados: 1"], () => searchFor(el, "ana"));
+    await expect(next()).toHaveAttribute("aria-disabled", "true");
+    await expectSpoken(["Página 1, Resultados: 5"], () => searchFor(el, ""));
+
+    // Uma página que ficou vazia ainda tem para onde voltar.
+    el.page = 4;
+    el.rows = [];
+    el.hasNext = false;
+    await expect(part(el, "empty")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Página anterior" })).toBeEnabled();
+    el.page = 1;
+    await expect(part(el, "footer")).not.toBeVisible();
+
+    // Com `total`, ele é quem conta.
+    el.rows = USERS.slice(0, 5);
+    el.total = 12;
+    await expect(canvas.getByRole("button", { name: "Página 3" })).toBeVisible();
   }
 };
 
