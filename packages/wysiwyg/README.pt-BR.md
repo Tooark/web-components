@@ -144,14 +144,14 @@ Instaladas automaticamente, salvo as marcadas como peer, que ficam por sua conta
 
 | Pacote                                                                                         | Versão  | Descrição                                                                 |
 | ---------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------- |
-| [`@tiptap/core`](https://www.npmjs.com/package/@tiptap/core)                                   | ^3.35.0 | Núcleo do editor Tiptap (ProseMirror)                                     |
-| [`@tiptap/extension-highlight`](https://www.npmjs.com/package/@tiptap/extension-highlight)     | ^3.35.0 | Marca-texto multicolor (`<mark>`)                                         |
-| [`@tiptap/extension-image`](https://www.npmjs.com/package/@tiptap/extension-image)             | ^3.35.0 | Nó de imagem (base64 desligado)                                           |
-| [`@tiptap/extension-placeholder`](https://www.npmjs.com/package/@tiptap/extension-placeholder) | ^3.35.0 | Placeholder do documento vazio                                            |
-| [`@tiptap/extension-text-align`](https://www.npmjs.com/package/@tiptap/extension-text-align)   | ^3.35.0 | Alinhamento de parágrafos e títulos                                       |
-| [`@tiptap/extension-text-style`](https://www.npmjs.com/package/@tiptap/extension-text-style)   | ^3.35.0 | Marca de estilo de texto com cor                                          |
-| [`@tiptap/pm`](https://www.npmjs.com/package/@tiptap/pm)                                       | ^3.35.0 | Pacotes ProseMirror usados pelo Tiptap                                    |
-| [`@tiptap/starter-kit`](https://www.npmjs.com/package/@tiptap/starter-kit)                     | ^3.35.0 | Nós e marcas base (parágrafo, título, listas, negrito, link, sublinhado…) |
+| [`@tiptap/core`](https://www.npmjs.com/package/@tiptap/core)                                   | ^3.35.3 | Núcleo do editor Tiptap (ProseMirror)                                     |
+| [`@tiptap/extension-highlight`](https://www.npmjs.com/package/@tiptap/extension-highlight)     | ^3.35.3 | Marca-texto multicolor (`<mark>`)                                         |
+| [`@tiptap/extension-image`](https://www.npmjs.com/package/@tiptap/extension-image)             | ^3.35.3 | Nó de imagem (base64 desligado)                                           |
+| [`@tiptap/extension-placeholder`](https://www.npmjs.com/package/@tiptap/extension-placeholder) | ^3.35.3 | Placeholder do documento vazio                                            |
+| [`@tiptap/extension-text-align`](https://www.npmjs.com/package/@tiptap/extension-text-align)   | ^3.35.3 | Alinhamento de parágrafos e títulos                                       |
+| [`@tiptap/extension-text-style`](https://www.npmjs.com/package/@tiptap/extension-text-style)   | ^3.35.3 | Marca de estilo de texto com cor                                          |
+| [`@tiptap/pm`](https://www.npmjs.com/package/@tiptap/pm)                                       | ^3.35.3 | Pacotes ProseMirror usados pelo Tiptap                                    |
+| [`@tiptap/starter-kit`](https://www.npmjs.com/package/@tiptap/starter-kit)                     | ^3.35.3 | Nós e marcas base (parágrafo, título, listas, negrito, link, sublinhado…) |
 | [`@tooark/tokens`](https://www.npmjs.com/package/@tooark/tokens)                               | ^1.14.0 | Design tokens (cores, tamanhos, motion) e tipos primitivos                |
 | [`tslib`](https://www.npmjs.com/package/tslib)                                                 | ^2.9.1  | Helpers de runtime do TypeScript                                          |
 
