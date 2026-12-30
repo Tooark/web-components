@@ -105,12 +105,14 @@ const STEP_TEXTS = [
 
 // O destaque por passo: os ids acesos ganham a cor ativa (e o ponto animado nas arestas), o resto esmaece; as zonas
 // só esmaecem quando o passo escolhe zonas. O ponto não para sozinho: o app dá um botão de pausa, que liga e desliga o
-// `no-flow`. O texto do passo fica num `role="status"`, para quem usa leitor de tela ouvir o que mudou.
+// `no-flow`. O texto do passo fica num `role="status"`, para quem usa leitor de tela ouvir o que mudou, e vai no
+// `highlight`, onde abre a descrição do diagrama para quem chega a ele depois.
 export const Steps = {
   render: () => {
     const wrap = frame();
     const el = createDiagramElement({ label: "Caminho da requisição", lang: "pt", theme: "light" });
-    el.highlight = SAMPLE_STEPS[1];
+    const stepAt = (index: number): ArkDiagramHighlight => ({ ...SAMPLE_STEPS[index], description: STEP_TEXTS[index] });
+    el.highlight = stepAt(1);
     const controls = document.createElement("div");
     controls.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center";
     let step = 1;
@@ -127,7 +129,7 @@ export const Steps = {
       button.textContent = label;
       button.addEventListener("click", () => {
         step = Math.min(4, Math.max(1, step + delta));
-        el.highlight = SAMPLE_STEPS[step];
+        el.highlight = stepAt(step);
         status.textContent = STEP_TEXTS[step];
       });
       controls.append(button);
@@ -169,7 +171,8 @@ export const Steps = {
     await expect(dots()).toBe(0);
     await userEvent.click(canvas.getByRole("button", { name: "Próximo" }));
     await expect(dots()).toBe(0);
-    await expect(canvas.getByRole("status")).toHaveTextContent("Passo 2 de 4: o gateway passa ao balanceador");
+    await expect(canvas.getByRole("status")).toHaveTextContent(STEP_TEXTS[2]);
+    await expect(el).toHaveAccessibleDescription(/^Passo 2 de 4: o gateway passa ao balanceador, .* Zonas: Nuvem;/);
     await userEvent.click(pause);
     await expect(dots()).toBe(1);
 
@@ -186,7 +189,7 @@ export const Steps = {
     await expect(el.querySelector(".ark-diagram__dim")).toBeNull();
     await expect(el.querySelector('[data-ark="diagram-flow"]')).toBeNull();
     // Volta ao passo que o texto mostra.
-    el.highlight = SAMPLE_STEPS[2];
+    el.highlight = { ...SAMPLE_STEPS[2], description: STEP_TEXTS[2] };
   }
 };
 
@@ -235,7 +238,7 @@ export const BlockedConnection = {
     style.textContent = `
       ark-diagram { --ark-diagram-category-blocked: var(--ark-color-danger); }
       ark-diagram [data-ark^="diagram-edge"][data-id^="blocked-"] {
-        opacity: 1;
+        --ark-diagram-dim-opacity: 1;
         --ark-diagram-active: var(--ark-diagram-category-blocked);
       }
       ark-diagram [data-ark="diagram-flow"][data-id^="blocked-"] { display: none; }`;
@@ -272,6 +275,7 @@ export const BlockedConnection = {
       const dot = el.querySelector('[data-ark="diagram-flow"][data-id="blocked-api-db"]');
       return {
         color: line.stroke,
+        shape: line.opacity,
         line: getComputedStyle(edge(el, "blocked-api-db")).opacity,
         label: getComputedStyle(label).opacity,
         dot: dot ? getComputedStyle(dot).display : "none"
@@ -279,7 +283,7 @@ export const BlockedConnection = {
     };
     el.highlight = null;
     const still = blocked();
-    await expect(still).toMatchObject({ line: "1", label: "1", dot: "none" });
+    await expect(still).toMatchObject({ shape: "1", line: "1", label: "1", dot: "none" });
     await expect(still.color).not.toBe(
       getComputedStyle(edge(el, "api-queue").querySelector(".ark-diagram__edge-line") as Element).stroke
     );
@@ -287,6 +291,9 @@ export const BlockedConnection = {
     el.highlight = step;
     await expect(blocked()).toEqual(still);
     await expect(edge(el, "api-queue").classList.contains("ark-diagram__dim")).toBe(true);
+    el.style.setProperty("--ark-diagram-dim-text-opacity", "1");
+    await expect(blocked()).toEqual(still);
+    el.style.removeProperty("--ark-diagram-dim-text-opacity");
     el.highlight = { nodes: ["api"], edges: ["blocked-api-db"] };
     await expect(blocked()).toEqual(still);
     // O estado chega ao leitor de tela nos dois modos.
@@ -360,6 +367,102 @@ export const Description = {
     await expect(hovers).toEqual(["db", null]);
     el.selected = null;
     el.highlight = null;
+  }
+};
+
+// `description-format="list"`: a mesma descrição em listas, fora da tela, que o leitor de tela percorre item por item.
+// O host vira uma figura, porque o ARIA torna apresentacional o que está dentro de uma imagem. Um passo só troca o
+// texto dos itens que mudaram: os nós do DOM ficam, e com eles o lugar de quem está lendo.
+export const DescriptionList = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = frame();
+    const el = createDiagramElement({ label: "Caminho da requisição", lang: "pt", theme: "light" });
+    el.setAttribute("description-format", "list");
+    wrap.append(el);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-diagram") as ArkDiagram;
+    const box = el.querySelector('[data-ark="diagram-description"]') as HTMLElement;
+    const items = (name: string): Array<string | null> =>
+      within(within(el).getByRole("list", { name }))
+        .getAllByRole("listitem")
+        .map((item) => item.textContent);
+    await expect(within(canvasElement).getByRole("figure", { name: "Caminho da requisição" })).toBe(el);
+    await expect(el).not.toHaveAttribute("aria-describedby");
+    await expect(el.querySelector('[data-ark="diagram"]')).toHaveAttribute("aria-hidden", "true");
+    await expect(items("Zonas").slice(0, 2)).toEqual(["Nuvem", "Região sa-east-1, em Nuvem"]);
+    await expect(items("Nós")[0]).toBe("Internet, Usuários");
+    await expect(items("Conexões")).toEqual([
+      "Internet para Gateway: 0.0.0.0/0",
+      "Gateway para Balanceador",
+      "Balanceador para Aplicação: :8080",
+      "Aplicação para Banco de dados: :5432",
+      "Balanceador para Banco de dados: leitura"
+    ]);
+    await expect(box.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+
+    const parts = Array.from(box.querySelectorAll("*"));
+    el.highlight = { ...SAMPLE_STEPS[4], description: STEP_TEXTS[4] };
+    await expect(box.firstElementChild).toHaveTextContent(STEP_TEXTS[4]);
+    await expect(items("Conexões")[3]).toBe("Aplicação para Banco de dados: :5432, falhou");
+    await expect(Array.from(box.querySelectorAll("*")).every((part, index) => part === parts[index])).toBe(true);
+
+    // Com `interactive` os botões já contam tudo: as listas saem, e voltam com a imagem.
+    el.interactive = true;
+    await expect(el).toHaveAttribute("role", "group");
+    await expect(within(el).queryByRole("list")).toBeNull();
+    await expect(box).not.toBeVisible();
+    await expect(el).toHaveAccessibleDescription(STEP_TEXTS[4]);
+    el.interactive = false;
+    await expect(el).toHaveAttribute("role", "figure");
+    await expect(items("Zonas")).toHaveLength(5);
+
+    // Outro desenho, sem zonas: a lista delas sai. Sem o atributo, a imagem de sempre.
+    el.spec = { width: 300, height: 100, nodes: [{ id: "only", label: "Único", x: 20, y: 20 }] };
+    await expect(within(el).getAllByRole("list")).toHaveLength(1);
+    await expect(items("Nós")).toEqual(["Único"]);
+    el.spec = SAMPLE_SPEC;
+    el.descriptionFormat = "text";
+    await expect(el).toHaveAttribute("role", "img");
+    await expect(el).toHaveAccessibleDescription(/^Passo 4 de 4: .* Zonas: Nuvem; Região sa-east-1, em Nuvem;/);
+    await expect(box).not.toHaveAttribute("style");
+    await expect(box.hidden).toBe(true);
+
+    // Um `role` do app fica.
+    el.setAttribute("role", "region");
+    el.descriptionFormat = "list";
+    await expect(el).toHaveAttribute("role", "region");
+    el.removeAttribute("role");
+    el.removeAttribute("description-format");
+    el.highlight = null;
+    await expect(el).toHaveAttribute("role", "img");
+  }
+};
+
+// Um framework grava as propriedades antes do registro: ao montar, o `interactive` chega antes de existir o desenho, e a
+// descrição do grupo entra quando ele fica pronto.
+export const InteractiveBeforeRegistration = {
+  tags: ["!autodocs"],
+  render: () => frame(),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const errors: string[] = [];
+    const note = (event: ErrorEvent): void => {
+      errors.push(event.message);
+    };
+    const el = document.implementation.createHTMLDocument("").createElement("ark-diagram") as ArkDiagram;
+    el.interactive = true;
+    el.spec = SAMPLE_SPEC;
+    el.highlight = { ...SAMPLE_STEPS[2], description: "Passo 2 de 4." };
+    el.setAttribute("lang", "pt");
+    el.setAttribute("aria-label", "Arquitetura da aplicação");
+    window.addEventListener("error", note);
+    canvasElement.firstElementChild!.append(document.adoptNode(el));
+    window.removeEventListener("error", note);
+    await expect(errors).toEqual([]);
+    await expect(el).toHaveAttribute("role", "group");
+    await expect(el).toHaveAccessibleDescription("Passo 2 de 4. Zonas: Sub-rede pública, em destaque.");
   }
 };
 
@@ -686,6 +789,10 @@ export const InteractiveDescriptions = {
     await expect(el).not.toHaveAttribute("aria-describedby");
     el.highlight = SAMPLE_STEPS[2];
     await expect(el).toHaveAccessibleDescription("Zonas: Sub-rede pública, em destaque.");
+    el.highlight = { ...SAMPLE_STEPS[2], description: "Passo 2 de 4." };
+    await expect(el).toHaveAccessibleDescription("Passo 2 de 4. Zonas: Sub-rede pública, em destaque.");
+    el.highlight = { ...SAMPLE_STEPS[3], description: "Passo 3 de 4." };
+    await expect(el).toHaveAccessibleDescription("Passo 3 de 4.");
     el.highlight = SAMPLE_STEPS[3];
     await expect(el).not.toHaveAttribute("aria-describedby");
     for (const [lang, text] of [
@@ -1487,6 +1594,64 @@ export const CategoryContrast = {
   }
 };
 
+// Fora do destaque o texto esmaece com as formas e cai abaixo de 4,5:1 (WCAG 1.4.3). Com
+// `--ark-diagram-dim-text-opacity: 1` ele e a caixa atrás dele ficam como estão, nos dois temas, e só o resto esmaece.
+// Sem a variável, tudo leva a opacidade do grupo, como antes dela.
+export const ReadableDimText = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "display:grid;gap:12px;width:min(760px,92vw)";
+    for (const theme of ["light", "dark"]) {
+      for (const text of ["1", ""]) {
+        const box = document.createElement("div");
+        box.style.cssText = `padding:8px;color-scheme:${theme};background:var(--ark-color-surface)`;
+        const label = `Tema ${theme}, texto ${text ? "legível" : "esmaecido"}`;
+        const el = createDiagramElement({ label, lang: "pt", theme, highlight: SAMPLE_STEPS[1] });
+        if (text) el.style.setProperty("--ark-diagram-dim-text-opacity", text);
+        box.append(el);
+        wrap.append(box);
+      }
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    await waitFor(() => expect(canvasElement.getAnimations({ subtree: true }).length).toBe(0));
+    for (const el of Array.from(canvasElement.querySelectorAll("ark-diagram")) as ArkDiagram[]) {
+      const name = el.getAttribute("aria-label") ?? "";
+      const readable = name.endsWith("legível");
+      const seen = {
+        text: new Set<string>(),
+        box: new Set<string>(),
+        outline: new Set<string>(),
+        rest: new Set<string>()
+      };
+      const low: string[] = [];
+      for (const group of Array.from(el.querySelectorAll(".ark-diagram__dim"))) {
+        const box = group.querySelector(".ark-diagram__node-box, .ark-diagram__edge-label-box");
+        for (const part of Array.from(group.children)) {
+          const style = getComputedStyle(part);
+          const opacity = Number(getComputedStyle(group).opacity) * Number(style.opacity);
+          seen[part === box ? "box" : part.localName === "text" ? "text" : "rest"].add(opacity.toFixed(2));
+          if (part === box) seen.outline.add((opacity * Number(style.strokeOpacity)).toFixed(2));
+          if (!readable || part.localName !== "text") continue;
+          const ratio = contrast(rgbOf(style.fill), rgbOf(getComputedStyle(box as Element).fill));
+          if (ratio < 4.5) low.push(`${part.textContent}: ${ratio.toFixed(2)}`);
+        }
+      }
+      const kept = [readable ? "1.00" : "0.35"];
+      await expect({
+        name,
+        text: [...seen.text],
+        box: [...seen.box],
+        outline: [...seen.outline],
+        rest: [...seen.rest],
+        low
+      }).toEqual({ name, text: kept, box: kept, outline: ["0.35"], rest: ["0.35"], low: [] });
+    }
+  }
+};
+
 // Os dois temas lado a lado: `theme` fixa o lado no próprio diagrama, sem depender da página.
 export const Themes = {
   render: () => {
@@ -1551,6 +1716,133 @@ export const ReducedMotion = {
     }
     el.highlight = { ...SAMPLE_STEPS[1] };
     await expect(flows()).toBe(1);
+  }
+};
+
+// Com `--ark-diagram-flow-iterations` o ponto sai depois das voltas: até cinco segundos ao todo, a página não precisa
+// do botão de pausa (WCAG 2.2.2). A conta é de cada aresta, desde que ela acendeu: um `highlight` novo e igual, que um
+// app React ou Vue grava a cada render, não a recomeça.
+export const FlowIterations = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = frame();
+    const el = createDiagramElement({ label: "Voltas contadas", lang: "pt", theme: "light" });
+    el.style.setProperty("--ark-diagram-flow-duration", "200ms");
+    el.style.setProperty("--ark-diagram-flow-iterations", "2");
+    wrap.append(el);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-diagram") as ArkDiagram;
+    const wrap = el.parentElement as HTMLElement;
+    const dots = (): Array<string | null> =>
+      Array.from(el.querySelectorAll('[data-ark="diagram-flow"]')).map((dot) => dot.getAttribute("data-id"));
+    const begins = (): string | null | undefined => el.querySelector("animateMotion")?.getAttribute("begin");
+    const over = (): Promise<void> => waitFor(() => expect(dots()).toEqual([]), { timeout: 4000 });
+
+    // Sem nenhuma animação, o relógio do SVG no Firefox fica parado: as voltas contam de quando a aresta acendeu.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    el.highlight = { edges: ["e1"] };
+    const lit = performance.now();
+    await expect(dots()).toEqual(["e1"]);
+    // Um redesenho no meio das voltas continua de onde elas estavam.
+    el.setAttribute("lang", "en");
+    const start = begins();
+    el.setAttribute("lang", "es");
+    await expect(begins()).toBe(start);
+    await over();
+    await expect(performance.now() - lit).toBeGreaterThan(300);
+    el.highlight = { edges: ["e1"] };
+    el.selected = "app";
+    el.setAttribute("lang", "pt");
+    await expect(dots()).toEqual([]);
+
+    // No passo seguinte, só a aresta que acendeu agora; a que se apaga e acende de novo recomeça.
+    el.highlight = { edges: ["e1", "e2"] };
+    await expect(dots()).toEqual(["e2"]);
+    await over();
+    el.highlight = { edges: ["e2"] };
+    el.highlight = { edges: ["e1", "e2"] };
+    await expect(dots()).toEqual(["e1"]);
+    await over();
+    el.noFlow = true;
+    el.noFlow = false;
+    await expect(dots()).toEqual(["e1", "e2"]);
+    await over();
+
+    // Escondido (dialog fechado, aba inativa), o ponto espera o diagrama aparecer.
+    wrap.style.display = "none";
+    el.highlight = { edges: ["e3"] };
+    await expect(dots()).toEqual([]);
+    wrap.style.display = "";
+    await waitFor(() => expect(dots()).toEqual(["e3"]));
+    await over();
+
+    // Zero voltas: nenhum ponto. Um valor que não é número: sem fim, como sem a variável.
+    el.style.setProperty("--ark-diagram-flow-iterations", "0");
+    el.highlight = { edges: ["e4"] };
+    await expect(dots()).toEqual([]);
+    el.style.setProperty("--ark-diagram-flow-iterations", "infinite");
+    el.highlight = { edges: ["e4"] };
+    await expect(dots()).toEqual(["e4"]);
+    await expect(el.querySelector("animateMotion")).toHaveAttribute("repeatCount", "indefinite");
+    await expect(begins()).toBeNull();
+  }
+};
+
+// O ponto das voltas contadas sai sempre, e não fica preso no desenho: redesenhado no instante em que ele sai, redesenhado
+// no último quadro antes do fim, e com a página ocupada até depois da última volta.
+export const FlowLeavesAfterItsLaps = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = frame();
+    const el = createDiagramElement({ label: "O ponto sai", lang: "pt", theme: "light" });
+    el.style.setProperty("--ark-diagram-flow-duration", "200ms");
+    el.style.setProperty("--ark-diagram-flow-iterations", "2");
+    wrap.append(el);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-diagram") as ArkDiagram;
+    const clock = (): number => (el.querySelector("svg") as SVGSVGElement).getCurrentTime();
+    const dots = (): number => el.querySelectorAll('[data-ark="diagram-flow"]').length;
+    const nextFrame = (): Promise<unknown> => new Promise((resolve) => requestAnimationFrame(resolve));
+    const gone = (): Promise<void> => waitFor(() => expect(dots()).toBe(0), { timeout: 3000 });
+    const redraw = (): void => {
+      el.highlight = { edges: ["e1"] };
+    };
+    const light = (): void => {
+      el.highlight = null;
+      redraw();
+    };
+
+    light();
+    await expect(dots()).toBe(1);
+    await expect(el.querySelector("animateMotion")).toHaveAttribute("fill", "freeze");
+    await new Promise<void>((resolve) => {
+      new MutationObserver((_, observer) => {
+        if (dots()) return;
+        observer.disconnect();
+        redraw();
+        resolve();
+      }).observe(el, { childList: true, subtree: true });
+    });
+    await expect(dots()).toBe(0);
+
+    for (let turn = 0; turn < 4; turn++) {
+      light();
+      const end = clock() + 0.4;
+      while (clock() < end - 0.017) await nextFrame();
+      redraw();
+      await gone();
+      redraw();
+      await expect(dots()).toBe(0);
+    }
+
+    light();
+    const busy = performance.now() + 700;
+    while (performance.now() < busy);
+    await gone();
   }
 };
 
@@ -1732,6 +2024,17 @@ export const Engine = {
     await expect(host.querySelectorAll('[data-ark="diagram-node"]')).toHaveLength(1);
     await expect(instance.svg.getAttribute("viewBox")).toBe("0 0 300 100");
     instance.setSpec(SAMPLE_SPEC);
+    // A descrição em listas: o papel do contêiner continua sendo do app.
+    instance.setDescriptionFormat("list");
+    host.setAttribute("role", "figure");
+    host.removeAttribute("aria-describedby");
+    await expect(
+      within(within(host).getByRole("list", { name: "Conexões" })).getAllByRole("listitem")[0]
+    ).toHaveTextContent("Internet to Gateway: 0.0.0.0/0");
+    instance.setDescriptionFormat("text");
+    host.setAttribute("role", "img");
+    host.setAttribute("aria-describedby", instance.descriptionId);
+    await expect(host).toHaveAccessibleDescription(/Conexões: Internet to Gateway/);
     instance.setHighlight(SAMPLE_STEPS[3]);
   }
 };

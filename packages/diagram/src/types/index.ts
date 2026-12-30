@@ -15,6 +15,9 @@ export type ArkDiagramEdgeDirection = "forward" | "both" | "none";
 /** Traçado de uma aresta: reto (direto, ou em linha reta entre os pontos da rota) ou só com trechos horizontais e verticais, de quina em ângulo reto. */
 export type ArkDiagramEdgeRouting = "straight" | "orthogonal";
 
+/** Forma da descrição gerada, sem `interactive`: um texto só, ou listas que o leitor de tela percorre item por item. */
+export type ArkDiagramDescriptionFormat = "text" | "list";
+
 /** O que se seleciona, foca e recebe o ponteiro: um nó ou uma aresta. */
 export type ArkDiagramItemKind = "node" | "edge";
 
@@ -118,6 +121,8 @@ export type ArkDiagramHighlight = {
   failedNodes?: string[];
   /** Arestas com falha: tracejadas, na cor de perigo, sem animação. */
   failedEdges?: string[];
+  /** O que o passo mostra, para quem usa leitor de tela: abre a descrição do diagrama. */
+  description?: string;
 };
 
 /** `detail` do `ark-select`: o item selecionado, ou `id: null` quando a seleção foi limpa (com o `kind` do que saiu). */
@@ -178,6 +183,8 @@ export type ArkDiagramOptions = {
   flow?: boolean;
   /** Padrão: "auto". */
   theme?: ArkDiagramTheme;
+  /** A descrição num texto só ou em listas (sem `interactive`). Padrão: "text". */
+  descriptionFormat?: ArkDiagramDescriptionFormat;
   /** Textos; os que faltam vêm do inglês. */
   labels?: Partial<ArkDiagramLabels>;
   /** `data-testid` do SVG; as partes recebem o mesmo valor com sufixo. */
@@ -193,8 +200,9 @@ export type ArkDiagramInstance = {
   /** O `<svg>` desenhado. */
   readonly svg: SVGSVGElement;
   /**
-   * Id do nó com a descrição gerada, para o `aria-describedby` do contêiner. Com `interactive` ela só traz as zonas
-   * acesas ou com texto extra (o resto está nos botões), e fica vazia sem nenhuma.
+   * Id do nó com a descrição gerada, para o `aria-describedby` do contêiner. Com `interactive` ela só traz o texto do
+   * passo e as zonas acesas ou com texto extra (o resto está nos botões), e fica vazia sem nenhum deles. Em listas ela
+   * já é conteúdo da página: o contêiner leva `role="figure"` e nenhum `aria-describedby`.
    */
   readonly descriptionId: string;
   /** Troca o desenho (redesenha tudo e devolve o foco ao mesmo nó). */
@@ -213,6 +221,8 @@ export type ArkDiagramInstance = {
   setInteractive(interactive: boolean): void;
   /** Liga ou desliga o ponto animado. */
   setFlow(flow: boolean): void;
+  /** Troca a forma da descrição. */
+  setDescriptionFormat(format: ArkDiagramDescriptionFormat): void;
   /** Troca o tema. */
   setTheme(theme: ArkDiagramTheme): void;
   /** Troca os textos. */

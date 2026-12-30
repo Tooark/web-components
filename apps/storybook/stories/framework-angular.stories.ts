@@ -2230,6 +2230,7 @@ export const Diagram = {
           [interactive]="true"
           [selectableEdges]="true"
           edgeRouting="orthogonal"
+          descriptionFormat="list"
           [selected]="selected"
           [selectedEdge]="selectedEdge"
           ariaLabel="Rede"

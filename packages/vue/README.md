@@ -144,7 +144,7 @@ One wrapper per element, named after it: `ark-button` → `ArkButton`, `ark-kv-e
 
 `@tooark/vue/chart-core` is the same `ArkChart` without the registration, for an app that registers `<ark-chart>` with the ECharts it assembles from `echarts/core` (`registerTooarkChart(echarts)` from `@tooark/chart/core`, @tooark/chart 1.12+, before mounting the app): nothing in it imports `@tooark/chart` as a value, so the whole `echarts` package stays out of the bundle. On both subpaths `table` (`"sr-only"` | `"visible"`) turns on the chart's data table, with its headers in `lang` and `localeJson` (@tooark/chart 1.12+).
 
-`@tooark/vue/diagram` (`ArkDiagram`) does the same for `@tooark/diagram` (optional peer, no dependency of its own): `spec` and `highlight` go in as properties, unwrapped from Vue's proxy and only when the reference changes; `selected` and `selectedEdge` are written only when you pass them, so a re-render does not clear the user's selection; `selectableEdges` and `edgeRouting` go in as attributes. Events: `@ark-select` and `@ark-hover` (`$event.detail.id` and `$event.detail.kind`, `node` or `edge`), only from the diagram itself.
+`@tooark/vue/diagram` (`ArkDiagram`) does the same for `@tooark/diagram` (optional peer, no dependency of its own): `spec` and `highlight` go in as properties, unwrapped from Vue's proxy and only when the reference changes; `selected` and `selectedEdge` are written only when you pass them, so a re-render does not clear the user's selection; `selectableEdges`, `edgeRouting` and `descriptionFormat` (@tooark/diagram 1.15+) go in as attributes. Events: `@ark-select` and `@ark-hover` (`$event.detail.id` and `$event.detail.kind`, `node` or `edge`), only from the diagram itself.
 
 ### Testing
 

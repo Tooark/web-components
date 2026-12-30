@@ -948,6 +948,12 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       default: "straight"
     },
     "no-flow": { description: "Desliga o ponto animado das arestas acesas.", type: "boolean", default: "false" },
+    "description-format": {
+      description:
+        'Forma da descrição gerada, sem `interactive`: `text`, um texto só no `aria-describedby`, ou `list`, um título e uma lista para as zonas, os nós e as conexões, fora da tela, que o leitor de tela percorre item por item. Com `list` o host é `role="figure"`.',
+      type: "text | list",
+      default: "text"
+    },
     "aria-label": 'Nome do diagrama; sem ele, "Diagram" no idioma do elemento.'
   },
   "ark-chart": {
@@ -1328,7 +1334,8 @@ export const PROPS: Record<string, Record<string, Doc>> = {
       type: "ArkDiagramSpec"
     },
     highlight: {
-      description: "Ids acesos e com falha: `{ nodes, edges, zones, failedNodes, failedEdges }`; o resto esmaece.",
+      description:
+        "Ids acesos e com falha: `{ nodes, edges, zones, failedNodes, failedEdges, description }`; o resto esmaece. `description` é o texto do passo para quem usa leitor de tela, e abre a descrição do diagrama.",
       type: "ArkDiagramHighlight"
     },
     resolvedTheme: "O tema resolvido (só leitura).",

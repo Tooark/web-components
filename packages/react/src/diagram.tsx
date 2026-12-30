@@ -27,6 +27,7 @@ type ArkDiagramTagProps = React.DetailedHTMLProps<React.HTMLAttributes<HTMLEleme
   "selectable-edges"?: boolean | "";
   "edge-routing"?: ArkDiagramEdgeRouting;
   "no-flow"?: boolean | "";
+  "description-format"?: "text" | "list";
   "locale-json"?: string;
   /** O desenho (propriedade JS; o React 19 a atribui como propriedade). */
   spec?: ArkDiagramSpec | null;
@@ -69,6 +70,8 @@ export type ArkDiagramProps = ArkDomProps<{
   edgeRouting?: ArkDiagramEdgeRouting;
   /** Sem o ponto animado nas arestas acesas. Padrão: false. */
   noFlow?: boolean;
+  /** Forma da descrição gerada, sem `interactive`: text ou list (listas, item por item). Padrão: "text". */
+  descriptionFormat?: "text" | "list";
   /** auto (segue o color-scheme da página), light ou dark. Padrão: "auto". */
   theme?: "auto" | "light" | "dark";
   /** Textos por cima do idioma: objeto ou JSON. */
@@ -93,6 +96,7 @@ export const ArkDiagram = forwardRef<ArkDiagramElement, ArkDiagramProps>(
       selectableEdges,
       edgeRouting,
       noFlow,
+      descriptionFormat,
       localeJson,
       onSelect,
       onHover,
@@ -144,6 +148,7 @@ export const ArkDiagram = forwardRef<ArkDiagramElement, ArkDiagramProps>(
       "selectable-edges": selectableEdges ? "" : undefined,
       "edge-routing": edgeRouting,
       "no-flow": noFlow ? "" : undefined,
+      "description-format": descriptionFormat,
       "locale-json": typeof localeJson === "object" ? JSON.stringify(localeJson) : localeJson
     };
 

@@ -144,7 +144,7 @@ Um wrapper por elemento, com o nome dele: `ark-button` → `ArkButton`, `ark-kv-
 
 `@tooark/vue/chart-core` é o mesmo `ArkChart` sem o registro, para o app que registra o `<ark-chart>` com o ECharts que monta a partir do `echarts/core` (`registerTooarkChart(echarts)` de `@tooark/chart/core`, @tooark/chart 1.12+, antes de montar o app): nada nele importa o `@tooark/chart` como valor, então o pacote `echarts` inteiro fica fora do bundle. Nas duas subpaths, `table` (`"sr-only"` | `"visible"`) liga a tabela de dados do gráfico, com os cabeçalhos no `lang` e no `localeJson` (@tooark/chart 1.12+).
 
-`@tooark/vue/diagram` (`ArkDiagram`) faz o mesmo para o `@tooark/diagram` (peer opcional, sem dependência própria): `spec` e `highlight` entram como propriedades, desembrulhadas do proxy do Vue e só quando a referência muda; `selected` e `selectedEdge` só são gravados quando você os passa, então um novo render não apaga a seleção do usuário; `selectableEdges` e `edgeRouting` entram como atributos. Eventos: `@ark-select` e `@ark-hover` (`$event.detail.id` e `$event.detail.kind`, `node` ou `edge`), só os do próprio diagrama.
+`@tooark/vue/diagram` (`ArkDiagram`) faz o mesmo para o `@tooark/diagram` (peer opcional, sem dependência própria): `spec` e `highlight` entram como propriedades, desembrulhadas do proxy do Vue e só quando a referência muda; `selected` e `selectedEdge` só são gravados quando você os passa, então um novo render não apaga a seleção do usuário; `selectableEdges`, `edgeRouting` e `descriptionFormat` (@tooark/diagram 1.15+) entram como atributos. Eventos: `@ark-select` e `@ark-hover` (`$event.detail.id` e `$event.detail.kind`, `node` ou `edge`), só os do próprio diagrama.
 
 ### Testes
 

@@ -28,9 +28,23 @@ export const diagramCss = `
   user-select: none;
 }
 :where(.ark-diagram) :where(.ark-diagram__accent) { --_accent: var(--ark-diagram-accent, ${neutral}); }
+/* O grupo leva a opacidade do texto, e as formas descontam o resto: sem --ark-diagram-dim-text-opacity as duas são a
+   mesma, e a conta dá 1. Da caixa atrás do texto só o contorno desconta: com o fundo translúcido, o texto cinza ficaria
+   sobre a cor das zonas, abaixo de 4,5:1. */
 :where(.ark-diagram) :where(.ark-diagram__dim) {
-  opacity: var(--ark-diagram-dim-opacity, 0.35);
+  --_shape: calc(
+    var(--ark-diagram-dim-opacity, 0.35) / var(--ark-diagram-dim-text-opacity, var(--ark-diagram-dim-opacity, 0.35))
+  );
+  opacity: var(--ark-diagram-dim-text-opacity, var(--ark-diagram-dim-opacity, 0.35));
   transition: opacity var(--ark-duration-quick, 150ms);
+}
+:where(.ark-diagram) :where(.ark-diagram__dim > :not(text, .ark-diagram__node-box, .ark-diagram__edge-label-box)) {
+  opacity: var(--_shape);
+  transition: opacity var(--ark-duration-quick, 150ms);
+}
+:where(.ark-diagram) :where(.ark-diagram__dim > :is(.ark-diagram__node-box, .ark-diagram__edge-label-box)) {
+  stroke-opacity: var(--_shape);
+  transition: stroke-opacity var(--ark-duration-quick, 150ms);
 }
 
 :where(.ark-diagram) :where(.ark-diagram__zone-box) {
