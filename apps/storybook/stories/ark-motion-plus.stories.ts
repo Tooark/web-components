@@ -56,23 +56,29 @@ const seenInMotion = async (check: () => boolean): Promise<boolean> => {
   return false;
 };
 
-// Deslocamento em curso de um elemento. Desde a 14.2 a lib Motion anima x/y/scale pela WAAPI, no compositor: o
-// `style.transform` inline fica em `none` do primeiro ao último quadro, e o que se move é o transform computado.
+// Deslocamento em curso de um elemento. A lib Motion anima x/y/scale pela WAAPI, no compositor: o `style.transform`
+// inline não muda do primeiro ao último quadro, e o que se move é o transform computado.
 const offset = (el: HTMLElement): { x: number; y: number } => {
   const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
   return { x: matrix.m41, y: matrix.m42 };
 };
 
-// Fim de uma entrada: transform e opacidade rodam em animações WAAPI separadas (fill both) e a lib só as cancela ao
-// terminar, então os dois valores computados entram na mesma espera.
-const settled = (...elements: HTMLElement[]): Promise<void> =>
-  waitFor(() => {
+// Fim de uma entrada: sem animação, no lugar e opaco. A lib Motion só cria a animação depois que a chamada volta, antes
+// do quadro seguinte, e o waitFor relê a cada atributo que muda: no instante em que o arkReveal mostra o alvo, as três
+// coisas já valem. Conta a leitura que se repete no quadro seguinte.
+const settled = async (...elements: HTMLElement[]): Promise<void> => {
+  const inPlace = (): void => {
     for (const el of elements) {
       const style = getComputedStyle(el);
+      expect(el.getAnimations()).toHaveLength(0);
       expect(style.transform).toBe("none");
       expect(style.opacity).toBe("1");
     }
-  });
+  };
+  await waitFor(inPlace);
+  await nextFrame();
+  await waitFor(inPlace);
+};
 
 // O Chromium dos testes roda sem movimento reduzido: troca o matchMedia enquanto `run` executa, como as stories
 // de ark-motion fazem com as media queries do CSS.
@@ -228,7 +234,7 @@ export const ScrollReveal = {
     window.scrollTo(0, 0);
     await waitFor(() => expect(last.style.opacity).toBe("0"));
     last.scrollIntoView({ block: "center" });
-    await waitFor(() => expect(last.style.opacity).toBe(""));
+    await waitFor(() => expect(last.style.opacity).not.toBe("0"));
     await settled(last);
 
     // Cleanup: para de observar; voltar à viewport não revela mais.
