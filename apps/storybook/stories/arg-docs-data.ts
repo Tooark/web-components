@@ -373,7 +373,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       type: "numeric | alphanumeric",
       default: "numeric"
     },
-    value: { description: "Código digitado.", type: "string" },
+    value: {
+      description:
+        "Código digitado, gravado aqui a cada tecla: numa ferramenta que grava a sessão, mascare o elemento.",
+      type: "string"
+    },
     label: "Nome do campo único (leitor de tela).",
     size: { description: "Tamanho da caixa pelo token `--ark-size-*`.", type: SIZES, default: "md" },
     intent: { description: "Cor da caixa ativa.", type: INTENTS, default: "primary" }
@@ -808,7 +812,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
         "Linhas iniciais como JSON (`{ id, key, value, enabled, type?, secret?, description? }[]`); a propriedade JS é a fonte.",
       type: "JSON"
     },
-    bulk: "Modo em massa: uma textarea no lugar da tabela.",
+    bulk: "Modo em massa: uma textarea no lugar da tabela, com os valores secretos em claro.",
     "bulk-format": { description: "Formato do modo em massa.", type: "lines | json", default: "lines" },
     types: { description: "Tipos de valor oferecidos por linha, separados por vírgula.", type: "string" },
     secret: "Coluna de cadeado por linha (valor como senha).",
@@ -1265,7 +1269,7 @@ export const PROPS: Record<string, Record<string, Doc>> = {
   "ark-kv-editor": {
     rows: "As linhas (a fonte da verdade).",
     valueField: "Célula de valor própria do app.",
-    bulkText: "O texto do modo em massa, no formato de `bulk-format` (só leitura).",
+    bulkText: "O texto do modo em massa, no formato de `bulk-format`, com os valores secretos em claro (só leitura).",
     "add(row?)": "Acrescenta uma linha, vazia ou com os campos dados, e foca a chave dela.",
     "delete(id)": "Remove a linha.",
     "focus()": "Foca a chave da primeira linha; sem linhas, o botão de adicionar; no modo em massa, o texto."

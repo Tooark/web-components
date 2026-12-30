@@ -888,6 +888,10 @@ export class ArkKvEditor extends HTMLElementBase {
         this.bulkEl.removeAttribute("error");
       }
       this.bulkWritten = text;
+    } else if (this.bulkEl.value) {
+      // O texto traz em claro os valores secretos: fora do modo em massa, não fica guardado no campo escondido.
+      this.bulkEl.value = "";
+      this.bulkEl.removeAttribute("error");
     }
 
     this.footerEl.hidden = bulk;

@@ -287,6 +287,54 @@ export const BulkTextReturnedByTheApp = {
   }
 };
 
+// O modo em massa mostra em claro os valores secretos. Ao sair dele, o texto não fica guardado no campo escondido, onde
+// uma ferramenta que grava a sessão ainda o leria. O app que não quer o modo na tela esconde o botão pela marca dele.
+export const BulkTextLeavesNothingBehind = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = document.createElement("div");
+    for (const id of ["com-botao", "sem-botao"]) {
+      const editor = createEditor({ lang: "pt", secret: true }, [
+        { id: "s1", key: "apiKey", value: "AKIA-9f2a", enabled: true, secret: true }
+      ]);
+      editor.id = id;
+      wrap.append(editor);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [editor, locked] = canvasElement.querySelectorAll("ark-kv-editor") as unknown as EditorEl[];
+    const text = editor.querySelector("textarea") as HTMLTextAreaElement;
+    const toggle = (name: string) => userEvent.click(within(editor).getByRole("button", { name }));
+
+    await toggle("Editar em massa");
+    await expect(text.value).toBe("apiKey:AKIA-9f2a");
+    await userEvent.type(text, "-b");
+    await toggle("Editar em tabela");
+    await expect(text.value).toBe("");
+    await expect(editor.rows[0]).toMatchObject({ key: "apiKey", value: "AKIA-9f2a-b", secret: true });
+
+    // Pela propriedade também; e na volta ao modo o texto é o das linhas, sem o erro de um JSON que ficou pela metade.
+    editor.bulkFormat = "json";
+    editor.bulk = true;
+    await userEvent.type(text, "x");
+    await expect(text).toHaveAttribute("aria-invalid", "true");
+    editor.bulk = false;
+    await expect(text.value).toBe("");
+    editor.rows = [];
+    editor.bulk = true;
+    await expect(text.value).toBe("[]");
+    await expect(text).not.toHaveAttribute("aria-invalid", "true");
+
+    const button = locked.querySelector('[data-ark="kv-editor-bulk-toggle"]') as HTMLElement;
+    button.hidden = true;
+    locked.rows = [...locked.rows, { id: "s2", key: "region", value: "sa-east-1", enabled: true }];
+    locked.setAttribute("size", "sm");
+    await expect(button).not.toBeVisible();
+    await expect(within(locked).queryByRole("button", { name: "Editar em massa" })).toBeNull();
+  }
+};
+
 // Linhas renderizadas do modelo; editar chave/valor, ativar, remover e adicionar emitem change com as linhas
 // e anunciam a contagem; Enter no último valor adiciona; o modo em massa reflete o texto e, ao sair,
 // reconstrói as linhas (ids por posição, # desativa); readonly bloqueia.
