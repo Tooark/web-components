@@ -529,7 +529,8 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     variant: { description: "Estilo da faixa.", type: "underline | chips | editor", default: "underline" },
     rounded: { description: "Cantos das abas; o padrão depende da variante.", type: ROUNDED },
     fill: { description: "Pintura da aba ativa.", type: "none | soft | solid" },
-    label: "Nome da faixa: vira o `aria-label` e vence o que o app pôs nele."
+    label: "Nome da faixa: vira o `aria-label` e vence o que o app pôs nele.",
+    "aria-label": { description: "Nome da faixa quando não há `label`.", type: "string" }
   },
   "ark-tab": {
     value: { description: "Identificador da aba.", type: "string" },
@@ -631,6 +632,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       type: "rail | hidden | false"
     },
     label: "Nome do landmark: vira o `aria-label` e vence o que o app pôs nele.",
+    "aria-label": { description: "Nome do landmark quando não há `label`.", type: "string" },
     size: { description: "Tamanho dos itens; vence o de cada um.", type: SIZES, default: "md" },
     intent: { description: "Cor do item atual e do foco; vence a de cada item.", type: INTENTS, default: "primary" }
   },

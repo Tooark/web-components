@@ -11,6 +11,7 @@ import {
 import type { ArkElementClass } from "../register-elements";
 import { ArkNavGroup } from "./ark-nav-group";
 import { ArkNavItem } from "./ark-nav-item";
+import { CurrentInView } from "./current-in-view";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
@@ -21,6 +22,7 @@ import { applyTestHooks } from "./test-hooks";
 import { TrackedChildren } from "./tracked-children";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeSize } from "./valid-values";
+import { WrittenAttrs } from "./written-attrs";
 
 /** Atributos do nav propagados a cada item e grupo. */
 const PROPAGATED_ATTRS = ["variant", "size", "intent", "theme"];
@@ -62,8 +64,9 @@ export class ArkNav extends HTMLElementBase {
   private readonly tracked = new TrackedChildren(this, PROPAGATED_ATTRS);
   /** Alturas do cabeçalho e do rodapé da sidebar, para o `scroll-padding` (components.css). */
   private readonly bands = new StickyBands(this);
-  /** `aria-label` que o próprio componente escreveu a partir de `label`, para não apagar um do usuário. */
-  private appliedLabel: string | null = null;
+  /** O `label` vira o `aria-label` do host, por cima do que o app deu; sem ele volta o do app. */
+  private readonly written = new WrittenAttrs(this);
+  private readonly currentInView = new CurrentInView(this);
 
   static get observedAttributes(): string[] {
     return [
@@ -73,6 +76,7 @@ export class ArkNav extends HTMLElementBase {
       "collapsed",
       "collapsible",
       "label",
+      "aria-label",
       "size",
       "intent",
       "theme",
@@ -102,9 +106,13 @@ export class ArkNav extends HTMLElementBase {
     followArkLocale(this);
     this.ownNodes.connect();
     if (!this.observer) {
-      // Itens, grupos e slots que chegam depois (frameworks) ganham os atributos propagados e os hooks.
-      this.observer = new MutationObserver(() => this.syncChildren());
-      this.observer.observe(this, { childList: true, subtree: true });
+      // Itens, grupos e slots que chegam depois (frameworks) ganham os atributos propagados e os hooks. Sem `value` no
+      // nav, o item atual muda pelo `current` de cada um.
+      this.observer = new MutationObserver((records) => {
+        if (records.some((record) => record.type === "childList")) this.syncChildren();
+        else this.showCurrent();
+      });
+      this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["current"] });
     }
     this.updateAppearance();
     this.syncChildren();
@@ -116,6 +124,7 @@ export class ArkNav extends HTMLElementBase {
     this.observer?.disconnect();
     this.observer = null;
     this.bands.disconnect();
+    this.currentInView.disconnect();
   }
 
   attributeChangedCallback(name: string): void {
@@ -123,9 +132,9 @@ export class ArkNav extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
-    if (!this.isConnected) return;
+    if (this.written.isOwnChange(name) || !this.isConnected) return;
     this.updateAppearance();
-    this.syncChildren();
+    if (name !== "aria-label") this.syncChildren();
   }
 
   /** sidebar (coluna), navbar (barra) ou tabbar (abas de rodapé). Padrão: "sidebar". */
@@ -231,6 +240,11 @@ export class ArkNav extends HTMLElementBase {
     );
   }
 
+  private showCurrent(): void {
+    const current = this.getItems().find((item) => item.hasAttribute("current"));
+    this.currentInView.sync(current ?? null, this.variant === "sidebar" ? "y" : "x");
+  }
+
   /** Propaga variant/size/intent/theme e o estado de trilho a itens e grupos, marca o atual e os slots. */
   private syncChildren(): void {
     const rail = this.isRail();
@@ -259,6 +273,7 @@ export class ArkNav extends HTMLElementBase {
     // Só na sidebar os dois ficam presos por cima dos itens que rolam.
     const pinned = this.variant === "sidebar";
     this.bands.observe(pinned ? header : null, pinned ? footer : null);
+    this.showCurrent();
   }
 
   // --- Aparência ---
@@ -358,14 +373,7 @@ export class ArkNav extends HTMLElementBase {
     const collapsed = this.collapsed;
 
     this.setAttribute("role", "navigation");
-    const label = this.getAttribute("label");
-    if (label) {
-      if (this.getAttribute("aria-label") !== label) this.setAttribute("aria-label", label);
-      this.appliedLabel = label;
-    } else if (this.appliedLabel !== null && this.getAttribute("aria-label") === this.appliedLabel) {
-      this.removeAttribute("aria-label");
-      this.appliedLabel = null;
-    }
+    this.written.set("aria-label", this.getAttribute("label") || null);
 
     // Estado para o components.css (ordem dos slots, largura, o que some em `hidden`).
     this.setAttribute("data-ark-variant", variant);

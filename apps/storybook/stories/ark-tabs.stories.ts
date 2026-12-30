@@ -147,6 +147,33 @@ export const Editor = {
   }
 };
 
+// A receita do README: ao lado da faixa, e não dentro dela, o botão fica fora do `role="tablist"` e o axe não reclama.
+export const ActionsBesideTheStrip = {
+  parameters: { a11y: { test: "error" } },
+  render: () => {
+    const row = document.createElement("div");
+    row.className = "flex max-w-xs items-center";
+    const tabs = createTabs({ variant: "editor", value: "req-2", label: "Requisições" }, REQUESTS);
+    tabs.className = "min-w-0 flex-1";
+    const add = document.createElement("ark-button");
+    add.setAttribute("variant", "ghost");
+    add.setAttribute("size", "xs");
+    add.setAttribute("icon-only", "");
+    add.setAttribute("aria-label", "Nova requisição");
+    add.textContent = "+";
+    row.append(tabs, add);
+    return row;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const tabs = canvasElement.querySelector("ark-tabs")!;
+    const add = within(canvasElement).getByRole("button", { name: "Nova requisição" });
+    await expect(within(canvasElement).getByRole("tablist")).not.toContainElement(add);
+    // A faixa vai até o botão, e quem não cabe rola dentro dela.
+    await expect(Math.abs(add.getBoundingClientRect().left - tabs.getBoundingClientRect().right)).toBeLessThan(1);
+    await expect(tabs.scrollWidth).toBeGreaterThan(tabs.clientWidth);
+  }
+};
+
 export const Sizes = {
   render: () => {
     const wrap = document.createElement("div");
@@ -683,6 +710,72 @@ const createPanels = (): HTMLElement => {
   button.textContent = "Enviar";
   wrap.querySelector('ark-tab-panel[value="body"]')!.appendChild(button);
   return wrap;
+};
+
+// A faixa só rolava com o foco: aberta na última aba, ou com o `value` trocado pelo app, ela mostrava o começo, sem
+// nenhuma aba marcada.
+export const ActiveTabInView = {
+  // Cena de teste: fica fora da Docs (as faixas só aparecem na rolagem), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const many = Array.from({ length: 12 }, (_, index) => ({ value: `t${index + 1}`, label: `Seção ${index + 1}` }));
+    const wrap = document.createElement("div");
+    // As faixas ficam abaixo da tela: trazer a aba para a vista não pode rolar a página.
+    wrap.style.cssText = "width: 320px; padding-top: 150vh";
+    const closed = document.createElement("div");
+    closed.hidden = true;
+    closed.append(createTabs({ variant: "chips", value: "t12", label: "Num painel fechado" }, many));
+    wrap.append(
+      createTabs({ value: "t12", label: "Seções" }, many),
+      createTabs({ variant: "editor", value: "t12", label: "Arquivos" }, many),
+      closed
+    );
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const strips = Array.from(canvasElement.querySelectorAll("ark-tabs"));
+    const tab = (strip: Element, value: string): Element => strip.querySelector(`[value="${value}"]`)!;
+    const inView = (strip: Element, value: string): Promise<void> =>
+      waitFor(() => {
+        const box = tab(strip, value).getBoundingClientRect();
+        const around = strip.getBoundingClientRect();
+        expect(box.left, `${value}, à esquerda`).toBeGreaterThanOrEqual(around.left - 1);
+        expect(box.right, `${value}, à direita`).toBeLessThanOrEqual(around.right + 1);
+      }) as Promise<void>;
+
+    for (const strip of strips.slice(0, 2)) {
+      await expect(strip.scrollWidth).toBeGreaterThan(strip.clientWidth);
+      await inView(strip, "t12");
+      for (const value of ["t1", "t7", "t12"]) {
+        strip.setAttribute("value", value);
+        await inView(strip, value);
+      }
+
+      // Quem rolou a faixa atrás de outra aba não perde o lugar com uma mudança que não é da aba ativa.
+      strip.scrollLeft = 0;
+      strip.setAttribute("size", "sm");
+      tab(strip, "t3").setAttribute("disabled", "");
+      strip.append(createTab({ value: "t13", label: "Seção 13" }));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await expect(strip.scrollLeft).toBe(0);
+    }
+
+    // A posição que o app devolve na montagem (a da última visita) fica: só a aba que muda depois é trazida.
+    const [restored] = strips;
+    const wrap = restored.parentElement!;
+    restored.remove();
+    wrap.append(restored);
+    restored.scrollLeft = 40;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await expect(restored.scrollLeft).toBe(40);
+    restored.setAttribute("value", "t1");
+    await inView(restored, "t1");
+
+    // Num painel fechado a faixa não tem medida: a aba aparece com ele.
+    strips[2].parentElement!.hidden = false;
+    await inView(strips[2], "t12");
+    await expect(window.scrollY).toBe(0);
+  }
 };
 
 export const Panels = {

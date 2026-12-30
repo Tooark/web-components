@@ -145,9 +145,11 @@ export const AvatarNamedByAnotherElement = {
 const LABELLED: Record<string, { attrs?: Record<string, string>; fallback?: string }> = {
   "ark-color-swatches": { attrs: { colors: '[{"name":"Azul","value":"#2563eb"}]' } },
   "ark-command-palette": {},
+  "ark-nav": {},
   "ark-popover": {},
   "ark-progress": { fallback: "Progress" },
   "ark-shape-picker": {},
+  "ark-tabs": {},
   "ark-tree": {}
 };
 

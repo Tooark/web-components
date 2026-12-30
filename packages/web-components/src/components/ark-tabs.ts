@@ -1,12 +1,14 @@
 import type { ArkTabsVariant } from "@tooark/core";
 import type { ArkElementClass } from "../register-elements";
 import { ArkTab } from "./ark-tab";
+import { CurrentInView } from "./current-in-view";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { syncTabPanels } from "./tab-panels";
 import { applyTestHooks } from "./test-hooks";
 import { TrackedChildren } from "./tracked-children";
 import { upgradeProperties } from "./upgrade-properties";
+import { WrittenAttrs } from "./written-attrs";
 
 /** Atributos do grupo propagados a cada aba. */
 const PROPAGATED_ATTRS = ["variant", "size", "intent", "rounded", "fill", "theme", "lang", "locale-json"];
@@ -33,8 +35,9 @@ export class ArkTabs extends HTMLElementBase {
   private ownClasses: string[] = [];
   private syncingClass = false;
   private readonly tracked = new TrackedChildren(this, PROPAGATED_ATTRS);
-  /** `aria-label` que o próprio componente escreveu a partir de `label`, para não apagar um do usuário. */
-  private appliedLabel: string | null = null;
+  /** O `label` vira o `aria-label` do host, por cima do que o app deu; sem ele volta o do app. */
+  private readonly written = new WrittenAttrs(this);
+  private readonly currentInView = new CurrentInView(this);
   /** Posição da última aba ativa, para eleger a vizinha quando ela é removida. */
   private lastSelectedIndex = 0;
   /** Último `value` que era de uma aba da faixa: outra só assume o lugar quando essa sai. */
@@ -54,6 +57,7 @@ export class ArkTabs extends HTMLElementBase {
       "fill",
       "theme",
       "label",
+      "aria-label",
       "lang",
       "locale-json",
       "class",
@@ -93,6 +97,7 @@ export class ArkTabs extends HTMLElementBase {
     this.observer?.disconnect();
     this.observer = null;
     this.focusedTab = null;
+    this.currentInView.disconnect();
   }
 
   attributeChangedCallback(name: string): void {
@@ -100,10 +105,10 @@ export class ArkTabs extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
-    if (!this.isConnected) return;
+    if (this.written.isOwnChange(name) || !this.isConnected) return;
 
     this.updateAppearance();
-    if (this.syncingValue) return;
+    if (this.syncingValue || name === "aria-label") return;
     // Sem `value` (o app o tirou) a aba é escolhida como na montagem.
     if (name === "value" && this.value) this.applyValue();
     else this.syncTabs();
@@ -232,6 +237,7 @@ export class ArkTabs extends HTMLElementBase {
       tab.toggleAttribute("selected", active.includes(tab));
       tab.toggleAttribute("data-ark-tabstop", tab === reserve);
     }
+    this.currentInView.sync(active[0] ?? null, "x");
     syncTabPanels(this);
   }
 
@@ -316,14 +322,7 @@ export class ArkTabs extends HTMLElementBase {
   private updateAppearance(): void {
     this.setAttribute("role", "tablist");
 
-    const label = this.getAttribute("label");
-    if (label) {
-      this.setAttribute("aria-label", label);
-      this.appliedLabel = label;
-    } else if (this.appliedLabel !== null && this.getAttribute("aria-label") === this.appliedLabel) {
-      this.removeAttribute("aria-label");
-      this.appliedLabel = null;
-    }
+    this.written.set("aria-label", this.getAttribute("label") || null);
 
     // A linha de base da faixa é um box-shadow interno: não ocupa layout e a aba ativa a cobre com a própria
     // borda (underline) ou fundo (editor), sem margens negativas que o overflow-x cortaria.
