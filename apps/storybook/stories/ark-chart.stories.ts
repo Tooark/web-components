@@ -938,6 +938,72 @@ export const ResponsiveMedia = {
   }
 };
 
+const regions = [
+  { name: "Norte", data: [12, 18, 15] },
+  { name: "Sul", data: [9, 11, 16] },
+  { name: "Leste", data: [5, 8, 7] }
+];
+
+export const SeriesWithoutColor = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Séries que se distinguem sem a cor. Com `aria.decal`, o ECharts desenha um padrão por cima de cada barra ou fatia. Nas linhas ele só chega à legenda, então cada uma leva o próprio traço e símbolo, e o nome no fim."
+      }
+    }
+  },
+  render: () => {
+    const wrap = sized(document.createElement("div"));
+    wrap.className = "grid gap-4";
+    const axes: EChartsOption = { xAxis: { type: "category", data: ["T1", "T2", "T3"] }, yAxis: { type: "value" } };
+    const options: Record<string, EChartsOption> = {
+      "Pedidos por região, em barras": {
+        ...axes,
+        legend: {},
+        aria: { enabled: true, label: { enabled: false }, decal: { show: true } },
+        series: regions.map((region) => ({ type: "bar", ...region }))
+      },
+      "Pedidos por região, em linhas": {
+        ...axes,
+        grid: { right: 72 },
+        series: regions.map((region, index) => ({
+          type: "line",
+          ...region,
+          lineStyle: { type: (["solid", "dashed", "dotted"] as const)[index % 3] },
+          symbol: ["circle", "rect", "triangle"][index % 3],
+          symbolSize: 8,
+          endLabel: { show: true, formatter: "{a}" }
+        }))
+      }
+    };
+    for (const [name, option] of Object.entries(options)) {
+      const chart = document.createElement("ark-chart") as ArkChart;
+      chart.setAttribute("aria-label", name);
+      chart.setAttribute("palette", "tokens");
+      chart.setAttribute("renderer", "svg");
+      chart.setAttribute("height", "260px");
+      chart.setAttribute("table", "sr-only");
+      chart.option = option;
+      wrap.append(chart);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [bars, lines] = Array.from(canvasElement.querySelectorAll<ArkChart>("ark-chart"));
+    await waitFor(() => expect(bars.querySelectorAll("svg pattern").length).toBeGreaterThanOrEqual(regions.length));
+    await expect(bars.querySelector('[data-ark="chart-description"]')).toBeNull();
+    await waitFor(() => {
+      const strokes = Array.from(lines.querySelectorAll('svg path[fill="none"]'))
+        .filter((path) => path.getAttribute("stroke-width") === "2")
+        .map((path) => path.getAttribute("stroke-dasharray") ?? "");
+      expect(new Set(strokes).size).toBe(regions.length);
+    });
+    const names = Array.from(lines.querySelectorAll("svg text"), (text) => text.textContent);
+    await expect(regions.filter(({ name }) => !names.includes(name))).toEqual([]);
+  }
+};
+
 // A preferência de movimento reduzido do sistema, trocada só dentro do teste; `change()` avisa quem a escuta.
 function stubReducedMotion(): { change: (matches: boolean) => void; listeners: () => number; restore: () => void } {
   const original = window.matchMedia;

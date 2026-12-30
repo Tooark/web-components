@@ -292,6 +292,42 @@ chart.option = {
 };
 ```
 
+### Series told apart without color
+
+The `tokens` palette takes the colors of the states, and some of them have almost the same lightness, so a person who does not see the hue takes one series for another. `warning`, the fourth, has only 1.9:1 against a light background. In bars and pies, ECharts can draw a pattern over each color:
+
+```js
+chart.option = {
+  ...option,
+  // label off: on, it also writes a description of the chart, in English
+  aria: { enabled: true, label: { enabled: false }, decal: { show: true } }
+};
+```
+
+In a line chart the pattern only reaches the legend. Give each line a stroke and a symbol of its own, and its name at the end:
+
+```js
+const strokes = ["solid", "dashed", "dotted"];
+const symbols = ["circle", "rect", "triangle"];
+
+chart.option = {
+  grid: { right: 72 }, // room for the names
+  xAxis: { type: "category", data: ["Q1", "Q2", "Q3"] },
+  yAxis: { type: "value" },
+  series: regions.map(({ name, data }, index) => ({
+    type: "line",
+    name,
+    data,
+    lineStyle: { type: strokes[index % 3] },
+    symbol: symbols[index % 3],
+    symbolSize: 8,
+    endLabel: { show: true, formatter: "{a}" }
+  }))
+};
+```
+
+A list in `option.color` puts your own colors in the place of the palette. With `@tooark/chart/core`, `aria` needs the `AriaComponent` (`echarts/components`).
+
 ---
 
 ## 📋 Dependencies

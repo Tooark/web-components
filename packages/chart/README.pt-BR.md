@@ -292,6 +292,42 @@ chart.option = {
 };
 ```
 
+### Séries que se distinguem sem a cor
+
+A paleta `tokens` usa as cores dos estados, e algumas têm quase a mesma luminosidade: quem não vê o matiz toma uma série pela outra. A `warning`, que é a quarta, tem só 1,9:1 contra um fundo claro. Em barras e pizzas, o ECharts desenha um padrão por cima de cada cor:
+
+```js
+chart.option = {
+  ...option,
+  // label desligado: ligado, ele também escreve uma descrição do gráfico, em inglês
+  aria: { enabled: true, label: { enabled: false }, decal: { show: true } }
+};
+```
+
+Num gráfico de linhas, o padrão só chega à legenda. Dê a cada linha um traço e um símbolo, e o nome no fim dela:
+
+```js
+const tracos = ["solid", "dashed", "dotted"];
+const simbolos = ["circle", "rect", "triangle"];
+
+chart.option = {
+  grid: { right: 72 }, // espaço para os nomes
+  xAxis: { type: "category", data: ["T1", "T2", "T3"] },
+  yAxis: { type: "value" },
+  series: regioes.map(({ name, data }, index) => ({
+    type: "line",
+    name,
+    data,
+    lineStyle: { type: tracos[index % 3] },
+    symbol: simbolos[index % 3],
+    symbolSize: 8,
+    endLabel: { show: true, formatter: "{a}" }
+  }))
+};
+```
+
+Uma lista em `option.color` põe as suas cores no lugar da paleta. Com o `@tooark/chart/core`, o `aria` pede o `AriaComponent` (`echarts/components`).
+
 ---
 
 ## 📋 Dependências
