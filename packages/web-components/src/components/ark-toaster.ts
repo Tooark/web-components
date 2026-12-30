@@ -33,6 +33,9 @@ type ArkToastIcon = {
   tone: string;
 };
 
+/** Prazo de um toast à vista: quanto falta em ms e, enquanto corre, o timer e o instante em que ele começou. */
+type ArkToastClock = { left: number; since: number; timer?: number };
+
 /** Janela em ms em que o `announce()` ainda troca o texto pendente pelo da chamada seguinte. */
 const ANNOUNCE_WINDOW = 50;
 
@@ -69,7 +72,10 @@ export class ArkToaster extends HTMLElementBase {
 
   private root: HTMLDivElement | null = null;
   private toasts: ArkToastItem[] = [];
-  private timers = new Map<string, number>();
+  /** Um por toast à vista que tem prazo. */
+  private clocks = new Map<string, ArkToastClock>();
+  /** O card sob o ponteiro. */
+  private pointed: HTMLElement | null = null;
   private entered = new Set<string>();
   private exiting = new Set<string>();
   /** Textos entregues ao `announce()` que ainda podem ser trocados por outro, por urgência. */
@@ -88,24 +94,23 @@ export class ArkToaster extends HTMLElementBase {
     this.build();
     window.addEventListener("ark-toast", this.handleToast as EventListener);
     window.addEventListener("ark-toast-dismiss", this.handleDismiss as EventListener);
+    document.addEventListener("visibilitychange", this.syncClocks);
   }
 
   disconnectedCallback(): void {
     unfollowArkLocale(this);
     window.removeEventListener("ark-toast", this.handleToast as EventListener);
     window.removeEventListener("ark-toast-dismiss", this.handleDismiss as EventListener);
+    document.removeEventListener("visibilitychange", this.syncClocks);
 
-    for (const timer of this.timers.values()) {
-      window.clearTimeout(timer);
-    }
-    this.timers.clear();
+    for (const id of [...this.clocks.keys()]) this.clearClock(id);
   }
 
   attributeChangedCallback(): void {
     // Posição, rich-colors, close-button, lang e testid mudam os cards já montados: recria todos (sem reanimar a
-    // entrada, que `entered` lembra).
+    // entrada, que `entered` lembra). O que está saindo fica: um card novo apareceria inteiro até o fim da saída.
     this.keepFocus(() => {
-      this.root?.replaceChildren();
+      for (const card of this.cards()) if (!this.exiting.has(card.dataset.toastId ?? "")) card.remove();
       this.render();
     });
   }
@@ -129,7 +134,7 @@ export class ArkToaster extends HTMLElementBase {
       }
       this.toasts = [item, ...this.toasts.filter((toast) => toast.id !== id)];
       // O render agenda o fechamento dos visíveis; o mesmo id recomeça a contagem.
-      this.clearTimer(id);
+      this.clearClock(id);
       this.render();
     });
     // Um overlay aberto depois da pilha ficaria por cima dela: reentrar no top layer a põe acima de novo.
@@ -149,7 +154,7 @@ export class ArkToaster extends HTMLElementBase {
     }
 
     if (this.exiting.has(id)) return;
-    this.clearTimer(id);
+    this.clearClock(id);
 
     const item = this.toasts.find((toast) => toast.id === id);
     const finalize = (): void => {
@@ -170,10 +175,13 @@ export class ArkToaster extends HTMLElementBase {
     }
   }
 
+  private cards(): HTMLElement[] {
+    return Array.from(this.root?.querySelectorAll<HTMLElement>("[data-toast-id]") ?? []);
+  }
+
   private cardOf(id: string): HTMLElement | null {
     // Pelo valor, e não por um seletor montado com ele: o id é do app, e o jsdom não tem `CSS.escape`.
-    const cards = Array.from(this.root?.querySelectorAll<HTMLElement>("[data-toast-id]") ?? []);
-    return cards.find((card) => card.dataset.toastId === id) ?? null;
+    return this.cards().find((card) => card.dataset.toastId === id) ?? null;
   }
 
   private readonly handleToast = (event: Event): void => {
@@ -226,27 +234,54 @@ export class ArkToaster extends HTMLElementBase {
     return this.hasAttribute("rich-colors");
   }
 
-  private clearTimer(id: string): void {
-    const timer = this.timers.get(id);
-    if (timer !== undefined) {
-      window.clearTimeout(timer);
-      this.timers.delete(id);
-    }
+  // --- Prazo ---
+
+  private clearClock(id: string): void {
+    window.clearTimeout(this.clocks.get(id)?.timer);
+    this.clocks.delete(id);
   }
 
-  private scheduleDismiss(toast: ArkToastItem): void {
-    this.clearTimer(toast.id);
+  /** Dá ao toast o prazo dele, ainda parado: o `syncClocks` é que o põe para correr. */
+  private setClock(toast: ArkToastItem): void {
     const own = toast.duration ?? Number.NaN;
     const duration = Number.isNaN(own) ? this.getBaseDuration() : own;
     // 0 e Infinity mantêm o toast até ser fechado; o navegador trataria Infinity como atraso zero.
     if (duration <= 0 || duration === Number.POSITIVE_INFINITY || toast.type === "loading") return;
-
-    const timer = window.setTimeout(() => {
-      this.dismiss(toast.id);
-    }, timerDelay(duration));
-
-    this.timers.set(toast.id, timer);
+    this.clocks.set(toast.id, { left: duration, since: 0 });
   }
+
+  // Com o ponteiro ou o foco num toast, ou com a aba oculta, ninguém perde o que está lendo nem o botão em que chegou:
+  // os prazos param, e depois seguem de onde estavam. Param todos, porque a saída de um desloca os outros.
+  private isHeld(): boolean {
+    // Pelo `visibilityState`: o `hidden` do jsdom é verdadeiro por padrão.
+    if (document.visibilityState === "hidden" || this.pointed?.isConnected) return true;
+    return !!this.root?.contains(document.activeElement);
+  }
+
+  private readonly syncClocks = (): void => {
+    const held = this.isHeld();
+    const now = performance.now();
+    for (const [id, clock] of this.clocks) {
+      if (held && clock.timer !== undefined) {
+        window.clearTimeout(clock.timer);
+        clock.timer = undefined;
+        clock.left = Math.max(0, clock.left - (now - clock.since));
+      } else if (!held && clock.timer === undefined) {
+        clock.since = now;
+        clock.timer = window.setTimeout(() => this.dismiss(id), timerDelay(clock.left));
+      }
+    }
+  };
+
+  private readonly handlePointerOver = (event: PointerEvent): void => {
+    this.pointed = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-toast-id]") : null;
+    this.syncClocks();
+  };
+
+  private readonly handlePointerLeave = (): void => {
+    this.pointed = null;
+    this.syncClocks();
+  };
 
   // --- Leitor de tela ---
 
@@ -301,6 +336,7 @@ export class ArkToaster extends HTMLElementBase {
   private readonly handleFocusIn = (event: FocusEvent): void => {
     const from = event.relatedTarget;
     if (from instanceof HTMLElement && !this.root?.contains(from)) this.focusedBefore = from;
+    this.syncClocks();
   };
 
   // Pelo teclado o foco entra no botão, e o card que sai o deixaria no body: a pessoa recomeçaria a página. Ele vai para
@@ -308,7 +344,7 @@ export class ArkToaster extends HTMLElementBase {
   private keepFocus(change: () => void): void {
     const active = document.activeElement;
     const card = active && this.root?.contains(active) ? active.closest<HTMLElement>("[data-toast-id]") : null;
-    const cards = card ? Array.from(this.root?.querySelectorAll<HTMLElement>("[data-toast-id]") ?? []) : [];
+    const cards = card ? this.cards() : [];
     change();
     if (!card || card.isConnected) return;
 
@@ -420,6 +456,9 @@ export class ArkToaster extends HTMLElementBase {
       this.root.setAttribute("popover", "manual");
       this.root.addEventListener("mousedown", this.handleMouseDown);
       this.root.addEventListener("focusin", this.handleFocusIn);
+      this.root.addEventListener("focusout", this.syncClocks);
+      this.root.addEventListener("pointerover", this.handlePointerOver);
+      this.root.addEventListener("pointerleave", this.handlePointerLeave);
       this.appendChild(this.root);
     }
 
@@ -442,9 +481,9 @@ export class ArkToaster extends HTMLElementBase {
     const activeIds = new Set(visible.map((toast) => toast.id));
     for (const toast of this.toasts) {
       if (!activeIds.has(toast.id)) {
-        this.clearTimer(toast.id);
-      } else if (!this.timers.has(toast.id) && !this.exiting.has(toast.id)) {
-        this.scheduleDismiss(toast);
+        this.clearClock(toast.id);
+      } else if (!this.clocks.has(toast.id) && !this.exiting.has(toast.id)) {
+        this.setClock(toast);
       }
     }
     for (const id of this.entered) {
@@ -452,7 +491,7 @@ export class ArkToaster extends HTMLElementBase {
     }
 
     const existing = new Map<string, HTMLElement>();
-    for (const card of Array.from(this.root.querySelectorAll<HTMLElement>("[data-toast-id]"))) {
+    for (const card of this.cards()) {
       const id = card.dataset.toastId ?? "";
       if (activeIds.has(id)) {
         existing.set(id, card);
@@ -476,6 +515,8 @@ export class ArkToaster extends HTMLElementBase {
       }
       next = card;
     }
+    // No fim: o card que saiu pode ser o que estava sob o ponteiro ou com o foco.
+    this.syncClocks();
   }
 
   private buildCard(toast: ArkToastItem, palette: ArkToasterPalette): HTMLElement {

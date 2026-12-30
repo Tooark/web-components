@@ -1,7 +1,7 @@
 import type { ArkTheme, ArkToastPosition } from "@tooark/core";
 import { announce, toast } from "@tooark/core";
 import type { ArkToaster } from "@tooark/web-components";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
 import { textContrast } from "./contrast";
 
@@ -663,6 +663,79 @@ export const AutoDismissEFila = {
   }
 };
 
+export const PrazoParado = {
+  // Cena de teste: fora da Docs (lá os exemplos dividem um toaster só), continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Interaction test: com o ponteiro ou o foco num toast, e com a aba oculta, os prazos de todos os toasts à vista param, e depois seguem de onde estavam. Fechar o toast que estava sob o ponteiro solta os outros."
+      }
+    }
+  },
+  args: {
+    duration: 300
+  },
+  render: renderToaster,
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const toaster = canvasElement.querySelector<ArkToaster>("ark-toaster")!;
+    const stack = toaster.querySelector<HTMLElement>('[data-ark="toaster"]')!;
+    const empty = (): Promise<void> =>
+      waitFor(() => expect(titlesOf(canvasElement)).toHaveLength(0), { interval: 20 }) as Promise<void>;
+    let visibility: DocumentVisibilityState = "visible";
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
+    const show = (state: DocumentVisibilityState): void => {
+      visibility = state;
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+
+    // Parado no mesmo instante em que nasce, o toast tem o prazo inteiro pela frente quando solta. Só o mínimo é
+    // conferido: a máquina ocupada atrasa, e não adianta.
+    const holds: [string, () => void, () => void][] = [
+      ["ponteiro", () => fireEvent.pointerOver(cardOf(canvasElement, "Um")), () => fireEvent.pointerLeave(stack)],
+      ["foco", () => closeOf(canvasElement, "Um").focus(), () => closeOf(canvasElement, "Um").blur()],
+      ["aba oculta", () => show("hidden"), () => show("visible")]
+    ];
+    for (const [name, hold, release] of holds) {
+      toast("Um");
+      toast("Dois");
+      hold();
+      await wait(500);
+      expect(titlesOf(canvasElement), name).toEqual(["Dois", "Um"]);
+      const released = performance.now();
+      release();
+      await empty();
+      expect(performance.now() - released, name).toBeGreaterThanOrEqual(295);
+    }
+
+    // Um toast que nasce com a aba oculta espera a pessoa voltar.
+    show("hidden");
+    toast("Enquanto isso");
+    await wait(400);
+    expect(titlesOf(canvasElement)).toEqual(["Enquanto isso"]);
+    show("visible");
+    await empty();
+    Reflect.deleteProperty(document, "visibilityState");
+
+    // Quem chegou ao botão pelo teclado tem tempo de apertar.
+    const actions: string[] = [];
+    toaster.addEventListener("ark-toast-action", (event) => actions.push((event as CustomEvent).detail.actionId));
+    toast("Mensagem arquivada", { actionLabel: "Desfazer", actionId: "undo" });
+    within(canvasElement).getByRole("button", { name: "Desfazer" }).focus();
+    await wait(500);
+    await userEvent.keyboard("{Enter}");
+    expect(actions).toEqual(["undo"]);
+    await empty();
+
+    toast("Fica");
+    toast("Fechado");
+    fireEvent.pointerOver(cardOf(canvasElement, "Fechado"));
+    closeOf(canvasElement, "Fechado").click();
+    await empty();
+  }
+};
+
 export const FocoNoTeclado = {
   // Cena de teste: fora da Docs (lá os exemplos dividem um toaster só), continua na suíte e na sidebar.
   tags: ["!autodocs"],
@@ -773,7 +846,7 @@ export const MesmoIdDuranteASaida = {
     docs: {
       description: {
         story:
-          "Interaction test: um toast emitido com o `id` de outro que ainda está saindo (a limpeza de um efeito do React seguida do efeito novo) fica na pilha: o fim daquela saída não o leva junto."
+          "Interaction test: um toast emitido com o `id` de outro que ainda está saindo (a limpeza de um efeito do React seguida do efeito novo) fica na pilha: o fim daquela saída não o leva junto. Um atributo trocado durante a saída não traz o card de volta."
       }
     }
   },
@@ -790,7 +863,16 @@ export const MesmoIdDuranteASaida = {
     expect(card.isConnected).toBe(true);
     expect(titlesOf(canvasElement)).toEqual(["Conexão de volta"]);
 
+    // O card que sai é o mesmo depois da troca, no lugar dele entre os refeitos: um novo apareceria inteiro.
+    toast("Antes", { id: "antes" });
     toast.dismiss("rede");
+    canvasElement.querySelector("ark-toaster")!.setAttribute("rich-colors", "");
+    expect(titlesOf(canvasElement)).toEqual(["Antes", "Conexão de volta"]);
+    expect(cardOf(canvasElement, "Conexão de volta")).toBe(card);
+    expect(card.getAnimations()).not.toHaveLength(0);
+    await waitFor(() => expect(titlesOf(canvasElement)).toEqual(["Antes"]));
+
+    toast.dismiss();
     await waitFor(() => expect(titlesOf(canvasElement)).toHaveLength(0));
   }
 };

@@ -762,7 +762,8 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       default: "4"
     },
     duration: {
-      description: "Ms até dispensar sozinho; `0` ou `Infinity` mantêm até fechar.",
+      description:
+        "Ms até dispensar sozinho; `0` ou `Infinity` mantêm até fechar. O prazo para com o ponteiro ou o foco num toast e com a aba oculta.",
       type: "number",
       default: "4000"
     }
