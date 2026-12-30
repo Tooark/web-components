@@ -86,9 +86,9 @@ Two cases need a line in your app, both in the [root README](https://github.com/
 
 ## 📦 Components
 
-- `ark-accordion` / `ark-accordion-item` — Sections that open and close: each item builds its own heading with a `<button aria-expanded>`, `slot="actions"` outside the button, the other children are the panel; one open at a time or `multiple`, arrows/Home/End between the headers, `ark-toggle` with `{ open, value }`.
+- `ark-accordion` / `ark-accordion-item` — Sections that open and close: each item builds its own heading with a `<button aria-expanded>`, `slot="icon"` before the heading, `slot="actions"` outside the button, the other children are the panel; one open at a time or `multiple`, arrows/Home/End between the headers, `ark-toggle` with `{ open, value }`.
 - `ark-alert` — Alert/banner: the host is the box in the intent's soft color, your children are the message (free text or elements), `slot="icon"` left, `slot="action"` right, `heading`, `dismissible` with animated exit, `live` region (`status`/`alert`).
-- `ark-avatar` — Avatar (`role="img"` named by `name`): initials from `name`, `src` image that falls back to the initials on load error, `size`, `shape` circle/square, custom `color`, `variant` soft/solid.
+- `ark-avatar` — Avatar (`role="img"` named by `name`): initials from `name`, or your `slot="icon"` in their place, `src` image that falls back to them on load error, `size`, `shape` circle/square, custom `color`, `variant` soft/solid.
 - `ark-badge` — Short status/category label: intents, `soft`/`solid`/`outline`, `xs`–`md`, `rounded`, custom `color` via `color-mix`. The host is the badge; icon and text stay as its children.
 - `ark-breadcrumb` / `ark-breadcrumb-item` — Breadcrumb trail: the `navigation` landmark, items with a stretched link and a cancelable `ark-navigate`, the current page with `aria-current="page"` (the last item by default), separators out of the reading order.
 - `ark-button` — Intents, sizes, style variants (solid/outline/ghost/soft), `rounded` (up to `full`), `loading`/`icon-only`/`full-width` states, `status` feedback (success/error glyph + announcement), link mode (`href`), forms (`type="submit"` is the form's default button, so Enter in its text fields submits).
@@ -112,9 +112,9 @@ Two cases need a line in your app, both in the [root README](https://github.com/
 - `ark-file-input` — File field with the `ark-input` grid (label, helper/error): hidden native `<input type="file">` for forms, drop zone with `dragover` highlight, keyboard-accessible choose button, list of selected names, `accept`/`multiple`, `directory` for a whole folder. Emits `change` with the files and announces them.
 - `ark-input` — Standardized text field: label, helper/error with aria, prefix/suffix via `slot`, password `reveal`, native attributes passed through, sizes, intents, `rounded`.
 - `ark-kbd` — Keyboard key: the host is the key (mono, border, `surface-muted`, bottom edge) around your text; `size`.
-- `ark-kv-editor` — Key/value editor: rows `{ id, key, value, enabled }` (JS property) to enable, edit, delete and add, optional `types`/`secret`/`description` columns, bulk mode as `key:value` lines or JSON, opt-in `valueField` for a value cell of your own. Composes other ark-\* controls. Emits `change`, `ark-add`, `ark-delete`.
+- `ark-kv-editor` — Key/value editor: rows `{ id, key, value, enabled }` (JS property) to enable, edit, delete and add, optional `types`/`secret`/`description` columns, bulk mode as `key:value` lines or JSON (`mask-secrets` hides the secret values in it), opt-in `valueField` for a value cell of your own. Composes other ark-\* controls. Emits `change`, `ark-add`, `ark-delete`.
 - `ark-mark` — Scope mark: one of ten shapes (`circle`, `square`, `triangle`, `diamond`, `star`, `hexagon`, `cross`, `pentagon`, `moon`, `asterisk`) in a `color`, color and shape together so identity never relies on color alone; `size`, `label`.
-- `ark-menu` — Dropdown/context menu on the Popover API (`role="menu"`, `popover="auto"`): anchored to a trigger by `for`, `align`/`direction` with flip, keyboard, `openAt(x, y)`; items stay as children. Emits `ark-select`.
+- `ark-menu` — Dropdown/context menu on the Popover API (`role="menu"`, `popover="auto"`): anchored to a trigger by `for`, `align`/`direction` with flip, keyboard and typeahead, `disabled-focusable`, `openAt(x, y)`; items stay as children. Emits `ark-select`.
 - `ark-menu-item` — Menu item (the host is the item): free children, `slot="trailing"`, `disabled`, `intent`, `checked` (checkbox item), `divider`, `static` (non-interactive content).
 - `ark-menu-group` — Labelled group of menu items (`role="group"`, named by its own label); the menu's arrows cross groups.
 - `ark-nav` — App navigation (`role="navigation"`): `sidebar` (collapses to an icon rail or, with `collapsible="hidden"`, to the logo alone), `navbar` or `tabbar` (mobile bottom tabs); `slot="header"`/`slot="footer"` ordered by CSS, `value` marks the current item, `size`/`intent` propagated. Emits `ark-collapse`.
@@ -147,7 +147,7 @@ Two cases need a line in your app, both in the [root README](https://github.com/
 - `ark-timer` — Timer (`role="timer"`): counts down from `duration` or to a `deadline` and stops at zero with `ark-expire`, or counts up; `running`, `warn-at` (color), `announce-at` (spoken milestones). Emits `ark-tick`.
 - `ark-toaster` — Sonner-style toasts: programmatic API, positions, rich colors, actions, animated enter/exit, localized close button.
 - `ark-toggle` — Pressed-state button (`aria-pressed`), standalone (outline/tinted per intent) or as a group item.
-- `ark-toggle-group` — Segmented control: exclusive (default) or multiple selection, synced `value`, propagates `size`/`intent`/`theme`/`disabled` to items (`intent` only colors them with `variant="chip"`).
+- `ark-toggle-group` — Segmented control: exclusive (default) or multiple selection, `mandatory` (never empty), synced `value`, propagates `size`/`intent`/`theme`/`disabled` to items (`intent` only colors them with `variant="chip"`).
 - `ark-tooltip` — Tooltip on the Popover API: wraps your trigger without moving it, text via `content` or rich `slot="content"`, `side` with flip, `delay`, hover/focus/Esc, `aria-describedby` on the trigger.
 - `ark-tree` / `ark-tree-item` — Declarative tree: nested items stay in place; selection none / single / multiple, checkboxes with propagate, lazy loading, built-in folder/file icons (`icons`, `icon-color`), WAI-ARIA keyboard and typeahead.
 

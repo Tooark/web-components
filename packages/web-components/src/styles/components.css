@@ -745,6 +745,46 @@
     display: none !important;
   }
 
+  /* ---------- ark-avatar: ícone do usuário no lugar das iniciais ---------- */
+
+  /* Na medida do glifo de pessoa, 60% do avatar em cada size. Em `em`, para servir também a um ícone de fonte. */
+  ark-avatar > [slot="icon"] {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 1em;
+    height: 1em;
+    font-size: 1.5rem;
+  }
+
+  ark-avatar > [slot="icon"] > :where(svg) {
+    width: 100%;
+    height: 100%;
+  }
+
+  ark-avatar:where([size="xs"]) > [slot="icon"] {
+    font-size: 0.9rem;
+  }
+
+  ark-avatar:where([size="sm"]) > [slot="icon"] {
+    font-size: 1.2rem;
+  }
+
+  ark-avatar:where([size="lg"]) > [slot="icon"] {
+    font-size: 1.8rem;
+  }
+
+  ark-avatar:where([size="xl"]) > [slot="icon"] {
+    font-size: 2.4rem;
+  }
+
+  /* A imagem vem antes do ícone, que só aparece sem ela ou quando ela falha. */
+  ark-avatar:where(:has(> [data-ark-chrome="image"]:not([hidden]))) > [slot="icon"] {
+    /* biome-ignore lint/complexity/noImportantStyles: vence o display de um host ark-* no slot */
+    display: none !important;
+  }
+
   /* ---------- ark-empty: ícone e ação do usuário ordenados na coluna ---------- */
 
   /* Ordem visual: ícone (-3), título (-2) e descrição (-1) do componente, filhos livres (0), ação (1). */
@@ -844,10 +884,10 @@
 
   /*
    * O host é a seção: o cabeçalho próprio na primeira linha, o slot actions do
-   * usuário ao lado dele (fora do botão) e os outros filhos, o painel, nas
-   * linhas seguintes de ponta a ponta. O recuo do painel acompanha o do botão
-   * pelo size. Nenhuma utility de display no host, para o painel fechado sumir
-   * com uma regra daqui.
+   * usuário ao lado dele (fora do botão), o slot icon por cima do começo dele e
+   * os outros filhos, o painel, nas linhas seguintes de ponta a ponta. O recuo
+   * do painel acompanha o do botão pelo size. Nenhuma utility de display no
+   * host, para o painel fechado sumir com uma regra daqui.
    */
   ark-accordion-item {
     display: grid;
@@ -855,11 +895,13 @@
     align-items: center;
     --ark-accordion-px: 1rem;
     --ark-accordion-pb: 0.75rem;
+    --ark-accordion-icon: 1.25rem;
   }
 
   ark-accordion-item:is([size="xs"], [size="sm"]) {
     --ark-accordion-px: 0.75rem;
     --ark-accordion-pb: 0.5rem;
+    --ark-accordion-icon: 1rem;
   }
 
   ark-accordion-item[size="xs"] {
@@ -869,6 +911,7 @@
   ark-accordion-item[size="xl"] {
     --ark-accordion-px: 1.25rem;
     --ark-accordion-pb: 1rem;
+    --ark-accordion-icon: 1.5rem;
   }
 
   ark-accordion-item > [data-ark-chrome="header"] {
@@ -886,7 +929,34 @@
     padding-inline-end: var(--ark-accordion-px);
   }
 
-  ark-accordion-item > :not([data-ark-chrome], [slot="actions"]) {
+  /* O ícone fica no host, no espaço que o recuo do botão abre. O clique passa por ele e cai no botão. A letra tem o
+     tamanho da caixa, para um ícone de fonte. */
+  ark-accordion-item > [slot="icon"] {
+    grid-row: 1;
+    grid-column: 1;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ark-accordion-icon);
+    height: var(--ark-accordion-icon);
+    margin-inline-start: var(--ark-accordion-px);
+    font-size: var(--ark-accordion-icon);
+    line-height: 1;
+    pointer-events: none;
+    @apply ark:text-fg-muted;
+  }
+
+  ark-accordion-item > [slot="icon"] > :where(svg) {
+    width: 100%;
+    height: 100%;
+  }
+
+  ark-accordion-item:where([disabled]) > [slot="icon"] {
+    opacity: 0.5;
+  }
+
+  ark-accordion-item > :not([data-ark-chrome], [slot="icon"], [slot="actions"]) {
     grid-column: 1 / -1;
     padding-inline: var(--ark-accordion-px);
   }
@@ -899,12 +969,12 @@
      ark-* cuja utility de display venceria esta camada. Texto solto direto no host não é alcançado: o painel vai em
      elementos (o README diz). Com `animated`, data-ark-closing segura o painel visível até a altura chegar ao
      cabeçalho; nesse intervalo ele já não recebe o ponteiro. */
-  ark-accordion-item:not([open], [data-ark-closing]) > :not([data-ark-chrome], [slot="actions"]) {
+  ark-accordion-item:not([open], [data-ark-closing]) > :not([data-ark-chrome], [slot="icon"], [slot="actions"]) {
     /* biome-ignore lint/complexity/noImportantStyles: vence o display de um host ark-* no painel */
     display: none !important;
   }
 
-  ark-accordion-item[data-ark-closing] > :not([data-ark-chrome], [slot="actions"]) {
+  ark-accordion-item[data-ark-closing] > :not([data-ark-chrome], [slot="icon"], [slot="actions"]) {
     pointer-events: none;
   }
 

@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkMenuAlign, ArkMenuDirection, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { textContrast } from "./contrast";
 
 const meta = {
   title: "Core/ArkMenu",
@@ -9,7 +10,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Menu suspenso e de contexto: o host `ark-menu` é o próprio painel (`role="menu"`), aberto como `popover="auto"` (top layer, light dismiss e Esc nativos), e cada `ark-menu-item` é o próprio item (ícone e texto como filhos, `slot="trailing"` ao fim). `ark-menu-group label` agrupa itens com um rótulo (`role="group"`), e as setas atravessam os grupos. O gatilho é referenciado por `for`: o menu escreve aria-* nele, alterna no clique e abre com as setas. `align` e `direction` posicionam a partir do gatilho, com flip quando não cabe; `openAt(x, y)` abre num ponto. Setas, Home, End, Enter/Espaço e Esc; emite `ark-select` com `detail: { value }`, `ark-open` e `ark-close`.'
+          'Menu suspenso e de contexto: o host `ark-menu` é o próprio painel (`role="menu"`), aberto como `popover="auto"` (top layer, light dismiss e Esc nativos), e cada `ark-menu-item` é o próprio item (ícone e texto como filhos, `slot="trailing"` ao fim). `ark-menu-group label` agrupa itens com um rótulo (`role="group"`), e as setas atravessam os grupos. O gatilho é referenciado por `for`: o menu escreve aria-* nele, alterna no clique e abre com as setas. `align` e `direction` posicionam a partir do gatilho, com flip quando não cabe; `openAt(x, y)` abre num ponto. Setas, Home, End, a primeira letra de um item, Enter/Espaço e Esc; `disabled-focusable` põe os itens desabilitados no caminho das setas. Emite `ark-select` com `detail: { value }`, `ark-open` e `ark-close`.'
       }
     }
   },
@@ -374,6 +375,185 @@ export const KeyboardNavigation = {
     await expect(menu).not.toHaveAttribute("open");
     expect(popoverOpen(menu)).toBe(false);
     expect(document.activeElement).toBe(trigger);
+  }
+};
+
+/** Espera a pausa que encerra uma busca por letra. */
+const pause = (): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, 600));
+
+const FILE_MENU: ItemSpec[] = [
+  { value: "rename", label: "Renomear", trailing: "F2" },
+  { value: "duplicate", label: "Duplicar", trailing: "Ctrl+D" },
+  { value: "last", label: "Última versão" },
+  { value: "restore", label: "Restaurar" },
+  { value: "share", label: "Compartilhar", disabled: true },
+  { divider: true },
+  { value: "favorite", label: "Favoritar" }
+];
+
+// As letras levam ao item cujo texto começa com elas: em sequência, com a mesma letra repetida, sem depender do acento.
+export const TypeAhead = {
+  render: () => {
+    const scene = createScene({}, FILE_MENU);
+    const menu = scene.querySelector("ark-menu")!;
+    // O que o leitor não lê e o que vai ao fim não contam como começo do texto, estejam onde estiverem.
+    const glyph = document.createElement("span");
+    glyph.setAttribute("aria-hidden", "true");
+    glyph.textContent = "A";
+    menu.querySelector('[value="favorite"]')?.prepend(glyph);
+    const rename = menu.querySelector('[value="rename"]')!;
+    rename.prepend(rename.querySelector('[slot="trailing"]')!);
+    return scene;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const menu = canvasElement.querySelector("ark-menu") as MenuEl;
+    const focused = (): string | null => document.activeElement?.getAttribute("value") ?? null;
+    const selected: string[] = [];
+    menu.addEventListener("ark-select", (event) =>
+      selected.push((event as CustomEvent<{ value: string }>).detail.value)
+    );
+
+    within(canvasElement).getByText("Ações").focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focused()).toBe("rename");
+
+    await userEvent.keyboard("d");
+    expect(focused()).toBe("duplicate");
+    // Em sequência: "r" e "re" param no Restaurar, o próximo, e "ren" só serve ao Renomear.
+    await pause();
+    await userEvent.keyboard("re");
+    expect(focused()).toBe("restore");
+    await userEvent.keyboard("n");
+    expect(focused()).toBe("rename");
+    // A mesma letra repetida percorre os que começam com ela.
+    await pause();
+    await userEvent.keyboard("r");
+    expect(focused()).toBe("restore");
+    await userEvent.keyboard("r");
+    expect(focused()).toBe("rename");
+    // O texto do item, com ou sem acento e maiúscula; o "F2" do Renomear e o desenho do Favoritar não contam.
+    for (const [key, value] of [
+      ["u", "last"],
+      ["F", "favorite"],
+      ["ú", "last"]
+    ]) {
+      await pause();
+      await userEvent.keyboard(key);
+      expect(focused()).toBe(value);
+    }
+
+    // Sem nenhum que comece assim (o Compartilhar está desabilitado), o foco fica.
+    for (const key of ["c", "a", "x"]) {
+      await pause();
+      await userEvent.keyboard(key);
+      expect(focused()).toBe("last");
+    }
+
+    // Um atalho com Ctrl, Alt ou Meta é do navegador ou do app.
+    await pause();
+    for (const modifier of ["ctrlKey", "altKey", "metaKey"]) {
+      const shortcut = new KeyboardEvent("keydown", { key: "d", [modifier]: true, bubbles: true, cancelable: true });
+      document.activeElement?.dispatchEvent(shortcut);
+      expect(shortcut.defaultPrevented, modifier).toBe(false);
+      expect(focused()).toBe("last");
+    }
+
+    // A letra que o app já usa num item (um atalho dele) não move o foco.
+    const last = menu.querySelector<HTMLElement>('[value="last"]')!;
+    const own = (event: KeyboardEvent): void => event.preventDefault();
+    last.addEventListener("keydown", own);
+    await userEvent.keyboard("d");
+    expect(focused()).toBe("last");
+    last.removeEventListener("keydown", own);
+
+    // Um campo que o app pôs dentro do menu fica com as letras dele.
+    const input = document.createElement("input");
+    menu.append(input);
+    await userEvent.click(input);
+    await userEvent.keyboard("dr");
+    expect(document.activeElement).toBe(input);
+    await expect(input).toHaveValue("dr");
+    input.remove();
+
+    // O Espaço aciona, como o Enter: não entra na busca. Reaberto o menu, a busca começa do zero.
+    last.focus();
+    await userEvent.keyboard("d ");
+    expect(selected).toEqual(["duplicate"]);
+    await expect(menu).not.toHaveAttribute("open");
+    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.keyboard("r");
+    expect(focused()).toBe("restore");
+  }
+};
+
+// `disabled-focusable`: o teclado passa também pelos itens desabilitados, que continuam sem acionar.
+export const DisabledFocusable = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`disabled-focusable` faz as setas, Home, End e a busca por letras pararem também nos itens desabilitados: quem navega pelo teclado ou por leitor de tela fica sabendo que a ação existe e está indisponível. Enter, Espaço e clique seguem sem efeito neles."
+      }
+    }
+  },
+  render: () => {
+    const scene = createScene({}, [
+      { value: "undo", label: "Desfazer", disabled: true },
+      { value: "cut", label: "Recortar" },
+      { value: "paste", label: "Colar", disabled: true }
+    ]);
+    scene.querySelector("ark-menu")?.setAttribute("disabled-focusable", "");
+    return scene;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const menu = canvasElement.querySelector("ark-menu") as MenuEl & { disabledFocusable: unknown };
+    const trigger = within(canvasElement).getByText("Ações");
+    const item = (value: string): HTMLElement => menu.querySelector(`[value="${value}"]`) as HTMLElement;
+    const selected: string[] = [];
+    menu.addEventListener("ark-select", (event) =>
+      selected.push((event as CustomEvent<{ value: string }>).detail.value)
+    );
+
+    trigger.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(item("undo"));
+    await expect(item("undo")).toHaveAttribute("aria-disabled", "true");
+    // O contorno do foco não fica esmaecido com o resto do item.
+    await expect(getComputedStyle(item("undo")).opacity).toBe("1");
+    await expect(getComputedStyle(item("undo")).outlineWidth).toBe("2px");
+    await expect(getComputedStyle(item("paste")).opacity).toBe("0.5");
+    await expect(textContrast(item("undo"))).toBeGreaterThanOrEqual(4.5);
+
+    await userEvent.keyboard("{ArrowUp}");
+    expect(document.activeElement).toBe(item("paste"));
+    await userEvent.keyboard("{Home}");
+    expect(document.activeElement).toBe(item("undo"));
+    await userEvent.keyboard("{End}");
+    expect(document.activeElement).toBe(item("paste"));
+    await userEvent.keyboard("d");
+    expect(document.activeElement).toBe(item("undo"));
+
+    // Continuam desabilitados, e o Espaço não rola a página.
+    for (const key of ["Enter", " "]) {
+      const press = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+      item("undo").dispatchEvent(press);
+      if (key === " ") expect(press.defaultPrevented).toBe(true);
+    }
+    item("undo").click();
+    expect(selected).toEqual([]);
+    await expect(menu).toHaveAttribute("open");
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    expect(selected).toEqual(["cut"]);
+    await expect(menu).not.toHaveAttribute("open");
+
+    // Tirado o atributo, as setas voltam a passar direto por eles.
+    menu.disabledFocusable = false;
+    await expect(menu).not.toHaveAttribute("disabled-focusable");
+    await userEvent.keyboard("{ArrowDown}");
+    for (const key of ["", "{ArrowDown}", "{End}", "d"]) {
+      if (key) await userEvent.keyboard(key);
+      expect(document.activeElement).toBe(item("cut"));
+    }
   }
 };
 

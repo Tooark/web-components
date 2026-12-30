@@ -303,6 +303,13 @@ export const KeyboardNavigation = {
     // Busca por digitação: "r" vai ao README.md; "d" ao docs.
     await userEvent.keyboard("r");
     await expect(focused()).toBe("README.md");
+    // O acento não conta, nem no rótulo nem na tecla.
+    byValue(tree, "LICENSE").setAttribute("label", "Última");
+    for (const key of ["u", "ú"]) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await userEvent.keyboard(key);
+      await expect(focused()).toBe("LICENSE");
+    }
     await new Promise((resolve) => setTimeout(resolve, 600));
     await userEvent.keyboard("d");
     await expect(focused()).toBe("docs");

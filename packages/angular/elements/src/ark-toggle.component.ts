@@ -65,6 +65,7 @@ export class ArkToggleComponent {
     [attr.name]="name"
     [defaultValue]="defaultValue"
     [attr.multiple]="multiple ? '' : null"
+    [attr.mandatory]="mandatory ? '' : null"
     [attr.disabled]="disabled ? '' : null"
     [attr.orientation]="orientation"
     [attr.variant]="variant"
@@ -94,6 +95,8 @@ export class ArkToggleGroupComponent {
   /** Valor que um `reset` do formulário devolve; sem ela, o `value` do primeiro connect. */
   @Input() defaultValue: string | undefined;
   @Input() multiple = false;
+  /** O clique não solta a última opção pressionada: a escolha nunca fica vazia. */
+  @Input() mandatory = false;
   /** `vertical` empilha os itens numa coluna. Padrão: "horizontal". */
   @Input() orientation: ArkOrientation | undefined;
   /** `chip` troca a faixa de segmentos por pílulas soltas. Padrão: "default". */

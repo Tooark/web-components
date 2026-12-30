@@ -9,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Superfície de seleção de hora com colunas digitais roláveis (estilo DigitalClock do MUI). O valor é sempre 24h no formato HH:mm:ss; `hours-format="12"` muda apenas a exibição, adicionando a coluna AM/PM. Emite `ark-change` com `detail: { value }`.'
+          'Superfície de seleção de hora com colunas digitais roláveis (estilo DigitalClock do MUI). O valor é sempre 24h no formato HH:mm:ss; `hours-format="12"` muda apenas a exibição, adicionando a coluna AM/PM. Na coluna em foco, as setas, Page Up e Page Down (de cinco em cinco), Home, End e o número digitado levam à opção, e Enter ou Espaço a escolhe. Emite `ark-change` com `detail: { value }`.'
       }
     }
   },
@@ -189,6 +189,86 @@ function chosenInView(root: HTMLElement): boolean[] {
     return box.height > 0 && chosen.top >= box.top && chosen.bottom <= box.bottom;
   });
 }
+
+// Numa coluna de 60 opções as setas levam dezenas de toques: Page Up e Page Down saltam cinco, e o número digitado leva
+// à opção dele. Só o foco anda; quem escolhe a hora é o Enter, o Espaço ou o clique.
+export const KeyboardShortcuts = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-wrap items-start gap-4";
+    wrap.append(
+      make("ark-clock", { value: "09:30", lang: "pt", seconds: "" }),
+      make("ark-clock", { value: "09:30", lang: "pt", "hours-format": "12", "step-minutes": "15" })
+    );
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [clock, half] = Array.from(canvasElement.querySelectorAll<HTMLElement>("ark-clock"));
+    const focused = (): string => document.activeElement?.textContent?.trim() ?? "";
+    const pause = (): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, 1100));
+    const changes: string[] = [];
+    clock.addEventListener("ark-change", (event) => changes.push((event as CustomEvent).detail.value));
+
+    option(clock, "hours", 9).focus();
+    for (const [keys, hour] of [
+      ["{PageDown}", "14"],
+      ["{PageDown}{PageDown}", "23"],
+      ["{PageUp}", "18"],
+      ["{Home}{PageUp}", "00"],
+      // Um dígito, e o segundo que o completa.
+      ["1", "01"],
+      ["4", "14"]
+    ]) {
+      await userEvent.keyboard(keys);
+      await expect(focused(), keys).toBe(hour);
+    }
+    // Depois da pausa começa outro número; dois dígitos que não são uma hora valem pelo segundo.
+    await pause();
+    await userEvent.keyboard("2");
+    await expect(focused()).toBe("02");
+    await userEvent.keyboard("7");
+    await expect(focused()).toBe("07");
+    // Uma tecla que não acha opção não mexe no foco.
+    await userEvent.keyboard("x");
+    await expect(focused()).toBe("07");
+
+    // Cada coluna começa do zero.
+    option(clock, "minutes", 30).focus();
+    await userEvent.keyboard("45");
+    await expect(focused()).toBe("45");
+    option(clock, "seconds", 0).focus();
+    await userEvent.keyboard("9");
+    await expect(focused()).toBe("09");
+    await expect(changes).toEqual([]);
+    await expect(clock).toHaveAttribute("value", "09:30");
+
+    // Com Ctrl, Alt ou Meta a tecla é do navegador (Ctrl+Page Down troca de aba).
+    for (const key of ["PageDown", "PageUp", "4"]) {
+      const press = new KeyboardEvent("keydown", { key, ctrlKey: true, bubbles: true, cancelable: true });
+      document.activeElement?.dispatchEvent(press);
+      await expect(press.defaultPrevented, key).toBe(false);
+      await expect(focused()).toBe("09");
+    }
+    await userEvent.keyboard("{Enter}");
+    await expect(changes).toEqual(["09:30:09"]);
+
+    // Em 12 horas: 12 e 1; os minutos do passo (3 leva ao 30, 4 e 5 ao 45); A e P no período.
+    column(half, "hours").querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+    await userEvent.keyboard("12");
+    await expect(focused()).toBe("12");
+    column(half, "minutes").querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+    await userEvent.keyboard("3");
+    await expect(focused()).toBe("30");
+    await pause();
+    await userEvent.keyboard("45");
+    await expect(focused()).toBe("45");
+    column(half, "meridiem").querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+    await userEvent.keyboard("p");
+    await expect(focused()).toBe("PM");
+    await userEvent.keyboard("a");
+    await expect(focused()).toBe("AM");
+  }
+};
 
 // Um minuto fora do passo não marca opção nenhuma, e a coluna ficava fora do Tab: sem ponteiro, não havia como escolher.
 export const MinuteOffTheStep = {

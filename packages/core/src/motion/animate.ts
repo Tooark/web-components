@@ -3,17 +3,14 @@
 // elemento e caem nos valores canônicos de @tooark/tokens quando ausentes.
 
 import type { ArkDuration, ArkEasing } from "@tooark/tokens";
-import { ARK_DURATION_MS, ARK_EASING_CSS, ARK_MOTION_DISTANCE } from "@tooark/tokens";
+import {
+  ARK_DURATION_MS,
+  ARK_EASING_CSS,
+  ARK_MOTION_DISTANCE,
+  prefersReducedMotion,
+  readArkDuration
+} from "@tooark/tokens";
 import type { ArkMotionOptions, ArkMotionPreset } from "./types";
-
-/** Indica se o usuário pediu movimento reduzido no sistema (false fora do navegador). */
-export function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
 
 /** Lê o valor de uma custom property CSS do elemento ("" fora do navegador). */
 function readToken(element: HTMLElement, name: string): string {
@@ -23,22 +20,6 @@ function readToken(element: HTMLElement, name: string): string {
   }
 
   return window.getComputedStyle(element).getPropertyValue(name).trim();
-}
-
-/** Converte uma duração CSS ("200ms", "0.3s") em milissegundos, ou null se o valor não for válido. */
-function parseCssDuration(value: string): number | null {
-  const match = /^(-?\d*\.?\d+)(ms|s)$/.exec(value);
-
-  // Se não houver correspondência, retorna null.
-  if (!match) {
-    return null;
-  }
-
-  // Converte a quantidade para número.
-  const amount = Number(match[1]);
-
-  // Converte a unidade para milissegundos.
-  return match[2] === "s" ? amount * 1000 : amount;
 }
 
 /** Resolve a duração em milissegundos: 0 com movimento reduzido, e `fallback` se ela não é número nem token. */
@@ -57,13 +38,10 @@ function resolveDuration(
     return Math.max(0, duration);
   }
 
-  // Lê a duração da custom property CSS correspondente ao ArkDuration. Um texto fora da lista não animava nada, e um
-  // NaN fazia o `animate` do navegador lançar.
+  // O token vale o que o CSS da página diz no elemento. Um texto fora da lista não animava nada, e um NaN fazia o
+  // `animate` do navegador lançar.
   const token = Object.keys(ARK_DURATION_MS).includes(duration as string) ? (duration as ArkDuration) : fallback;
-  const fromCss = parseCssDuration(readToken(element, `--ark-duration-${token}`));
-
-  // Se não houver valor CSS, usa o valor padrão do ArkDuration.
-  return fromCss ?? ARK_DURATION_MS[token];
+  return readArkDuration(element, token);
 }
 
 /** Resolve a função de easing considerando valores CSS; o que não é token passa como veio. */

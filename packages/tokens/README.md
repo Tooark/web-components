@@ -31,6 +31,7 @@ The `@tooark/tokens` package provides:
 - `tokens.css`: a `@theme static` block with semantic colors (`primary`, `secondary`, `success`, `warning`, `danger`, `info`, `neutral`, plus `surface*`, `fg*`, `border*`, `muted`, `ring`) as `light-dark()` values, the size scale (`--size-xs…xl`) and the `--text-2xs` step (no radii: the `rounded` scale is Tailwind's own, `ArkRounded` only types it);
 - motion tokens outside `@theme`: `--ark-duration-*` (eight steps), `--ark-ease-*` (`linear`, `standard`, `in`, `out`, `in-out`, `overshoot`, `sheet`) and `--ark-motion-distance`, zeroed under `prefers-reduced-motion`;
 - JS mirrors of the motion tokens (`ARK_DURATION_MS`, `ARK_EASING_CSS`, `ARK_MOTION_DISTANCE`) for WAAPI fallbacks, and of the size scale (`ARK_SIZE_CSS`) and each intent's soft colors (`ARK_INTENT_SOFT_CSS`) for `var()` fallbacks when the tokens CSS is not on the page;
+- `readArkDuration(element, token)`, how long a motion token takes on an element, and `prefersReducedMotion()`;
 - `resolveColorScheme(element)` and `observeColorScheme(element, onChange)` to resolve and follow the page theme;
 - the store of the app-wide default language (`setArkLocale`, `getArkLocale`, `observeArkLocale`), which `@tooark/core` re-exports and the side packages read;
 - the primitive types every package shares: `ArkIntent`, `ArkSize`, `ArkRounded`, `ArkTheme`, `ArkDuration`, `ArkEasing`.
@@ -87,6 +88,8 @@ Names as the Tooark stylesheets expose them; in your own Tailwind entry the `@th
 - `setArkLocale(lang, localeJson?)`, `getArkLocale()` → `{ lang, localeJson? }`, `observeArkLocale(onChange)` → dispose function: the default language of the components without their own `lang` (documented in `@tooark/core`, which re-exports them), kept on a `globalThis` symbol so every copy of the packages shares it.
 - `resolveIntlLocale(lang)`: a language tag that `Intl` accepts. `pt_BR` becomes `pt-BR`; an unknown or malformed tag falls back to its base language, then to `en`. It never throws.
 - `ARK_DURATION_MS`, `ARK_EASING_CSS`, `ARK_MOTION_DISTANCE`.
+- `readArkDuration(element, token = "default")` → milliseconds: 0 under reduced motion, else the `--ark-duration-<token>` in effect on the element (yours or the library's), else `ARK_DURATION_MS`. A `null` element reads the root of the page. For a timer that waits for an animation.
+- `prefersReducedMotion()` → whether the system asks for less motion (`false` outside the browser).
 - `ARK_SIZE_CSS` (`{ xs: "1.5rem", … }`, mirror of `--ark-size-*`) and `ARK_INTENT_SOFT_CSS` (`{ primary: { soft, softFg }, … }`, the `light-dark()` values of `--ark-color-<intent>-soft`/`-soft-fg`, resolved by the `color-scheme` of the element that uses them): `var(--ark-color-info-soft, ${ARK_INTENT_SOFT_CSS.info.soft})`.
 - Types: `ArkIntent`, `ArkSize`, `ArkRounded`, `ArkStyleVariant`, `ArkTheme`, `ArkThemeSelected`, `ArkDuration`, `ArkEasing`, `ArkLocaleSetting`.
 

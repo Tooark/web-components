@@ -529,6 +529,8 @@ export class ArkScheduler extends HTMLElementBase {
     const group = document.createElement("ark-toggle-group");
     group.className = "ark:flex-wrap";
     group.setAttribute("value", this.view);
+    // Clicar na view ativa não a solta: a agenda está sempre numa delas.
+    group.setAttribute("mandatory", "");
     group.setAttribute("size", "sm");
     if (this.hasAttribute("theme")) group.setAttribute("theme", this.getAttribute("theme")!);
     applyTestHooks(this, "scheduler", group, "views");
@@ -551,12 +553,7 @@ export class ArkScheduler extends HTMLElementBase {
     group.addEventListener("change", (event) => {
       event.stopPropagation();
       const detail = (event as CustomEvent<{ value?: string }>).detail;
-      if (!detail?.value) {
-        // Clicar na view ativa solta o botão dela no grupo: a agenda continua nela, e ele volta a ficar marcado.
-        group.setAttribute("value", this.view);
-        return;
-      }
-      if (detail.value === this.view) return;
+      if (!detail?.value || detail.value === this.view) return;
       this.setAttribute("view", detail.value);
       this.dispatchEvent(
         new CustomEvent("ark-view-change", { detail: { view: detail.value }, bubbles: true, composed: true })

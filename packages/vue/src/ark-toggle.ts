@@ -59,6 +59,8 @@ export const ArkToggleGroup = defineComponent({
     /** Valor que um `reset` do formulário devolve; sem ela, o `value` do primeiro connect. */
     defaultValue: { type: String, default: undefined },
     multiple: { type: Boolean, default: false },
+    /** O clique não solta a última opção pressionada: a escolha nunca fica vazia. */
+    mandatory: { type: Boolean, default: false },
     /** `vertical` empilha os itens numa coluna. Padrão: "horizontal". */
     orientation: { type: String as PropType<ArkOrientation>, default: undefined },
     /** `chip` troca a faixa de segmentos por pílulas soltas. Padrão: "default". */
@@ -84,6 +86,7 @@ export const ArkToggleGroup = defineComponent({
           theme: props.theme,
           size: props.size,
           multiple: props.multiple ? "" : undefined,
+          mandatory: props.mandatory ? "" : undefined,
           orientation: props.orientation,
           variant: props.variant,
           disabled: props.disabled ? "" : undefined,

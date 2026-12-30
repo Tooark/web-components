@@ -18,6 +18,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.color]="color"
     [attr.variant]="variant"
     [attr.theme]="theme">
+    <ng-content></ng-content>
   </ark-avatar>`
 })
 export class ArkAvatarComponent {
@@ -37,7 +38,7 @@ export class ArkAvatarComponent {
   @Input() ariaLabel: string | undefined;
   /** Nome da pessoa: vira aria-label e as iniciais (primeira letra, ou primeira + última com sobrenome). */
   @Input() name: string | undefined;
-  /** Imagem; em erro de carga caem as iniciais. */
+  /** Imagem; em erro de carga cai o ícone (um filho `slot="icon"`) ou, sem ele, as iniciais. */
   @Input() src: string | undefined;
   @Input() size: ArkSize = "md";
   /** Círculo ou quadrado de cantos arredondados. Padrão: "circle". */

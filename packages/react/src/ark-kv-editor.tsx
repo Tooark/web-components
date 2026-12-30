@@ -19,6 +19,8 @@ export type ArkKvEditorProps = ArkDomProps<
     description?: boolean;
     /** Mostra o cadeado por linha: fechado mascara o valor como senha, com o olho para revelar. */
     secret?: boolean;
+    /** Esconde os valores secretos também no modo em massa; só um texto novo no lugar dos pontos troca o valor. */
+    maskSecrets?: boolean;
     keyPlaceholder?: string;
     valuePlaceholder?: string;
     descriptionPlaceholder?: string;
@@ -46,6 +48,7 @@ export const ArkKvEditor = forwardRef<ArkKvEditorElement, ArkKvEditorProps>(
       types,
       description,
       secret,
+      maskSecrets,
       keyPlaceholder,
       valuePlaceholder,
       descriptionPlaceholder,
@@ -104,6 +107,7 @@ export const ArkKvEditor = forwardRef<ArkKvEditorElement, ArkKvEditorProps>(
       types: types && types.length > 0 ? types.join(",") : undefined,
       description: description ? "" : undefined,
       secret: secret ? "" : undefined,
+      "mask-secrets": maskSecrets ? "" : undefined,
       "key-placeholder": keyPlaceholder,
       "value-placeholder": valuePlaceholder,
       "description-placeholder": descriptionPlaceholder,

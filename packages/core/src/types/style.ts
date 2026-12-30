@@ -791,6 +791,8 @@ export type ArkToggleGroupStyleOptions = {
   value?: string;
   /** Permite mais de um item selecionado. Padrão: seleção exclusiva. */
   multiple?: boolean;
+  /** O clique não solta a última opção pressionada: a escolha nunca fica vazia. Padrão: solta. */
+  mandatory?: boolean;
   /** `vertical` empilha os itens numa coluna. Padrão: "horizontal". */
   orientation?: ArkOrientation;
 };

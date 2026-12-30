@@ -10,7 +10,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Editor de pares chave/valor: linhas { id, key, value, enabled } com ativar, editar, remover e adicionar. Colunas opcionais: `types` (select do tipo do valor por linha: string, number, date, time, datetime, email, url; o campo de valor segue o tipo), `secret` (cadeado por linha: fechado, o valor vira campo de senha com o olho para revelar) e `description`. Modo em massa em `bulk-format` lines (`chave:valor` por linha, `#` desativa) ou json (array com todos os campos). Compõe ark-checkbox, ark-input, ark-select, ark-textarea e ark-button porque renderiza tudo a partir de `rows`. `change` publica as linhas a cada edição; adicionar e remover anunciam a contagem. A célula de valor é um ark-input; a propriedade `valueField` troca pelo campo que o app criar (um ark-code-editor de uma linha com `{{variavel}}`, por exemplo), exceto nas linhas secretas."
+          "Editor de pares chave/valor: linhas { id, key, value, enabled } com ativar, editar, remover e adicionar. Colunas opcionais: `types` (select do tipo do valor por linha: string, number, date, time, datetime, email, url; o campo de valor segue o tipo), `secret` (cadeado por linha: fechado, o valor vira campo de senha com o olho para revelar) e `description`. Modo em massa em `bulk-format` lines (`chave:valor` por linha, `#` desativa) ou json (array com todos os campos); `mask-secrets` esconde nele os valores secretos. Compõe ark-checkbox, ark-input, ark-select, ark-textarea e ark-button porque renderiza tudo a partir de `rows`. `change` publica as linhas a cada edição; adicionar e remover anunciam a contagem. A célula de valor é um ark-input; a propriedade `valueField` troca pelo campo que o app criar (um ark-code-editor de uma linha com `{{variavel}}`, por exemplo), exceto nas linhas secretas."
       }
     }
   },
@@ -332,6 +332,118 @@ export const BulkTextLeavesNothingBehind = {
     locked.setAttribute("size", "sm");
     await expect(button).not.toBeVisible();
     await expect(within(locked).queryByRole("button", { name: "Editar em massa" })).toBeNull();
+  }
+};
+
+/** Troca o texto inteiro de uma vez, como uma colagem ou o desfazer. */
+function rewrite(field: HTMLTextAreaElement, text: string): void {
+  field.value = text;
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+const SECRET_ROWS: ArkKvRow[] = [
+  { id: "s1", key: "apiKey", value: "chave-9f2a", enabled: true, secret: true },
+  { id: "s2", key: "region", value: "sa-east-1", enabled: true },
+  { id: "s3", key: "password", value: "frase-longa", enabled: false, secret: true }
+];
+
+// `mask-secrets`: o modo em massa mostra pontos no lugar do valor secreto, e o valor segue a chave dele no que a pessoa
+// fizer com o texto. Só um texto novo no lugar dos pontos o troca.
+export const MaskSecrets = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Com `mask-secrets`, o modo em massa mostra pontos no lugar dos valores secretos, no texto e em `bulkText`. Quem troca a ordem, renomeia, apaga ou desfaz não perde o segredo: ele segue a linha dele. Para mudar um, a pessoa escreve o valor novo no lugar dos pontos. `rows` e o `change` levam sempre os valores de verdade."
+      }
+    }
+  },
+  render: () => {
+    const editor = createEditor({ lang: "pt", size: "sm", secret: true, bulk: true }, SECRET_ROWS);
+    editor.setAttribute("mask-secrets", "");
+    return editor;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-kv-editor") as EditorEl & { maskSecrets: unknown };
+    const text = editor.querySelector("textarea") as HTMLTextAreaElement;
+    const canvas = within(editor);
+    const hint = "Os valores ocultos são mantidos. Troque os pontos para mudar um.";
+    const values = (): Record<string, string> =>
+      Object.fromEntries(editor.rows.map((row) => [row.key, `${row.id}=${row.value}`]));
+    const published: ArkKvRow[][] = [];
+    editor.addEventListener("change", (event) =>
+      published.push((event as CustomEvent<{ rows: ArkKvRow[] }>).detail.rows)
+    );
+    const start = "apiKey:••••••\nregion:sa-east-1\n#password:••••••";
+
+    await expect(text.value).toBe(start);
+    await expect(editor.bulkText).toBe(start);
+    await expect(text).toHaveAccessibleDescription(hint);
+    await expect(values()).toEqual({ apiKey: "s1=chave-9f2a", region: "s2=sa-east-1", password: "s3=frase-longa" });
+
+    // Outra linha editada: os segredos ficam, e o app os recebe inteiros.
+    rewrite(text, start.replace("sa-east-1", "us-east-1"));
+    await expect(published.at(-1)?.map((row) => row.value)).toEqual(["chave-9f2a", "us-east-1", "frase-longa"]);
+
+    // Apagada a primeira linha, cada chave continua com o próprio valor, e o desfazer traz o da que saiu.
+    rewrite(text, "region:us-east-1\n#password:••••••");
+    await expect(values()).toEqual({ region: "s2=us-east-1", password: "s3=frase-longa" });
+    rewrite(text, start);
+    await expect(values()).toEqual({ apiKey: "s1=chave-9f2a", region: "s2=sa-east-1", password: "s3=frase-longa" });
+
+    // Outra ordem, uma linha nova no meio e uma chave renomeada.
+    rewrite(text, "#password:••••••\nregion:sa-east-1\napiKey:••••••");
+    await expect(values()).toEqual({ apiKey: "s1=chave-9f2a", region: "s2=sa-east-1", password: "s3=frase-longa" });
+    rewrite(text, "#password:••••••\nzona:a\nregion:sa-east-1\napiKey:••••••");
+    await expect(values()).toMatchObject({ apiKey: "s1=chave-9f2a", password: "s3=frase-longa" });
+    rewrite(text, "#password:••••••\nzona:a\nregion:sa-east-1\nchave_da_api:••••••");
+    await expect(values()).toMatchObject({ chave_da_api: "s1=chave-9f2a", password: "s3=frase-longa" });
+
+    // A cópia de uma linha leva o valor, com um id próprio.
+    rewrite(text, "#password:••••••\n#password:••••••\nzona:a\nregion:sa-east-1\nchave_da_api:••••••");
+    const copies = editor.rows.filter((row) => row.key === "password");
+    await expect(copies.map((row) => row.value)).toEqual(["frase-longa", "frase-longa"]);
+    await expect(new Set(editor.rows.map((row) => row.id)).size).toBe(5);
+
+    // Um texto no lugar dos pontos é o valor novo, que também fica escondido na volta ao modo.
+    rewrite(text, "apiKey:nova-chave\npassword:");
+    await expect(editor.rows.map((row) => row.value)).toEqual(["nova-chave", ""]);
+    await userEvent.click(canvas.getByRole("button", { name: "Editar em tabela" }));
+    await expect(text.value).toBe("");
+    await expect(published.at(-1)?.map((row) => row.value)).toEqual(["nova-chave", ""]);
+    await userEvent.click(canvas.getByRole("button", { name: "Editar em massa" }));
+    await expect(text.value).toBe("apiKey:••••••\npassword:");
+
+    // As linhas novas do app levam os segredos novos, com o modo aberto.
+    editor.rows = [
+      { id: "n1", key: "apiKey", value: "chave-do-app", enabled: true, secret: true },
+      { id: "n2", key: "region", value: "eu-west-1", enabled: true }
+    ];
+    await expect(text.value).toBe("apiKey:••••••\nregion:eu-west-1");
+    rewrite(text, "token:••••••\nregion:eu-west-1");
+    await expect(values()).toEqual({ token: "n1=chave-do-app", region: "n2=eu-west-1" });
+
+    // Em json, com os outros campos à vista.
+    editor.bulkFormat = "json";
+    await expect(JSON.parse(text.value)).toEqual([
+      { key: "token", value: "••••••", enabled: true, secret: true },
+      { key: "region", value: "eu-west-1", enabled: true }
+    ]);
+    rewrite(text, '[{ "key": "region", "value": "x" }, { "key": "token", "value": "••••••", "secret": true }]');
+    await expect(values()).toEqual({ region: "n2=x", token: "n1=chave-do-app" });
+
+    // Sem o que esconder não há aviso; sem o atributo, o texto mostra os valores, como sempre mostrou.
+    editor.maskSecrets = false;
+    await expect(editor).not.toHaveAttribute("mask-secrets");
+    editor.bulkFormat = "lines";
+    await expect(text.value).toBe("region:x\ntoken:chave-do-app");
+    await expect(text).not.toHaveAccessibleDescription(hint);
+    editor.maskSecrets = "";
+    await expect(text.value).toBe("region:x\ntoken:••••••");
+    await expect(text).toHaveAccessibleDescription(hint);
+    editor.rows = [{ id: "n2", key: "region", value: "x", enabled: true }];
+    await expect(text).not.toHaveAccessibleDescription(hint);
+    editor.rows = SECRET_ROWS;
   }
 };
 

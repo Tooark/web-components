@@ -18,6 +18,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.open]="open ? '' : null"
     [attr.align]="align"
     [attr.direction]="direction"
+    [attr.disabled-focusable]="disabledFocusable ? '' : null"
     [attr.size]="size"
     [attr.theme]="theme"
     [attr.aria-label]="ariaLabel"
@@ -48,6 +49,8 @@ export class ArkMenuComponent {
   @Input() align: ArkMenuAlign = "start";
   /** Lado do gatilho; vira quando não cabe. Padrão: "down". */
   @Input() direction: ArkMenuDirection = "down";
+  /** As setas param também nos itens desabilitados, que seguem sem acionar. Padrão: passam direto por eles. */
+  @Input() disabledFocusable = false;
   // Sem padrão: só o que o app der ao menu é gravado nos itens.
   @Input() size: ArkSize | undefined;
   @Input() theme: ArkTheme | undefined;

@@ -19,6 +19,8 @@ export const ArkMenu = defineComponent({
     open: { type: Boolean, default: false },
     align: { type: String as PropType<ArkMenuAlign>, default: "start" },
     direction: { type: String as PropType<ArkMenuDirection>, default: "down" },
+    /** As setas param também nos itens desabilitados, que seguem sem acionar. */
+    disabledFocusable: { type: Boolean, default: false },
     // Sem padrão: só o que o app der ao menu é gravado nos itens.
     size: { type: String as PropType<ArkSize>, default: undefined },
     theme: { type: String as PropType<ArkTheme>, default: undefined }
@@ -61,6 +63,7 @@ export const ArkMenu = defineComponent({
           open: props.open ? "" : undefined,
           align: props.align,
           direction: props.direction,
+          "disabled-focusable": props.disabledFocusable ? "" : undefined,
           size: props.size,
           theme: props.theme
         },

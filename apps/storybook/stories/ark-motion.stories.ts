@@ -1,6 +1,7 @@
 import type { ArkDuration, ArkEasing, ArkMotionPreset } from "@tooark/core";
-import { ARK_DURATION_MS, ARK_EASING_CSS, arkEnter, arkExit } from "@tooark/core";
+import { ARK_DURATION_MS, ARK_EASING_CSS, arkEnter, arkExit, readArkDuration } from "@tooark/core";
 import { expect } from "storybook/test";
+import { withMotionPreference } from "./motion-preference";
 
 const meta = {
   title: "Core/ArkMotion",
@@ -9,7 +10,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Motion tokens (--ark-duration-*, --ark-ease-*) e presets de animação do @tooark/core: classes CSS (.ark-animate-*) e helpers WAAPI (arkEnter/arkExit). Respeita prefers-reduced-motion automaticamente; o skeleton é estático por padrão (.ark-skeleton-animated pulsa) e o spinner continua girando sob movimento reduzido."
+          "Motion tokens (--ark-duration-*, --ark-ease-*) e presets de animação do @tooark/core: classes CSS (.ark-animate-*) e helpers WAAPI (arkEnter/arkExit); `readArkDuration(elemento, token)` diz quanto dura um token ali. Respeita prefers-reduced-motion automaticamente; o skeleton é estático por padrão (.ark-skeleton-animated pulsa) e o spinner continua girando sob movimento reduzido."
       }
     }
   }
@@ -306,6 +307,76 @@ export const ReducedMotionOverride = {
       );
     expect(root).toBeDefined();
     expect((root as CSSStyleRule).style.getPropertyPriority("--ark-duration-default")).toBe("important");
+  }
+};
+
+// `readArkDuration`: quanto dura o token naquele elemento, para um temporizador do app esperar a animação de verdade.
+export const DurationOfAnElement = {
+  render: (): HTMLElement => {
+    const container = document.createElement("div");
+    container.className = "mx-auto max-w-3xl";
+    const section = createSection("readArkDuration(elemento, token): a duração que vale nele");
+    const slower = createTile("--ark-duration-default: 0.6s neste cartão");
+    slower.style.setProperty("--ark-duration-default", "0.6s");
+    for (const tile of [createTile("Duração da lib"), slower]) {
+      const value = document.createElement("output");
+      value.className = "ml-2 tabular-nums";
+      tile.append(value);
+      const play = (): void => {
+        value.textContent = `${readArkDuration(tile)} ms`;
+        void arkEnter(tile, "slide-up");
+      };
+      tile.addEventListener("click", play);
+      section.grid.append(tile);
+      requestAnimationFrame(play);
+    }
+    container.append(section.section);
+    return container;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [tile, slower] = Array.from(canvasElement.querySelectorAll<HTMLElement>('[title="Clique para reexecutar"]'));
+    const root = document.documentElement;
+    const names = Object.keys(ARK_DURATION_MS) as ArkDuration[];
+
+    // Sem nada no lugar, os números da lib; o token que falta é o "default".
+    await expect(names.map((name) => readArkDuration(tile, name))).toEqual(names.map((name) => ARK_DURATION_MS[name]));
+    await expect(readArkDuration(tile)).toBe(ARK_DURATION_MS.default);
+    // O que o app escreve no elemento, ou num ancestral, vale: em ms ou em s.
+    await expect(readArkDuration(slower)).toBe(600);
+    await expect(readArkDuration(slower, "quick")).toBe(ARK_DURATION_MS.quick);
+    for (const [css, ms] of [
+      ["180ms", 180],
+      [".25s", 250],
+      ["0ms", 0],
+      ["-1s", 0],
+      ["depressa", ARK_DURATION_MS.default]
+    ] as const) {
+      tile.style.setProperty("--ark-duration-default", css);
+      await expect(readArkDuration(tile), css).toBe(ms);
+    }
+    tile.style.removeProperty("--ark-duration-default");
+    // Um nome que não é da lista cai no "default"; sem elemento, vale a raiz da página.
+    await expect(readArkDuration(slower, "toString" as ArkDuration)).toBe(600);
+    root.style.setProperty("--ark-duration-quick", "90ms");
+    try {
+      await expect(readArkDuration(null, "quick")).toBe(90);
+      await expect(readArkDuration(tile, "quick")).toBe(90);
+    } finally {
+      root.style.removeProperty("--ark-duration-quick");
+    }
+
+    // É a duração que o arkEnter usa ali.
+    for (const animation of slower.getAnimations()) animation.finish();
+    void arkEnter(slower);
+    await expect(slower.getAnimations().map((animation) => animation.effect?.getTiming().duration)).toEqual([600]);
+
+    // Com menos movimento não há o que esperar.
+    await withMotionPreference(async (setReduced) => {
+      setReduced(true);
+      await expect([readArkDuration(slower), readArkDuration(null, "long")]).toEqual([0, 0]);
+      setReduced(false);
+      await expect(readArkDuration(slower)).toBe(600);
+    });
   }
 };
 

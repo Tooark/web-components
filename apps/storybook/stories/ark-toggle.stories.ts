@@ -215,6 +215,83 @@ export const GroupEmitsOnce = {
   }
 };
 
+// `mandatory`: o clique não solta a última opção pressionada, e para o app nada mudou.
+export const GroupMandatory = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Com `mandatory`, clicar na opção ativa não a solta: a escolha nunca fica vazia, e nenhum `change` sai. Com `multiple`, vale para a última que sobrou. A primeira escolha vem do `value`."
+      }
+    }
+  },
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-wrap items-center gap-4";
+    const group = (attrs: Record<string, string>, labels: string[]): HTMLElement => {
+      const el = document.createElement("ark-toggle-group");
+      for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+      el.setAttribute("mandatory", "");
+      el.append(...labels.map((label) => createToggle(label, { value: label.toLowerCase() })));
+      return el;
+    };
+    wrap.append(
+      group({ value: "lista", "aria-label": "Vista" }, ["Lista", "Grade"]),
+      group({ multiple: "", value: "seg,qua", "aria-label": "Dias" }, ["Seg", "Ter", "Qua"]),
+      group({ "aria-label": "Sem valor" }, ["Sim", "Não"])
+    );
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const [view, days, empty] = Array.from(
+      canvasElement.querySelectorAll<HTMLElement & { mandatory: unknown; value: string }>("ark-toggle-group")
+    );
+    const button = (name: string): HTMLElement => canvas.getByRole("button", { name });
+    const changes: string[] = [];
+    canvasElement.addEventListener("change", (event) =>
+      changes.push((event.target as HTMLElement).getAttribute("value") ?? "")
+    );
+
+    // Exclusivo: o clique e o teclado na opção ativa não a soltam; outra opção troca a escolha.
+    await userEvent.click(button("Lista"));
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard(" ");
+    await expect(button("Lista")).toHaveAttribute("aria-pressed", "true");
+    await expect(view).toHaveAttribute("value", "lista");
+    await expect(changes).toEqual([]);
+    await userEvent.click(button("Grade"));
+    await expect(button("Lista")).toHaveAttribute("aria-pressed", "false");
+    await expect(changes).toEqual(["grade"]);
+
+    // Vários: solta até sobrar uma.
+    await userEvent.click(button("Seg"));
+    await expect(button("Seg")).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(button("Qua"));
+    await expect(button("Qua")).toHaveAttribute("aria-pressed", "true");
+    await expect(days).toHaveAttribute("value", "qua");
+    await expect(changes).toEqual(["grade", "qua"]);
+
+    // Sem `value` nasce vazio, e a primeira escolha já não se solta.
+    await expect(empty.querySelector('[aria-pressed="true"]')).toBeNull();
+    await userEvent.click(button("Sim"));
+    await userEvent.click(button("Sim"));
+    await expect(button("Sim")).toHaveAttribute("aria-pressed", "true");
+    await expect(changes).toEqual(["grade", "qua", "sim"]);
+
+    // O app continua podendo esvaziar; sem o atributo, o clique solta, como antes.
+    empty.value = "";
+    await expect(button("Sim")).toHaveAttribute("aria-pressed", "false");
+    view.mandatory = "false";
+    await expect(view).not.toHaveAttribute("mandatory");
+    await userEvent.click(button("Grade"));
+    await expect(button("Grade")).toHaveAttribute("aria-pressed", "false");
+    await expect(changes).toEqual(["grade", "qua", "sim", ""]);
+    view.mandatory = "";
+    await expect(view).toHaveAttribute("mandatory");
+  }
+};
+
 type ToggleElement = HTMLElement & {
   pressed: boolean | string | null | undefined;
   disabled: boolean | string | null | undefined;

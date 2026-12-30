@@ -16,6 +16,8 @@ export const ArkKvEditor = defineComponent({
     types: { type: Array as PropType<string[]>, default: undefined },
     description: { type: Boolean, default: false },
     secret: { type: Boolean, default: false },
+    /** Esconde os valores secretos também no modo em massa; só um texto novo no lugar dos pontos troca o valor. */
+    maskSecrets: { type: Boolean, default: false },
     keyPlaceholder: { type: String, default: undefined },
     valuePlaceholder: { type: String, default: undefined },
     descriptionPlaceholder: { type: String, default: undefined },
@@ -69,6 +71,7 @@ export const ArkKvEditor = defineComponent({
         types: props.types && props.types.length > 0 ? props.types.join(",") : undefined,
         description: props.description ? "" : undefined,
         secret: props.secret ? "" : undefined,
+        "mask-secrets": props.maskSecrets ? "" : undefined,
         "key-placeholder": props.keyPlaceholder,
         "value-placeholder": props.valuePlaceholder,
         "description-placeholder": props.descriptionPlaceholder,

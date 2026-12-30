@@ -6,14 +6,12 @@ import { normalizeIntent } from "./intent-colors";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { TrackedChildren } from "./tracked-children";
+import { Typeahead } from "./typeahead";
 import { upgradeProperties } from "./upgrade-properties";
 import { WrittenAttrs } from "./written-attrs";
 
 /** Atributos da árvore propagados a cada item. */
 const PROPAGATED_ATTRS = ["size", "theme"];
-
-/** Pausa que encerra uma busca por digitação. */
-const TYPEAHEAD_MS = 500;
 
 /** Controles do usuário dentro de um item (no `slot="trailing"`) que ficam com o próprio clique e teclado. */
 const OWN_CONTROLS = "a[href], button, input, select, textarea, [contenteditable], [role='button'], [role='link']";
@@ -47,8 +45,7 @@ export class ArkTree extends HTMLElementBase {
   private awaitingItems = false;
   /** Itens já vistos, para um filho que chega depois (carga de um `lazy`) herdar a caixa marcada do pai. */
   private known = new WeakSet<ArkTreeItem>();
-  private typeahead = "";
-  private typeaheadTimer: number | null = null;
+  private readonly typeahead = new Typeahead();
   /** Cor que o `icon-color` gravou em `--ark-tree-icon-color` no host ("" quando não gravou nada). */
   private iconColorSet = "";
   private readonly ownAttrs = new WrittenAttrs(this);
@@ -105,8 +102,7 @@ export class ArkTree extends HTMLElementBase {
   disconnectedCallback(): void {
     this.observer?.disconnect();
     this.observer = null;
-    if (this.typeaheadTimer !== null) window.clearTimeout(this.typeaheadTimer);
-    this.typeaheadTimer = null;
+    this.typeahead.stop();
   }
 
   attributeChangedCallback(name: string): void {
@@ -585,31 +581,15 @@ export class ArkTree extends HTMLElementBase {
         for (const sibling of siblings) this.toggleItem(sibling, true);
         break;
       }
-      default:
-        handled = this.handleTypeahead(event, item);
+      default: {
+        // Letras levam ao próximo item visível cujo rótulo começa com o que foi digitado.
+        const found = this.typeahead.find(event, visible, item, (other) => other.label);
+        if (found) this.focusItem(found);
+        handled = found !== undefined;
+      }
     }
     if (handled) event.preventDefault();
   };
-
-  // Letras levam ao próximo item visível cujo rótulo começa com o que foi digitado; a mesma letra repetida percorre
-  // os que começam com ela.
-  private handleTypeahead(event: KeyboardEvent, current: ArkTreeItem): boolean {
-    if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey || !event.key.trim()) return false;
-    if (this.typeaheadTimer !== null) window.clearTimeout(this.typeaheadTimer);
-    this.typeaheadTimer = window.setTimeout(() => {
-      this.typeahead = "";
-      this.typeaheadTimer = null;
-    }, TYPEAHEAD_MS);
-    const key = event.key.toLocaleLowerCase();
-    this.typeahead = this.typeahead === key ? key : this.typeahead + key;
-    const repeated = this.typeahead.length === 1;
-    const visible = this.visibleItems;
-    const start = visible.indexOf(current);
-    const ordered = [...visible.slice(start + (repeated ? 1 : 0)), ...visible.slice(0, start + (repeated ? 1 : 0))];
-    const match = ordered.find((item) => item.label.toLocaleLowerCase().startsWith(this.typeahead));
-    if (match) this.focusItem(match);
-    return true;
-  }
 
   // --- Aparência ---
 

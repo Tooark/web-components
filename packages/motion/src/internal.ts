@@ -1,5 +1,5 @@
 import type { ArkDuration, ArkEasing, ArkMotionPreset } from "@tooark/core";
-import { ARK_DURATION_MS, ARK_MOTION_DISTANCE, prefersReducedMotion } from "@tooark/core";
+import { ARK_DURATION_MS, ARK_MOTION_DISTANCE, prefersReducedMotion, readArkDuration } from "@tooark/core";
 import type { ArkMotionTargets } from "./types";
 
 /** Curvas dos tokens --ark-ease-* nos quatro pontos de cubic-bezier que a lib Motion aceita (linear = identidade). */
@@ -31,14 +31,6 @@ const MOTION_EASE_NAMES = [
 function readToken(element: Element | undefined, name: string): string {
   if (!element || typeof getComputedStyle !== "function") return "";
   return getComputedStyle(element).getPropertyValue(name).trim();
-}
-
-/** "250ms" ou "0.25s" em milissegundos; null para qualquer outra coisa. */
-function parseCssDurationMs(value: string): number | null {
-  const match = /^(-?\d*\.?\d+)(ms|s)$/.exec(value);
-  if (!match) return null;
-  const amount = Number(match[1]);
-  return match[2] === "s" ? amount * 1000 : amount;
 }
 
 /** Uma curva do CSS (com nome ou "cubic-bezier(a, b, c, d)") nos quatro pontos que a lib Motion aceita, ou null. */
@@ -99,7 +91,7 @@ export function resolveDurationSec(
   // Token: o valor da página, senão o espelho JS; depois para segundos. Sem uma duração de verdade a lib Motion não
   // termina a animação, e o `await` de quem chamou ficaria preso.
   const token = Object.keys(ARK_DURATION_MS).includes(duration as string) ? (duration as ArkDuration) : fallback;
-  return (parseCssDurationMs(readToken(element, `--ark-duration-${token}`)) ?? ARK_DURATION_MS[token]) / 1000;
+  return readArkDuration(element, token) / 1000;
 }
 
 /**

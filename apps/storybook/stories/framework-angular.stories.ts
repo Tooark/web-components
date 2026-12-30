@@ -14,6 +14,7 @@ import {
   ArkAccordionComponent,
   ArkAccordionItemComponent,
   ArkAlertComponent,
+  ArkAvatarComponent,
   ArkBadgeComponent,
   ArkBreadcrumbComponent,
   ArkBreadcrumbItemComponent,
@@ -37,6 +38,7 @@ import {
   ArkEmptyComponent,
   ArkFileInputComponent,
   ArkInputComponent,
+  ArkKvEditorComponent,
   ArkMenuComponent,
   ArkMenuGroupComponent,
   ArkMenuItemComponent,
@@ -88,6 +90,7 @@ import { resolveLocale, setArkLocale } from "@tooark/core";
 import type { ArkDataView as ArkDataViewElement } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { expectAccordionAnimatedWrapper } from "./accordion-animated-wrapper";
+import { expectAddedOptions, SECRET_ROWS } from "./added-options-wrapper";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { CHART_CORE_OPTION, expectChartCoreWrapper } from "./chart-core-wrapper";
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
@@ -1784,6 +1787,64 @@ export const AccordionAnimated = {
     await expect(errors).toEqual([]);
     await expectAccordionAnimatedWrapper(canvasElement.lastElementChild as HTMLElement, () => {
       host.count = 2;
+      detect();
+    });
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class AddedOptionsHost {
+  count = 1;
+  on = true;
+  rows = SECRET_ROWS;
+}
+
+// Ícones no avatar e na seção do accordion, e as opções do grupo, do menu e do editor de pares
+// (added-options-wrapper.ts).
+export const AddedOptions = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [
+        ArkAvatarComponent,
+        ArkAccordionItemComponent,
+        ArkToggleGroupComponent,
+        ArkToggleComponent,
+        ArkMenuComponent,
+        ArkMenuItemComponent,
+        ArkKvEditorComponent
+      ],
+      template: `
+        <ark-avatar-wrapper [name]="'Time ' + count">
+          @if (on) {
+            <span slot="icon" aria-hidden="true">★</span>
+          }
+        </ark-avatar-wrapper>
+        <ark-accordion-item-wrapper heading="Conta">
+          @if (on) {
+            <span slot="icon" aria-hidden="true">★</span>
+          }
+          <p>Texto {{ count }}</p>
+        </ark-accordion-item-wrapper>
+        <ark-toggle-group-wrapper [mandatory]="on" value="lista" ariaLabel="Vista">
+          <ark-toggle-wrapper value="lista">Lista</ark-toggle-wrapper>
+          <ark-toggle-wrapper value="grade">Grade</ark-toggle-wrapper>
+        </ark-toggle-group-wrapper>
+        <ark-menu-wrapper [disabledFocusable]="on" ariaLabel="Editar">
+          <ark-menu-item-wrapper value="colar" [disabled]="true">Colar</ark-menu-item-wrapper>
+          <ark-menu-item-wrapper value="copiar">Copiar</ark-menu-item-wrapper>
+        </ark-menu-wrapper>
+        <ark-kv-editor-wrapper [bulk]="true" [maskSecrets]="on" [rows]="rows"></ark-kv-editor-wrapper>`
+    })(AddedOptionsHost);
+
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectAddedOptions(canvasElement.lastElementChild as HTMLElement, (next) => {
+      Object.assign(host, next);
       detect();
     });
     await expect(errors).toEqual([]);

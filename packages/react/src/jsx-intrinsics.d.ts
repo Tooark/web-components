@@ -239,6 +239,7 @@ interface ArkIntrinsicElements {
     value?: string;
     name?: string;
     multiple?: boolean;
+    mandatory?: boolean;
     orientation?: ArkOrientation;
     disabled?: boolean;
     intent?: ArkIntent;
@@ -382,6 +383,7 @@ interface ArkIntrinsicElements {
     types?: string;
     description?: boolean;
     secret?: boolean;
+    "mask-secrets"?: boolean;
     "key-placeholder"?: string;
     "value-placeholder"?: string;
     "description-placeholder"?: string;
@@ -452,6 +454,7 @@ interface ArkIntrinsicElements {
     open?: boolean;
     align?: ArkMenuAlign;
     direction?: ArkMenuDirection;
+    "disabled-focusable"?: boolean;
     size?: ArkSize;
     theme?: ArkTheme;
   };

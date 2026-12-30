@@ -28,6 +28,8 @@ export type ArkMenuProps = PropsWithChildren<
       align?: ArkMenuAlign;
       /** Lado do gatilho; vira quando não cabe. Padrão: "down". */
       direction?: ArkMenuDirection;
+      /** As setas param também nos itens desabilitados, que seguem sem acionar. Padrão: passam direto por eles. */
+      disabledFocusable?: boolean;
       "aria-label"?: string;
       className?: string;
       /** Um item foi escolhido; o menu fecha em seguida. */
@@ -40,7 +42,7 @@ export type ArkMenuProps = PropsWithChildren<
 
 export const ArkMenu = forwardRef<ArkMenuElement, ArkMenuProps>(
   function ArkMenu(props, forwardedRef): React.JSX.Element {
-    const { children, className, htmlFor, open, onSelect, onOpen, onClose, ...rest } = props;
+    const { children, className, htmlFor, open, disabledFocusable, onSelect, onOpen, onClose, ...rest } = props;
     const [, setRef] = useForwardedRef<ArkMenuElement>(forwardedRef);
     const attach = useOwnEvents(setRef, { "ark-select": onSelect, "ark-open": onOpen, "ark-close": onClose });
 
@@ -53,7 +55,8 @@ export const ArkMenu = forwardRef<ArkMenuElement, ArkMenuProps>(
       ref: attach,
       class: className,
       for: htmlFor,
-      open: open ? "" : undefined
+      open: open ? "" : undefined,
+      "disabled-focusable": disabledFocusable ? "" : undefined
     };
 
     return useArkHost("ark-menu", attrs, children);

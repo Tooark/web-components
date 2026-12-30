@@ -7,6 +7,7 @@ import { HTMLElementBase } from "./html-element-base";
 import { noteReturn } from "./return-focus";
 import { applyTestHooks } from "./test-hooks";
 import { TrackedChildren } from "./tracked-children";
+import { Typeahead } from "./typeahead";
 import { upgradeProperties } from "./upgrade-properties";
 
 /** Atributos do menu propagados a cada item e a cada grupo. */
@@ -15,6 +16,15 @@ const PROPAGATED_ATTRS = ["size", "theme"];
 /** Contador para ids gerados (do menu, para `aria-controls`; do gatilho, para `aria-labelledby`). */
 let menuSeq = 0;
 
+/** O texto que se lê num item: sem o que vai ao fim (`slot="trailing"`) nem o que é só desenho (`aria-hidden`). */
+function readableText(node: Node): string {
+  if (node instanceof Text) return node.data;
+  if (node instanceof Element) {
+    if (node.getAttribute("aria-hidden") === "true" || node.getAttribute("slot") === "trailing") return "";
+  }
+  return Array.from(node.childNodes, readableText).join("");
+}
+
 /**
  * Menu suspenso ou de contexto. O PRÓPRIO host é o painel (`role="menu"`),
  * aberto como `popover="auto"` (top layer, light dismiss e Esc nativos, sem
@@ -22,7 +32,9 @@ let menuSeq = 0;
  * soltos ou dentro de um `ark-menu-group` com rótulo, que as setas atravessam.
  * O gatilho é referenciado por `for="<id>"`: o componente só escreve `aria-*`
  * nele (haspopup, expanded, controls), escuta clique e setas, e nomeia o menu
- * por ele. `openAt(x, y)` abre num ponto (menu de contexto).
+ * por ele. `openAt(x, y)` abre num ponto (menu de contexto). Digitar as
+ * primeiras letras de um item leva o foco a ele; `disabled-focusable` põe os
+ * itens desabilitados no caminho do teclado.
  *
  * Posicionado por JS (`positionAnchored` de core) a partir do
  * `getBoundingClientRect()` do gatilho, com flip quando não cabe. A entrada e
@@ -51,9 +63,21 @@ export class ArkMenu extends HTMLElementBase {
   private returnFocus: HTMLElement | null = null;
   /** Com o menu aberto, o pointerdown no gatilho já fecha por light dismiss; o click que segue não deve reabrir. */
   private suppressTriggerClick = false;
+  private readonly typeahead = new Typeahead();
 
   static get observedAttributes(): string[] {
-    return ["for", "open", "align", "direction", "size", "theme", "aria-label", "class", "testid"];
+    return [
+      "for",
+      "open",
+      "align",
+      "direction",
+      "disabled-focusable",
+      "size",
+      "theme",
+      "aria-label",
+      "class",
+      "testid"
+    ];
   }
 
   constructor() {
@@ -80,6 +104,7 @@ export class ArkMenu extends HTMLElementBase {
   disconnectedCallback(): void {
     const wasOpen = this.isOpen;
     this.isOpen = false;
+    this.typeahead.stop();
     this.childObserver?.disconnect();
     this.childObserver = null;
     this.unwatchTrigger?.();
@@ -152,6 +177,15 @@ export class ArkMenu extends HTMLElementBase {
     }
   }
 
+  /** O teclado para também nos itens desabilitados, que seguem sem acionar. Padrão: passa direto por eles. */
+  get disabledFocusable(): boolean {
+    return this.hasAttribute("disabled-focusable");
+  }
+
+  set disabledFocusable(value: boolean | string | null | undefined) {
+    this.toggleAttribute("disabled-focusable", coerceBooleanAttr(value));
+  }
+
   /** Abre ancorado ao gatilho (`for`). */
   show(): void {
     if (!this.isConnected || (this.isOpen && this.isPopoverOpen())) return;
@@ -164,7 +198,7 @@ export class ArkMenu extends HTMLElementBase {
     this.showNow();
     if (!dismissed) return;
     this.place();
-    this.focusItem(this.enabledItems()[0]);
+    this.focusItem(this.reachableItems()[0]);
     this.keepFocus();
   }
 
@@ -233,7 +267,7 @@ export class ArkMenu extends HTMLElementBase {
     if (open) {
       noteReturn(this, this.trigger);
       this.place();
-      this.focusItem(this.enabledItems()[0]);
+      this.focusItem(this.reachableItems()[0]);
       const focused = document.activeElement;
       this.dispatchEvent(new CustomEvent("ark-open", { bubbles: true, composed: true }));
       // Quem levou o foco para fora do menu no `ark-open` fica com ele.
@@ -241,6 +275,7 @@ export class ArkMenu extends HTMLElementBase {
       return;
     }
 
+    this.typeahead.stop();
     this.pointAnchor = null;
     document.removeEventListener("pointerdown", this.handleOutsidePointer, true);
     this.setPopoverMode("auto");
@@ -261,7 +296,7 @@ export class ArkMenu extends HTMLElementBase {
     const chosen = document.activeElement;
     queueMicrotask(() => {
       if (!this.isPopoverOpen() || this.contains(document.activeElement)) return;
-      this.focusItem(chosen instanceof HTMLElement && this.contains(chosen) ? chosen : this.enabledItems()[0]);
+      this.focusItem(chosen instanceof HTMLElement && this.contains(chosen) ? chosen : this.reachableItems()[0]);
     });
   }
 
@@ -384,7 +419,7 @@ export class ArkMenu extends HTMLElementBase {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     event.preventDefault();
     if (!this.isOpen) this.show();
-    const items = this.enabledItems();
+    const items = this.reachableItems();
     this.focusItem(event.key === "ArrowUp" ? items[items.length - 1] : items[0]);
   };
 
@@ -396,13 +431,17 @@ export class ArkMenu extends HTMLElementBase {
     );
   }
 
-  private enabledItems(): HTMLElement[] {
+  /** Os itens por onde o teclado anda: os habilitados e, com `disabled-focusable`, também os desabilitados. */
+  private reachableItems(): HTMLElement[] {
     return this.getItems().filter(
-      (item) => !item.hasAttribute("disabled") && !item.hasAttribute("divider") && !item.hasAttribute("static")
+      (item) =>
+        (this.disabledFocusable || !item.hasAttribute("disabled")) &&
+        !item.hasAttribute("divider") &&
+        !item.hasAttribute("static")
     );
   }
 
-  private focusItem(item: HTMLElement | undefined): void {
+  private focusItem(item: HTMLElement | null | undefined): void {
     item?.focus();
   }
 
@@ -428,7 +467,8 @@ export class ArkMenu extends HTMLElementBase {
     this.hide();
   };
 
-  // Setas com ciclo, Home e End entre os itens habilitados; Esc fecha; Tab fecha e segue do gatilho.
+  // Setas com ciclo, Home e End entre os itens, e uma busca pelas letras digitadas; Esc fecha; Tab fecha e segue do
+  // gatilho.
   private readonly handleKeydown = (event: KeyboardEvent): void => {
     if (event.key === "Escape") {
       event.preventDefault();
@@ -441,18 +481,23 @@ export class ArkMenu extends HTMLElementBase {
       return;
     }
 
-    const items = this.enabledItems();
+    const items = this.reachableItems();
     if (items.length === 0) return;
     const current = (event.target as HTMLElement | null)?.closest<HTMLElement>("ark-menu-item") ?? null;
     const index = current ? items.indexOf(current) : -1;
+    // Num item desabilitado o Espaço não aciona nada, e sem isto rolaria a página.
+    if (event.key === " " && event.target === current) event.preventDefault();
 
-    let next: HTMLElement | undefined;
+    let next: HTMLElement | null | undefined;
     if (event.key === "ArrowDown") next = index < 0 ? items[0] : items[(index + 1) % items.length];
     else if (event.key === "ArrowUp")
       next = index < 0 ? items[items.length - 1] : items[(index - 1 + items.length) % items.length];
     else if (event.key === "Home") next = items[0];
     else if (event.key === "End") next = items[items.length - 1];
-    if (!next) return;
+    // Só com o foco no menu ou num item dele, e se o app não usou a tecla: um campo dentro do menu recebe as letras.
+    else if (!event.defaultPrevented && (event.target === this || (index >= 0 && event.target === current)))
+      next = this.typeahead.find(event, items, current, readableText);
+    if (next === undefined) return;
 
     event.preventDefault();
     this.focusItem(next);

@@ -87,10 +87,19 @@ export const WITH_CONTENT: Record<string, HydrationNode> = {
     {},
     [
       ["ArkAccordionItem", { heading: "Seção A", open: true }, [["p", {}, ["corpo a"]]]],
-      ["ArkAccordionItem", { heading: "Seção B" }, [["p", {}, ["corpo b"]]]]
+      ["ArkAccordionItem", { heading: "Seção B" }, [["p", {}, ["corpo b"]]]],
+      [
+        "ArkAccordionItem",
+        { heading: "Seção C" },
+        [
+          ["span", { slot: "icon" }, ["★"]],
+          ["p", {}, ["corpo c"]]
+        ]
+      ]
     ]
   ],
   alert: ["ArkAlert", { heading: "Aviso", dismissible: true }, [["p", {}, ["Texto do aviso"]]]],
+  avatarWithIcon: ["ArkAvatar", { name: "Time Web" }, [["span", { slot: "icon" }, ["★"]]]],
   badge: ["ArkBadge", { removable: true }, ["Novo"]],
   breadcrumb: [
     "ArkBreadcrumb",
