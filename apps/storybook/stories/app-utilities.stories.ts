@@ -1,5 +1,7 @@
+import { toast } from "@tooark/core";
 import * as components from "@tooark/web-components";
 import { expect, userEvent, waitFor } from "storybook/test";
+import { type HydrationNode, structures, WITH_CONTENT, WITHOUT_CONTENT } from "./hydration-cases";
 import { withoutHiddenReset } from "./without-reset";
 
 const meta = {
@@ -317,5 +319,186 @@ export const FocusRuleInBase = {
     own.focus({ preventScroll: true });
     await expect(rings(own)).toHaveLength(2);
     own.blur();
+  }
+};
+
+/** Monta um caso sem framework. O que é do app entra em `own`; o resto dos nós quem cria é a biblioteca. */
+function mountCase(node: HydrationNode, own: Set<Element>): Node {
+  if (typeof node === "string") return document.createTextNode(node);
+  const [name, props = {}, children = []] = node;
+  const kebab = (text: string): string => text.replace(/(?!^)[A-Z]/g, "-$&").toLowerCase();
+  const el = document.createElement(kebab(name));
+  if (!name.startsWith("Ark")) own.add(el);
+  for (const [prop, value] of Object.entries(props)) {
+    if (typeof value === "object") Object.assign(el, { [prop]: value });
+    else if (value !== false) el.setAttribute(kebab(prop), value === true ? "" : String(value));
+  }
+  el.append(...children.map((child) => mountCase(child, own)));
+  return el;
+}
+
+/** Conteúdo do app num card: num slot e solto, com os elementos que um app costuma estilizar pela tag. */
+const APP_CONTENT: HydrationNode = [
+  "ArkCard",
+  { heading: "Título" },
+  [
+    ["button", { slot: "actions", type: "button" }, ["Editar"]],
+    ["h3", {}, ["Do app"]],
+    ["p", {}, ["Um ", ["a", { href: "#do-app" }, ["link"]]]],
+    ["label", {}, ["Campo ", ["input"]]],
+    ["ul", {}, [["li", {}, ["Um item"]]]]
+  ]
+];
+
+// Uma regra do app por elemento em `@layer base`, como `button { @apply px-4 bg-blue-600 }`, mora na mesma camada do
+// reset da biblioteca e vence por especificidade: os dias do calendário viravam botões do app. Ela vale no conteúdo do
+// app, dentro de um componente também, e para nas peças da biblioteca.
+export const ElementRulesInBase = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const root = canvasElement.firstElementChild as HTMLElement;
+    const own = new Set<Element>();
+    const drawn: Record<string, HydrationNode> = {
+      ...WITHOUT_CONTENT,
+      codeBlockMarks: ["ArkCodeBlock", { code: "a\nb", highlightLines: "2" }]
+    };
+    for (const [name, node] of Object.entries({ appContent: APP_CONTENT, ...drawn, ...WITH_CONTENT })) {
+      const box = document.createElement("div");
+      box.dataset.case = name;
+      own.add(box);
+      box.append(mountCase(node, own));
+      root.append(box);
+    }
+    const sheet = document.createElement("style");
+    canvasElement.append(sheet);
+    const toastId = toast("Salvo", {
+      description: "Tudo certo",
+      duration: 0,
+      actionLabel: "Desfazer"
+    });
+    await userEvent.type(
+      root.querySelector<HTMLElement>("[data-case='combobox'] input")!,
+      "{Control>}a{/Control}plano"
+    );
+    await structures(root);
+
+    // As peças: os elementos nativos da biblioteca que aparecem. Uma `div` ou um `span` não tem estilo do navegador, o
+    // `<time>` é o próprio texto do ark-time, e a `option` quem desenha é o navegador.
+    const free = ["div", "span", "time", "option"];
+    const pieces = [...root.querySelectorAll<HTMLElement>("*")].filter(
+      (el) =>
+        !own.has(el) &&
+        !el.localName.includes("-") &&
+        !el.closest("svg") &&
+        !free.includes(el.localName) &&
+        !el.matches("[hidden], [type='hidden']")
+    );
+    const describe = (el: HTMLElement): string =>
+      `${el.closest<HTMLElement>("[data-case]")?.dataset.case} ${el.localName}.${el.dataset.ark ?? el.className}`;
+    await expect(pieces.length).toBeGreaterThan(250);
+    const tags = [...new Set(pieces.map((el) => el.localName))];
+    for (const tag of ["button", "input", "select", "textarea", "p", "h2", "li", "td", "mark", "section"])
+      await expect(tags).toContain(tag);
+
+    // Toda peça leva a marca que a regra de components.css procura.
+    const marked = '[class^="ark:"], [class*=" ark:"], [data-ark-chrome]';
+    await expect(pieces.filter((el) => !el.matches(marked)).map(describe)).toEqual([]);
+
+    // Um valor que não passa despercebido para cada coisa que o app escreve, e as variáveis que um `@apply` dele grava.
+    sheet.textContent = `@layer base {
+      ${tags.join(", ")} {
+        --tw-border-style: dashed; --tw-leading: 77px; --tw-outline-style: none; --tw-ring-color: red;
+        --tw-ring-inset: inset; --tw-ring-shadow: 0 0 0 3px red; --tw-inset-ring-shadow: inset 0 0 0 3px red;
+        --tw-ring-offset-shadow: 0 0 0 5px red; --tw-ring-offset-color: red; --tw-shadow: 0 9px 9px red;
+        --tw-inset-shadow: inset 0 9px 9px red; --tw-shadow-color: red;
+        --tw-scale-x: 90%; --tw-scale-y: 90%; --tw-translate-x: 9px; --tw-translate-y: 9px;
+        display: inline-flex; flex-flow: column wrap; align-items: end; justify-content: end; gap: 9px;
+        position: relative; box-sizing: content-box; overflow: scroll; margin: 9px; padding: 9px;
+        width: 123px; min-width: 99px; max-width: 234px; height: 87px; min-height: 77px; max-height: 99px;
+        border: 3px dashed rgb(9, 8, 7); border-radius: 9px; background: rgb(1, 2, 3) linear-gradient(red, red);
+        box-shadow: 0 9px 9px red; opacity: 0.5; filter: blur(1px); outline: 3px dotted red; outline-offset: 9px;
+        rotate: 3deg; scale: 0.9; translate: 9px 9px; transform: skew(3deg); list-style: square; table-layout: fixed;
+        font: italic 800 31px/77px monospace; color: rgb(4, 5, 6); letter-spacing: 5px; text-align: right;
+        text-decoration: underline; text-indent: 9px; text-shadow: 0 1px red; text-transform: uppercase;
+        vertical-align: top; white-space: pre;
+      }
+      h1, h2, h3, h4, h5, h6 { font-family: unset; letter-spacing: unset; text-transform: unset; }
+    }`;
+    const rules = (sheet.sheet as CSSStyleSheet).cssRules[0] as CSSLayerBlockRule;
+    const props = [...(rules.cssRules[0] as CSSStyleRule).style];
+    await expect(props.length).toBeGreaterThan(80);
+    /** O estilo de cada peça. O tamanho de uma que envolve o conteúdo do app acompanha o dele. */
+    const look = (): string[] =>
+      pieces.flatMap((el) => {
+        const style = getComputedStyle(el);
+        const alone = (el.closest<HTMLElement>("[data-case]")?.dataset.case ?? "") in drawn;
+        return props
+          .filter((prop) => alone || !["width", "height"].includes(prop))
+          .map((prop) => `${describe(el)} ${prop}: ${style.getPropertyValue(prop)}`);
+      });
+    const withRules = look();
+    // O conteúdo do app segue com as regras dele, num slot também.
+    const mine = [...own].filter((el) => tags.includes(el.localName));
+    await expect(new Set(mine.map((el) => el.localName))).toEqual(
+      new Set(["button", "h3", "p", "a", "label", "input", "ul", "li"])
+    );
+    for (const el of mine) {
+      const { color, borderTopWidth } = getComputedStyle(el);
+      await expect(`${el.localName} ${color} ${borderTopWidth}`).toBe(`${el.localName} rgb(4, 5, 6) 3px`);
+    }
+    sheet.disabled = true;
+    const without = look();
+    await expect(withRules.filter((line, index) => line !== without[index])).toEqual([]);
+
+    toast.dismiss(toastId);
+    root.replaceChildren();
+    sheet.remove();
+  }
+};
+
+// O que o app escolhe para a página inteira continua chegando às peças a partir da `base`: o cursor, a transição e a
+// letra dos títulos. O resto chega por uma regra em `@layer components` ou fora de camada. E um `outline: none` nos
+// botões, que num app costuma vir com um anel no lugar, não deixa sem indicador de foco uma peça que usa o do
+// navegador.
+export const RulesThatReachTheParts = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <ark-card heading="Título">Corpo</ark-card>
+      <ark-calendar value="2026-12-25"></ark-calendar>
+      <ark-carousel><div>Um</div><div>Dois</div></ark-carousel>`;
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const part = (name: string) => canvasElement.querySelector<HTMLElement>(`[data-ark="${name}"]`)!;
+    await waitFor(() => expect(part("carousel-dot-0")).not.toBeNull());
+    const sheet = document.createElement("style");
+    canvasElement.append(sheet);
+    const [day, previous, heading] = ["calendar-day", "calendar-prev", "card-heading"].map((name) =>
+      getComputedStyle(part(name))
+    );
+
+    sheet.textContent = `@layer base {
+      button { cursor: pointer; transition: opacity 3s; padding: 9px; }
+      h2 { font-family: Georgia, serif; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; }
+    }`;
+    await expect([day.cursor, previous.transitionDuration, day.paddingTop]).toEqual(["pointer", "3s", "0px"]);
+    await expect([heading.fontFamily, heading.letterSpacing, heading.textTransform, heading.fontWeight]).toEqual([
+      "Georgia, serif",
+      "3px",
+      "uppercase",
+      "600"
+    ]);
+
+    sheet.textContent = "@layer components { button { padding: 9px } }";
+    await expect(day.paddingTop).toBe("9px");
+    sheet.textContent = '[data-ark="calendar-day"] { padding: 9px }';
+    await expect(day.paddingTop).toBe("9px");
+
+    sheet.textContent = "@layer base { button { outline: none } }";
+    part("carousel-dot-0").focus({ preventScroll: true });
+    await expect(getComputedStyle(part("carousel-dot-0")).outlineStyle).toBe("auto");
+    part("carousel-dot-0").blur();
+    sheet.remove();
   }
 };

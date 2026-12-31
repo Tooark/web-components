@@ -65,6 +65,7 @@ Side packages, each with its own element(s), `registerTooark*()` and engine, dep
 - `packages/web-components/src/styles/index.css` is the single CSS entry, compiled by the **Tailwind CLI** into `dist/styles.css`; it scans only `src/components/**/*.ts`.
 - Every utility in component code **must be written with the `ark:` prefix** (`ark:inline-flex`, `ark:hover:bg-primary-hover`); unprefixed classes are never generated. Class names must appear as complete literals (lookup tables of full strings), never assembled from fragments.
 - `base.css` applies a scoped preflight to one `:where(ark-button, ark-calendar, ...)` host list: **adding a component means adding its tag to that list**, kept in sync with `register.ts`.
+- A native element that a component creates needs an `ark:` class or `data-ark-chrome`: `components.css` uses them to keep the app's element rules (`button { … }` in `@layer base`) off the lib's parts.
 - `components.css` (`@layer components.ark-structure`) holds structural rules that must reach user-owned children. A `components.css` rule loses to any `ark:*` utility on the same node. A new `@layer` block goes into `components.ark-utilities` or `components.ark-structure`, never into `utilities`.
 - Detail (sublayer order, the guarded field and card grids, the `!important` hides): `docs/claude/css-and-tokens.md`.
 

@@ -1708,7 +1708,10 @@ export class ArkDataView extends HTMLElementBase {
     table.className = "ark:w-full ark:border-collapse ark:text-left";
     if (ctx.label) table.setAttribute("aria-label", ctx.label);
 
+    // As partes da tabela sem classe levam a marca dos nós próprios: as regras do app para `thead` e `tr` não chegam a
+    // elas (components.css).
     const headRow = document.createElement("tr");
+    headRow.setAttribute("data-ark-chrome", "head-row");
     const headBase = "ark:border-b ark:border-border ark:bg-surface-muted ark:font-semibold ark:text-fg-soft";
     const control = "ark:w-0 ark:whitespace-nowrap";
 
@@ -1768,9 +1771,11 @@ export class ArkDataView extends HTMLElementBase {
       headRow.appendChild(th);
     }
     const head = document.createElement("thead");
+    head.setAttribute("data-ark-chrome", "head");
     head.appendChild(headRow);
 
     const body = document.createElement("tbody");
+    body.setAttribute("data-ark-chrome", "body");
     for (const entry of ctx.entries) {
       const tr = document.createElement("tr");
       this.registerRow(tr, entry, ctx);
@@ -1942,6 +1947,7 @@ export class ArkDataView extends HTMLElementBase {
       table.setAttribute("aria-hidden", "true");
       table.className = "ark:w-full ark:border-collapse";
       const body = document.createElement("tbody");
+      body.setAttribute("data-ark-chrome", "body");
       const columns = Math.max(1, ctx.columns.length);
       for (let row = 0; row < count; row += 1) {
         const tr = document.createElement("tr");
