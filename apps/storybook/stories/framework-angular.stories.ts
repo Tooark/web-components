@@ -117,6 +117,7 @@ import {
 } from "./row-intent-wrapper";
 import { expectSelectFollowsState, type SelectState } from "./select-value-options";
 import { expectSliderWrapper, formatPercent } from "./slider-wrapper";
+import { expectSplitPaneWrapper } from "./split-pane-wrapper";
 import { expectStepperWrapper } from "./stepper-wrapper";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
 import { CELL_COLUMNS, CELL_ROWS, type CellRow, type CellScene, expectCellWrapper } from "./table-cell-wrapper";
@@ -1026,6 +1027,37 @@ export const ContainerEventsAreItsOwn = {
     const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectOwnContainerEvents(canvasElement.lastElementChild as HTMLElement, host.log);
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class SplitPaneHost {
+  on = true;
+}
+
+// As opções do ark-split-pane pelo wrapper (split-pane-wrapper.ts).
+export const SplitPaneOptions = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkSplitPaneComponent],
+      template: `
+        <ark-split-pane-wrapper [sizes]="[30, 70]" [stepButtons]="on" [breakpoint]="on ? 9999 : undefined">
+          <div data-label="Lateral" data-collapsible>Lateral</div>
+          <div>Conteúdo</div>
+        </ark-split-pane-wrapper>`
+    })(SplitPaneHost);
+
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectSplitPaneWrapper(canvasElement.lastElementChild as HTMLElement, () => {
+      host.on = false;
+      detect();
+    });
     await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();

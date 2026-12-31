@@ -188,6 +188,7 @@ import {
 } from "./row-intent-wrapper";
 import { expectSelectFollowsState, type SelectState } from "./select-value-options";
 import { expectSliderWrapper, formatPercent } from "./slider-wrapper";
+import { expectSplitPaneWrapper } from "./split-pane-wrapper";
 import { expectStepperWrapper } from "./stepper-wrapper";
 import { expectTabPanelsWrapper } from "./tab-panels-wrapper";
 import { CELL_COLUMNS, CELL_ROWS, type CellRow, type CellScene, expectCellWrapper } from "./table-cell-wrapper";
@@ -3090,6 +3091,59 @@ export const VueContainerEventsAreItsOwn = {
     await nextTick();
     await expect(problems).toEqual([]);
     await expectOwnContainerEvents(host, log);
+    app.unmount();
+  }
+};
+
+// As opções do ark-split-pane pelos wrappers (split-pane-wrapper.ts).
+export const ReactSplitPaneOptions = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const draw = (on: boolean): Root =>
+      render([
+        createElement(
+          ReactArkSplitPane,
+          { key: "split", sizes: [30, 70], stepButtons: on, breakpoint: on ? 9999 : undefined, style: { height: 200 } },
+          createElement("div", { key: "side", "data-label": "Lateral", "data-collapsible": true }, "Lateral"),
+          createElement("div", { key: "main" }, "Conteúdo")
+        )
+      ]);
+    const root = draw(true);
+    await expect(errors).toEqual([]);
+    await expectSplitPaneWrapper(canvasElement.lastElementChild as HTMLElement, () => draw(false));
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueSplitPaneOptions = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const on = ref(true);
+    const app = createApp({
+      setup: () => () =>
+        h(
+          VueArkSplitPane,
+          {
+            sizes: [30, 70],
+            stepButtons: on.value,
+            breakpoint: on.value ? 9999 : undefined,
+            style: { height: "200px" }
+          },
+          () => [h("div", { "data-label": "Lateral", "data-collapsible": true }, "Lateral"), h("div", "Conteúdo")]
+        )
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expect(problems).toEqual([]);
+    await expectSplitPaneWrapper(host, () => {
+      on.value = false;
+    });
     app.unmount();
   }
 };

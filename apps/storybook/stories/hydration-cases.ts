@@ -179,6 +179,14 @@ export const WITH_CONTENT: Record<string, HydrationNode> = {
       ["div", {}, ["painel 2"]]
     ]
   ],
+  splitPaneWithOptions: [
+    "ArkSplitPane",
+    { stepButtons: true, sizes: [0, 100] },
+    [
+      ["div", { "data-label": "Lateral", "data-collapsible": "" }, ["painel 1"]],
+      ["div", {}, ["painel 2"]]
+    ]
+  ],
   stepper: [
     "ArkStepper",
     { value: 0, controls: true, label: "Passos" },

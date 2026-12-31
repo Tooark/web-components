@@ -11,7 +11,11 @@ export const ArkSplitPane = defineComponent({
     /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
     testid: { type: String, default: undefined },
     direction: { type: String as PropType<ArkSplitPaneDirection>, default: "horizontal" },
+    /** Largura do componente, em px, abaixo da qual os painéis se empilham, com os mesmos `sizes`. */
+    breakpoint: { type: Number, default: undefined },
     sizes: { type: Array as PropType<number[]>, default: undefined },
+    /** Dois botões em cada alça, para mudar o tamanho com toques, sem arrastar. */
+    stepButtons: { type: Boolean, default: false },
     theme: { type: String as PropType<ArkTheme>, default: "auto" },
     lang: { type: String as PropType<ArkLang>, default: undefined },
     localeJson: { type: String, default: undefined }
@@ -37,7 +41,9 @@ export const ArkSplitPane = defineComponent({
           testid: props.testid,
           ref: elRef,
           direction: props.direction,
+          breakpoint: props.breakpoint,
           sizes: props.sizes ? props.sizes.join(",") : undefined,
+          "step-buttons": props.stepButtons ? "" : undefined,
           theme: props.theme,
           lang: props.lang,
           "locale-json": props.localeJson

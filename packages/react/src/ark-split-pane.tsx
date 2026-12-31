@@ -21,7 +21,7 @@ export type ArkSplitPaneProps = PropsWithChildren<
 
 export const ArkSplitPane = forwardRef<ArkSplitPaneElement, ArkSplitPaneProps>(
   function ArkSplitPane(props, forwardedRef): React.JSX.Element {
-    const { children, className, sizes, localeJson, onResize, ...rest } = props;
+    const { children, className, sizes, stepButtons, localeJson, onResize, ...rest } = props;
     const [ref, setRef] = useForwardedRef<ArkSplitPaneElement>(forwardedRef);
 
     useEffect(() => {
@@ -46,6 +46,7 @@ export const ArkSplitPane = forwardRef<ArkSplitPaneElement, ArkSplitPaneProps>(
       ref: setRef,
       class: className,
       sizes: sizes ? sizes.join(",") : undefined,
+      "step-buttons": stepButtons ? "" : undefined,
       "locale-json": localeJson
     };
 

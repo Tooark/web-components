@@ -651,9 +651,13 @@ export type ArkSplitPaneStyleOptions = {
   testid?: string;
   /** Painéis lado a lado (horizontal) ou empilhados (vertical). Padrão: "horizontal". */
   direction?: ArkSplitPaneDirection;
+  /** Largura do componente, em px, abaixo da qual os painéis se empilham, com os mesmos `sizes`. Sem ele, nunca. */
+  breakpoint?: number;
+  /** Dois botões em cada alça, para mudar o tamanho com toques, sem arrastar. Padrão: false. */
+  stepButtons?: boolean;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
   theme?: ArkTheme;
-  /** Idioma do rótulo acessível das alças (`resize`). Padrão: o de `setArkLocale()`, senão "en". */
+  /** Idioma do rótulo acessível das alças e dos botões delas. Padrão: o de `setArkLocale()`, senão "en". */
   lang?: ArkLang;
   /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   localeJson?: string;

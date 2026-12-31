@@ -218,6 +218,14 @@ export interface ArkLocale {
   shapeAsterisk: string;
   /** Rótulo acessível da alça que redimensiona painéis. */
   resize: string;
+  /** O mesmo com o nome do painel (`data-label`); `{label}` dá lugar a ele. */
+  resizePanel: string;
+  /** Botão que diminui um painel (ark-split-pane com `step-buttons`); `{label}` dá lugar ao nome dele. */
+  shrinkPanel: string;
+  /** Botão que aumenta um painel; `{label}` dá lugar ao nome dele. */
+  growPanel: string;
+  /** Um painel sem nome, nos dois botões; `{panel}` dá lugar à posição dele. */
+  panelNumber: string;
   /** Rótulo acessível da coluna de tipo do editor chave/valor. */
   type: string;
   /** Rótulo acessível do cadeado que marca uma linha do editor chave/valor como segredo. */
