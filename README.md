@@ -1969,6 +1969,25 @@ What the components do with a preference of the system or of the browser, on pap
 - **Right to left** (`dir="rtl"`): most components mirror. `ark-carousel`, `ark-switch`, `ark-input` with `slot="prefix"` or `slot="suffix"` and `ark-drawer` with `slot="actions"` do not work yet: their parts overlap or leave the box. `side` is a physical side, so in such a page `ark-nav` takes `side="right"` and `ark-drawer`, `side="left"`.
 - **Larger text and zoom**: the heights of the controls are in `rem` and grow with the font size of the browser.
 
+### Links that come from your users
+
+`ark-button`, `ark-copy-button`, `ark-card`, `ark-nav-item` and `ark-breadcrumb-item` pass `href` on to a real `<a>` without looking at it, as the `<a>` of HTML does: with `href="javascript:..."`, a click or Enter runs that script in your page. React 19 and Angular refuse such an address on an `<a>`, but not on these elements nor on their wrappers, so trading one for the other loses that protection. Check an address written by a person or by another system (the site of a profile, a link of a CMS) before you pass it on:
+
+```js
+const ALLOWED = ["http:", "https:", "mailto:", "tel:"];
+
+// The base only serves relative addresses ("/courses", "#notes"), which pass.
+function safeHref(address) {
+  try {
+    return ALLOWED.includes(new URL(address, "https://example.com").protocol) ? address : undefined;
+  } catch {
+    return undefined;
+  }
+}
+```
+
+Without `href` the component is drawn as a button or as plain content, with no link. Addresses written in your own code need none of this. A Content Security Policy whose `script-src` does not allow `'unsafe-inline'` also refuses the script.
+
 ### Content Security Policy
 
 The components, `@tooark/core` and the wrappers work under `default-src 'self'`, with neither `'unsafe-inline'` nor `'unsafe-eval'`: the stylesheet is a file, no text runs as code, and a style set at run time goes through `element.style`, which the policy lets through. The side packages bring CSS of their own, and each has a way past a strict `style-src`:

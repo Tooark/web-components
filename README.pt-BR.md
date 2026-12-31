@@ -1970,6 +1970,25 @@ O que os componentes fazem com uma preferência do sistema ou do navegador, no p
 - **Da direita para a esquerda** (`dir="rtl"`): a maioria dos componentes se espelha. O `ark-carousel`, o `ark-switch`, o `ark-input` com `slot="prefix"` ou `slot="suffix"` e o `ark-drawer` com `slot="actions"` ainda não funcionam: as partes deles se sobrepõem ou saem da caixa. `side` é um lado físico, então numa página assim o `ark-nav` leva `side="right"` e o `ark-drawer`, `side="left"`.
 - **Texto maior e zoom**: as alturas dos controles são em `rem` e crescem com o tamanho de fonte do navegador.
 
+### Links que vêm dos seus usuários
+
+O `ark-button`, o `ark-copy-button`, o `ark-card`, o `ark-nav-item` e o `ark-breadcrumb-item` repassam o `href` a um `<a>` de verdade sem olhar o que há nele, como o `<a>` do HTML: com `href="javascript:..."`, um clique ou o Enter executa aquele script na sua página. O React 19 e o Angular recusam um endereço desses num `<a>`, mas não nestes elementos nem nos wrappers deles, então trocar um pelo outro perde essa proteção. Confira um endereço escrito por uma pessoa ou por outro sistema (o site de um perfil, um link de um CMS) antes de repassá-lo:
+
+```js
+const ACEITOS = ["http:", "https:", "mailto:", "tel:"];
+
+// A base só serve aos endereços relativos ("/cursos", "#notas"), que passam.
+function hrefSeguro(endereco) {
+  try {
+    return ACEITOS.includes(new URL(endereco, "https://example.com").protocol) ? endereco : undefined;
+  } catch {
+    return undefined;
+  }
+}
+```
+
+Sem `href`, o componente é desenhado como botão ou como conteúdo comum, sem link. Endereços escritos no seu próprio código não precisam disso. Uma política de segurança de conteúdo cujo `script-src` não libera `'unsafe-inline'` também recusa o script.
+
 ### Política de segurança de conteúdo (CSP)
 
 Os componentes, o `@tooark/core` e os wrappers funcionam sob `default-src 'self'`, sem `'unsafe-inline'` nem `'unsafe-eval'`: a folha de estilo é um arquivo, nenhum texto roda como código, e um estilo definido em execução passa pelo `element.style`, que a política deixa passar. Os pacotes laterais trazem CSS próprio, e cada um tem um caminho por um `style-src` estrito:
