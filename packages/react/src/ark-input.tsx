@@ -1,4 +1,4 @@
-import type { ArkInputStyleOptions, ArkInputType, ArkLang } from "@tooark/core";
+import type { ArkInputStyleOptions, ArkInputType, ArkKeyboardOptions, ArkLang } from "@tooark/core";
 import { ArkInput as ArkInputElement } from "@tooark/web-components";
 import React, { forwardRef, type PropsWithChildren, useEffect } from "react";
 import { type ArkDomProps, domAttrs } from "./dom-props.js";
@@ -28,7 +28,6 @@ export type ArkInputProps = PropsWithChildren<
       localeJson?: string;
       autocomplete?: string;
       autofocus?: boolean;
-      inputmode?: string;
       /** Id de um `<datalist>` da página com as sugestões do campo. */
       list?: string;
       maxlength?: number;
@@ -42,7 +41,7 @@ export type ArkInputProps = PropsWithChildren<
       className?: string;
       onInput?: (event: Event) => void;
       onChange?: (event: Event) => void;
-    }
+    } & ArkKeyboardOptions
   >
 >;
 

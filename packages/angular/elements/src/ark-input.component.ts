@@ -1,5 +1,14 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, Input, inject } from "@angular/core";
-import type { ArkInputType, ArkIntent, ArkLang, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
+import type {
+  ArkAutocapitalize,
+  ArkEnterKeyHint,
+  ArkInputType,
+  ArkIntent,
+  ArkLang,
+  ArkRounded,
+  ArkSize,
+  ArkTheme
+} from "@tooark/core";
 import { ArkInput as ArkInputElement } from "@tooark/web-components";
 import { FieldValue } from "./field-value";
 import { ensureTooarkElementsRegistered } from "./register";
@@ -32,6 +41,9 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.autocomplete]="autocomplete"
     [attr.autofocus]="autofocus ? '' : null"
     [attr.inputmode]="inputmode"
+    [attr.enterkeyhint]="enterkeyhint"
+    [attr.autocapitalize]="autocapitalize"
+    [attr.autocorrect]="autocorrect"
     [attr.list]="list"
     [attr.maxlength]="maxlength"
     [attr.minlength]="minlength"
@@ -79,7 +91,11 @@ export class ArkInputComponent {
   @Input() localeJson: string | undefined;
   @Input() autocomplete: string | undefined;
   @Input() autofocus = false;
+  /** O que o teclado do celular obedece, copiado para o campo interno. */
   @Input() inputmode: string | undefined;
+  @Input() enterkeyhint: ArkEnterKeyHint | undefined;
+  @Input() autocapitalize: ArkAutocapitalize | undefined;
+  @Input() autocorrect: "on" | "off" | undefined;
   /** Id de um `<datalist>` da página com as sugestões do campo. */
   @Input() list: string | undefined;
   @Input() maxlength: number | undefined;

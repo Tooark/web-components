@@ -11,9 +11,11 @@ import {
   ViewChild
 } from "@angular/core";
 import type {
+  ArkAutocapitalize,
   ArkCalendarEvent,
   ArkDatepickerInvalidDetail,
   ArkDatepickerLang,
+  ArkEnterKeyHint,
   ArkIntent,
   ArkRounded,
   ArkSize,
@@ -58,6 +60,11 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.size]="size"
     [attr.rounded]="rounded"
     [attr.autocomplete]="autocomplete"
+    [attr.inputmode]="inputmode"
+    [attr.enterkeyhint]="enterkeyhint"
+    [attr.autocapitalize]="autocapitalize"
+    [attr.autocorrect]="autocorrect"
+    [attr.done-button]="doneButton ? '' : null"
     [attr.full-width]="fullWidth ? '' : null"
     [attr.keep-invalid]="keepInvalid ? '' : null"
     [attr.aria-label]="ariaLabel">
@@ -106,6 +113,13 @@ export class ArkDatepickerComponent implements AfterViewInit, OnDestroy {
   @Input() size: ArkSize | undefined;
   @Input() rounded: ArkRounded | undefined;
   @Input() autocomplete: string | undefined;
+  /** O que o teclado do celular obedece, copiado para o campo; `inputmode="none"` deixa só o popup. */
+  @Input() inputmode: string | undefined;
+  @Input() enterkeyhint: ArkEnterKeyHint | undefined;
+  @Input() autocapitalize: ArkAutocapitalize | undefined;
+  @Input() autocorrect: "on" | "off" | undefined;
+  /** Botão "Concluir" no fim do popup com hora, em que escolher não fecha. */
+  @Input() doneButton = false;
   @Input() fullWidth = false;
   /** Um texto recusado fica no campo, em erro, até ser corrigido. */
   @Input() keepInvalid = false;

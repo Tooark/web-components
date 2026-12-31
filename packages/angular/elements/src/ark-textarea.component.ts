@@ -1,5 +1,13 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, Input, inject } from "@angular/core";
-import type { ArkIntent, ArkRounded, ArkSize, ArkTextareaResize, ArkTheme } from "@tooark/core";
+import type {
+  ArkAutocapitalize,
+  ArkEnterKeyHint,
+  ArkIntent,
+  ArkRounded,
+  ArkSize,
+  ArkTextareaResize,
+  ArkTheme
+} from "@tooark/core";
 import { ArkTextarea as ArkTextareaElement } from "@tooark/web-components";
 import { FieldValue } from "./field-value";
 import { ensureTooarkElementsRegistered } from "./register";
@@ -31,6 +39,10 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.required]="required ? '' : null"
     [attr.readonly]="readonly ? '' : null"
     [attr.autocomplete]="autocomplete"
+    [attr.inputmode]="inputmode"
+    [attr.enterkeyhint]="enterkeyhint"
+    [attr.autocapitalize]="autocapitalize"
+    [attr.autocorrect]="autocorrect"
     [attr.autofocus]="autofocus ? '' : null"
     [attr.maxlength]="maxlength"
     [attr.minlength]="minlength"
@@ -77,6 +89,11 @@ export class ArkTextareaComponent {
   @Input() required = false;
   @Input() readonly = false;
   @Input() autocomplete: string | undefined;
+  /** O que o teclado do celular obedece, copiado para o campo interno. */
+  @Input() inputmode: string | undefined;
+  @Input() enterkeyhint: ArkEnterKeyHint | undefined;
+  @Input() autocapitalize: ArkAutocapitalize | undefined;
+  @Input() autocorrect: "on" | "off" | undefined;
   @Input() autofocus = false;
   @Input() maxlength: number | undefined;
   @Input() minlength: number | undefined;

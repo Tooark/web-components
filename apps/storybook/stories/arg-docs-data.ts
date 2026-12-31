@@ -47,6 +47,24 @@ export const SHARED: Record<string, Doc> = {
     type: "string"
   },
   placeholder: { description: "Texto de apoio enquanto o campo está vazio.", type: "string" },
+  inputmode: {
+    description:
+      "O teclado que o celular mostra (`numeric`, `decimal`, `email`...); com `none`, nenhum. Copiado para o campo interno.",
+    type: "string"
+  },
+  enterkeyhint: {
+    description: "O que diz a tecla de confirmar do teclado do celular. Copiado para o campo interno.",
+    type: "enter | done | go | next | previous | search | send"
+  },
+  autocapitalize: {
+    description:
+      "Maiúscula automática do teclado do celular: `none` num nome de usuário ou num código com letras. Copiado para o campo interno.",
+    type: "none | off | sentences | on | words | characters"
+  },
+  autocorrect: {
+    description: "Correção automática do teclado do celular. Copiado para o campo interno.",
+    type: "on | off"
+  },
   helper: { description: "Dica abaixo do campo, ligada a ele por `aria-describedby`.", type: "string" },
   error: "Estado de erro (`aria-invalid`), sem mensagem.",
   "error-message": {
@@ -271,7 +289,6 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       'Em `type="password"`, botão de mostrar/ocultar a senha. O envio ou o `reset` do formulário a esconde de novo.',
     autocomplete: { description: "Espelhado no `<input>`.", type: "string" },
     autofocus: "Espelhado no `<input>` (só no parse inicial da página).",
-    inputmode: { description: "Espelhado no `<input>`.", type: "string" },
     maxlength: { description: "Espelhado no `<input>`.", type: "number" },
     minlength: { description: "Espelhado no `<input>`.", type: "number" },
     pattern: { description: "Espelhado no `<input>`.", type: "string" },
@@ -367,8 +384,9 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   "ark-otp-input": {
     length: { description: "Quantidade de caixas (até 24).", type: "number", default: "6" },
     rows: {
-      description: "Máximo de linhas em que as caixas se distribuem, para um código longo.",
-      type: "number",
+      description:
+        "Máximo de linhas em que as caixas se distribuem, para um código longo; com `auto`, uma linha, que só quebra onde elas não cabem.",
+      type: "number | auto",
       default: "1"
     },
     type: {
@@ -387,6 +405,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   },
   "ark-file-input": {
     accept: { description: "Tipos aceitos pelo seletor nativo (e pelo drop, com `strict-accept`).", type: "string" },
+    capture: {
+      description:
+        "O celular abre a câmera no lugar do seletor: a da frente (`user`) ou a de trás (`environment`). Pede um `accept` de imagem ou vídeo; no computador nada muda.",
+      type: "user | environment"
+    },
     "strict-accept": "Aplica `accept` também aos arquivos soltos na zona; os recusados saem em `ark-reject`.",
     "max-size": {
       description: "Tamanho máximo em bytes; acima dele o arquivo é recusado (`ark-reject`).",
@@ -438,6 +461,17 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
         "Com `input`, um texto recusado fica no campo, em erro e com a mensagem, até ser corrigido; o envio do formulário espera.",
       type: "boolean",
       default: "false"
+    },
+    "done-button": {
+      description:
+        'Com `input`, um botão no fim do popup com hora, que o fecha: nele escolher não fecha. Com `mode="date"` não aparece.',
+      type: "boolean",
+      default: "false"
+    },
+    inputmode: {
+      description:
+        "Com `input`, o teclado que o celular mostra no campo de texto; com `none`, nenhum: a data sai só do popup.",
+      type: "string"
     },
     name: "Nome do input oculto com o valor ISO.",
     autocomplete: { description: "Com `input`, espelhado no campo de texto.", type: "string" },
@@ -827,6 +861,20 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     "key-placeholder": { description: "Placeholder do campo de chave.", type: "string" },
     "value-placeholder": { description: "Placeholder do campo de valor.", type: "string" },
     "description-placeholder": { description: "Placeholder do campo de descrição.", type: "string" },
+    "stack-rows": {
+      description: "Numa lista estreita os campos de cada linha ficam um embaixo do outro, em vez de encolher.",
+      type: "boolean",
+      default: "false"
+    },
+    autocapitalize: {
+      description:
+        "Maiúscula automática do teclado do celular nos campos de chave e de valor e no modo em massa: `none` para o nome de uma variável.",
+      type: "none | off | sentences | on | words | characters"
+    },
+    autocorrect: {
+      description: "Correção automática do teclado do celular nos campos de chave e de valor e no modo em massa.",
+      type: "on | off"
+    },
     readonly: "Só leitura: sem editar, adicionar ou apagar."
   },
   "ark-split-pane": {

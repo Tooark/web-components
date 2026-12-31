@@ -11,6 +11,8 @@ export type ArkFileInputProps = ArkDomProps<
   ArkFileInputStyleOptions & {
     /** Tipos aceitos pelo seletor nativo (accept). */
     accept?: string;
+    /** O celular abre a câmera direto, a da frente ("user") ou a de trás ("environment"), no lugar do seletor. */
+    capture?: "user" | "environment";
     /** Aceita vários arquivos; sem ele o drop fica com o primeiro. */
     multiple?: boolean;
     /** Escolhe uma pasta inteira: o seletor abre em modo pasta e a zona lê as pastas soltas. Padrão: desligado. */

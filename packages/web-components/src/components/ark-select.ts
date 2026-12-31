@@ -285,27 +285,27 @@ export class ArkSelect extends HTMLElementBase {
     // Altura do campo pelo token --ark-size-* (min-height), igual ao ark-input; o padding direito reserva o chevron.
     const sizes: Record<ArkSize, { field: string; label: string; chevron: string }> = {
       xs: {
-        field: "ark:min-h-(--ark-size-xs) ark:py-0.5 ark:pr-7 ark:pl-2 ark:text-xs",
+        field: "ark:min-h-(--ark-size-xs) ark:py-0.5 ark:pr-7 ark:pl-2 ark:field-text-xs",
         label: "ark:text-2xs",
         chevron: "ark:h-3.5 ark:w-3.5"
       },
       sm: {
-        field: "ark:min-h-(--ark-size-sm) ark:py-1 ark:pr-8 ark:pl-2.5 ark:text-xs",
+        field: "ark:min-h-(--ark-size-sm) ark:py-1 ark:pr-8 ark:pl-2.5 ark:field-text-xs",
         label: "ark:text-2xs",
         chevron: "ark:h-3.5 ark:w-3.5"
       },
       md: {
-        field: "ark:min-h-(--ark-size-md) ark:py-1.5 ark:pr-9 ark:pl-3 ark:text-sm",
+        field: "ark:min-h-(--ark-size-md) ark:py-1.5 ark:pr-9 ark:pl-3 ark:field-text-sm",
         label: "ark:text-xs",
         chevron: "ark:h-4 ark:w-4"
       },
       lg: {
-        field: "ark:min-h-(--ark-size-lg) ark:py-2 ark:pr-10 ark:pl-4 ark:text-base",
+        field: "ark:min-h-(--ark-size-lg) ark:py-2 ark:pr-10 ark:pl-4 ark:field-text-base",
         label: "ark:text-sm",
         chevron: "ark:h-4 ark:w-4"
       },
       xl: {
-        field: "ark:min-h-(--ark-size-xl) ark:py-2.5 ark:pr-12 ark:pl-5 ark:text-lg",
+        field: "ark:min-h-(--ark-size-xl) ark:py-2.5 ark:pr-12 ark:pl-5 ark:field-text-lg",
         label: "ark:text-base",
         chevron: "ark:h-5 ark:w-5"
       }

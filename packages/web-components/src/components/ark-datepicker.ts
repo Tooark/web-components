@@ -10,11 +10,13 @@ import {
   resolveLocale
 } from "@tooark/core";
 import type { ArkElementClass } from "../register-elements";
+import { ArkButton } from "./ark-button";
 import { ArkCalendar } from "./ark-calendar";
 import { ArkClock } from "./ark-clock";
 import { ArkInput } from "./ark-input";
 import { formatISODate, parseLocalDate, parseLocalDateTime } from "./date-utils";
 import { HTMLElementBase } from "./html-element-base";
+import { KEYBOARD_ATTRS, mirrorAttrs } from "./input-attrs";
 import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
@@ -76,12 +78,13 @@ let arkDatepickerSeq = 0;
  *   partir da origem. Os atributos de campo (`label`, `helper`, `error`,
  *   `error-message`, `required`, `readonly`, `size`, `rounded`,
  *   `autocomplete`, `aria-label`) vão ao ark-input; `full-width` estica o
- *   campo à largura do contêiner.
+ *   campo à largura do contêiner. `done-button` põe no fim do popup com hora
+ *   um botão que o fecha.
  */
 export class ArkDatepicker extends HTMLElementBase {
   static readonly tagName = "ark-datepicker";
   /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
-  static readonly dependencies: readonly ArkElementClass[] = [ArkInput, ArkCalendar, ArkClock];
+  static readonly dependencies: readonly ArkElementClass[] = [ArkInput, ArkCalendar, ArkClock, ArkButton];
 
   private calendarEl: ArkCalendar | null = null;
   private clockEl: ArkClock | null = null;
@@ -93,6 +96,8 @@ export class ArkDatepicker extends HTMLElementBase {
   private readonly popupId = `ark-datepicker-${++arkDatepickerSeq}-popup`;
   /** Calendário e/ou relógio: inline no host ou dentro do popup. */
   private panelEl: HTMLDivElement | null = null;
+  /** Botão que fecha o popup (`done-button`), numa barra própria. */
+  private doneEl: ArkButton | null = null;
   /** Para de reposicionar o popup em scroll/resize; só existe enquanto aberto. */
   private disposePosition: (() => void) | null = null;
   private hiddenInputEl: HTMLInputElement | null = null;
@@ -128,6 +133,8 @@ export class ArkDatepicker extends HTMLElementBase {
       "hours-format",
       "full-width",
       "keep-invalid",
+      "done-button",
+      ...KEYBOARD_ATTRS,
       ...FIELD_ATTRS
     ];
   }
@@ -224,6 +231,15 @@ export class ArkDatepicker extends HTMLElementBase {
 
   set keepInvalid(value: boolean | string | null | undefined) {
     this.toggleAttribute("keep-invalid", coerceBooleanAttr(value));
+  }
+
+  /** Botão "Concluir" no popup com hora, em que escolher não fecha. Padrão: desligado. */
+  get doneButton(): boolean {
+    return this.hasAttribute("done-button");
+  }
+
+  set doneButton(value: boolean | string | null | undefined) {
+    this.toggleAttribute("done-button", coerceBooleanAttr(value));
   }
 
   private hasRendered(): boolean {
@@ -429,6 +445,7 @@ export class ArkDatepicker extends HTMLElementBase {
     this.toggleEl = null;
     this.popupEl = null;
     this.panelEl = null;
+    this.doneEl = null;
     this.hiddenInputEl = null;
     this.writtenText = "";
     this.rejected = null;
@@ -604,6 +621,7 @@ export class ArkDatepicker extends HTMLElementBase {
       }
       if (this.toggleEl) applyTestHooks(this, "datepicker", this.toggleEl, "toggle");
       if (this.popupEl) applyTestHooks(this, "datepicker", this.popupEl, "popup");
+      if (this.doneEl) applyTestHooks(this, "datepicker", this.doneEl, "done");
     }
   }
 
@@ -624,6 +642,36 @@ export class ArkDatepicker extends HTMLElementBase {
       }
     }
     this.syncingChild = false;
+  }
+
+  // Com hora, escolher não fecha o popup, e num celular os cartões tomam quase a tela toda, sem sobrar onde tocar fora.
+  // O botão vem depois deles, na largura toda, e a barra o prende embaixo enquanto os cartões rolam: 4 px abaixo da
+  // folga do popup, para nada aparecer entre os dois. O `scroll-padding` tira de trás dele o que recebe o foco. Só com
+  // a data não há botão: escolher o dia já fecha.
+  private syncDone(label: string): void {
+    const popup = this.popupEl;
+    if (!popup) return;
+    const active = this.doneButton && this.hasTimePanel();
+    popup.classList.toggle("ark:scroll-pb-18", active);
+    if (!active) {
+      this.doneEl?.parentElement?.remove();
+      this.doneEl = null;
+      return;
+    }
+    if (!this.doneEl) {
+      const bar = document.createElement("div");
+      bar.className = "ark:pointer-events-auto ark:sticky ark:-bottom-1 ark:mt-3 ark:flex";
+      const button = document.createElement("ark-button") as ArkButton;
+      button.className = "ark:grow";
+      button.addEventListener("click", () => this.closePopup(true));
+      bar.appendChild(button);
+      popup.appendChild(bar);
+      this.doneEl = button;
+      this.applyHooks();
+    }
+    this.forwardAttr(this.doneEl, "intent");
+    this.forwardAttr(this.doneEl, "size");
+    if (this.doneEl.textContent !== label) this.doneEl.textContent = label;
   }
 
   /** Sincroniza aparência/estado do campo com os atributos atuais. */
@@ -649,6 +697,7 @@ export class ArkDatepicker extends HTMLElementBase {
     this.forwardAttr(this.inputComp, "theme");
     for (const name of FIELD_ATTRS) if (name !== "error-message") this.forwardAttr(this.inputComp, name);
     this.syncErrorMessage();
+    mirrorAttrs(this, this.inputComp, KEYBOARD_ATTRS);
     this.inputComp.setAttribute("placeholder", this.getAttribute("placeholder") || this.formatHint());
     if (disabled) {
       this.inputComp.setAttribute("disabled", "");
@@ -682,6 +731,7 @@ export class ArkDatepicker extends HTMLElementBase {
       "aria-label",
       mode === "date" ? loc.chooseDate : mode === "time" ? loc.chooseTime : loc.chooseDateTime
     );
+    this.syncDone(loc.done);
     const field = this.inputComp.inputElement;
     field?.setAttribute("aria-haspopup", "dialog");
     // O placeholder some na primeira tecla, e só ele dizia o formato. Com dica ou mensagem do app (`aria-describedby`), a

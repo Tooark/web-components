@@ -11,6 +11,7 @@ import { ensureTooarkElementsRegistered } from "./register";
   <ark-file-input
     [attr.testid]="testid"
     [attr.accept]="accept"
+    [attr.capture]="capture"
     [attr.multiple]="multiple ? '' : null"
     [attr.directory]="directory ? '' : null"
     [attr.label]="label"
@@ -48,6 +49,8 @@ export class ArkFileInputComponent {
   @Input() testid: string | undefined;
   /** Tipos aceitos pelo seletor nativo (accept). */
   @Input() accept: string | undefined;
+  /** O celular abre a câmera direto, a da frente ("user") ou a de trás ("environment"), no lugar do seletor. */
+  @Input() capture: "user" | "environment" | undefined;
   /** Aceita vários arquivos; sem ele o drop fica com o primeiro. */
   @Input() multiple = false;
   /** Escolhe uma pasta inteira: o seletor abre em modo pasta e a zona lê as pastas soltas. */

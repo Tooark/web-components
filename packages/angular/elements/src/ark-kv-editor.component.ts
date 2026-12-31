@@ -13,7 +13,15 @@ import {
   type SimpleChanges,
   ViewChild
 } from "@angular/core";
-import type { ArkKvBulkFormat, ArkKvRow, ArkKvValueField, ArkLang, ArkSize, ArkTheme } from "@tooark/core";
+import type {
+  ArkAutocapitalize,
+  ArkKvBulkFormat,
+  ArkKvRow,
+  ArkKvValueField,
+  ArkLang,
+  ArkSize,
+  ArkTheme
+} from "@tooark/core";
 import { ArkKvEditor as ArkKvEditorElement } from "@tooark/web-components";
 import { ensureTooarkElementsRegistered } from "./register";
 
@@ -33,6 +41,9 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.key-placeholder]="keyPlaceholder"
     [attr.value-placeholder]="valuePlaceholder"
     [attr.description-placeholder]="descriptionPlaceholder"
+    [attr.autocapitalize]="autocapitalize"
+    [attr.autocorrect]="autocorrect"
+    [attr.stack-rows]="stackRows ? '' : null"
     [attr.readonly]="readonly ? '' : null"
     [attr.size]="size"
     [attr.theme]="theme"
@@ -70,6 +81,11 @@ export class ArkKvEditorComponent implements AfterViewInit, OnChanges, OnDestroy
   @Input() keyPlaceholder: string | undefined;
   @Input() valuePlaceholder: string | undefined;
   @Input() descriptionPlaceholder: string | undefined;
+  /** Maiúscula e correção automáticas do teclado nos campos de chave e valor. */
+  @Input() autocapitalize: ArkAutocapitalize | undefined;
+  @Input() autocorrect: "on" | "off" | undefined;
+  /** Numa lista estreita os campos de cada linha se empilham, em vez de encolher. */
+  @Input() stackRows = false;
   @Input() readonly = false;
   /** Cria a célula de valor de cada linha no lugar do ark-input; linhas secretas mantêm o campo de senha. */
   @Input() valueField: ArkKvValueField | undefined;

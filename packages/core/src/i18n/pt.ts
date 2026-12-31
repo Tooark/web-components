@@ -36,6 +36,7 @@ export const pt: ArkLocale = {
   chooseDate: "Escolher data",
   chooseTime: "Escolher hora",
   chooseDateTime: "Escolher data e hora",
+  done: "Concluir",
   expectedFormat: "Formato: {format}",
   invalidDate: "Data inválida. Use {format}",
   invalidTime: "Hora inválida. Use {format}",

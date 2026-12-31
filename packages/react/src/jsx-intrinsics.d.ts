@@ -2,6 +2,7 @@ import type {
   ArkAccordionVariant,
   ArkAlertLive,
   ArkAlertVariant,
+  ArkAutocapitalize,
   ArkAvatarShape,
   ArkAvatarVariant,
   ArkBadgeSize,
@@ -20,6 +21,7 @@ import type {
   ArkDialogSize,
   ArkDrawerMode,
   ArkDrawerSide,
+  ArkEnterKeyHint,
   ArkHeadingLevel,
   ArkInputType,
   ArkIntent,
@@ -351,8 +353,13 @@ interface ArkIntrinsicElements {
     size?: ArkSize;
     rounded?: ArkRounded;
     autocomplete?: string;
+    inputmode?: string;
+    enterkeyhint?: ArkEnterKeyHint;
+    autocapitalize?: ArkAutocapitalize;
+    autocorrect?: "on" | "off";
     "full-width"?: boolean;
     "keep-invalid"?: boolean;
+    "done-button"?: boolean;
   };
   "ark-dialog": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
@@ -385,6 +392,9 @@ interface ArkIntrinsicElements {
     "key-placeholder"?: string;
     "value-placeholder"?: string;
     "description-placeholder"?: string;
+    autocapitalize?: ArkAutocapitalize;
+    autocorrect?: "on" | "off";
+    "stack-rows"?: boolean;
     readonly?: boolean;
     size?: ArkSize;
     theme?: ArkTheme;
@@ -565,6 +575,10 @@ interface ArkIntrinsicElements {
     mode?: ArkComboboxMode;
     loading?: boolean;
     clearable?: boolean;
+    inputmode?: string;
+    enterkeyhint?: ArkEnterKeyHint;
+    autocapitalize?: ArkAutocapitalize;
+    autocorrect?: "on" | "off";
     size?: ArkSize;
     intent?: ArkIntent;
     theme?: ArkTheme;
@@ -686,6 +700,7 @@ interface ArkIntrinsicElements {
   "ark-file-input": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
     accept?: string;
+    capture?: "user" | "environment";
     multiple?: boolean;
     directory?: boolean;
     label?: string;
@@ -728,6 +743,9 @@ interface ArkIntrinsicElements {
     autocomplete?: string;
     autofocus?: boolean;
     inputmode?: string;
+    enterkeyhint?: ArkEnterKeyHint;
+    autocapitalize?: ArkAutocapitalize;
+    autocorrect?: "on" | "off";
     list?: string;
     maxlength?: number | string;
     minlength?: number | string;
@@ -858,6 +876,10 @@ interface ArkIntrinsicElements {
     name?: string;
     rows?: number | string;
     "max-rows"?: number | string;
+    inputmode?: string;
+    enterkeyhint?: ArkEnterKeyHint;
+    autocapitalize?: ArkAutocapitalize;
+    autocorrect?: "on" | "off";
     autosize?: boolean;
     monospace?: boolean;
     resize?: ArkTextareaResize;

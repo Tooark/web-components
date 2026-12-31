@@ -16,8 +16,8 @@ export const ArkOtpInput = defineComponent({
     value: { type: String, default: undefined },
     /** Quantidade de caracteres. Padrão: 6. */
     length: { type: Number, default: undefined },
-    /** Máximo de linhas em que as caixas se distribuem. Padrão: 1. */
-    rows: { type: Number, default: undefined },
+    /** Máximo de linhas em que as caixas se distribuem; "auto" quebra só onde não cabem. Padrão: 1. */
+    rows: { type: [Number, String] as PropType<number | "auto">, default: undefined },
     type: { type: String as PropType<ArkOtpType>, default: undefined },
     /** Rótulo visível do campo. */
     label: { type: String, default: undefined },

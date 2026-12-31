@@ -1,4 +1,4 @@
-import type { ArkKvEditorStyleOptions, ArkKvRow, ArkKvValueField } from "@tooark/core";
+import type { ArkCorrectionOptions, ArkKvEditorStyleOptions, ArkKvRow, ArkKvValueField } from "@tooark/core";
 import { ArkKvEditor as ArkKvEditorElement } from "@tooark/web-components";
 import type React from "react";
 import { forwardRef, useEffect } from "react";
@@ -33,7 +33,7 @@ export type ArkKvEditorProps = ArkDomProps<
     onChange?: (event: CustomEvent<{ rows: ArkKvRow[] }>) => void;
     onAdd?: (event: CustomEvent<{ id: string }>) => void;
     onDelete?: (event: CustomEvent<{ id: string }>) => void;
-  }
+  } & ArkCorrectionOptions
 >;
 
 export const ArkKvEditor = forwardRef<ArkKvEditorElement, ArkKvEditorProps>(
@@ -50,6 +50,7 @@ export const ArkKvEditor = forwardRef<ArkKvEditorElement, ArkKvEditorProps>(
       valuePlaceholder,
       descriptionPlaceholder,
       readonly,
+      stackRows,
       valueField,
       localeJson,
       onChange,
@@ -108,6 +109,7 @@ export const ArkKvEditor = forwardRef<ArkKvEditorElement, ArkKvEditorProps>(
       "value-placeholder": valuePlaceholder,
       "description-placeholder": descriptionPlaceholder,
       readonly: readonly ? "" : undefined,
+      "stack-rows": stackRows ? "" : undefined,
       "locale-json": localeJson
     };
 

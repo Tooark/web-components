@@ -11,6 +11,8 @@ export const ArkFileInput = defineComponent({
     /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
     testid: { type: String, default: undefined },
     accept: { type: String, default: undefined },
+    /** O celular abre a câmera direto, a da frente ("user") ou a de trás ("environment"), no lugar do seletor. */
+    capture: { type: String as PropType<"user" | "environment">, default: undefined },
     multiple: { type: Boolean, default: false },
     /** Escolhe uma pasta inteira: o seletor abre em modo pasta e a zona lê as pastas soltas. */
     directory: { type: Boolean, default: false },
@@ -41,6 +43,7 @@ export const ArkFileInput = defineComponent({
         ...attrs,
         testid: props.testid,
         accept: props.accept,
+        capture: props.capture,
         multiple: props.multiple ? "" : undefined,
         directory: props.directory ? "" : undefined,
         label: props.label,

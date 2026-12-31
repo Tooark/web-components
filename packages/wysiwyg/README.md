@@ -83,6 +83,16 @@ Pick the toolbar groups per instance with `toolbar` and, to enable images and vi
   }
   ```
 
+- On an iPhone: Safari zooms the page in when a field with letters under 16 px gets the focus. `--ark-field-font-min` sets the smallest letter of the text, the style select, the link field and every field of `@tooark/web-components`:
+
+  ```css
+  @media (pointer: coarse) {
+    :root {
+      --ark-field-font-min: 16px;
+    }
+  }
+  ```
+
 - Keyboard: in a list, Tab indents the item and Shift+Tab takes it out, and Tab at the start of the paragraph right after a list pulls it in. With nothing left to change, both move the focus, as in the rest of the text. WCAG 2.1.2 asks that a person be told how to leave a field that keeps Tab: if your text has lists, say it near the editor.
 
 ### `ark-wysiwyg-viewer`

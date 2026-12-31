@@ -1,6 +1,8 @@
 import type {
+  ArkAutocapitalize,
   ArkComboboxMode,
   ArkComboboxOption,
+  ArkEnterKeyHint,
   ArkIntent,
   ArkLang,
   ArkRounded,
@@ -31,6 +33,11 @@ export const ArkCombobox = defineComponent({
     loading: { type: Boolean, default: false },
     /** Botão que limpa a escolha. */
     clearable: { type: Boolean, default: false },
+    /** O que o teclado do celular obedece, copiado para o campo interno. */
+    inputmode: { type: String, default: undefined },
+    enterkeyhint: { type: String as PropType<ArkEnterKeyHint>, default: undefined },
+    autocapitalize: { type: String as PropType<ArkAutocapitalize>, default: undefined },
+    autocorrect: { type: String as PropType<"on" | "off">, default: undefined },
     size: { type: String as PropType<ArkSize>, default: undefined },
     intent: { type: String as PropType<ArkIntent>, default: undefined },
     theme: { type: String as PropType<ArkTheme>, default: undefined },
@@ -71,6 +78,10 @@ export const ArkCombobox = defineComponent({
           mode: props.mode,
           loading: props.loading ? "" : undefined,
           clearable: props.clearable ? "" : undefined,
+          inputmode: props.inputmode,
+          enterkeyhint: props.enterkeyhint,
+          autocapitalize: props.autocapitalize,
+          autocorrect: props.autocorrect,
           size: props.size,
           intent: props.intent,
           theme: props.theme,

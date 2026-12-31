@@ -1,5 +1,6 @@
 import type { ArkIntent, ArkRounded, ArkSize } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { KEYBOARD_ATTRS, mirrorAttrs } from "./input-attrs";
 import { normalizeIntent } from "./intent-colors";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
@@ -39,6 +40,7 @@ export class ArkTextarea extends HTMLElementBase {
       "name",
       "rows",
       "max-rows",
+      ...KEYBOARD_ATTRS,
       "autosize",
       "monospace",
       "resize",
@@ -179,6 +181,8 @@ export class ArkTextarea extends HTMLElementBase {
       }
     }
 
+    mirrorAttrs(this, this.textareaEl, KEYBOARD_ATTRS);
+
     this.autosizeByJs = autosize && !this.supportsFieldSizing();
     if (!this.autosizeByJs) this.textareaEl.style.removeProperty("height");
 
@@ -186,31 +190,31 @@ export class ArkTextarea extends HTMLElementBase {
     // o ark:py-* da mesma linha, em passos da escala de espaçamento, para a altura mínima do autosize com `rows`.
     const sizes: Record<ArkSize, { field: string; label: string; token: string; padY: number }> = {
       xs: {
-        field: "ark:min-h-(--ark-size-xs) ark:px-2 ark:py-0.5 ark:text-xs",
+        field: "ark:min-h-(--ark-size-xs) ark:px-2 ark:py-0.5 ark:field-text-xs",
         label: "ark:text-2xs",
         token: "--ark-size-xs",
         padY: 0.5
       },
       sm: {
-        field: "ark:min-h-(--ark-size-sm) ark:px-2.5 ark:py-1 ark:text-xs",
+        field: "ark:min-h-(--ark-size-sm) ark:px-2.5 ark:py-1 ark:field-text-xs",
         label: "ark:text-2xs",
         token: "--ark-size-sm",
         padY: 1
       },
       md: {
-        field: "ark:min-h-(--ark-size-md) ark:px-3 ark:py-1.5 ark:text-sm",
+        field: "ark:min-h-(--ark-size-md) ark:px-3 ark:py-1.5 ark:field-text-sm",
         label: "ark:text-xs",
         token: "--ark-size-md",
         padY: 1.5
       },
       lg: {
-        field: "ark:min-h-(--ark-size-lg) ark:px-4 ark:py-2 ark:text-base",
+        field: "ark:min-h-(--ark-size-lg) ark:px-4 ark:py-2 ark:field-text-base",
         label: "ark:text-sm",
         token: "--ark-size-lg",
         padY: 2
       },
       xl: {
-        field: "ark:min-h-(--ark-size-xl) ark:px-5 ark:py-2.5 ark:text-lg",
+        field: "ark:min-h-(--ark-size-xl) ark:px-5 ark:py-2.5 ark:field-text-lg",
         label: "ark:text-base",
         token: "--ark-size-xl",
         padY: 2.5

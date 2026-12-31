@@ -86,6 +86,16 @@ In React, Vue or Angular use the wrapper in the subpath of each package (`@tooar
   }
   ```
 
+- On an iPhone: Safari zooms the page in when a field with letters under 16 px gets the focus. `--ark-field-font-min` sets the smallest letter of the editor, its search panel and every field of `@tooark/web-components`:
+
+  ```css
+  @media (pointer: coarse) {
+    :root {
+      --ark-field-font-min: 16px;
+    }
+  }
+  ```
+
 ### Scoped variables
 
 Nothing changes until the app passes `variables` or sets `mark-unknown-variables`; `variableKeys` alone still only completes.

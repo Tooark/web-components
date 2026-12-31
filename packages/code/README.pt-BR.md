@@ -86,6 +86,16 @@ Em React, Vue ou Angular use o wrapper da subpath de cada pacote (`@tooark/react
   }
   ```
 
+- No iPhone: o Safari amplia a página quando um campo com letra menor que 16 px recebe o foco. `--ark-field-font-min` define a menor letra do editor, do painel de busca dele e de todos os campos do `@tooark/web-components`:
+
+  ```css
+  @media (pointer: coarse) {
+    :root {
+      --ark-field-font-min: 16px;
+    }
+  }
+  ```
+
 ### Variáveis com escopo
 
 Nada muda até o app passar `variables` ou ligar `mark-unknown-variables`; `variableKeys` sozinho continua só completando.

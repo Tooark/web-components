@@ -1,7 +1,9 @@
 import type {
+  ArkAutocapitalize,
   ArkCalendarEvent,
   ArkDatepickerInvalidDetail,
   ArkDatepickerLang,
+  ArkEnterKeyHint,
   ArkIntent,
   ArkRounded,
   ArkSize,
@@ -48,9 +50,16 @@ export const ArkDatepicker = defineComponent({
     size: { type: String as PropType<ArkSize>, default: undefined },
     rounded: { type: String as PropType<ArkRounded>, default: undefined },
     autocomplete: { type: String, default: undefined },
+    /** O que o teclado do celular obedece, copiado para o campo; `inputmode="none"` deixa só o popup. */
+    inputmode: { type: String, default: undefined },
+    enterkeyhint: { type: String as PropType<ArkEnterKeyHint>, default: undefined },
+    autocapitalize: { type: String as PropType<ArkAutocapitalize>, default: undefined },
+    autocorrect: { type: String as PropType<"on" | "off">, default: undefined },
     fullWidth: { type: Boolean, default: false },
     /** Um texto recusado fica no campo, em erro, até ser corrigido. */
-    keepInvalid: { type: Boolean, default: false }
+    keepInvalid: { type: Boolean, default: false },
+    /** Botão "Concluir" no fim do popup com hora, em que escolher não fecha. */
+    doneButton: { type: Boolean, default: false }
   },
   emits: ["ark-change", "ark-invalid"],
   setup(props, { attrs, emit }) {
@@ -112,8 +121,13 @@ export const ArkDatepicker = defineComponent({
         size: props.size,
         rounded: props.rounded,
         autocomplete: props.autocomplete,
+        inputmode: props.inputmode,
+        enterkeyhint: props.enterkeyhint,
+        autocapitalize: props.autocapitalize,
+        autocorrect: props.autocorrect,
         "full-width": props.fullWidth ? "" : undefined,
-        "keep-invalid": props.keepInvalid ? "" : undefined
+        "keep-invalid": props.keepInvalid ? "" : undefined,
+        "done-button": props.doneButton ? "" : undefined
       });
     };
   }

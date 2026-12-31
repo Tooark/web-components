@@ -36,6 +36,7 @@ export const en: ArkLocale = {
   chooseDate: "Choose date",
   chooseTime: "Choose time",
   chooseDateTime: "Choose date and time",
+  done: "Done",
   expectedFormat: "Format: {format}",
   invalidDate: "Invalid date. Use {format}",
   invalidTime: "Invalid time. Use {format}",

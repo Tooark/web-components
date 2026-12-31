@@ -1,4 +1,10 @@
-import type { ArkDatepickerInvalidDetail, ArkDatepickerLang, ArkDatepickerStyleOptions, ArkLocale } from "@tooark/core";
+import type {
+  ArkDatepickerInvalidDetail,
+  ArkDatepickerLang,
+  ArkDatepickerStyleOptions,
+  ArkKeyboardOptions,
+  ArkLocale
+} from "@tooark/core";
 import { ArkDatepicker as ArkDatepickerElement } from "@tooark/web-components";
 import type React from "react";
 import { forwardRef, useCallback, useEffect } from "react";
@@ -18,7 +24,7 @@ export type ArkDatepickerProps = ArkDomProps<
     /** Um texto digitado não virou valor: não é uma data no formato do campo, ou passa de `min` ou `max`. */
     onInvalid?: (detail: ArkDatepickerInvalidDetail) => void;
     className?: string;
-  }
+  } & ArkKeyboardOptions
 >;
 
 export const ArkDatepicker = forwardRef<ArkDatepickerElement, ArkDatepickerProps>(
@@ -53,6 +59,7 @@ export const ArkDatepicker = forwardRef<ArkDatepickerElement, ArkDatepickerProps
       readonly,
       fullWidth,
       keepInvalid,
+      doneButton,
       ...rest
     } = props;
     const [ref, setRef] = useForwardedRef<ArkDatepickerElement>(forwardedRef);
@@ -110,13 +117,14 @@ export const ArkDatepicker = forwardRef<ArkDatepickerElement, ArkDatepickerProps
       "event-display": eventDisplay,
       "step-minutes": stepMinutes !== undefined ? String(stepMinutes) : undefined,
       "hours-format": hoursFormat,
-      // label, helper, size, rounded e autocomplete seguem no rest com o mesmo nome do atributo.
+      // label, helper, size, rounded, autocomplete e os do teclado seguem no rest com o mesmo nome do atributo.
       error: error ? "" : undefined,
       "error-message": errorMessage,
       required: required ? "" : undefined,
       readonly: readonly ? "" : undefined,
       "full-width": fullWidth ? "" : undefined,
-      "keep-invalid": keepInvalid ? "" : undefined
+      "keep-invalid": keepInvalid ? "" : undefined,
+      "done-button": doneButton ? "" : undefined
     };
 
     return useArkHost("ark-datepicker", { ...attrs, ref: setRef });

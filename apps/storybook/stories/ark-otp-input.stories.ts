@@ -209,3 +209,70 @@ export const Rows = {
     await waitFor(() => expect(lines(otp)).toBe(2));
   }
 };
+
+// rows="auto": o número de linhas sai da largura. Numa tela de 320 px seis caixas grandes não cabem, e a última ficava
+// fora dela.
+export const RowsAuto = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`rows="auto"` deixa as caixas numa linha e só quebra em mais onde elas não cabem: o mesmo código sai em uma linha no desktop e em duas num celular estreito.'
+      }
+    }
+  },
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-6";
+    for (const width of ["296px", "560px"]) {
+      const column = document.createElement("div");
+      column.className = "grid gap-6";
+      column.style.width = width;
+      column.append(
+        createOtp({ rows: "auto", size: "lg", label: "Código do SMS" }),
+        createOtp({ length: "10", rows: "auto", label: "Código de recuperação" })
+      );
+      wrap.append(column);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const hosts = Array.from(canvasElement.querySelectorAll<ArkOtpInput>("ark-otp-input"));
+    const spans = (host: HTMLElement) =>
+      Array.from(host.querySelectorAll<HTMLElement>('[data-ark="otp-input-boxes"] > span'));
+    const lines = (host: HTMLElement) => {
+      const tops = spans(host).map((box) => Math.round(box.getBoundingClientRect().top));
+      return Array.from(new Set(tops), (top) => tops.filter((other) => other === top).length);
+    };
+    // Na coluna estreita quebram; na larga, uma linha só.
+    await expect(hosts.map(lines)).toEqual([[5, 1], [6, 4], [6], [10]]);
+
+    // O campo cobre todas as linhas, e a caixa ativa passa à segunda.
+    const [sms] = hosts;
+    const input = sms.querySelector("input") as HTMLInputElement;
+    const field = input.getBoundingClientRect();
+    await expect(field.right).toBeLessThanOrEqual((sms.parentElement as HTMLElement).getBoundingClientRect().right);
+    for (const box of spans(sms)) {
+      const { left, top, right, bottom } = box.getBoundingClientRect();
+      await expect(left).toBeGreaterThanOrEqual(field.left - 0.5);
+      await expect(top).toBeGreaterThanOrEqual(field.top - 0.5);
+      await expect(right).toBeLessThanOrEqual(field.right + 0.5);
+      await expect(bottom).toBeLessThanOrEqual(field.bottom + 0.5);
+    }
+    await userEvent.click(input);
+    await userEvent.keyboard("12345");
+    await expect(boxes(sms)).toEqual(["1", "2", "3", "4", "5", ""]);
+    await expect(spans(sms)[5]).toHaveClass("ark:ring-2");
+
+    // O teto de linhas de "auto" é o próprio código, e um número volta a valer como antes.
+    await expect(sms.rows).toBe(6);
+    sms.setAttribute("rows", "2");
+    await expect(lines(sms)).toEqual([3, 3]);
+    await expect(sms.rows).toBe(2);
+    sms.setAttribute("rows", "AUTO");
+    await expect(lines(sms)).toEqual([5, 1]);
+    sms.removeAttribute("rows");
+    await expect(lines(sms)).toEqual([6]);
+    await expect(sms.rows).toBe(1);
+  }
+};

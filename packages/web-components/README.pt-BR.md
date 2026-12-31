@@ -80,6 +80,8 @@ A folha de estilo não diminui com isso: é um arquivo só para todos os compone
 
 Declare o `color-scheme` da página para escolher o tema (`light`, `dark` ou `light dark` para seguir o sistema); `theme="light|dark"` num elemento força um lado, e `lang="en|pt|es"` nos elementos que mostram texto; uma tag com região (`pt-BR`, `es-419`) usa o idioma base. O `locale-json` troca os textos chave a chave por cima do idioma do `lang` (`lang="pt" locale-json='{"close":"Sair"}'`), e `lang="custom"` parte do inglês. Para definir o idioma uma vez para o app, chame `setArkLocale("pt-BR")` do `@tooark/core`: todo elemento sem `lang` próprio segue, inclusive os já montados.
 
+No iPhone, o Safari amplia a página quando um campo com letra menor que 16 px recebe o foco. Uma linha do seu CSS evita isso, `--ark-field-font-min: 16px` em `:root` dentro de `@media (pointer: coarse)`; ela está no README da raiz, com as outras opções para [campos no celular](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#campos-no-celular).
+
 Dois casos pedem uma linha no seu app, os dois no [README da raiz](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#tema-e-design-tokens): um reset global, ou a base do Tailwind v3, vai em `@layer base.app`, porque CSS fora de qualquer layer vence os componentes; e um build de produção com o Vite 8 só respeita o `theme` de um elemento com `css: { lightningcss: { exclude: Features.LightDark } }`.
 
 ---

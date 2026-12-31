@@ -1,9 +1,11 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, inject, Output } from "@angular/core";
 import type {
+  ArkAutocapitalize,
   ArkComboboxChangeDetail,
   ArkComboboxMode,
   ArkComboboxOption,
   ArkComboboxQueryDetail,
+  ArkEnterKeyHint,
   ArkIntent,
   ArkLang,
   ArkRounded,
@@ -29,6 +31,10 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.mode]="mode"
     [attr.loading]="loading ? '' : null"
     [attr.clearable]="clearable ? '' : null"
+    [attr.inputmode]="inputmode"
+    [attr.enterkeyhint]="enterkeyhint"
+    [attr.autocapitalize]="autocapitalize"
+    [attr.autocorrect]="autocorrect"
     [attr.size]="size"
     [attr.intent]="intent"
     [attr.theme]="theme"
@@ -72,6 +78,11 @@ export class ArkComboboxComponent {
   @Input() loading = false;
   /** Botão que limpa a escolha. */
   @Input() clearable = false;
+  /** O que o teclado do celular obedece, copiado para o campo interno. */
+  @Input() inputmode: string | undefined;
+  @Input() enterkeyhint: ArkEnterKeyHint | undefined;
+  @Input() autocapitalize: ArkAutocapitalize | undefined;
+  @Input() autocorrect: "on" | "off" | undefined;
   @Input() size: ArkSize | undefined;
   @Input() intent: ArkIntent | undefined;
   @Input() theme: ArkTheme | undefined;

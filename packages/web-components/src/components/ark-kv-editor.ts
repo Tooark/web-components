@@ -15,6 +15,7 @@ import { ArkInput } from "./ark-input";
 import { ArkSelect } from "./ark-select";
 import { ArkTextarea } from "./ark-textarea";
 import { HTMLElementBase } from "./html-element-base";
+import { CORRECTION_ATTRS, mirrorAttrs } from "./input-attrs";
 import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
@@ -114,7 +115,8 @@ type RowParts = {
  * adicionar e remover anunciam a contagem ao leitor de tela. A célula de
  * valor é um ark-input; a propriedade `valueField` troca pelo elemento que o
  * app criar (um campo com autocomplete de `{{variável}}`, por exemplo), exceto
- * nas linhas secretas, que mantêm o campo de senha.
+ * nas linhas secretas, que mantêm o campo de senha. Com `stack-rows`, numa
+ * lista estreita os campos de cada linha ficam um embaixo do outro.
  */
 export class ArkKvEditor extends HTMLElementBase {
   static readonly tagName = "ark-kv-editor";
@@ -152,6 +154,8 @@ export class ArkKvEditor extends HTMLElementBase {
       "types",
       "description",
       "secret",
+      "stack-rows",
+      ...CORRECTION_ATTRS,
       "key-placeholder",
       "value-placeholder",
       "description-placeholder",
@@ -275,6 +279,15 @@ export class ArkKvEditor extends HTMLElementBase {
 
   set secret(value: boolean | string | null | undefined) {
     this.toggleAttribute("secret", coerceBooleanAttr(value));
+  }
+
+  /** Numa lista estreita os campos de cada linha se empilham, em vez de encolher (atributo `stack-rows`). */
+  get stackRows(): boolean {
+    return this.hasAttribute("stack-rows");
+  }
+
+  set stackRows(value: boolean | string | null | undefined) {
+    this.toggleAttribute("stack-rows", coerceBooleanAttr(value));
   }
 
   /**
@@ -668,7 +681,21 @@ export class ArkKvEditor extends HTMLElementBase {
       td: "ark:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto_minmax(0,1fr)_auto]",
       std: "ark:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto_auto_minmax(0,1fr)_auto]"
     };
-    return grids[`${secret ? "s" : ""}${types ? "t" : ""}${description ? "d" : ""}`];
+    // Com `stack-rows`, a lista mais estreita que o limite de cada combinação (abaixo dele um campo ficaria com menos
+    // de 10rem) dá a cada campo a linha toda, ou a linha menos o botão que vem depois dele: as duas variáveis dizem ao
+    // components.css onde ele começa e termina. O cadeado e o de remover, sozinhos, dividem a linha do valor.
+    const stacked: Record<string, string> = {
+      "": "ark:@max-[28rem]:grid-cols-[auto_minmax(0,1fr)_auto] ark:@max-[28rem]:[--ark-kv-line:2/-1] ark:@max-[28rem]:[--ark-kv-cell:2]",
+      s: "ark:@max-[30rem]:grid-cols-[auto_minmax(0,1fr)_auto_auto] ark:@max-[30rem]:[--ark-kv-line:2/-1] ark:@max-[30rem]:[--ark-kv-cell:2]",
+      t: "ark:@max-[34rem]:grid-cols-[auto_minmax(0,1fr)_auto] ark:@max-[34rem]:[--ark-kv-line:2/-1] ark:@max-[34rem]:[--ark-kv-cell:2]",
+      d: "ark:@max-[38rem]:grid-cols-[auto_minmax(0,1fr)_auto] ark:@max-[38rem]:[--ark-kv-line:2/-1] ark:@max-[38rem]:[--ark-kv-cell:2]",
+      st: "ark:@max-[36rem]:grid-cols-[auto_minmax(0,1fr)_auto] ark:@max-[36rem]:[--ark-kv-line:2/-1] ark:@max-[36rem]:[--ark-kv-cell:2]",
+      sd: "ark:@max-[40rem]:grid-cols-[auto_minmax(0,1fr)_auto] ark:@max-[40rem]:[--ark-kv-line:2/-1] ark:@max-[40rem]:[--ark-kv-cell:2]",
+      td: "ark:@max-[44rem]:grid-cols-[auto_minmax(0,1fr)_auto] ark:@max-[44rem]:[--ark-kv-line:2/-1] ark:@max-[44rem]:[--ark-kv-cell:2]",
+      std: "ark:@max-[46rem]:grid-cols-[auto_minmax(0,1fr)_auto] ark:@max-[46rem]:[--ark-kv-line:2/-1] ark:@max-[46rem]:[--ark-kv-cell:2]"
+    };
+    const columns = `${secret ? "s" : ""}${types ? "t" : ""}${description ? "d" : ""}`;
+    return this.stackRows ? `${grids[columns]} ${stacked[columns]}` : grids[columns];
   }
 
   // Sincroniza cada linha do modelo com o seu nó, criando, atualizando e ordenando sem recriar o que existe.
@@ -747,7 +774,9 @@ export class ArkKvEditor extends HTMLElementBase {
 
       // Campo de valor: senha com o olho quando é segredo; senão o tipo efetivo (number, date...) ou texto. A célula
       // da fábrica decide o próprio tipo (recebe `type` no contexto).
+      mirrorAttrs(this, parts.key, CORRECTION_ATTRS);
       if (!this.customCells.has(parts.value)) {
+        mirrorAttrs(this, parts.value, CORRECTION_ATTRS);
         parts.value.setAttribute("type", isSecret ? "password" : (VALUE_INPUT_TYPES[rowType ?? ""] ?? "text"));
         parts.value.toggleAttribute("reveal", isSecret);
       }
@@ -853,7 +882,9 @@ export class ArkKvEditor extends HTMLElementBase {
 
     this.listEl.hidden = bulk;
     this.listEl.setAttribute("aria-label", locale.entries);
-    this.listEl.className = "ark:divide-y ark:divide-border";
+    this.listEl.className = this.stackRows
+      ? "ark:@container ark:divide-y ark:divide-border"
+      : "ark:divide-y ark:divide-border";
     if (!bulk) this.syncRows(size, locale);
 
     this.emptyEl.hidden = bulk || this.model.length > 0;
@@ -871,6 +902,7 @@ export class ArkKvEditor extends HTMLElementBase {
         : `${this.getAttribute("key-placeholder") || locale.entryKey}:${this.getAttribute("value-placeholder") || locale.entryValue}`
     );
     this.bulkEl.toggleAttribute("readonly", readonly);
+    mirrorAttrs(this, this.bulkEl, CORRECTION_ATTRS);
     for (const attr of ["theme", "lang", "locale-json"]) {
       const value = this.getAttribute(attr);
       if (value) {

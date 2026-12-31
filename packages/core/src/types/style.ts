@@ -351,6 +351,8 @@ export type ArkKvEditorStyleOptions = {
   testid?: string;
   /** Formato do modo em massa: "lines" (`chave:valor` por linha) ou "json" (array com todos os campos). Padrão: "lines". */
   bulkFormat?: ArkKvBulkFormat;
+  /** Numa lista estreita os campos de cada linha se empilham, em vez de encolher. Padrão: desligado. */
+  stackRows?: boolean;
   /** Tamanho dos controles compostos (checkbox, inputs, botões). Padrão: "md". */
   size?: ArkSize;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
@@ -883,6 +885,8 @@ export type ArkDatepickerStyleOptions = {
   rounded?: ArkRounded;
   /** Autocompletar do navegador no campo; só com input. */
   autocomplete?: string;
+  /** Botão "Concluir" no fim do popup com hora, em que escolher não fecha; só com input. Padrão: desligado. */
+  doneButton?: boolean;
   /** O campo ocupa a largura do contêiner; só com input. */
   fullWidth?: boolean;
   /**
@@ -954,6 +958,28 @@ export type ArkSchedulerStyleOptions = {
 /** Tipos de campo do ark-input; qualquer outro vira "text". */
 export type ArkInputType =
   "text" | "password" | "email" | "number" | "tel" | "url" | "search" | "date" | "time" | "datetime-local";
+
+/** Maiúscula automática do teclado do celular (atributo `autocapitalize`). */
+export type ArkAutocapitalize = "none" | "off" | "sentences" | "on" | "words" | "characters";
+
+/** O que a tecla de confirmar do teclado do celular diz (atributo `enterkeyhint`). */
+export type ArkEnterKeyHint = "enter" | "done" | "go" | "next" | "previous" | "search" | "send";
+
+/** Maiúscula e correção automáticas do teclado, copiadas para o campo interno. Sem elas vale o padrão do celular. */
+export type ArkCorrectionOptions = {
+  /** Maiúscula automática; "none" num nome de usuário ou num código com letras. */
+  autocapitalize?: ArkAutocapitalize;
+  /** Correção automática. */
+  autocorrect?: "on" | "off";
+};
+
+/** O que o teclado do celular obedece, copiado para o campo interno. */
+export type ArkKeyboardOptions = ArkCorrectionOptions & {
+  /** O teclado que aparece ("numeric", "decimal", "email"...); com "none", nenhum. */
+  inputmode?: string;
+  /** O que a tecla de confirmar diz. */
+  enterkeyhint?: ArkEnterKeyHint;
+};
 
 /** Props de estilo do ark-input. */
 export type ArkInputStyleOptions = {
@@ -1649,8 +1675,8 @@ export type ArkOtpInputStyleOptions = {
   testid?: string;
   /** Quantidade de caracteres (1 a 24). Padrão: 6. */
   length?: number;
-  /** Máximo de linhas em que as caixas se distribuem, para um código longo. Padrão: 1. */
-  rows?: number;
+  /** Máximo de linhas em que as caixas se distribuem; "auto" só quebra onde o código não cabe em uma. Padrão: 1. */
+  rows?: number | "auto";
   /** `alphanumeric` aceita letras também. Padrão: "numeric". */
   type?: ArkOtpType;
   /** Tamanho das caixas, pelo token de controle. Padrão: "md". */

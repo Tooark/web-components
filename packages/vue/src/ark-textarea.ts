@@ -1,4 +1,12 @@
-import type { ArkIntent, ArkRounded, ArkSize, ArkTextareaResize, ArkTheme } from "@tooark/core";
+import type {
+  ArkAutocapitalize,
+  ArkEnterKeyHint,
+  ArkIntent,
+  ArkRounded,
+  ArkSize,
+  ArkTextareaResize,
+  ArkTheme
+} from "@tooark/core";
 import { ArkTextarea as ArkTextareaElement } from "@tooark/web-components";
 import { defineComponent, h, type PropType } from "vue";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
@@ -31,6 +39,11 @@ export const ArkTextarea = defineComponent({
     required: { type: Boolean, default: false },
     readonly: { type: Boolean, default: false },
     autocomplete: { type: String, default: undefined },
+    /** O que o teclado do celular obedece, copiado para o campo interno. */
+    inputmode: { type: String, default: undefined },
+    enterkeyhint: { type: String as PropType<ArkEnterKeyHint>, default: undefined },
+    autocapitalize: { type: String as PropType<ArkAutocapitalize>, default: undefined },
+    autocorrect: { type: String as PropType<"on" | "off">, default: undefined },
     autofocus: { type: Boolean, default: false },
     maxlength: { type: Number, default: undefined },
     minlength: { type: Number, default: undefined },
@@ -66,6 +79,10 @@ export const ArkTextarea = defineComponent({
           required: props.required ? "" : undefined,
           readonly: props.readonly ? "" : undefined,
           autocomplete: props.autocomplete,
+          inputmode: props.inputmode,
+          enterkeyhint: props.enterkeyhint,
+          autocapitalize: props.autocapitalize,
+          autocorrect: props.autocorrect,
           autofocus: props.autofocus ? "" : undefined,
           maxlength: props.maxlength,
           minlength: props.minlength,
