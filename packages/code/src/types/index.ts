@@ -49,6 +49,66 @@ export type ArkCodeVariable = {
   value?: string;
 };
 
+/** Textos do editor: a busca, a dobra, a lista de sugestões e o que o leitor de tela ouve. */
+export type ArkCodeLabels = {
+  /** Campo da busca. */
+  find: string;
+  /** Campo do texto que entra no lugar. */
+  replaceWith: string;
+  /** Botão que vai à próxima ocorrência. */
+  findNext: string;
+  /** Botão que volta à ocorrência anterior. */
+  findPrevious: string;
+  /** Botão que seleciona todas as ocorrências. */
+  findAll: string;
+  /** Opção de diferenciar maiúsculas de minúsculas. */
+  matchCase: string;
+  /** Opção de buscar por expressão regular. */
+  regexp: string;
+  /** Opção de só achar palavras inteiras. */
+  wholeWord: string;
+  /** Botão que substitui a ocorrência atual. */
+  replace: string;
+  /** Botão que substitui todas. */
+  replaceAll: string;
+  /** Botão que fecha a busca. */
+  closeSearch: string;
+  /** Campo de ir para uma linha (Ctrl/Cmd+Alt+G). */
+  goToLine: string;
+  /** Botão desse campo. */
+  go: string;
+  /** Começo do aviso de cada ocorrência: "ocorrência atual. {texto} na linha 3." */
+  currentMatch: string;
+  /** O trecho antes do número da linha, no mesmo aviso. */
+  onLine: string;
+  /** Aviso depois de substituir uma; `{line}` é a linha. */
+  replacedOnLine: string;
+  /** Aviso depois de substituir todas; `{count}` é quantas. */
+  replacedCount: string;
+  /** Dica da seta de uma linha que se pode recolher. */
+  foldLine: string;
+  /** Dica da seta de uma linha recolhida. */
+  unfoldLine: string;
+  /** Começo do aviso ao recolher: "Linhas recolhidas 1 a 4." */
+  foldedLines: string;
+  /** Começo do aviso ao expandir. */
+  unfoldedLines: string;
+  /** O trecho entre a primeira e a última linha, nos dois avisos. */
+  foldedTo: string;
+  /** Nome do sinal que fica no lugar das linhas recolhidas. */
+  foldedCode: string;
+  /** Dica desse sinal, que expande ao clique. */
+  unfold: string;
+  /** Nome da lista de sugestões. */
+  completions: string;
+  /** Aviso depois de apagar o que estava selecionado. */
+  selectionDeleted: string;
+  /** Nome de um caractere que não aparece na tela. */
+  controlCharacter: string;
+  /** Como sair do editor enquanto o Tab recua; `{key}` é o atalho. */
+  tabHint: string;
+};
+
 /** Opções de `createCodeEditor`; cada uma tem um `set*` correspondente na instância. */
 export type ArkCodeEditorOptions = {
   /** Texto inicial. Padrão: "". */
@@ -66,6 +126,13 @@ export type ArkCodeEditorOptions = {
   placeholder?: string;
   /** Nome acessível do conteúdo editável (`aria-label`), para quem não tem um `<label>` visível. Padrão: nenhum. */
   label?: string;
+  /**
+   * Idioma dos textos do editor: `en`, `pt` ou `es`, com ou sem região (`pt-BR`). Padrão: o de `setArkLocale()`, que o
+   * editor acompanha; sem ele, inglês.
+   */
+  lang?: string | null;
+  /** Textos do app, trocados chave a chave por cima do idioma (objeto ou JSON). Padrão: nenhum. */
+  localeJson?: string | Partial<ArkCodeLabels> | null;
   /** Numeração das linhas na calha. Padrão: true. */
   lineNumbers?: boolean;
   /** Calha de dobra (fold) por bloco da linguagem. Padrão: true. */

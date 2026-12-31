@@ -16,6 +16,7 @@ export type {
   ArkCodeExtension,
   ArkCodeFormatter,
   ArkCodeIndentStyle,
+  ArkCodeLabels,
   ArkCodeLanguage,
   ArkCodeLineEnding,
   ArkCodeTheme,

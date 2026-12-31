@@ -57,9 +57,11 @@ import {
   type ArkIntent,
   type ArkSize,
   type ArkThemeSelected,
+  observeArkLocale,
   resolveColorScheme
 } from "@tooark/tokens";
 import { SYNTAX_TAGS } from "../highlight/tags";
+import { codePhrases } from "../i18n";
 import type {
   ArkCodeCompletion,
   ArkCodeCompletionSource,
@@ -67,6 +69,7 @@ import type {
   ArkCodeExtension,
   ArkCodeFormatter,
   ArkCodeIndentStyle,
+  ArkCodeLabels,
   ArkCodeLanguage,
   ArkCodeLineEnding,
   ArkCodeTheme,
@@ -91,6 +94,11 @@ export type ArkCodeEditorInstance = {
   setPlaceholder(text?: string): void;
   /** Troca o nome acessível do conteúdo editável; vazio remove. */
   setLabel(label?: string): void;
+  /**
+   * Troca o idioma dos textos e os textos do app; sem `lang` vale o de `setArkLocale()`. Uma busca já aberta muda na
+   * próxima abertura.
+   */
+  setLocale(lang?: string | null, localeJson?: string | Partial<ArkCodeLabels> | null): void;
   /** Liga/desliga a numeração das linhas. */
   setLineNumbers(on: boolean): void;
   /** Liga/desliga a calha de dobra. */
@@ -828,6 +836,7 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
   const readonly = new Compartment();
   const placeholder = new Compartment();
   const labelling = new Compartment();
+  const wording = new Compartment();
   const gutterNumbers = new Compartment();
   const gutterFold = new Compartment();
   const wrapping = new Compartment();
@@ -860,6 +869,8 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
   let tabIndentOn = options.tabIndent !== false;
   let tabHintOn = options.tabHint === true;
   let singleLine = options.singleLine === true;
+  let { lang, localeJson } = options;
+  let phrases = codePhrases(lang, localeJson);
 
   // Em `singleLine` calhas, linha ativa, recuo por Tab e busca ficam desligados, seja qual for a opção de cada um;
   // desligar o modo devolve o que as opções pedem.
@@ -878,6 +889,16 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
   const searchExtension = (): Extension => (singleLine ? [] : keymap.of(searchKeymap));
   const lineModeExtension = (): Extension =>
     singleLineExtensions(singleLine, () => options.onSubmit?.(toValue(view.state.doc)));
+
+  // Com a menor precedência: a frase que o app traduz em `extensions` continua valendo.
+  const phrasesExtension = (): Extension => Prec.lowest(EditorState.phrases.of(phrases));
+  const applyLocale = (): void => {
+    const next = codePhrases(lang, localeJson);
+    if (JSON.stringify(next) === JSON.stringify(phrases)) return;
+    phrases = next;
+    // As setas de dobra escrevem a dica uma vez, ao nascer: a calha é refeita com o idioma novo.
+    view.dispatch({ effects: [wording.reconfigure(phrasesExtension()), gutterFold.reconfigure(foldExtension())] });
+  };
 
   // Variáveis com escopo primeiro; as `variableKeys` que elas não cobrem entram só como completion.
   const variableEntries = (): VariableEntry[] => [
@@ -984,6 +1005,9 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
       readonly.of(readonlyExtensions()),
       placeholder.of(options.placeholder ? placeholderExtension(options.placeholder) : []),
       labelling.of(labelExtension(options.label)),
+      wording.of(phrasesExtension()),
+      // Para de observar junto com a view, que o app também pode destruir.
+      ViewPlugin.define(() => ({ destroy: observeArkLocale(applyLocale) })),
       wrapping.of(options.wrap ? EditorView.lineWrapping : []),
       indentation.of(indentExtensions(indentStyle, indentSize)),
       tabKey.of(tabExtension()),
@@ -1048,6 +1072,11 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
     setPlaceholder: (text) =>
       view.dispatch({ effects: placeholder.reconfigure(text ? placeholderExtension(text) : []) }),
     setLabel: (label) => view.dispatch({ effects: labelling.reconfigure(labelExtension(label)) }),
+    setLocale: (nextLang, nextJson) => {
+      lang = nextLang;
+      localeJson = nextJson;
+      applyLocale();
+    },
     setLineNumbers: (on) => {
       lineNumbersOn = on;
       view.dispatch({ effects: gutterNumbers.reconfigure(numbersExtension()) });

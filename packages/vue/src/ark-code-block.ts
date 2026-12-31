@@ -18,6 +18,10 @@ export const ArkCodeBlock = defineComponent({
     lineNumbers: { type: Boolean, default: false },
     /** Linhas destacadas, como "1,3-5". */
     highlightLines: { type: String, default: undefined },
+    /** Linhas acrescentadas, como "2,5-7". */
+    addedLines: { type: String, default: undefined },
+    /** Linhas removidas, como "1,3-4"; o botão de copiar as deixa de fora. */
+    removedLines: { type: String, default: undefined },
     wrap: { type: Boolean, default: false },
     /** Altura máxima antes de rolar (comprimento CSS). */
     maxHeight: { type: String, default: undefined },
@@ -50,6 +54,8 @@ export const ArkCodeBlock = defineComponent({
         filename: props.filename,
         "line-numbers": props.lineNumbers ? "" : undefined,
         "highlight-lines": props.highlightLines,
+        "added-lines": props.addedLines,
+        "removed-lines": props.removedLines,
         wrap: props.wrap ? "" : undefined,
         "max-height": props.maxHeight,
         copy: props.copy ? "" : undefined,

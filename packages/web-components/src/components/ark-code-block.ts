@@ -20,17 +20,35 @@ const TOKEN_CLASSES: Record<string, string> = {
   invalid: "ark:text-(--ark-syntax-invalid) ark:underline"
 };
 
-// Cada linha é um bloco (a quebra entre blocos vira a quebra de linha na cópia e na leitura); uma linha vazia mantém
-// a altura de uma linha. A destacada é um <mark>, sem o amarelo do navegador.
-const LINE = "ark:block ark:min-h-[1lh]";
-const LINE_MARKED = "ark:block ark:min-h-[1lh] ark:bg-primary-soft ark:text-inherit";
-// O navegador conta um tab a partir do início do texto da linha: a coluna dos números fica no recuo dela, e não no
-// texto, para o tab valer o mesmo com e sem os números.
-const LINE_NUMBERED = "ark:ps-(--ark-code-block-gutter)";
-const LINE_NUMBER =
-  "ark:-ms-(--ark-code-block-gutter) ark:inline-block ark:min-w-(--ark-code-block-gutter) ark:select-none ark:pe-[1rem] ark:text-end ark:text-fg-muted";
+/** O elemento de uma linha, que é também o que ela é: comum, destacada, acrescentada ou removida. */
+type LineKind = "span" | "mark" | "ins" | "del";
 
-/** Linhas de `highlight-lines`: números e faixas separados por vírgula ("1,3-5"); o resto é ignorado. */
+// Cada linha é um bloco (a quebra entre blocos vira a quebra de linha na cópia e na leitura); uma linha vazia mantém
+// a altura de uma linha. A destacada é um <mark>, a acrescentada um <ins> e a removida um <del>, sem o amarelo, o
+// sublinhado e o risco do navegador. As duas últimas são `relative` por causa do texto escondido que levam: posicionado
+// pela página, e não pela linha, ele não rolaria com o código e deixaria a página mais alta.
+const LINES: Record<LineKind, string> = {
+  span: "ark:block ark:min-h-[1lh]",
+  mark: "ark:block ark:min-h-[1lh] ark:bg-primary-soft ark:text-inherit",
+  ins: "ark:relative ark:block ark:min-h-[1lh] ark:bg-success-soft ark:no-underline",
+  del: "ark:relative ark:block ark:min-h-[1lh] ark:bg-danger-soft ark:no-underline"
+};
+// O navegador conta um tab a partir do início do texto da linha: a coluna dos números e dos sinais fica no recuo dela, e
+// não no texto, para o tab valer o mesmo com e sem eles.
+const LINE_WITH_GUTTER = "ark:ps-(--ark-code-block-gutter)";
+const GUTTER =
+  "ark:-ms-(--ark-code-block-gutter) ark:inline-block ark:min-w-(--ark-code-block-gutter) ark:select-none ark:pe-[1rem] ark:text-end";
+// Sobre o fundo de uma linha acrescentada ou removida, o cinza dos números não chega a 4,5:1.
+const GUTTER_COLORS: Record<LineKind, string> = {
+  span: "ark:text-fg-muted",
+  mark: "ark:text-fg-muted",
+  ins: "ark:text-success-soft-fg",
+  del: "ark:text-danger-soft-fg"
+};
+/** O sinal de cada linha; as outras guardam o lugar dele, vazio. */
+const SIGNS: Record<LineKind, string> = { span: "", mark: "", ins: "+", del: "-" };
+
+/** Linhas de `highlight-lines`, `added-lines` e `removed-lines`: números e faixas ("1,3-5"); o resto é ignorado. */
 function parseLines(value: string | null): Set<number> {
   const lines = new Set<number>();
   for (const part of (value ?? "").split(",")) {
@@ -42,6 +60,11 @@ function parseLines(value: string | null): Set<number> {
     for (let line = start; line <= Math.min(end, start + 10_000); line += 1) lines.add(line);
   }
   return lines;
+}
+
+/** O código em linhas, sem as quebras de cada sistema. */
+function splitLines(code: string): string[] {
+  return code.replace(/\r\n?/g, "\n").split("\n");
 }
 
 /** Os trechos do realçador que dá para desenhar: dentro do texto, com início antes do fim, em ordem e sem sobreposição. */
@@ -79,9 +102,11 @@ function report(error: unknown): void {
  * nunca HTML), em linhas próprias dentro de um `<pre>`. O realce é opcional e vem de fora: a propriedade JS
  * `highlight` recebe `(code, language)` e devolve trechos `{ from, to, type }` com os papéis dos tokens
  * `--ark-syntax-*` (`@tooark/code/highlight` monta um com os parsers do lezer); o bloco só desenha os trechos, com
- * `textContent`. Opt-in: `line-numbers`, `highlight-lines` ("1,3-5", em `<mark>`), `wrap`, `max-height`, `filename` e
- * `copy` (um `ark-copy-button` no cabeçalho). Com rolagem, o `<pre>` entra na ordem de Tab para o teclado rolar, com
- * nome para o leitor de tela: o `aria-label` do host, o `filename` ou "Código" no idioma do bloco.
+ * `textContent`. Opt-in: `line-numbers`, `highlight-lines` ("1,3-5", em `<mark>`), `added-lines` e `removed-lines` (na
+ * mesma notação, em `<ins>` e `<del>`, com o sinal na margem), `wrap`, `max-height`, `filename` e `copy` (um
+ * `ark-copy-button` no cabeçalho, que deixa de fora as linhas removidas). Com rolagem, o `<pre>` entra na ordem de Tab
+ * para o teclado rolar, com nome para o leitor de tela: o `aria-label` do host, o `filename` ou "Código" no idioma do
+ * bloco.
  */
 export class ArkCodeBlock extends HTMLElementBase {
   static readonly tagName = "ark-code-block";
@@ -109,6 +134,8 @@ export class ArkCodeBlock extends HTMLElementBase {
       "filename",
       "line-numbers",
       "highlight-lines",
+      "added-lines",
+      "removed-lines",
       "wrap",
       "max-height",
       "copy",
@@ -164,6 +191,24 @@ export class ArkCodeBlock extends HTMLElementBase {
 
   set highlightLines(value: string | null | undefined) {
     reflectAttr(this, "highlight-lines", value);
+  }
+
+  /** Linhas acrescentadas, como "2,5-7" (reflete o atributo `added-lines`). */
+  get addedLines(): string | null {
+    return this.getAttribute("added-lines");
+  }
+
+  set addedLines(value: string | null | undefined) {
+    reflectAttr(this, "added-lines", value);
+  }
+
+  /** Linhas removidas, como "1,3-4" (reflete o atributo `removed-lines`); o botão de copiar as deixa de fora. */
+  get removedLines(): string | null {
+    return this.getAttribute("removed-lines");
+  }
+
+  set removedLines(value: string | null | undefined) {
+    reflectAttr(this, "removed-lines", value);
   }
 
   /** Quebra as linhas longas em vez de rolar na horizontal. */
@@ -287,7 +332,7 @@ export class ArkCodeBlock extends HTMLElementBase {
         this.copyEl.className = "ark:ms-auto";
         this.headerEl.appendChild(this.copyEl);
       }
-      const code = this.code;
+      const code = this.copyText();
       if (this.copyEl.getAttribute("value") !== code) this.copyEl.setAttribute("value", code);
       for (const name of ["lang", "locale-json"]) {
         const value = this.getAttribute(name);
@@ -299,14 +344,39 @@ export class ArkCodeBlock extends HTMLElementBase {
     }
   }
 
+  /** O que cada linha é. Acrescentada vence removida, e as duas vencem a destacada: uma linha tem um sinal só. */
+  private lineKinds(lines: readonly string[]): LineKind[] {
+    const marked = parseLines(this.highlightLines);
+    const added = parseLines(this.addedLines);
+    const removed = parseLines(this.removedLines);
+    return lines.map((_, index) => {
+      const number = index + 1;
+      return added.has(number) ? "ins" : removed.has(number) ? "del" : marked.has(number) ? "mark" : "span";
+    });
+  }
+
+  /** O que o botão copia: o código de depois da mudança, sem as linhas removidas. */
+  private copyText(): string {
+    if (!this.removedLines) return this.code;
+    const lines = splitLines(this.code);
+    const kinds = this.lineKinds(lines);
+    return lines.filter((_, index) => kinds[index] !== "del").join("\n");
+  }
+
   private drawLines(): void {
     const codeEl = this.codeEl;
     if (!codeEl) return;
-    const code = this.code.replace(/\r\n?/g, "\n");
+    const lines = splitLines(this.code);
+    const code = lines.join("\n");
     const language = this.language;
     const numbers = this.lineNumbers;
-    const marked = parseLines(this.highlightLines);
-    let key = JSON.stringify([code, language, numbers, [...marked], this.getAttribute("testid")]);
+    const kinds = this.lineKinds(lines);
+    const signs = kinds.some((kind) => SIGNS[kind]);
+    const locale = signs
+      ? resolveLocale(this.getAttribute("lang"), this.getAttribute("locale-json") || undefined)
+      : undefined;
+    const notes: Partial<Record<LineKind, string>> = { ins: locale?.addedLine, del: locale?.removedLine };
+    let key = JSON.stringify([code, language, numbers, kinds, notes, this.getAttribute("testid")]);
     if (key === this.drawnKey) return;
 
     // O realce é só cor: a função do app que falha não esconde o texto. A assinatura vazia faz o próximo desenho tentar
@@ -319,23 +389,36 @@ export class ArkCodeBlock extends HTMLElementBase {
       report(error);
     }
     const ranges = drawableRanges(painted, code.length);
-    const lines = code.split("\n");
     const fragment = document.createDocumentFragment();
     let offset = 0;
     let next = 0;
     lines.forEach((text, index) => {
-      const number = index + 1;
-      const isMarked = marked.has(number);
-      const line = document.createElement(isMarked ? "mark" : "span");
-      line.className = isMarked ? LINE_MARKED : LINE;
-      line.setAttribute("data-ark-line", String(number));
-      if (numbers) {
-        line.className += ` ${LINE_NUMBERED}`;
+      const number = String(index + 1);
+      const kind = kinds[index];
+      const line = document.createElement(kind);
+      line.className = LINES[kind];
+      line.setAttribute("data-ark-line", number);
+      if (numbers || signs) {
+        line.className += ` ${LINE_WITH_GUTTER}`;
         const gutter = document.createElement("span");
         gutter.setAttribute("aria-hidden", "true");
-        gutter.className = LINE_NUMBER;
-        gutter.textContent = String(number);
+        gutter.className = `${GUTTER} ${GUTTER_COLORS[kind]}`;
+        gutter.textContent = numbers ? number : "";
+        if (signs) {
+          const sign = document.createElement("span");
+          sign.className = "ark:inline-block ark:w-[2ch]";
+          sign.textContent = SIGNS[kind];
+          gutter.appendChild(sign);
+        }
         line.appendChild(gutter);
+      }
+      // Nem todo leitor de tela diz que o trecho é um <ins> ou um <del>.
+      const note = notes[kind];
+      if (note) {
+        const spoken = document.createElement("span");
+        spoken.className = "ark:sr-only ark:select-none";
+        spoken.textContent = `${note}: `;
+        line.appendChild(spoken);
       }
       const end = offset + text.length;
       let pos = offset;
@@ -370,8 +453,10 @@ export class ArkCodeBlock extends HTMLElementBase {
     });
     codeEl.replaceChildren(fragment);
     this.drawnKey = key;
-    // A largura da calha acompanha o número de dígitos da última linha; o 1rem é o espaço até o código.
-    this.preEl?.style.setProperty("--ark-code-block-gutter", `calc(${String(lines.length).length}ch + 1rem)`);
+    // A largura da calha acompanha o número de dígitos da última linha, mais o lugar do sinal; o 1rem é o espaço até o
+    // código.
+    const columns = (numbers || !signs ? String(lines.length).length : 0) + (signs ? 2 : 0);
+    this.preEl?.style.setProperty("--ark-code-block-gutter", `calc(${columns}ch + 1rem)`);
   }
 
   // Com rolagem (horizontal sem `wrap`, ou vertical com `max-height`), o <pre> entra na ordem de Tab, para o teclado

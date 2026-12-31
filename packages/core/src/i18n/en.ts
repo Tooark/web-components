@@ -60,6 +60,8 @@ export const en: ArkLocale = {
   copy: "Copy",
   copied: "Copied",
   codeBlock: "Code",
+  addedLine: "Added line",
+  removedLine: "Removed line",
   noResults: "No results",
   resultCount: "Results: {count}",
   showOptions: "Show options",

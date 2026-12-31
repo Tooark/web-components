@@ -23,6 +23,8 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.filename]="filename"
     [attr.line-numbers]="lineNumbers ? '' : null"
     [attr.highlight-lines]="highlightLines"
+    [attr.added-lines]="addedLines"
+    [attr.removed-lines]="removedLines"
     [attr.wrap]="wrap ? '' : null"
     [attr.max-height]="maxHeight"
     [attr.copy]="copy ? '' : null"
@@ -52,6 +54,10 @@ export class ArkCodeBlockComponent implements OnChanges, AfterViewInit {
   @Input() lineNumbers = false;
   /** Linhas destacadas, como "1,3-5". */
   @Input() highlightLines: string | undefined;
+  /** Linhas acrescentadas, como "2,5-7". */
+  @Input() addedLines: string | undefined;
+  /** Linhas removidas, como "1,3-4"; o botão de copiar as deixa de fora. */
+  @Input() removedLines: string | undefined;
   @Input() wrap = false;
   /** Altura máxima antes de rolar (comprimento CSS). */
   @Input() maxHeight: string | undefined;

@@ -515,6 +515,7 @@ class SidePackagesHost {
     series: [{ type: "bar" as const, data: [1, 2] }]
   };
   code = "";
+  labels = { tabHint: "Esc e Tab saem" };
   doc: unknown = { type: "doc", content: [{ type: "paragraph" }] };
   clicks = 0;
 }
@@ -534,7 +535,7 @@ export const SidePackages = {
       imports: [ArkChartComponent, ArkCodeEditorComponent, ArkWysiwygEditorComponent],
       template: `
         <ark-chart-wrapper [option]="option" palette="tokens" height="160px" (chartClick)="clicks = clicks + 1"></ark-chart-wrapper>
-        <ark-code-editor-wrapper [value]="code" ariaLabel="Código" maxHeight="12rem" [lineNumbers]="false" (changed)="code = $event.detail.value"></ark-code-editor-wrapper>
+        <ark-code-editor-wrapper [value]="code" ariaLabel="Código" maxHeight="12rem" [lineNumbers]="false" lang="pt-BR" [localeJson]="labels" (changed)="code = $event.detail.value"></ark-code-editor-wrapper>
         <ark-wysiwyg-editor-wrapper [content]="doc" toolbar="none" ariaLabel="Notas" (changed)="doc = $event.detail"></ark-wysiwyg-editor-wrapper>`
     })(SidePackagesHost);
 
@@ -556,6 +557,8 @@ export const SidePackages = {
     };
     const code = canvasElement.querySelector("ark-code-editor") as HTMLElement;
     await expect(code).toHaveAttribute("max-height", "12rem");
+    await expect(code).toHaveAttribute("lang", "pt-BR");
+    await expect(await waitForElement(code, ".cm-content")).toHaveAccessibleDescription("Esc e Tab saem");
     await type(await waitForElement(code, ".cm-content"));
     await waitFor(() => expect(host.code).toBe("aXYb"));
     const editor = canvasElement.querySelector("ark-wysiwyg-editor") as HTMLElement;
@@ -2184,7 +2187,7 @@ export const CodeBlock = {
       standalone: true,
       imports: [ArkCodeBlockComponent],
       template: `
-        <ark-code-block-wrapper [code]="code" language="json" filename="a.json" [lineNumbers]="true" highlightLines="2" [copy]="true" [highlight]="highlight"></ark-code-block-wrapper>`
+        <ark-code-block-wrapper [code]="code" language="json" filename="a.json" [lineNumbers]="true" highlightLines="2" addedLines="3" removedLines="1" [copy]="true" [highlight]="highlight"></ark-code-block-wrapper>`
     })(CodeBlockHost);
 
     const { app, ref } = await mount(canvasElement, Host, errors);

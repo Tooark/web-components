@@ -523,6 +523,10 @@ export type ArkCodeBlockStyleOptions = {
   lineNumbers?: boolean;
   /** Linhas destacadas, como "1,3-5". */
   highlightLines?: string;
+  /** Linhas acrescentadas, como "2,5-7": fundo e sinal de mais. */
+  addedLines?: string;
+  /** Linhas removidas, como "1,3-4": fundo e sinal de menos; o botão de copiar as deixa de fora. */
+  removedLines?: string;
   /** Quebra as linhas longas em vez de rolar na horizontal. */
   wrap?: boolean;
   /** Altura máxima antes de rolar (comprimento CSS). */

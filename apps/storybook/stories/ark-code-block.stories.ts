@@ -1,7 +1,7 @@
 import { parser as javascript } from "@lezer/javascript";
 import { parser as json } from "@lezer/json";
 import { createCodeHighlighter, highlightCode } from "@tooark/code/highlight";
-import type { ArkCodeHighlighter, ArkCodeHighlightRange } from "@tooark/core";
+import { type ArkCodeHighlighter, type ArkCodeHighlightRange, setArkLocale } from "@tooark/core";
 import type { ArkCodeBlock } from "@tooark/web-components";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
@@ -158,6 +158,95 @@ export const LinesAndHighlight = {
     await expect(lines(el).map(lineText)).toEqual(["a", "b", "", "c"]);
     // Uma linha vazia ainda tem a altura de uma linha.
     await expect(lines(el)[2].getBoundingClientRect().height).toBeGreaterThan(8);
+  }
+};
+
+const CHANGE = `import { registerTooarkComponents } from "@tooark/web-components";
+import { setArkLocale } from "@tooark/core";
+
+registerTooarkComponents();
+document.querySelector("ark-calendar").lang = "pt-BR";
+setArkLocale("pt-BR");`;
+
+export const AddedAndRemovedLines = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`added-lines` e `removed-lines`, na notação do `highlight-lines`, mostram uma mudança: fundo verde ou vermelho e um sinal de mais ou de menos na margem, fora da seleção. O leitor de tela ouve "Linha acrescentada" ou "Linha removida" antes do código, no idioma do bloco, e o botão de copiar leva o código de depois, sem as linhas removidas.'
+      }
+    }
+  },
+  render: () =>
+    createBlock(
+      {
+        language: "typescript",
+        filename: "main.ts",
+        "line-numbers": "",
+        "added-lines": "2,6",
+        "removed-lines": "5",
+        copy: ""
+      },
+      CHANGE
+    ),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-code-block") as ArkCodeBlock;
+    await waitFor(() => expect(lines(el)).toHaveLength(6));
+    const tags = () => lines(el).map((line) => line.tagName);
+    const gutters = () => lines(el).map((line) => line.querySelector('[aria-hidden="true"]')?.textContent);
+    const copied = () => el.querySelector("ark-copy-button")?.getAttribute("value");
+    const source = CHANGE.split("\n");
+
+    // O elemento diz o que a linha é, e o sinal fica ao lado do número, fora da seleção e da árvore de acessibilidade.
+    await expect(tags()).toEqual(["SPAN", "INS", "SPAN", "SPAN", "DEL", "INS"]);
+    await expect(within(el).getAllByRole("insertion")).toHaveLength(2);
+    await expect(within(el).getAllByRole("deletion")).toHaveLength(1);
+    await expect(gutters()).toEqual(["1", "2+", "3", "4", "5-", "6+"]);
+    // Nem o sublinhado nem o risco do navegador, e o código na mesma coluna em todas as linhas.
+    await expect(lines(el).every((line) => getComputedStyle(line).textDecorationLine === "none")).toBe(true);
+    const columns = lines(el).map((line) =>
+      Math.round(line.querySelector('[aria-hidden="true"]')!.getBoundingClientRect().right)
+    );
+    await expect(new Set(columns).size).toBe(1);
+    await expect(copied()).toBe(source.filter((_, index) => index !== 4).join("\n"));
+
+    // O que o leitor de tela ouve segue o idioma do bloco e, sem ele, o do app.
+    await expect(lineText(lines(el)[4])).toBe(`Removed line: ${source[4]}`);
+    el.lang = "pt";
+    await expect(lineText(lines(el)[4])).toBe(`Linha removida: ${source[4]}`);
+    await expect(lineText(lines(el)[1])).toBe(`Linha acrescentada: ${source[1]}`);
+    el.removeAttribute("lang");
+    try {
+      setArkLocale("es");
+      await expect(lineText(lines(el)[5])).toBe(`Línea añadida: ${source[5]}`);
+    } finally {
+      setArkLocale(null);
+    }
+    const note = lines(el)[4].querySelector<HTMLElement>(":scope > span:not([aria-hidden])")!;
+    await expect(note.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    await expect(getComputedStyle(note).userSelect).toBe("none");
+
+    // Sem os números, só os sinais; e uma linha em duas listas tem um sinal só.
+    el.lineNumbers = false;
+    await expect(gutters()).toEqual(["", "+", "", "", "-", "+"]);
+    el.highlightLines = "1-2";
+    el.addedLines = "2,5";
+    await expect(tags()).toEqual(["MARK", "INS", "SPAN", "SPAN", "INS", "SPAN"]);
+    await expect(copied()).toBe(CHANGE);
+
+    // Sem as duas listas, o bloco de sempre.
+    el.addedLines = null;
+    el.removedLines = null;
+    await expect(tags()).toEqual(["MARK", "MARK", "SPAN", "SPAN", "SPAN", "SPAN"]);
+    await expect(el.querySelector('[data-ark-line] [aria-hidden="true"]')).toBeNull();
+
+    // O texto escondido rola com a linha dele: um bloco com altura máxima não deixa a página mais alta.
+    el.maxHeight = "6rem";
+    el.code = Array.from({ length: 200 }, (_, index) => `linha ${index + 1}`).join("\n");
+    const height = document.documentElement.scrollHeight;
+    el.addedLines = "1-200";
+    await expect(lines(el)[199].tagName).toBe("INS");
+    await expect(document.documentElement.scrollHeight).toBe(height);
   }
 };
 
@@ -423,8 +512,9 @@ export const HeaderAndCopy = {
   }
 };
 
-// Os papéis de sintaxe sobre o fundo do bloco e sobre o de uma linha destacada, nos dois temas: acima de 4,5:1. O tema
-// escuro fica sobre a própria `surface`, porque o `-soft` dele é translúcido.
+// Os papéis de sintaxe, os números e os sinais sobre o fundo do bloco e sobre o de uma linha destacada, acrescentada e
+// removida, nos dois temas: acima de 4,5:1. O tema escuro fica sobre a própria `surface`, porque o `-soft` dele é
+// translúcido.
 export const SyntaxContrast = {
   tags: ["!autodocs"],
   render: () => {
@@ -444,10 +534,15 @@ export const SyntaxContrast = {
       page.style.colorScheme = theme;
       page.style.background = "var(--ark-color-surface)";
       page.append(
-        createBlock({ theme, "highlight-lines": "2" }, `${code}\n${code}`, () => [
-          ...ranges,
-          ...ranges.map((range) => ({ ...range, from: range.from + code.length + 1, to: range.to + code.length + 1 }))
-        ])
+        createBlock(
+          { theme, "line-numbers": "", "highlight-lines": "2", "added-lines": "3", "removed-lines": "4" },
+          [code, code, code, code].join("\n"),
+          () =>
+            [0, 1, 2, 3].flatMap((line) => {
+              const start = line * (code.length + 1);
+              return ranges.map((range) => ({ ...range, from: range.from + start, to: range.to + start }));
+            })
+        )
       );
       wrap.append(page);
     }
@@ -455,11 +550,13 @@ export const SyntaxContrast = {
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const problems: string[] = [];
-    await waitFor(() => expect(canvasElement.querySelectorAll("[data-ark-line] span")).toHaveLength(32));
+    // Os 64 trechos, e em cada linha a calha, o lugar do sinal e, nas que mudaram, o texto escondido.
+    await waitFor(() => expect(canvasElement.querySelectorAll("[data-ark-line] span")).toHaveLength(84));
     for (const span of Array.from(canvasElement.querySelectorAll<HTMLElement>("[data-ark-line] span"))) {
       const ratio = textContrast(span);
-      const where = `${span.closest("ark-code-block")?.getAttribute("theme")} ${span.closest("mark") ? "destacada" : "normal"}`;
-      if (ratio < 4.5) problems.push(`${where} ${span.textContent}: ${ratio.toFixed(2)}`);
+      const theme = span.closest("ark-code-block")?.getAttribute("theme");
+      const line = span.closest("[data-ark-line]")?.localName;
+      if (ratio < 4.5) problems.push(`${theme} ${line} ${span.textContent}: ${ratio.toFixed(2)}`);
     }
     await expect(problems).toEqual([]);
   }

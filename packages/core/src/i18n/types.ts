@@ -90,6 +90,10 @@ export interface ArkLocale {
   copied: string;
   /** Nome da área que rola de um ark-code-block sem `aria-label` nem `filename`. */
   codeBlock: string;
+  /** O que o leitor de tela ouve antes de uma linha acrescentada do ark-code-block. */
+  addedLine: string;
+  /** O que o leitor de tela ouve antes de uma linha removida do ark-code-block. */
+  removedLine: string;
   /** Texto exibido quando uma busca não encontra nada. */
   noResults: string;
   /** Quantas opções a busca deixou (anunciado pelo ark-combobox); `{count}` dá lugar ao número. */
