@@ -401,7 +401,12 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   "ark-combobox": {
     options: {
       description:
-        "Opções como JSON (ou a propriedade JS `options`): `{ value, label, description?, disabled?, lang? }[]`.",
+        "Opções como JSON (ou a propriedade JS `options`): `{ value, label, description?, disabled?, invalid?, lang? }[]`.",
+      type: "JSON"
+    },
+    "known-options": {
+      description:
+        "Opções que o app conhece e a lista não traz: `{ value, label?, invalid? }[]`. Dão o rótulo a um `value` que veio de fora; com `invalid`, o campo recusa o envio e pede outra escolha.",
       type: "JSON"
     },
     value:
@@ -1062,6 +1067,8 @@ export const EVENTS: Record<string, Record<string, Doc>> = {
   },
   "ark-combobox": {
     change: "Escolha nova (`detail: { value, option }`).",
+    "ark-resolve":
+      "O `value` veio de fora e não tem opção conhecida (`detail: { value }`), uma vez por valor. O app responde em `known-options`.",
     "ark-query": "A cada tecla (`detail: { query }`)."
   },
   "ark-datepicker": {
@@ -1221,6 +1228,9 @@ export const PROPS: Record<string, Record<string, Doc>> = {
   },
   "ark-combobox": {
     options: "As opções como array (vence o atributo).",
+    knownOptions: "As opções fora da lista como array (vence o atributo `known-options`).",
+    selectionState:
+      "Situação da escolha (só leitura): `none`, `known`, `unknown` (sem opção conhecida ainda) ou `invalid`.",
     selectedOption: "A opção escolhida, ou `null`.",
     inputElement: "O campo de texto.",
     "focus()": "Foca o campo."

@@ -15,13 +15,15 @@ import { valueProp } from "./value-prop.js";
 export const ArkCombobox = defineComponent({
   name: "ArkCombobox",
   inheritAttrs: false,
-  emits: ["change", "ark-query"],
+  emits: ["change", "ark-query", "ark-resolve"],
   props: {
     /** Propagado como data-testid ao campo e sufixado nas partes internas. */
     testid: { type: String, default: undefined },
     label: { type: String, default: undefined },
     placeholder: { type: String, default: undefined },
     options: { type: Array as PropType<ArkComboboxOption[]>, default: undefined },
+    /** Opções que o app conhece e a lista não traz: dão o rótulo do `value`, ou dizem, com `invalid`, que ele não vale mais. */
+    knownOptions: { type: Array as PropType<ArkComboboxElement["knownOptions"]>, default: undefined },
     /** Valor da opção escolhida. */
     value: { type: String, default: undefined },
     name: { type: String, default: undefined },
@@ -55,6 +57,10 @@ export const ArkCombobox = defineComponent({
     };
     onMounted(() => elRef.value?.addEventListener("ark-query", queryHandler));
     onBeforeUnmount(() => elRef.value?.removeEventListener("ark-query", queryHandler));
+    // O `value` não tem opção conhecida, e o app responde em `knownOptions`.
+    const resolveHandler = (event: Event) => emit("ark-resolve", event as CustomEvent);
+    onMounted(() => elRef.value?.addEventListener("ark-resolve", resolveHandler));
+    onBeforeUnmount(() => elRef.value?.removeEventListener("ark-resolve", resolveHandler));
 
     return () =>
       h(
@@ -66,6 +72,7 @@ export const ArkCombobox = defineComponent({
           label: props.label,
           placeholder: props.placeholder,
           options: props.options ? JSON.stringify(props.options) : undefined,
+          "known-options": props.knownOptions ? JSON.stringify(props.knownOptions) : undefined,
           ...valueProp(props.value),
           name: props.name,
           mode: props.mode,

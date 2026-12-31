@@ -1,4 +1,12 @@
-import type { ArkComboboxOption, ArkIntent, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
+import type {
+  ArkComboboxKnownOption,
+  ArkComboboxOption,
+  ArkComboboxSelectionState,
+  ArkIntent,
+  ArkRounded,
+  ArkSize,
+  ArkTheme
+} from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
 import { textContrast } from "./contrast";
@@ -64,8 +72,10 @@ type StoryArgs = {
 type ComboboxEl = HTMLElement & {
   value: string;
   options: ArkComboboxOption[];
+  knownOptions: ArkComboboxKnownOption[];
   inputElement: HTMLInputElement;
   selectedOption: ArkComboboxOption | null;
+  selectionState: ArkComboboxSelectionState;
 };
 
 const PEOPLE: ArkComboboxOption[] = [
@@ -654,6 +664,344 @@ export const KeepsChoiceAcrossSearches = {
     await expect(el.selectedOption).toBeNull();
     el.options = [{ value: "desconhecido", label: "Chegou depois" }];
     await expect(input).toHaveValue("Chegou depois");
+  }
+};
+
+// --- A escolha que veio de fora ---
+
+const NAMELESS = "Há uma opção escolhida";
+const REFUSED = "Esta opção não está mais disponível. Escolha outra.";
+
+/** Um campo com busca no servidor e um `value` que o app gravou, sem lista. */
+function createChosen(args: { label: string; name: string; value: string; required?: boolean }): ComboboxEl {
+  const el = createCombobox({ ...args, placeholder: "Busque por nome", lang: "pt" });
+  el.setAttribute("mode", "server");
+  el.options = [];
+  return el;
+}
+
+/** Os valores por que o elemento pergunta ao app. */
+function questionsOf(el: HTMLElement): string[] {
+  const asked: string[] = [];
+  el.addEventListener("ark-resolve", (event) => asked.push((event as CustomEvent<{ value: string }>).detail.value));
+  return asked;
+}
+
+const pause = (ms = 30): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** O que a pessoa lê no campo: o texto, ou o aviso no lugar dele. */
+const reads = (el: ComboboxEl): string => el.inputElement.value || el.inputElement.placeholder;
+
+// Quatro situações, e em cada uma o texto do campo, o `value`, o formulário e a validação contam a mesma história. Não
+// estar na lista não quer dizer nada: quem diz que uma escolha não vale mais é o app, com `invalid`.
+export const SelectionStates = {
+  render: () => {
+    const form = document.createElement("form");
+    form.className = "grid justify-items-start gap-4";
+    const known = createChosen({ label: "Responsável", name: "known", value: "ana", required: true });
+    known.knownOptions = [{ value: "ana", label: "Ana Souza" }];
+    const unknown = createChosen({ label: "Revisor", name: "unknown", value: "7f3a-91", required: true });
+    const refused = createChosen({ label: "Aprovador", name: "invalid", value: "bruno", required: true });
+    refused.knownOptions = [{ value: "bruno", label: "Bruno Alves", invalid: true }];
+    const empty = createChosen({ label: "Cópia para", name: "none", value: "", required: true });
+    form.append(known, unknown, refused, empty);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const seen = Array.from(form.querySelectorAll<ComboboxEl>("ark-combobox")).map((el) => {
+      const { validity } = el.inputElement;
+      return {
+        state: el.selectionState,
+        reads: reads(el),
+        value: el.value,
+        sent: new FormData(form).get(el.getAttribute("name") ?? ""),
+        refuses: validity.customError ? "invalid" : validity.valueMissing ? "required" : "",
+        required: el.inputElement.required || el.inputElement.getAttribute("aria-required") === "true"
+      };
+    });
+    await expect(seen).toEqual([
+      { state: "known", reads: "Ana Souza", value: "ana", sent: "ana", refuses: "", required: true },
+      { state: "unknown", reads: NAMELESS, value: "7f3a-91", sent: "7f3a-91", refuses: "", required: true },
+      { state: "invalid", reads: "Bruno Alves", value: "bruno", sent: null, refuses: "invalid", required: true },
+      { state: "none", reads: "Busque por nome", value: "", sent: "", refuses: "required", required: true }
+    ]);
+    // O `value` cru não aparece em lugar nenhum: ele pode ser um código interno.
+    await expect(form.textContent).not.toContain("7f3a-91");
+  }
+};
+
+// O app só tem o código da pessoa. O elemento pergunta por ela uma vez, e até a resposta chegar não supõe nada: guarda o
+// `value`, envia, e nenhuma busca que não a traga muda isso. A resposta dá o rótulo sem pôr a opção na lista.
+export const AppAnswersWithTheOption = {
+  render: () => {
+    const form = document.createElement("form");
+    form.append(createChosen({ label: "Responsável", name: "dono", value: "joao", required: true }));
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const el = form.querySelector("ark-combobox") as ComboboxEl;
+    const input = el.inputElement;
+    const asked = questionsOf(el);
+    const changes: string[] = [];
+    el.addEventListener("change", () => changes.push(el.value));
+    await waitFor(() => expect(asked).toEqual(["joao"]));
+    const waiting = async (): Promise<void> => {
+      await expect([el.selectionState, reads(el), new FormData(form).get("dono")]).toEqual([
+        "unknown",
+        NAMELESS,
+        "joao"
+      ]);
+      await expect(form.checkValidity()).toBe(true);
+      await expect(input).toHaveAttribute("aria-required", "true");
+    };
+    await waiting();
+
+    // Duas buscas sem ela, e a desistência no fim de cada uma.
+    for (const [query, found] of [
+      ["ana", PEOPLE.slice(0, 1)],
+      ["xyz", []]
+    ] as const) {
+      await userEvent.click(input);
+      await userEvent.type(input, query);
+      el.options = [...found];
+      await userEvent.keyboard("{Escape}");
+      await waiting();
+    }
+    await pause();
+    await expect(asked).toEqual(["joao"]);
+
+    el.knownOptions = [{ value: "joao", label: "João Lima" }];
+    await expect([el.selectionState, input.value, el.selectedOption?.label]).toEqual([
+      "known",
+      "João Lima",
+      "João Lima"
+    ]);
+    await expect(input).toHaveAttribute("placeholder", "Busque por nome");
+    await expect(input.required).toBe(true);
+    await expect(input).not.toHaveAttribute("aria-required");
+    el.options = PEOPLE.slice(0, 1);
+    await userEvent.click(part(el, "toggle"));
+    await expect(optionNames(el)).toEqual(["Ana Souza"]);
+    await userEvent.keyboard("{Escape}");
+
+    // O rótulo fica guardado, também quando o app troca a resposta pela de outro registro. E um segundo valor
+    // desconhecido faz uma pergunta nova.
+    el.knownOptions = [];
+    await expect(input).toHaveValue("João Lima");
+    el.value = "carla";
+    await expect(reads(el)).toBe(NAMELESS);
+    await waitFor(() => expect(asked).toEqual(["joao", "carla"]));
+    el.value = "joao";
+    await expect(input).toHaveValue("João Lima");
+    await expect(changes).toEqual([]);
+  }
+};
+
+// O app respondeu que a escolha não vale mais. Ela continua à vista, em erro, e o formulário não a leva, nem quando se
+// envia sem validar. Outra escolha resolve na hora, sem o app desfazer nada.
+export const RefusedChoiceNeedsAnother = {
+  render: () => {
+    const form = document.createElement("form");
+    const el = createChosen({ label: "Aprovador", name: "aprovador", value: "bruno", required: true });
+    el.setAttribute("helper", "Quem libera a compra");
+    form.append(el);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const el = form.querySelector("ark-combobox") as ComboboxEl;
+    const input = el.inputElement;
+    const sent = () => new FormData(form).get("aprovador");
+    let submits = 0;
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      submits++;
+    });
+    const changes: unknown[] = [];
+    el.addEventListener("change", (event) => changes.push((event as CustomEvent<{ value: string }>).detail.value));
+
+    el.knownOptions = [{ value: "bruno", label: "Bruno Alves", invalid: true }];
+    const refused = async (): Promise<void> => {
+      await expect([el.selectionState, input.value, el.value, sent()]).toEqual([
+        "invalid",
+        "Bruno Alves",
+        "bruno",
+        null
+      ]);
+      await expect([input.validity.customError, input.validity.valueMissing]).toEqual([true, false]);
+      await expect(input.validationMessage).toBe(REFUSED);
+      await expect(input).toHaveAttribute("aria-invalid", "true");
+      await expect(input).toHaveAccessibleDescription(REFUSED);
+      form.requestSubmit();
+      await expect(submits).toBe(0);
+    };
+    await refused();
+    await expect(part(el, "error")).toHaveTextContent(REFUSED);
+
+    // Uma busca que não acha nada e a desistência dela não apagam a escolha nem a recusa.
+    await userEvent.click(input);
+    await userEvent.type(input, "x");
+    await userEvent.keyboard("{Escape}");
+    await refused();
+
+    // A mesma opção numa resposta do servidor não volta a valer: ela aparece, e não se escolhe.
+    el.options = PEOPLE.map(({ disabled, ...person }) => person);
+    await userEvent.click(part(el, "toggle"));
+    const listed = within(part(el, "listbox")).getByText("Bruno Alves").closest('[role="option"]') as HTMLElement;
+    await expect(listed).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(listed);
+    await expect(changes).toEqual([]);
+    await userEvent.click(within(part(el, "listbox")).getByText("Carla Dias"));
+    await expect(changes).toEqual(["carla"]);
+    await expect([el.selectionState, input.value, sent()]).toEqual(["known", "Carla Dias", "carla"]);
+    await expect(input).toHaveAttribute("aria-invalid", "false");
+    await expect(part(el, "helper")).toHaveTextContent("Quem libera a compra");
+    form.requestSubmit();
+    await expect(submits).toBe(1);
+
+    // O app grava de novo a que não vale, e depois a libera.
+    el.value = "bruno";
+    submits = 0;
+    await refused();
+    el.knownOptions = [{ value: "bruno", label: "Bruno Alves" }];
+    await expect([el.selectionState, input.value, sent()]).toEqual(["known", "Bruno Alves", "bruno"]);
+    await expect(form.checkValidity()).toBe(true);
+    await expect(changes).toEqual(["carla"]);
+  }
+};
+
+// `invalid` também vale numa opção da lista, e difere de `disabled`: a desligada não se escolhe, e quem já a tinha fica
+// com ela; a recusada tira a escolha do envio.
+export const RefusedOptionInTheList = {
+  render: () => {
+    const form = document.createElement("form");
+    const el = createCombobox({ label: "Responsável", name: "dono", value: "bruno", lang: "pt" });
+    form.append(el);
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const el = form.querySelector("ark-combobox") as ComboboxEl;
+    const input = el.inputElement;
+    const sent = () => new FormData(form).get("dono");
+    await expect([el.selectionState, input.value, sent()]).toEqual(["known", "Bruno Alves", "bruno"]);
+
+    el.options = PEOPLE.map((person) => ({ ...person, disabled: false, invalid: person.value === "bruno" }));
+    await expect([el.selectionState, input.value, sent()]).toEqual(["invalid", "Bruno Alves", null]);
+    // A recusa não some quando a busca seguinte não traz a opção.
+    el.options = PEOPLE.slice(0, 1);
+    await expect([el.selectionState, input.value, sent()]).toEqual(["invalid", "Bruno Alves", null]);
+
+    // Nem pelo teclado, nem escrita por extenso.
+    el.options = PEOPLE.map((person) => ({ ...person, disabled: false, invalid: person.value === "joao" }));
+    el.value = "";
+    await userEvent.click(input);
+    await userEvent.type(input, "João Lima");
+    await userEvent.keyboard("{Enter}");
+    await expect(el.value).toBe("");
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await expect(part(el, "listbox").querySelector('[aria-selected="true"]')).toHaveTextContent("Joana Reis");
+    await userEvent.keyboard("{Escape}");
+  }
+};
+
+// A pergunta espera a lista: no modo que filtra aqui, as opções podem estar a caminho, e com `loading` o app avisou que
+// estão. A resposta que não tem o rótulo não o inventa.
+export const AsksOnlyWhenTheListIsHere = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid justify-items-start gap-3";
+    const late = createCombobox({ label: "Lista que atrasa", value: "ana", lang: "pt" });
+    late.options = [];
+    const absent = createCombobox({ label: "Lista sem ela", value: "7f3a-91", lang: "pt" });
+    absent.options = [];
+    wrap.append(late, absent);
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [late, absent] = Array.from(canvasElement.querySelectorAll<ComboboxEl>("ark-combobox"));
+    const asked = [late, absent].map(questionsOf);
+    await pause();
+    await expect(asked).toEqual([[], []]);
+    await expect([reads(late), reads(absent)]).toEqual([NAMELESS, NAMELESS]);
+
+    for (const el of [late, absent]) el.setAttribute("loading", "");
+    late.options = PEOPLE;
+    absent.options = PEOPLE;
+    await pause();
+    await expect(asked).toEqual([[], []]);
+    for (const el of [late, absent]) el.removeAttribute("loading");
+    await waitFor(() => expect(asked).toEqual([[], ["7f3a-91"]]));
+    await expect(late.inputElement).toHaveValue("Ana Souza");
+
+    absent.knownOptions = [{ value: "7f3a-91", invalid: true }];
+    await expect([absent.selectionState, reads(absent)]).toEqual(["invalid", NAMELESS]);
+    await expect(part(absent, "error")).toHaveTextContent(REFUSED);
+    await expect(absent.textContent).not.toContain("7f3a-91");
+    // Trocar de lugar na página não refaz a pergunta.
+    canvasElement.append(absent);
+    await pause();
+    await expect(asked[1]).toEqual(["7f3a-91"]);
+  }
+};
+
+// O reset volta ao `value` do HTML, e a situação dele vem junto: a que não vale mais volta recusada, e a que não tem
+// opção volta sem rótulo. O que o app pôs no campo por conta própria fica.
+export const ResetBringsTheStateBack = {
+  render: () => {
+    const form = document.createElement("form");
+    form.className = "grid justify-items-start gap-3";
+    const refused = createChosen({ label: "Aprovador", name: "aprovador", value: "bruno" });
+    refused.knownOptions = [{ value: "bruno", label: "Bruno Alves", invalid: true }];
+    form.append(refused, createChosen({ label: "Revisor", name: "revisor", value: "7f3a-91" }));
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const form = canvasElement.querySelector("form") as HTMLFormElement;
+    const fields = Array.from(form.querySelectorAll<ComboboxEl>("ark-combobox"));
+    const states = () => fields.map((el) => [el.selectionState, reads(el)]);
+    const first = [
+      ["invalid", "Bruno Alves"],
+      ["unknown", NAMELESS]
+    ];
+    await expect(states()).toEqual(first);
+    for (const el of fields) {
+      el.options = PEOPLE;
+      el.value = "ana";
+    }
+    await expect(states()).toEqual([
+      ["known", "Ana Souza"],
+      ["known", "Ana Souza"]
+    ]);
+    await expect(form.checkValidity()).toBe(true);
+    form.reset();
+    await waitFor(() => expect(states()).toEqual(first));
+    await expect(form.checkValidity()).toBe(false);
+
+    const own = fields[1].inputElement;
+    own.setCustomValidity("Recusa do app");
+    fields[1].setAttribute("helper", "Outra ajuda");
+    fields[1].value = "ana";
+    await expect(own.validationMessage).toBe("Recusa do app");
+  }
+};
+
+// Um campo sem `label` leva o nome do `placeholder`: o aviso que ocupa o lugar dele não pode trocar esse nome.
+export const NameStaysWithoutALabel = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.append(createChosen({ label: "", name: "dono", value: "7f3a-91" }));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-combobox") as ComboboxEl;
+    await expect(reads(el)).toBe(NAMELESS);
+    await expect(el.inputElement).toHaveAccessibleName("Busque por nome");
+    el.knownOptions = [{ value: "7f3a-91", label: "Ana Souza" }];
+    await expect(el.inputElement).toHaveAttribute("placeholder", "Busque por nome");
+    await expect(el.inputElement).not.toHaveAttribute("aria-label");
   }
 };
 

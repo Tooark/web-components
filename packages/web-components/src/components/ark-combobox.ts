@@ -1,5 +1,7 @@
 import {
+  type ArkComboboxKnownOption,
   type ArkComboboxOption,
+  type ArkComboboxSelectionState,
   type ArkIntent,
   type ArkLocale,
   type ArkRounded,
@@ -121,7 +123,9 @@ function fold(text: string): string {
  * ark-select. Um `<input type="hidden">` leva `name` e o valor ao formulário.
  * Emite `change` com `detail: { value, option }` quando a escolha muda e
  * `ark-query` com `detail: { query }` a cada digitação; `mode="server"` não
- * filtra (o app troca as opções a partir do `ark-query`).
+ * filtra (o app troca as opções a partir do `ark-query`). Um `value` de fora
+ * sem opção conhecida emite `ark-resolve` com `detail: { value }`, e o app
+ * responde com a opção em `knownOptions`, ou com `invalid` se ela não vale mais.
  */
 export class ArkCombobox extends HTMLElementBase {
   static readonly tagName = "ark-combobox";
@@ -137,6 +141,9 @@ export class ArkCombobox extends HTMLElementBase {
   private emptyEl: HTMLParagraphElement | null = null;
   private messageEl: HTMLParagraphElement | null = null;
   private optionsProp: ArkComboboxOption[] | null = null;
+  private knownOptionsProp: ArkComboboxKnownOption[] | null = null;
+  /** Valores que o app marcou com `invalid` em `known-options`: a mesma opção, na lista, também não se escolhe. */
+  private refused = new Set<string>();
   /** Opções que já foram a escolhida, por valor: a lista pode mudar depois (uma busca) sem levar o rótulo da escolha. */
   private readonly known = new Map<string, ArkComboboxOption>();
   private readonly baseId = `ark-combobox-${++arkComboboxSeq}`;
@@ -151,6 +158,13 @@ export class ArkCombobox extends HTMLElementBase {
   private announceTimer: ReturnType<typeof setTimeout> | null = null;
   /** Grava o atributo `value` a partir de uma escolha: o attributeChangedCallback não refaz o texto. */
   private committing = false;
+  /** A escolha não vale mais (`invalid`): o campo está em erro e recusa o envio. */
+  private refusing = false;
+  /** Há uma escolha e o app não disse o rótulo dela: o campo está sem texto, e um aviso ocupa o lugar. */
+  private unnamed = false;
+  /** Último `value` por cuja opção o app foi perguntado (`ark-resolve`). */
+  private asked = "";
+  private askTimer: ReturnType<typeof setTimeout> | null = null;
   private resetForm: HTMLFormElement | null = null;
   /** `value` do HTML ao conectar pela primeira vez (`undefined` antes disso): a que um `reset` do formulário volta. */
   private defaultValue: string | null | undefined;
@@ -160,6 +174,7 @@ export class ArkCombobox extends HTMLElementBase {
       "label",
       "placeholder",
       "options",
+      "known-options",
       "value",
       "name",
       "mode",
@@ -201,6 +216,8 @@ export class ArkCombobox extends HTMLElementBase {
     this.resetForm?.removeEventListener("reset", this.handleFormReset);
     this.resetForm = null;
     if (this.announceTimer) clearTimeout(this.announceTimer);
+    if (this.askTimer) clearTimeout(this.askTimer);
+    this.askTimer = null;
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
@@ -210,7 +227,7 @@ export class ArkCombobox extends HTMLElementBase {
     if (name === "value" && !this.committing) {
       this.query = null;
       this.syncText();
-    } else if (name === "options") {
+    } else if (name === "options" || name === "known-options") {
       this.syncText();
       if (this.popupOpen) this.renderList(this.query !== null);
     } else if (name === "disabled" && this.hasAttribute("disabled")) {
@@ -228,7 +245,7 @@ export class ArkCombobox extends HTMLElementBase {
 
   /** Opções (propriedade JS; tem precedência sobre o atributo `options`). */
   get options(): ArkComboboxOption[] {
-    return this.optionsProp ?? this.parseOptionsAttr();
+    return this.optionsProp ?? this.parseOptionsAttr("options");
   }
 
   set options(list: ArkComboboxOption[] | string | null | undefined) {
@@ -241,6 +258,27 @@ export class ArkCombobox extends HTMLElementBase {
     this.optionsProp = Array.isArray(list) ? objectItems(list) : null;
     if (!this.inputEl) return;
     this.syncText();
+    if (this.popupOpen) this.renderList(this.query !== null);
+  }
+
+  /**
+   * Opções que o app conhece e a lista não traz (propriedade JS; tem precedência sobre o atributo `known-options`). Não
+   * aparecem na lista: dão o rótulo a um `value` que veio de fora e dizem, com `invalid`, que ele não vale mais.
+   */
+  get knownOptions(): ArkComboboxKnownOption[] {
+    return this.knownOptionsProp ?? this.parseOptionsAttr("known-options");
+  }
+
+  set knownOptions(list: ArkComboboxKnownOption[] | string | null | undefined) {
+    // React 19 e Vue entregam aqui o JSON que o wrapper põe no atributo.
+    if (typeof list === "string") {
+      this.knownOptionsProp = null;
+      this.setAttribute("known-options", list);
+      return;
+    }
+    this.knownOptionsProp = Array.isArray(list) ? objectItems(list) : null;
+    if (!this.inputEl) return;
+    this.updateAppearance();
     if (this.popupOpen) this.renderList(this.query !== null);
   }
 
@@ -258,11 +296,17 @@ export class ArkCombobox extends HTMLElementBase {
     }
   }
 
-  /** A opção escolhida, também depois de sair da lista; `null` sem escolha, ou com um `value` que nunca esteve nela. */
+  /** A opção escolhida, também depois de sair da lista; `null` sem escolha, ou com um `value` de opção desconhecida. */
   get selectedOption(): ArkComboboxOption | null {
-    const value = this.value;
-    if (!value) return null;
-    return this.options.find((option) => String(option.value) === value) ?? this.known.get(value) ?? null;
+    return this.readSelection().option;
+  }
+
+  /**
+   * Situação da escolha: `none` sem uma; `known` com a opção conhecida, mesmo fora da lista; `unknown` com um `value` que
+   * veio de fora e ainda sem opção, que pode valer ou não; `invalid` quando o app disse que ela não vale mais.
+   */
+  get selectionState(): ArkComboboxSelectionState {
+    return this.readSelection().state;
   }
 
   /** Mostra o botão que limpa a escolha. Padrão: desligado. */
@@ -307,8 +351,8 @@ export class ArkCombobox extends HTMLElementBase {
     return resolveLocale(this.getAttribute("lang"), this.getAttribute("locale-json") || undefined);
   }
 
-  private parseOptionsAttr(): ArkComboboxOption[] {
-    const raw = this.getAttribute("options");
+  private parseOptionsAttr(name: "options" | "known-options"): ArkComboboxOption[] {
+    const raw = this.getAttribute(name);
     if (!raw) return [];
     try {
       const parsed: unknown = JSON.parse(raw);
@@ -405,6 +449,7 @@ export class ArkCombobox extends HTMLElementBase {
     event.stopPropagation();
     if (!this.inputEl) return;
     this.query = this.inputEl.value;
+    if (this.unnamed) this.syncText();
     this.dispatchEvent(new CustomEvent("ark-query", { detail: { query: this.query }, bubbles: true, composed: true }));
     this.openPopup();
     this.renderList(true);
@@ -530,7 +575,7 @@ export class ArkCombobox extends HTMLElementBase {
       this.choose(null);
       return;
     }
-    const enabled = this.options.filter((option) => !option.disabled);
+    const enabled = this.options.filter((option) => !this.isBlocked(option));
     const match =
       enabled.find((option) => fold(option.label ?? String(option.value)) === typed) ??
       (autofilled ? enabled.find((option) => fold(String(option.value)) === typed) : undefined);
@@ -608,7 +653,10 @@ export class ArkCombobox extends HTMLElementBase {
     if (!this.listEl || !this.emptyEl) return;
     const locale = this.getLocale();
     const loading = this.hasAttribute("loading");
-    this.shown = loading ? [] : this.filtered();
+    // Uma opção que não vale mais aparece como uma desligada: à vista, e sem se escolher.
+    this.shown = (loading ? [] : this.filtered()).map((option) =>
+      !option.disabled && this.isBlocked(option) ? { ...option, disabled: true } : option
+    );
     const selected = this.value;
     const size = SIZES[normalizeSize(this.getAttribute("size"))];
 
@@ -696,14 +744,87 @@ export class ArkCombobox extends HTMLElementBase {
     }, 400);
   }
 
+  /**
+   * A opção do `value` e a situação da escolha. Não estar na lista não diz nada: ela pode ser só o resultado de uma busca.
+   * Quem diz que uma escolha não vale mais é o app, com `invalid`, na lista ou em `known-options`.
+   */
+  private readSelection(): { option: ArkComboboxOption | null; state: ArkComboboxSelectionState } {
+    const value = this.value;
+    if (!value) return { option: null, state: "none" };
+    const isChosen = (option: ArkComboboxKnownOption): boolean => String(option.value) === value;
+    const listed = this.options.find(isChosen);
+    const given = this.knownOptions.find(isChosen);
+    const found = listed ?? given ?? this.known.get(value);
+    if (!found) return { option: null, state: "unknown" };
+    const invalid = Boolean(found.invalid || given?.invalid);
+    // Na lista, uma opção sem rótulo mostra o valor. Em `known-options`, fica sem texto: ele pode ser um código interno.
+    const label = found.label ?? (listed ? value : "");
+    const complete = found.label === label && Boolean(found.invalid) === invalid;
+    return {
+      option: complete ? (found as ArkComboboxOption) : { ...found, label, ...(invalid && { invalid }) },
+      state: invalid ? "invalid" : "known"
+    };
+  }
+
+  /** Opção que não pode ser escolhida: desligada, ou que o app disse que não vale mais. */
+  private isBlocked(option: ArkComboboxOption): boolean {
+    return Boolean(option.disabled || option.invalid || this.refused.has(String(option.value)));
+  }
+
+  // Pergunta ao app, uma vez, pela opção de um `value` que veio de fora. Espera a tarefa acabar, porque ele pode estar
+  // gravando os atributos um a um, e espera a lista que ainda vai chegar: com `loading`, ou vazia no modo que filtra aqui.
+  private askForOption(): void {
+    if (this.askTimer) return;
+    this.askTimer = setTimeout(() => {
+      this.askTimer = null;
+      const value = this.value;
+      const server = (this.getAttribute("mode") || "").toLowerCase() === "server";
+      const listToCome = this.loading || (!server && this.options.length === 0);
+      if (value === this.asked || listToCome || this.selectionState !== "unknown") return;
+      this.asked = value;
+      this.dispatchEvent(new CustomEvent("ark-resolve", { detail: { value }, bubbles: true, composed: true }));
+    }, 0);
+  }
+
+  /** Guarda o que o desenho do campo mostra da situação da escolha. Diz se mudou. */
+  private noteSelection(): boolean {
+    const { option, state } = this.readSelection();
+    const refusing = state === "invalid";
+    const unnamed = state !== "none" && this.query === null && !option?.label;
+    if (refusing === this.refusing && unnamed === this.unnamed) return false;
+    // Só a recusa daqui é desfeita: o app pode ter a dele no `inputElement`.
+    if (this.refusing) this.inputEl?.setCustomValidity("");
+    this.refusing = refusing;
+    this.unnamed = unnamed;
+    return true;
+  }
+
   // O campo mostra o rótulo da escolhida enquanto a pessoa não digita; o input oculto leva o valor.
   private syncText(): void {
     if (!this.inputEl || !this.hiddenEl) return;
-    const option = this.selectedOption;
+    const { option, state } = this.readSelection();
     if (option) this.known.set(this.value, option);
-    if (this.query === null) this.inputEl.value = option ? (option.label ?? String(option.value)) : "";
+    if (this.query === null) this.inputEl.value = option?.label ?? "";
     this.hiddenEl.value = this.value;
     if (this.clearEl) this.clearEl.hidden = !(this.clearable && this.value && !this.hasAttribute("disabled"));
+    if (state === "unknown") {
+      this.askForOption();
+    } else {
+      this.asked = "";
+    }
+    if (this.noteSelection()) this.updateAppearance();
+  }
+
+  // Uma escolha sem rótulo deixa o campo sem texto, e para o navegador ele estaria vazio: o `required`, que pergunta se há
+  // escolha, barraria o envio. Para quem olha também, com o `placeholder` do app pedindo uma escolha que já existe.
+  private paintUnnamed(input: HTMLInputElement, locale: ArkLocale): void {
+    if (this.required) input.setAttribute("aria-required", "true");
+    input.required = false;
+    // Sem rótulo nenhum, o nome do campo é o `placeholder` do app, e continua sendo.
+    const named = this.getAttribute("label") || input.hasAttribute("aria-label");
+    if (!named && input.placeholder) input.setAttribute("aria-label", input.placeholder);
+    input.placeholder = locale.unnamedChoice;
+    input.classList.replace("ark:placeholder:text-fg-placeholder", "ark:placeholder:text-fg");
   }
 
   private updateAppearance(): void {
@@ -713,14 +834,18 @@ export class ArkCombobox extends HTMLElementBase {
     const size = SIZES[normalizeSize(this.getAttribute("size"))];
     const rounded = ROUNDED[normalizeRounded(this.getAttribute("rounded"), "lg")];
     const intent = normalizeIntent(this.getAttribute("intent"));
-    const error = this.hasAttribute("error") || Boolean(this.getAttribute("error-message"));
+    this.refused = new Set(this.knownOptions.filter((option) => option.invalid).map((option) => String(option.value)));
+    this.noteSelection();
+    const error = this.refusing || this.hasAttribute("error") || Boolean(this.getAttribute("error-message"));
     const disabled = this.hasAttribute("disabled");
 
+    input.removeAttribute("aria-required");
     input.disabled = disabled;
     input.required = this.hasAttribute("required");
     input.placeholder = this.getAttribute("placeholder") || "";
     this.hiddenEl.name = this.getAttribute("name") || "";
-    this.hiddenEl.disabled = disabled;
+    // Uma escolha que não vale mais não vai no formulário, nem num que se envia sem validar.
+    this.hiddenEl.disabled = disabled || this.refusing;
     // Sem `label` visível o nome vem de um aria-label do host, espelhado no campo e na lista.
     const ariaLabel = this.getAttribute("aria-label");
     const labelText = this.getAttribute("label") || "";
@@ -755,6 +880,8 @@ export class ArkCombobox extends HTMLElementBase {
       .replace(/\s+/g, " ")
       .trim();
 
+    if (this.unnamed) this.paintUnnamed(input, locale);
+
     this.buttonsEl.className = "ark:inline-flex ark:items-center ark:gap-0.5 ark:text-fg-muted";
     const button =
       "ark:inline-flex ark:size-6 ark:items-center ark:justify-center ark:rounded-sm ark:hover:text-fg ark:disabled:pointer-events-none";
@@ -778,7 +905,8 @@ export class ArkCombobox extends HTMLElementBase {
       " "
     );
 
-    const errorMessage = this.getAttribute("error-message") || "";
+    const errorMessage = this.getAttribute("error-message") || (this.refusing ? locale.unavailableChoice : "");
+    if (this.refusing) input.setCustomValidity(errorMessage);
     const message = errorMessage || this.getAttribute("helper") || "";
     this.messageEl.textContent = message;
     this.messageEl.hidden = !message;

@@ -1,5 +1,6 @@
 import type {
   ArkComboboxChangeDetail,
+  ArkComboboxKnownOption,
   ArkComboboxMode,
   ArkComboboxOption,
   ArkComboboxQueryDetail,
@@ -11,6 +12,7 @@ import { type ArkDomProps, domAttrs } from "./dom-props.js";
 import { ensureTooarkElementsRegistered } from "./register-elements.js";
 import { useArkHost } from "./use-ark-host.js";
 import { useForwardedRef } from "./use-forwarded-ref.js";
+import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
 
 export type ArkComboboxProps = PropsWithChildren<
   ArkDomProps<
@@ -18,6 +20,8 @@ export type ArkComboboxProps = PropsWithChildren<
       label?: string;
       placeholder?: string;
       options?: ArkComboboxOption[];
+      /** Opções que o app conhece e a lista não traz: dão o rótulo do `value`, ou dizem, com `invalid`, que ele não vale mais. */
+      knownOptions?: ArkComboboxKnownOption[];
       /** Valor da opção escolhida. */
       value?: string;
       name?: string;
@@ -36,6 +40,8 @@ export type ArkComboboxProps = PropsWithChildren<
       localeJson?: string;
       className?: string;
       onChange?: (event: CustomEvent<ArkComboboxChangeDetail>) => void;
+      /** O `value` não tem opção conhecida: responda em `knownOptions`. */
+      onResolve?: (event: CustomEvent<{ value: string }>) => void;
       onQuery?: (event: CustomEvent<ArkComboboxQueryDetail>) => void;
     }
   >
@@ -47,6 +53,7 @@ export const ArkCombobox = forwardRef<ArkComboboxElement, ArkComboboxProps>(
       children,
       className,
       options,
+      knownOptions,
       errorMessage,
       error,
       disabled,
@@ -56,6 +63,7 @@ export const ArkCombobox = forwardRef<ArkComboboxElement, ArkComboboxProps>(
       localeJson,
       onChange,
       onQuery,
+      onResolve,
       ...rest
     } = props;
     const [ref, setRef] = useForwardedRef<ArkComboboxElement>(forwardedRef);
@@ -80,11 +88,21 @@ export const ArkCombobox = forwardRef<ArkComboboxElement, ArkComboboxProps>(
       };
     }, [ref, onChange, onQuery]);
 
+    // O elemento pergunta logo depois de montar: num efeito comum o ouvinte podia chegar tarde.
+    useIsomorphicLayoutEffect(() => {
+      const el = ref.current;
+      if (!el) return;
+      const handleResolve = (event: Event): void => onResolve?.(event as CustomEvent<{ value: string }>);
+      el.addEventListener("ark-resolve", handleResolve);
+      return () => el.removeEventListener("ark-resolve", handleResolve);
+    }, [ref, onResolve]);
+
     const attrs: Record<string, unknown> = {
       ...domAttrs(rest),
       ref: setRef,
       class: className,
       options: options ? JSON.stringify(options) : undefined,
+      "known-options": knownOptions ? JSON.stringify(knownOptions) : undefined,
       "error-message": errorMessage,
       "locale-json": localeJson,
       error: error ? "" : undefined,

@@ -1447,11 +1447,28 @@ export type ArkComboboxOption = {
   label: string;
   /** Segunda linha da opção (um e-mail, um código), também usada na busca. */
   description?: string;
-  /** Opção presente mas não escolhível. */
+  /** Opção presente mas não escolhível. Quem já a escolheu fica com ela. */
   disabled?: boolean;
+  /**
+   * O app confirmou que esta opção não vale mais. Não pode ser escolhida e, se já era a escolha, o campo a mostra em erro,
+   * o formulário não a envia, e a pessoa precisa de outra.
+   */
+  invalid?: boolean;
   /** Idioma do rótulo quando difere do da página (WCAG 3.1.2). */
   lang?: string;
 };
+
+/** Opção que o app conhece e a lista não traz (`known-options` do ark-combobox). */
+export type ArkComboboxKnownOption = Omit<ArkComboboxOption, "label"> & {
+  /** Texto do campo. Sem ele, o campo só diz que há uma opção escolhida. */
+  label?: string;
+};
+
+/**
+ * Situação da escolha do ark-combobox: `none` sem uma; `known` com a opção conhecida, mesmo fora da lista; `unknown` com um
+ * `value` que veio de fora e ainda sem opção; `invalid` quando o app disse que ela não vale mais.
+ */
+export type ArkComboboxSelectionState = "none" | "known" | "unknown" | "invalid";
 
 /** Filtro da lista: `client` filtra as opções pelo texto digitado; `server` mostra as opções como vêm (o app busca). */
 export type ArkComboboxMode = "client" | "server";
@@ -1468,6 +1485,12 @@ export type ArkComboboxChangeDetail = {
 export type ArkComboboxQueryDetail = {
   /** O texto do campo depois da tecla. */
   query: string;
+};
+
+/** `detail` do `ark-resolve` do ark-combobox: o `value` que veio de fora e não tem opção conhecida. */
+export type ArkComboboxResolveDetail = {
+  /** O valor por cuja opção o componente pergunta. */
+  value: string;
 };
 
 /** Props de estilo do ark-combobox. */

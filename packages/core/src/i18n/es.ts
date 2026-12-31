@@ -84,6 +84,8 @@ export const es: ArkLocale = {
   toastError: "Error",
   search: "Buscar",
   searching: "Buscando…",
+  unnamedChoice: "Hay una opción elegida",
+  unavailableChoice: "Esta opción ya no está disponible. Elige otra.",
   chooseFile: "Elegir archivo",
   dropHint: "o arrastra y suelta aquí",
   noFile: "Ningún archivo seleccionado",

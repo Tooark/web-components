@@ -84,6 +84,8 @@ export const en: ArkLocale = {
   toastError: "Error",
   search: "Search",
   searching: "Searching…",
+  unnamedChoice: "An option is selected",
+  unavailableChoice: "This option is no longer available. Choose another one.",
   chooseFile: "Choose file",
   dropHint: "or drag and drop here",
   noFile: "No file selected",
