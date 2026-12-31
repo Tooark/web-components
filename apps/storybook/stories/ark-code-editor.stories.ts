@@ -54,6 +54,7 @@ type StoryArgs = {
   singleLine: boolean;
   formatter: boolean;
   extensions: boolean;
+  lang?: string;
   testid?: string;
 };
 
@@ -308,6 +309,7 @@ function attributesOf(args: Partial<StoryArgs>): Array<[string, string]> {
   if (args.autocomplete === false) attributes.push(["autocomplete", "false"]);
   if (args.markUnknownVariables) attributes.push(["mark-unknown-variables", ""]);
   if (args.singleLine) attributes.push(["single-line", ""]);
+  if (args.lang) attributes.push(["lang", args.lang]);
   if (args.testid) attributes.push(["testid", args.testid]);
   return attributes;
 }
@@ -414,6 +416,7 @@ const meta = {
           "- **Completions**: as da linguagem, `variableKeys` depois de `{{`, `completions` em qualquer linguagem e `completionSource` com contexto.",
           "- **Formatação**: `format()` e Shift+Alt+F; JSON de fábrica, outras linguagens pelo `formatter` do app.",
           "- **Opcionais**, desligados até o app pedir: `variables` pinta cada `{{chave}}` pelo intent da variável (escopo livre, com tooltip), `mark-unknown-variables` marca a chave desconhecida, `tab-hint` mostra como sair do editor pelo teclado, `single-line` vira um campo de uma linha na altura dos controles (`size`), com Enter emitindo `ark-submit`, e `extensions` soma extensões do CodeMirror do app (gramáticas que a lib não traz, calhas, decorações).",
+          "- **Idioma**: `lang` e `locale-json` para a busca, a dobra, as sugestões e o que o leitor de tela ouve; sem `lang`, o do `setArkLocale()`.",
           "- **Tema**: `auto` segue o color-scheme da página e acompanha a troca em tempo de execução; o chrome usa os tokens `--ark-color-*` com fallback.",
           "",
           'O **Playground** tem todos os parâmetros nos controles, agrupados como na tabela (as propriedades JS `variableKeys`, `variables` e `completions` se editam em JSON; `completionSource`, `formatter` e `extensions` ligam um exemplo). Abaixo do editor ficam os botões de `format()` e `focus()` e o registro dos eventos; "Show code" de cada story mostra o HTML e o JS equivalentes.'
@@ -489,6 +492,13 @@ const meta = {
       control: "boolean",
       description: "Quebra de linha visual em vez de rolagem horizontal.",
       table: row(CONTENT, "boolean", "false")
+    },
+    lang: {
+      control: "select",
+      options: ["en", "pt-BR", "es"],
+      description:
+        "Idioma da busca, da dobra, das sugestões e do que o leitor de tela ouve: `en`, `pt` ou `es`, com ou sem região. Sem ele, o de `setArkLocale()`.",
+      table: row(CONTENT, "string", '"en"')
     },
     size: {
       control: "inline-radio",
@@ -2497,44 +2507,35 @@ function tokenSpan(editor: ArkCodeEditor, text: string): HTMLElement | undefined
   return Array.from(editor.querySelectorAll<HTMLElement>(".cm-line span")).find((el) => el.textContent === text);
 }
 
-// A receita do README do pacote: as palavras do próprio CodeMirror, que saem em inglês seja qual for o idioma da página.
-const PHRASES = {
-  Find: "Localizar",
-  Replace: "Substituir por",
-  next: "próxima",
-  previous: "anterior",
-  all: "todas",
-  "match case": "diferenciar maiúsculas",
-  regexp: "expressão regular",
-  "by word": "palavra inteira",
-  replace: "substituir",
-  "replace all": "substituir todas",
-  close: "fechar",
-  "Go to line": "Ir para a linha",
-  go: "ir",
-  "current match": "ocorrência atual",
-  "on line": "na linha",
-  "replaced match on line $": "ocorrência substituída na linha $",
-  "replaced $ matches": "ocorrências substituídas: $",
-  "Fold line": "Recolher linha",
-  "Unfold line": "Expandir linha",
-  "Folded lines": "Linhas recolhidas",
-  "Unfolded lines": "Linhas expandidas",
-  to: "a",
-  "folded code": "código recolhido",
-  unfold: "expandir",
-  Completions: "Sugestões",
-  "Selection deleted": "Seleção apagada",
-  "Control character": "Caractere de controle"
-};
+// A seta de dobra da primeira linha; antes dela a calha tem uma escondida, que só guarda a largura.
+const foldArrow = (editor: ArkCodeEditor): Element | null =>
+  editor.querySelector('.cm-foldGutter .cm-gutterElement:not([style*="hidden"]) [title]');
 
-export const WordsInAnotherLanguage = {
-  tags: ["!autodocs"],
-  args: { language: "json", minHeight: "8rem", ariaLabel: "Corpo", value: '{\n  "nome": "Ana",\n  "par": 2\n}' },
+// Os textos do painel de busca, na ordem da tela: campos, botões e opções.
+const searchWords = (panel: HTMLElement): Array<string | undefined> =>
+  Array.from(panel.querySelectorAll("input:not([type=checkbox]), button, label"), (el) =>
+    (el.getAttribute("aria-label") ?? el.textContent)?.trim()
+  );
+
+export const Language = {
+  args: {
+    language: "json",
+    lang: "pt-BR",
+    minHeight: "8rem",
+    ariaLabel: "Corpo",
+    value: '{\n  "nome": "Ana",\n  "par": 2\n}'
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`lang` (`en`, `pt` e `es`, com ou sem região) traduz o painel de busca (Ctrl+F), as setas que recolhem linhas, a lista de sugestões e o que o leitor de tela ouve. `locale-json` troca os textos chave a chave, e é por ele que entra um idioma que a biblioteca não traz. Sem `lang`, o editor segue o `setArkLocale()`, também depois de montado."
+      }
+    }
+  },
   render: (args: StoryArgs) => {
     const editor = createEditor(args);
     editor.completions = [{ label: "nome" }];
-    editor.extensions = [EditorState.phrases.of(PHRASES)];
     return editor;
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
@@ -2560,10 +2561,7 @@ export const WordsInAnotherLanguage = {
 
     // A busca inteira: um texto novo do CodeMirror apareceria aqui em inglês.
     const search = await open("{Control>}f{/Control}", ".cm-search");
-    const names = Array.from(search.querySelectorAll("input:not([type=checkbox]), button, label"), (el) =>
-      (el.getAttribute("aria-label") ?? el.textContent)?.trim()
-    );
-    await expect(names).toEqual([
+    await expect(searchWords(search)).toEqual([
       "Localizar",
       "próxima",
       "anterior",
@@ -2576,22 +2574,122 @@ export const WordsInAnotherLanguage = {
       "substituir todas",
       "fechar"
     ]);
-    const field = search.querySelector<HTMLInputElement>('[name="search"]')!;
-    await userEvent.clear(field);
-    await userEvent.type(field, "nome");
-    await userEvent.click(search.querySelector<HTMLButtonElement>('[name="next"]')!);
+    const field = (name: string) => search.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
+    await userEvent.clear(field("search"));
+    await userEvent.type(field("search"), "nome");
+    await userEvent.click(field("next"));
     await announced(/^ocorrência atual\. .*, na linha 2\.$/);
-    await userEvent.click(search.querySelector<HTMLButtonElement>('[name="close"]')!);
+    // O número no fim da frase concorda com um e com muitos.
+    await userEvent.type(field("replace"), "apelido");
+    await userEvent.click(field("replaceAll"));
+    await announced(/^ocorrências substituídas: 1\.?$/);
+    await expect(editor.value).toContain('"apelido": "Ana"');
+    await userEvent.click(field("close"));
 
-    // A lista de sugestões e as setas que recolhem linhas.
+    // A lista de sugestões, a seleção apagada e as setas que recolhem linhas.
     const list = await open("{Control>}{End}{/Control}{Control>} {/Control}", ".cm-tooltip-autocomplete > ul");
     await expect(list).toHaveAttribute("aria-label", "Sugestões");
     await userEvent.keyboard("{Escape}");
+    editor.view!.dispatch({ selection: { anchor: 4, head: 6 } });
+    await userEvent.keyboard("{Delete}");
+    await announced(/^Seleção apagada$/);
     await expect(editor.querySelector('.cm-foldGutter [title="Recolher linha"]')).not.toBeNull();
     editor.view!.dispatch({ selection: { anchor: 0 } });
     foldCode(editor.view!);
     await announced(/^Linhas recolhidas 1 a 4\.$/);
     await expect(editor.querySelector(".cm-foldPlaceholder")).toHaveAttribute("aria-label", "código recolhido");
+  }
+};
+
+// O idioma muda com o editor na página: o do elemento, o padrão do app e os textos próprios, sem recriar o editor.
+export const LanguageAtRuntime = {
+  tags: ["!autodocs"],
+  args: { language: "json", minHeight: "8rem", ariaLabel: "Corpo", value: '{\n  "a": 1\n}' },
+  render: (args: StoryArgs) => createEditor(args),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-code-editor") as ArkCodeEditor;
+    const view = editor.view!;
+    // A dica da seta e a descrição do campo: um texto do CodeMirror e um da biblioteca.
+    const shown = () => [
+      foldArrow(editor)?.getAttribute("title"),
+      canvasElement.querySelector('[data-ark="code-editor-tab-hint"]')?.textContent?.split(".")[0]
+    ];
+    const english = ["Fold line", "Tab indents"];
+    await waitFor(() => expect(shown()).toEqual(english));
+    await userEvent.click(view.contentDOM);
+    await userEvent.keyboard("{Control>}{End}{/Control} ");
+    const { value } = editor;
+
+    try {
+      setArkLocale("pt-BR");
+      await expect(shown()).toEqual(["Recolher linha", "Tab recua"]);
+      // O idioma do elemento vence o padrão, e volta a ele ao sair.
+      editor.lang = "es-419";
+      await expect(shown()).toEqual(["Contraer línea", "Tab aplica sangría"]);
+      setArkLocale("en");
+      await expect(shown()).toEqual(["Contraer línea", "Tab aplica sangría"]);
+      editor.removeAttribute("lang");
+      await expect(shown()).toEqual(english);
+
+      // Um idioma sem tabela: os textos do padrão, com os do elemento por cima, e o que falta em inglês.
+      setArkLocale("fr", { foldLine: "Replier", tabHint: "Tab indente. {key}" });
+      await expect(shown()).toEqual(["Replier", "Tab indente"]);
+      editor.localeJson = { foldLine: "Fermer" };
+      await expect(editor).toHaveAttribute("locale-json", '{"foldLine":"Fermer"}');
+      await expect(shown()).toEqual(["Fermer", "Tab indente"]);
+      await expect(view.state.phrase("Unfold line")).toBe("Unfold line");
+      // Um JSON que não é um objeto não troca nada.
+      for (const wrong of ["{", "null", "[1]", '{"foldLine":3}']) {
+        editor.localeJson = wrong;
+        await expect(shown()).toEqual(["Replier", "Tab indente"]);
+      }
+      editor.localeJson = null;
+      await expect(editor).not.toHaveAttribute("locale-json");
+
+      // Uma frase que o app traduz pelo próprio CodeMirror continua valendo, e as outras seguem o idioma.
+      editor.lang = "pt";
+      editor.extensions = EditorState.phrases.of({ Find: "Achar" });
+      await userEvent.click(view.contentDOM);
+      await userEvent.keyboard("{Control>}f{/Control}");
+      const panel = await waitFor(() => {
+        const el = editor.querySelector<HTMLElement>(".cm-search");
+        expect(el).not.toBeNull();
+        return el!;
+      });
+      await expect(searchWords(panel).slice(0, 2)).toEqual(["Achar", "próxima"]);
+      await userEvent.keyboard("{Escape}");
+      editor.extensions = null;
+      editor.removeAttribute("lang");
+
+      // O mesmo editor o tempo todo, com o texto e o histórico.
+      await expect(editor.view === view).toBe(true);
+      await expect(editor.value).toBe(value);
+      await userEvent.click(view.contentDOM);
+      await userEvent.keyboard("{Control>}z{/Control}");
+      await expect(editor.value).toBe('{\n  "a": 1\n}');
+
+      // Fora da página ele não ouve a troca, e volta com o idioma do momento.
+      const parent = editor.parentElement!;
+      editor.remove();
+      setArkLocale("pt");
+      parent.append(editor);
+      await waitFor(() => expect(shown()).toEqual(["Recolher linha", "Tab recua"]));
+    } finally {
+      setArkLocale(null);
+    }
+    await expect(shown()).toEqual(english);
+
+    // Sem o elemento, pelas opções do `createCodeEditor`.
+    const box = document.createElement("div");
+    canvasElement.append(box);
+    const instance = createCodeEditor(box, { lang: "es", localeJson: { go: "vamos" }, label: "Sem elemento" });
+    await expect(["Find", "go"].map((text) => instance.view.state.phrase(text))).toEqual(["Buscar", "vamos"]);
+    instance.setLocale("pt");
+    await expect(["Find", "go"].map((text) => instance.view.state.phrase(text))).toEqual(["Localizar", "ir"]);
+    instance.setLocale();
+    await expect(instance.view.state.phrase("Find")).toBe("Find");
+    instance.destroy();
+    box.remove();
   }
 };
 

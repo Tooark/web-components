@@ -57,6 +57,8 @@ export const ArkCodeEditor = defineComponent({
     markUnknownVariables: { type: Boolean, default: false },
     singleLine: { type: Boolean, default: false },
     size: { type: String as PropType<ArkSize>, default: undefined },
+    /** Textos do editor trocados chave a chave por cima do idioma do `lang` (objeto ou JSON). */
+    localeJson: { type: [String, Object] as PropType<string | Record<string, string>>, default: undefined },
     variableKeys: { type: Array as PropType<string[]>, default: undefined },
     variables: { type: Array as PropType<ArkCodeVariable[]>, default: undefined },
     // Sem `default` aqui e em `extensions`: com ele o TypeScript escreve o tipo por extenso no `.d.ts`, que passaria a
@@ -128,7 +130,8 @@ export const ArkCodeEditor = defineComponent({
         "^autocomplete": off(props.autocomplete),
         "mark-unknown-variables": props.markUnknownVariables ? "" : undefined,
         "single-line": props.singleLine ? "" : undefined,
-        size: props.size
+        size: props.size,
+        "locale-json": typeof props.localeJson === "object" ? JSON.stringify(props.localeJson) : props.localeJson
       });
   }
 });

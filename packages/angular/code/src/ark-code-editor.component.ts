@@ -40,6 +40,8 @@ import type { ArkSize } from "@tooark/core";
     [attr.mark-unknown-variables]="markUnknownVariables ? '' : null"
     [attr.single-line]="singleLine ? '' : null"
     [attr.size]="size"
+    [attr.lang]="lang"
+    [attr.locale-json]="localeJsonAttr"
     [attr.aria-label]="ariaLabel"
     [value]="value ?? ''"
     [variableKeys]="variableKeys ?? []"
@@ -91,6 +93,10 @@ export class ArkCodeEditorComponent {
   @Input() markUnknownVariables = false;
   @Input() singleLine = false;
   @Input() size: ArkSize | undefined;
+  /** Idioma dos textos do editor: en, pt ou es, com ou sem região. Padrão: o de setArkLocale(), ou inglês. */
+  @Input() lang: string | undefined;
+  /** Textos do editor trocados chave a chave por cima do idioma (objeto ou JSON). */
+  @Input() localeJson: string | Record<string, string> | undefined;
   @Input() ariaLabel: string | undefined;
   @Input() variableKeys: string[] | undefined;
   @Input() variables: ArkCodeVariable[] | undefined;
@@ -105,6 +111,10 @@ export class ArkCodeEditorComponent {
   @Output() arkSubmit = new EventEmitter<CustomEvent<{ value: string }>>();
   /** `format()` falhou, com `detail: { error }`. */
   @Output() arkFormatError = new EventEmitter<CustomEvent<{ error: unknown }>>();
+
+  protected get localeJsonAttr(): string | undefined {
+    return typeof this.localeJson === "object" ? JSON.stringify(this.localeJson) : this.localeJson;
+  }
 
   protected changeHandler = (event: Event) => this.changed.emit(event as CustomEvent<{ value: string }>);
   protected submitHandler = (event: Event) => this.arkSubmit.emit(event as CustomEvent<{ value: string }>);

@@ -15,6 +15,7 @@ import type {
   ArkCodeExtension,
   ArkCodeFormatter,
   ArkCodeIndentStyle,
+  ArkCodeLabels,
   ArkCodeLanguage,
   ArkCodeLineEnding,
   ArkCodeTheme,
@@ -62,17 +63,18 @@ function reflectDefaultOn(el: Element, name: string, value: unknown): void {
  * acima da máxima o conteúdo rola por dentro), `line-numbers`,
  * `fold`, `tab-indent` e `autocomplete` (ligados por padrão; "false"
  * desliga), `wrap`, `indent-style` (space | tab), `indent-size`,
- * `line-ending` (lf | crlf | auto), `theme` (auto | light | dark),
+ * `line-ending` (lf | crlf | auto), `theme` (auto | light | dark), `lang` e
+ * `locale-json` (textos da busca, da dobra, das sugestões e do leitor de tela),
  * `aria-label` (vai para o conteúdo editável, o `role="textbox"`) e
  * `testid`. Propriedades JS: `variableKeys` (completions depois de `{{`),
  * `completions` (palavras oferecidas em qualquer linguagem),
  * `completionSource` (fonte própria), `formatter` (formatador do app;
  * sem ele só JSON formata) e `format()`, também por Shift+Alt+F. Tab recua e
- * Esc+Tab sai do editor, o que a descrição do campo conta ao leitor de tela, no
- * idioma de `setArkLocale()`. Em `auto` o tema segue o color-scheme da página e
- * acompanha a troca em tempo de execução (`observeColorScheme` de
- * @tooark/tokens). O nó do CodeMirror leva `data-ark="code-editor"` e o
- * `testid` como `data-testid`.
+ * Esc+Tab sai do editor, o que a descrição do campo conta ao leitor de tela. Sem
+ * `lang`, os textos seguem o `setArkLocale()`, também com o editor já na página.
+ * Em `auto` o tema segue o color-scheme da página e acompanha a troca em tempo de
+ * execução (`observeColorScheme` de @tooark/tokens). O nó do CodeMirror leva
+ * `data-ark="code-editor"` e o `testid` como `data-testid`.
  *
  * Opcionais, desligados até o app pedir: `tab-hint` mostra embaixo do editor
  * como sair dele pelo teclado; a propriedade `variables` pinta
@@ -119,6 +121,8 @@ export class ArkCodeEditor extends HTMLElementBase {
       "single-line",
       "size",
       "theme",
+      "lang",
+      "locale-json",
       "aria-label",
       "testid"
     ];
@@ -389,6 +393,15 @@ export class ArkCodeEditor extends HTMLElementBase {
     reflectAttr(this, "theme", value);
   }
 
+  /** Textos do app por cima do idioma (atributo `locale-json`): JSON, ou o objeto dele. */
+  get localeJson(): string | null {
+    return this.getAttribute("locale-json");
+  }
+
+  set localeJson(value: string | Partial<ArkCodeLabels> | null | undefined) {
+    reflectAttr(this, "locale-json", value && typeof value === "object" ? JSON.stringify(value) : value);
+  }
+
   /** Tema efetivamente aplicado (depois de resolver `auto`); `null` antes de renderizar. */
   get resolvedTheme(): ArkThemeSelected | null {
     return this.instance?.resolvedTheme() ?? null;
@@ -420,6 +433,9 @@ export class ArkCodeEditor extends HTMLElementBase {
     if (name === "readonly") this.instance.setReadonly(this.readonly);
     if (name === "placeholder") this.instance.setPlaceholder(this.placeholder);
     if (name === "aria-label") this.instance.setLabel(newValue || undefined);
+    if (name === "lang" || name === "locale-json") {
+      this.instance.setLocale(this.getAttribute("lang"), this.localeJson);
+    }
     if (name === "min-height") this.instance.setMinHeight(this.minHeight);
     if (name === "max-height") this.instance.setMaxHeight(this.maxHeight);
     if (name === "line-numbers") this.instance.setLineNumbers(this.lineNumbers);
@@ -469,6 +485,8 @@ export class ArkCodeEditor extends HTMLElementBase {
       readonly: this.readonly,
       placeholder: this.placeholder || undefined,
       label: this.getAttribute("aria-label") || undefined,
+      lang: this.getAttribute("lang"),
+      localeJson: this.localeJson,
       lineNumbers: this.lineNumbers,
       fold: this.fold,
       wrap: this.wrap,

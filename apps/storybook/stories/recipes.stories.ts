@@ -237,6 +237,30 @@ export const ReorderFields = recipe("Reorder a list of fields", async ({ mount, 
   await expect(saved).toEqual([texts()]);
 });
 
+export const ColorSmallLanguage = recipe("Color a small language", async ({ mount, run, t }) => {
+  const root = mount();
+  const { highlight } = run({}, ["highlight"]) as { highlight: core.ArkCodeHighlighter };
+  const block = root.querySelector("ark-code-block")!;
+  const ranges = highlight(block.code, "sh") ?? [];
+  const textOf = ({ from, to }: core.ArkCodeHighlightRange) => block.code.slice(from, to);
+  const words = (role: string) => ranges.filter((range) => range.type === role).map(textOf);
+  // A palavra dentro do texto entre aspas ou do comentário não passa por palavra-chave.
+  await expect(words("keyword")).toEqual(["export", "cd", "echo"]);
+  await expect(words("string")).toEqual([
+    t('"my app"', '"meu app"'),
+    t('"cd is only text here"', '"cd aqui é só texto"')
+  ]);
+  await expect(words("comment")).toHaveLength(2);
+  await expect(words("property")).toEqual(["$PORT"]);
+  await expect(words("number")).toEqual(["4000"]);
+  await expect(highlight(block.code, "text")).toBeNull();
+
+  // O bloco pinta esses mesmos trechos, com uma cor por papel.
+  const painted = Array.from(block.querySelectorAll<HTMLElement>("[data-ark-line] > span"));
+  await expect(painted.map((el) => el.textContent)).toEqual(ranges.map(textOf));
+  await expect(new Set(painted.map((el) => getComputedStyle(el).color)).size).toBe(5);
+});
+
 // --- Página e navegação ---
 
 // O elemento de cima em cada ponto dele: a navegação ocupa o mesmo canto, e o axe não acusa um link coberto.

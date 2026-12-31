@@ -101,3 +101,61 @@ export const ReactFeaturesBackOn = {
     root.unmount();
   }
 };
+
+/** Idioma e textos do editor, como o app os muda: a frase de saída do Tab e a dica das setas de dobra os mostram. */
+type Wording = { lang?: string; localeJson?: string | Record<string, string> };
+
+const WORDINGS: Array<[Wording, string, string]> = [
+  [{}, "Tab indents.", "Fold line"],
+  [{ lang: "pt-BR" }, "Tab recua.", "Recolher linha"],
+  [{ lang: "pt-BR", localeJson: { foldLine: "Esconder" } }, "Tab recua.", "Esconder"],
+  [{ lang: "fr", localeJson: '{"foldLine":"Replier"}' }, "Tab indents.", "Replier"],
+  [{}, "Tab indents.", "Fold line"]
+];
+
+async function expectWording(editor: ArkCodeEditor, hint: string, arrow: string): Promise<void> {
+  const described = editor.querySelector('[data-ark="code-editor-tab-hint"]')?.textContent;
+  await expect(described?.startsWith(hint)).toBe(true);
+  // Antes da seta da primeira linha a calha tem uma escondida, que só guarda a largura.
+  const visible = '.cm-foldGutter .cm-gutterElement:not([style*="hidden"]) [title]';
+  await waitFor(() => expect(editor.querySelector(visible)).toHaveAttribute("title", arrow));
+}
+
+const BLOCK = { language: "json", value: '{\n  "a": 1\n}', "aria-label": "Corpo" } as const;
+
+export const VueWording = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const wording = shallowRef<Wording>({});
+    const app = createApp({ setup: () => () => h(VueArkCodeEditor, { ...BLOCK, ...wording.value }) });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = document.createElement("div");
+    canvasElement.append(host);
+    app.mount(host);
+    const editor = canvasElement.querySelector("ark-code-editor") as ArkCodeEditor;
+    for (const [next, hint, arrow] of WORDINGS) {
+      wording.value = next;
+      await nextTick();
+      await expectWording(editor, hint, arrow);
+    }
+    await expect(problems).toEqual([]);
+    app.unmount();
+  }
+};
+
+export const ReactWording = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const host = document.createElement("div");
+    canvasElement.append(host);
+    const root = createRoot(host, { onUncaughtError: (error) => errors.push(error) });
+    for (const [next, hint, arrow] of WORDINGS) {
+      flushSync(() => root.render(createElement(ReactArkCodeEditor, { ...BLOCK, ...next })));
+      await expectWording(canvasElement.querySelector("ark-code-editor") as ArkCodeEditor, hint, arrow);
+    }
+    await expect(errors).toEqual([]);
+    root.unmount();
+  }
+};

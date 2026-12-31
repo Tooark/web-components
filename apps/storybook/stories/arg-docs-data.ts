@@ -246,9 +246,17 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     filename: { description: "Nome do arquivo, no cabeçalho.", type: "string" },
     "line-numbers": "Números de linha, fora da seleção e da árvore de acessibilidade.",
     "highlight-lines": { description: "Linhas destacadas em `<mark>`.", type: "1,3-5" },
+    "added-lines": {
+      description: "Linhas acrescentadas, em `<ins>`: fundo verde e um `+` na margem. Vence as outras duas listas.",
+      type: "2,5-7"
+    },
+    "removed-lines": {
+      description: "Linhas removidas, em `<del>`: fundo vermelho e um `-` na margem. O `copy` as deixa de fora.",
+      type: "1,3-4"
+    },
     wrap: "Quebra as linhas longas em vez de rolar na horizontal.",
     "max-height": { description: "Altura máxima antes de rolar (CSS).", type: "length" },
-    copy: "Botão de copiar (`ark-copy-button`) no cabeçalho, com o código inteiro.",
+    copy: "Botão de copiar (`ark-copy-button`) no cabeçalho, com o código inteiro, menos o que está em `removed-lines`.",
     "aria-label": {
       description:
         'Nome da área que rola, que com rolagem é uma parada do Tab; sem ele, o `filename`, ou "Código" no idioma do bloco.',
@@ -995,7 +1003,12 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     "mark-unknown-variables": "Marca `{{variavel}}` fora de `variableKeys`.",
     "single-line": "Uma linha só: quebras de linha são tiradas.",
     value: { description: "Conteúdo.", type: "string" },
-    size: { description: "Tamanho do texto.", type: SIZES, default: "md" }
+    size: { description: "Tamanho do texto.", type: SIZES, default: "md" },
+    "locale-json": {
+      description:
+        "JSON com textos da busca, da dobra, das sugestões e do leitor de tela (chaves de `ArkCodeLabels`), trocados chave a chave por cima do idioma do `lang` ou, sem ele, do `setArkLocale()`.",
+      type: "JSON"
+    }
   },
   "ark-wysiwyg-editor": {
     toolbar: {
@@ -1161,7 +1174,7 @@ export const EVENTS: Record<string, Record<string, Doc>> = {
   "ark-chart": { "ark-chart-click": "Clique numa série (o `params` do ECharts)." },
   "ark-code-editor": {
     change: "Conteúdo mudou (`detail: { value }`).",
-    "ark-submit": "Ctrl/Cmd+Enter.",
+    "ark-submit": "Enter com `single-line` (`detail: { value }`).",
     "ark-format-error": "Formatar falhou (`detail: { error }`)."
   },
   "ark-wysiwyg-editor": {

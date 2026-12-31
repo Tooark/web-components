@@ -917,6 +917,8 @@ interface ArkIntrinsicElements {
     filename?: string;
     "line-numbers"?: boolean;
     "highlight-lines"?: string;
+    "added-lines"?: string;
+    "removed-lines"?: string;
     wrap?: boolean;
     "max-height"?: string;
     copy?: boolean;
@@ -980,6 +982,7 @@ interface ArkIntrinsicElements {
     "mark-unknown-variables"?: boolean;
     "single-line"?: boolean;
     size?: ArkSize;
+    "locale-json"?: string;
   };
 }
 

@@ -42,6 +42,7 @@ type ArkCodeEditorTagProps = React.DetailedHTMLProps<React.HTMLAttributes<HTMLEl
   "mark-unknown-variables"?: boolean;
   "single-line"?: boolean;
   size?: ArkSize;
+  "locale-json"?: string;
   /** Texto do editor (propriedade JS). */
   value?: string;
   variableKeys?: string[];
@@ -99,6 +100,10 @@ export type ArkCodeEditorProps = ArkDomProps<{
   markUnknownVariables?: boolean;
   singleLine?: boolean;
   size?: ArkSize;
+  /** Idioma dos textos do editor: en, pt ou es, com ou sem região. Padrão: o de setArkLocale(), ou inglês. */
+  lang?: string;
+  /** Textos do editor trocados chave a chave por cima do idioma (objeto ou JSON). */
+  localeJson?: string | Record<string, string>;
   variableKeys?: string[];
   variables?: ArkCodeVariable[];
   completions?: ArkCodeCompletion[];
@@ -145,6 +150,7 @@ export const ArkCodeEditor = forwardRef<ArkCodeEditorElement, ArkCodeEditorProps
       autocomplete,
       markUnknownVariables,
       singleLine,
+      localeJson,
       variableKeys,
       variables,
       completions,
@@ -213,7 +219,8 @@ export const ArkCodeEditor = forwardRef<ArkCodeEditorElement, ArkCodeEditorProps
       "tab-hint": tabHint ? "" : undefined,
       autocomplete: off(autocomplete),
       "mark-unknown-variables": markUnknownVariables ? "" : undefined,
-      "single-line": singleLine ? "" : undefined
+      "single-line": singleLine ? "" : undefined,
+      "locale-json": typeof localeJson === "object" ? JSON.stringify(localeJson) : localeJson
     };
 
     return useArkHost("ark-code-editor", attrs);

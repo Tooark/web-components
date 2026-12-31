@@ -34,6 +34,7 @@ The `@tooark/code` package provides:
 - optional, off until you pass them: `variables` paints each `{{key}}` with its variable's intent (free-form scope, hover tooltip with scope and value), `mark-unknown-variables` flags keys that are not defined, `single-line` turns the editor into a one-line field at control height (`size`), Enter emitting `ark-submit`, and `extensions` adds your own CodeMirror extensions after the library's (a grammar it does not ship, a blame gutter, decorations);
 - `format()` and Shift+Alt+F: JSON built in with the configured indentation, changing only the whitespace, other languages through the `formatter` hook (Prettier stays in the app);
 - chrome on the `--ark-color-*` tokens and syntax on the `--ark-syntax-*` tokens, both with fallbacks, `theme="auto"` following the page at runtime; `createCodeEditor` engine without the element;
+- its own words (search, folding, completions, what a screen reader hears) in English, Portuguese and Spanish, through `lang`, `locale-json` or `setArkLocale()`;
 - CodeMirror packages as peer dependencies, so the page keeps one copy of `@codemirror/state`;
 - `@tooark/code/highlight`: the same syntax colors without the editor, for `ark-code-block` (`@tooark/web-components`) or any drawing of your own; it imports `@lezer/highlight` only, no CodeMirror.
 
@@ -67,11 +68,11 @@ In React, Vue or Angular use the wrapper in the subpath of each package (`@tooar
 
 ### `ark-code-editor`
 
-- Attributes: `language` (`json` | `javascript` | `yaml` | `text`), `readonly` (no editing; the text takes the focus, so the keyboard scrolls, selects, copies, searches and folds it), `placeholder`, `min-height` (default `8rem`), `max-height` (off by default, better in `rem`, so that it grows with the reader's font size; above it the content scrolls inside the editor with the gutters; `min-height` wins when larger, `single-line` ignores it), `line-numbers` and `fold` (on; `"false"` turns off), `wrap`, `indent-style` (`space` | `tab`), `indent-size` (1 to 16, default 2), `line-ending` (`auto` | `lf` | `crlf`), `tab-indent` and `autocomplete` (on; `"false"` turns off), `tab-hint` (shows, below the editor, how to leave it while Tab indents), `mark-unknown-variables`, `single-line`, `size` (`xs` … `xl`, default `md`: font and side padding, plus the height in `single-line`), `theme`, `aria-label` (names the editable content, CodeMirror's `role="textbox"`), `testid`.
+- Attributes: `language` (`json` | `javascript` | `yaml` | `text`), `readonly` (no editing; the text takes the focus, so the keyboard scrolls, selects, copies, searches and folds it), `placeholder`, `min-height` (default `8rem`), `max-height` (off by default, better in `rem`, so that it grows with the reader's font size; above it the content scrolls inside the editor with the gutters; `min-height` wins when larger, `single-line` ignores it), `line-numbers` and `fold` (on; `"false"` turns off), `wrap`, `indent-style` (`space` | `tab`), `indent-size` (1 to 16, default 2), `line-ending` (`auto` | `lf` | `crlf`), `tab-indent` and `autocomplete` (on; `"false"` turns off), `tab-hint` (shows, below the editor, how to leave it while Tab indents), `mark-unknown-variables`, `single-line`, `size` (`xs` … `xl`, default `md`: font and side padding, plus the height in `single-line`), `theme`, `lang` and `locale-json` (the [language](#language) of the editor's own words), `aria-label` (names the editable content, CodeMirror's `role="textbox"`), `testid`.
 - Properties: `value`, `variableKeys`, `variables`, `completions`, `completionSource`, `formatter`, `extensions`, `canFormat`, `resolvedLineEnding`, `resolvedTheme`, `view` (the `EditorView`), and one per attribute except `aria-label` and `testid`; methods `format()`, `focus()` (scrolls the page to the editor, as a native field does; `focus({ preventScroll: true })` does not).
 - Events: `change` (`detail: { value }`, user edits only), `ark-format-error` (`detail: { error }`), `ark-submit` (`detail: { value }`, Enter in `single-line`).
 - Keys: Ctrl/Cmd+F search, Ctrl/Cmd+Z undo, Ctrl+Y redo (Cmd+Shift+Z on macOS), Ctrl+Space completions, Shift+Alt+F format, Tab/Shift+Tab indent (these three do nothing in `readonly`, where Tab just moves on), Esc then Tab leave (with text selected, the first Esc only clears the selection), Ctrl+M (Shift+Alt+M on macOS) frees Tab until you press it again (CodeMirror's tab-focus mode). Inside a panel that Esc closes, such as `ark-dialog`, the first Esc only frees the Tab key and the second closes the panel.
-- Leaving with the keyboard: WCAG 2.1.2 asks that a person be told how to leave a field that keeps Tab. While Tab indents, a screen reader reads "Tab indents. To leave, press Esc or Ctrl+M, then Tab." as the description of the field, and `tab-hint` also shows it below the editor. It follows `setArkLocale()` (en, pt and es); the `tabHint` key of its JSON replaces the sentence, and `{key}` in it is the shortcut. An `aria-describedby` of yours in `extensions` takes its place.
+- Leaving with the keyboard: WCAG 2.1.2 asks that a person be told how to leave a field that keeps Tab. While Tab indents, a screen reader reads "Tab indents. To leave, press Esc or Ctrl+M, then Tab." as the description of the field, and `tab-hint` also shows it below the editor. It is one of the editor's own words, in the [language](#language) of the others; the `tabHint` key replaces it, and `{key}` in it is the shortcut. An `aria-describedby` of yours in `extensions` takes its place.
 - Hooks: the CodeMirror root carries `data-ark="code-editor"` and the `testid` as `data-testid`; each painted variable `data-ark="code-editor-variable"` with `data-key`; its tooltip `data-ark="code-editor-variable-tooltip"`; the sentence that says how to leave the editor, `data-ark="code-editor-tab-hint"`.
 - Layout: the editor shrinks as a flex or grid item. An element of yours around it needs `min-width: 0` in a flex row, or a `minmax(0, 1fr)` column in a grid; without it, a long line of code makes the page scroll sideways on a phone:
 
@@ -99,6 +100,21 @@ Nothing changes until the app passes `variables` or sets `mark-unknown-variables
 
 `single-line` makes a field such as a URL bar: the height of the controls of the same `size` (it lines up with `ark-button` and `ark-input`), no gutters and no active line, Enter emits `ark-submit` instead of breaking the line (when the completion list is open, Enter accepts the completion), pasted line breaks are removed as in an `<input>`, Tab leaves the field and Ctrl/Cmd+F is left to the browser. Turning it on over a multi-line text joins the lines without a `change`. Variables and completions work the same.
 
+### Language
+
+The editor's own words are the search panel, the fold arrows, the completion list and what a screen reader hears. They come in English, Portuguese and Spanish: `lang` picks one (`en`, `pt` or `es`, also with a region, such as `pt-BR`), without it they follow `setArkLocale()`, and without that call they stay in English. `locale-json` replaces them key by key over any of these languages, and in JS `localeJson` also takes the object:
+
+```html
+<ark-code-editor lang="pt" locale-json='{"find":"Buscar","closeSearch":"Sair"}'></ark-code-editor>
+```
+
+- Search panel: `find`, `findNext`, `findPrevious`, `findAll`, `matchCase`, `regexp`, `wholeWord`, `replaceWith`, `replace`, `replaceAll` and `closeSearch`; in the panel that goes to a line, `goToLine` and `go`.
+- What a screen reader hears from it: `currentMatch`, `onLine`, `replacedOnLine` (`{line}` is the line) and `replacedCount` (`{count}` is how many).
+- Folding: `foldLine`, `unfoldLine`, `foldedLines`, `unfoldedLines`, `foldedTo`, `foldedCode` and `unfold`.
+- The rest: `completions`, `selectionDeleted`, `controlCharacter` and `tabHint` (`{key}` is the shortcut).
+
+The type `ArkCodeLabels` says where each one shows. A search panel that is already open keeps its words until it is opened again. If an extension of yours sets `EditorState.phrases`, which is how CodeMirror is translated, its words win over these.
+
 ### App extensions
 
 Nothing changes until the app assigns `extensions`, a JS property taking CodeMirror extensions (`ArkCodeExtension`, CodeMirror's `Extension`: one or a list).
@@ -108,47 +124,6 @@ Nothing changes until the app assigns `extensions`, a JS property taking CodeMir
 - Assigning a new value reconfigures the same editor (text, history and selection stay); assigning the same reference does nothing, so keep it stable (module scope, or `useMemo` in React). `null` or `[]` removes them, and they stay when the element moves in the DOM.
 - Build them from the same `@codemirror/*` copies the editor uses (they are peer dependencies): a second `@codemirror/state` throws "Unrecognized extension value", and a grammar from a second `@codemirror/language` is not highlighted.
 - In `single-line` the app's extensions stay on: leave gutters out of a one-line field.
-
-CodeMirror's own words are in English whatever the language of the page: the search panel, the fold markers, the completion list and what it tells a screen reader. `EditorState.phrases` replaces them, and these are the 27 it uses in this editor, in Portuguese (`$` is a number):
-
-```js
-import { EditorState } from "@codemirror/state";
-
-const phrases = EditorState.phrases.of({
-  // Search
-  Find: "Localizar",
-  Replace: "Substituir por",
-  next: "próxima",
-  previous: "anterior",
-  all: "todas",
-  "match case": "diferenciar maiúsculas",
-  regexp: "expressão regular",
-  "by word": "palavra inteira",
-  replace: "substituir",
-  "replace all": "substituir todas",
-  close: "fechar",
-  "Go to line": "Ir para a linha",
-  go: "ir",
-  "current match": "ocorrência atual",
-  "on line": "na linha",
-  "replaced match on line $": "ocorrência substituída na linha $",
-  "replaced $ matches": "ocorrências substituídas: $",
-  // Folding
-  "Fold line": "Recolher linha",
-  "Unfold line": "Expandir linha",
-  "Folded lines": "Linhas recolhidas",
-  "Unfolded lines": "Linhas expandidas",
-  to: "a",
-  "folded code": "código recolhido",
-  unfold: "expandir",
-  // The rest
-  Completions: "Sugestões",
-  "Selection deleted": "Seleção apagada",
-  "Control character": "Caractere de controle"
-});
-
-editor.extensions = [phrases];
-```
 
 Selecting a line by its number, without importing anything (a click with Shift is left out):
 
@@ -220,9 +195,9 @@ Read `editor.view` at each use, as above: moving the element in the DOM creates 
 
 ### Engine
 
-- `createCodeEditor(parent, options)` → `{ view, getValue, setValue, setLanguage, setTheme, setReadonly, setPlaceholder, setLabel, setLineNumbers, setFold, setWrap, setMinHeight, setMaxHeight, setIndent, setLineEnding, resolvedLineEnding, setTabIndent, setTabHint, setAutocomplete, setVariableKeys, setVariables, setMarkUnknownVariables, setSingleLine, setSize, setCompletions, setCompletionSource, setFormatter, setExtensions, format, canFormat, resolvedTheme, focus, destroy }`; the options mirror the attributes and properties, plus `onChange`, `onFormatError` and `onSubmit`. `indentSize` goes from 1 to 16 for Tab and `format()` alike, and an invalid value counts as 2. `format()` still works in `readonly`, for the app that wants to show a formatted text.
+- `createCodeEditor(parent, options)` → `{ view, getValue, setValue, setLanguage, setTheme, setReadonly, setPlaceholder, setLabel, setLineNumbers, setFold, setWrap, setMinHeight, setMaxHeight, setIndent, setLineEnding, resolvedLineEnding, setTabIndent, setTabHint, setAutocomplete, setVariableKeys, setVariables, setMarkUnknownVariables, setSingleLine, setSize, setCompletions, setCompletionSource, setFormatter, setExtensions, setLocale, format, canFormat, resolvedTheme, focus, destroy }`; the options mirror the attributes and properties, plus `onChange`, `onFormatError` and `onSubmit`. `indentSize` goes from 1 to 16 for Tab and `format()` alike, and an invalid value counts as 2. `format()` still works in `readonly`, for the app that wants to show a formatted text.
 - `resolveCodeTheme(theme, element)`.
-- Types: `ArkCodeEditorInstance`, `ArkCodeEditorOptions`, `ArkCodeVariable`, `ArkCodeLanguage`, `ArkCodeTheme`, `ArkCodeIndentStyle`, `ArkCodeLineEnding`, `ArkCodeCompletion`, `ArkCodeCompletionSource`, `ArkCodeFormatter`, `ArkCodeExtension`.
+- Types: `ArkCodeEditorInstance`, `ArkCodeEditorOptions`, `ArkCodeVariable`, `ArkCodeLanguage`, `ArkCodeTheme`, `ArkCodeIndentStyle`, `ArkCodeLineEnding`, `ArkCodeCompletion`, `ArkCodeCompletionSource`, `ArkCodeFormatter`, `ArkCodeExtension`, `ArkCodeLabels`.
 
 ### Highlighting without the editor
 
@@ -231,6 +206,7 @@ Read `editor.view` at each use, as above: moving the element in the DOM creates 
 - `createCodeHighlighter(languages)` → `(code, language) => ranges | null`: `language` (case-insensitive) picks the parser in `languages`; a language without one, or none, gives `null` (no highlighting). It is the `highlight` property of `ark-code-block`.
 - `highlightCode(code, parser)` → the ranges of one parser, in order and without overlaps.
 - The parsers come from the grammar packages you install (`@lezer/json`, `@lezer/javascript` with `configure({ dialect: "ts" })` or `"jsx"`, `@lezer/yaml`, `@lezer/css`, `@lezer/html`…); keep one `@lezer/highlight` in the app (`pnpm dedupe`), or their tags will not match. Installing `@tooark/code` still installs its CodeMirror peers (npm installs required peers); this entry does not import them, so they stay out of the bundle (an app with `ark-code-block` and `@lezer/json` came to 95 kB minified).
+- For a few lines of a language without a parser, `highlight` can be a function of yours with one regular expression: [Color a small language](https://github.com/Tooark/web-components#recipes), in the recipes of the root README.
 - Types: `ArkLezerParser`, `ArkCodeHighlighter`, `ArkCodeHighlightRange`, `ArkSyntaxType` (the last three from `@tooark/tokens`).
 
 ```ts

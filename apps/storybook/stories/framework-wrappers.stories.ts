@@ -4284,6 +4284,8 @@ export const ReactCodeBlock = {
         filename: "a.json",
         lineNumbers: true,
         highlightLines: "2",
+        addedLines: "3",
+        removedLines: "1",
         copy: true,
         highlight: codeBlockHighlight
       })
@@ -4306,6 +4308,8 @@ export const VueCodeBlock = {
           filename: "a.json",
           lineNumbers: true,
           highlightLines: "2",
+          addedLines: "3",
+          removedLines: "1",
           copy: true,
           highlight: codeBlockHighlight
         })
