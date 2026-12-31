@@ -15,6 +15,125 @@
     --tw-ring-offset-width: 0px;
   }
 
+  /* ---------- Elementos nativos da biblioteca: sem as regras do app por elemento ---------- */
+
+  /* O app escreve o estilo dos elementos dele em `@layer base` (`button { … }`, `p { … }`), a mesma camada do reset da
+     biblioteca, que não tem especificidade e perdia para elas: o dia do calendário conta com o reset para não ter
+     fundo nem borda, e saía com cara de botão do app. Aqui o reset vale de novo, uma camada acima, só nos nós que a
+     biblioteca cria: os que têm classe `ark:` ou `data-ark-chrome`. Leva junto o que nenhuma classe dela diz que não
+     há (sombra, medidas, alinhamento, maiúsculas) e as variáveis do Tailwind que as classes dela leem: um
+     `@apply leading-7` do app grava `--tw-leading` no `<p>`, e o `ark:text-sm` a usaria. O contorno entra por causa do
+     foco: `outline: none` com um anel no lugar, comum num app, deixaria sem indicador as peças que usam o do navegador.
+     O cursor e a transição ficam de fora: o app os escolhe para a página inteira. O conteúdo do app, dentro de um
+     componente ou fora, segue com as regras dele. */
+  :where(
+    a,
+    button,
+    code,
+    dd,
+    del,
+    dl,
+    dt,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    img,
+    input,
+    ins,
+    label,
+    li,
+    mark,
+    p,
+    pre,
+    section,
+    select,
+    table,
+    tbody,
+    td,
+    textarea,
+    th,
+    thead,
+    tr,
+    ul
+  ):where([class^="ark:"], [class*=" ark:"], [data-ark-chrome]) {
+    --tw-border-style: solid;
+    --tw-inset-ring-shadow: 0 0 #0000;
+    --tw-inset-shadow: 0 0 #0000;
+    --tw-leading: initial;
+    --tw-outline-style: solid;
+    --tw-ring-color: initial;
+    --tw-ring-inset: initial;
+    --tw-ring-offset-color: #fff;
+    --tw-ring-offset-shadow: 0 0 #0000;
+    --tw-ring-shadow: 0 0 #0000;
+    --tw-scale-x: 1;
+    --tw-scale-y: 1;
+    --tw-shadow: 0 0 #0000;
+    --tw-shadow-color: initial;
+    --tw-translate-x: 0;
+    --tw-translate-y: 0;
+    position: revert;
+    display: revert;
+    flex-flow: revert;
+    align-items: revert;
+    justify-content: revert;
+    gap: revert;
+    box-sizing: border-box;
+    width: auto;
+    min-width: auto;
+    max-width: none;
+    height: auto;
+    min-height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: revert;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    text-align: revert;
+    text-decoration: none;
+    text-indent: revert;
+    text-shadow: none;
+    text-transform: revert;
+    vertical-align: revert;
+    white-space: revert;
+    list-style: none;
+    table-layout: auto;
+    background: none;
+    border: 0 solid;
+    border-radius: 0;
+    box-shadow: none;
+    outline: revert;
+    outline-offset: revert;
+    filter: none;
+    opacity: 1;
+    rotate: revert;
+    scale: revert;
+    transform: revert;
+    translate: revert;
+  }
+
+  /* Num título, a família da fonte, o espaço entre letras e as maiúsculas são a marca do app, e continuam entrando. */
+  :where(h1, h2, h3, h4, h5, h6):where([class^="ark:"], [class*=" ark:"], [data-ark-chrome]) {
+    font-family: revert-layer;
+    letter-spacing: revert-layer;
+    text-transform: revert-layer;
+  }
+
+  /* O link sublinha com o texto em volta e a imagem fica em bloco, como no reset. */
+  :where(a):where([class^="ark:"], [class*=" ark:"], [data-ark-chrome]) {
+    text-decoration: inherit;
+  }
+
+  :where(img):where([class^="ark:"], [class*=" ark:"], [data-ark-chrome]) {
+    display: block;
+    vertical-align: middle;
+  }
+
   /* ---------- Partes com z-index alto: ficam dentro do próprio componente ---------- */
 
   /* A linha dos dias da agenda, o cabeçalho da gaveta no fluxo, os controles do carrossel e os do menu lateral usam

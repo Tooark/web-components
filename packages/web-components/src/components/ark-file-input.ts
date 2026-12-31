@@ -679,6 +679,7 @@ export class ArkFileInput extends HTMLElementBase {
     input.hidden = true;
     input.tabIndex = -1;
     input.setAttribute("aria-hidden", "true");
+    input.setAttribute("data-ark-chrome", "input");
     input.addEventListener("change", this.handleChange);
     input.addEventListener("invalid", this.handleInvalid);
     input.addEventListener("focus", this.handleInputFocus);

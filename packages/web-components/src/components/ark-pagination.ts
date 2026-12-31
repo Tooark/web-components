@@ -354,6 +354,8 @@ export class ArkPagination extends HTMLElementBase {
     const items: HTMLLIElement[] = [];
     const add = (child: HTMLElement, part: string): void => {
       const item = document.createElement("li");
+      // Marca o nó como da biblioteca: as regras do app para `li` não chegam a ele (components.css).
+      item.setAttribute("data-ark-chrome", "item");
       item.appendChild(child);
       applyTestHooks(this, "pagination", child, part);
       items.push(item);

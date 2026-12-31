@@ -1914,6 +1914,18 @@ Os componentes ficam em cascade layers, e CSS fora de qualquer layer vence CSS e
 
 Mantenha o `.app`: o Tailwind v3 descarta uma base escrita em `@layer base` puro, e uma layer com nome próprio (`reset`) só perde para os componentes quando carrega antes da folha. O Tailwind v4 não precisa de nada, porque o preflight dele já fica em `base`.
 
+Regras suas por elemento vão em `@layer base`, com ou sem `@apply`:
+
+```css
+@layer base {
+  button {
+    @apply rounded-lg bg-blue-600 px-4 py-2 text-white;
+  }
+}
+```
+
+Elas estilizam os seus elementos, os de dentro de um componente também, e param nas peças dos componentes: os dias de um `ark-calendar` não viram botões seus. O que continua passando é o que um app escolhe para a página inteira, como o `cursor`, a `transition` e, no título de um componente, a família da fonte, o espaço entre letras e as maiúsculas. Para alcançar também as peças, escreva a regra em `@layer components`. Os ícones são a exceção: um `svg { fill: … }` seu preenche os da biblioteca, então dê uma classe aos seus ícones.
+
 Uma regra de foco para a página inteira também vai em `@layer base`: `@layer base { :focus-visible { … } }`. Ela alcança os seus elementos, e cada componente fica com o próprio anel. Fora de uma layer, ou em `utilities`, um `ring-*` do Tailwind troca o anel dos componentes, e um `outline` aparece junto com ele.
 
 O reset da própria biblioteca vale também para o HTML que você escreve dentro de um componente. No corpo de um `ark-card` ou de um `ark-dialog`, títulos, listas, links e campos nativos perdem o estilo padrão do navegador, um `<hr>` fica sem linha, e um `border` do Tailwind v3 sem cor sai na cor do texto (escreva `border border-gray-200`). Um app com o preflight do Tailwind já funciona assim. Se o seu não tem reset e conta com os estilos do navegador, devolva-os ao conteúdo que você escolher, aqui tudo o que estiver em `.conteudo`:
