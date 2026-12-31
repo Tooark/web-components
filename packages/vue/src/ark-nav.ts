@@ -30,6 +30,8 @@ export const ArkNav = defineComponent({
     label: { type: String, default: undefined },
     size: { type: String as PropType<ArkSize>, default: undefined },
     intent: { type: String as PropType<ArkIntent>, default: undefined },
+    /** Marca o item atual também pela forma, com uma barra, e não só pela cor. */
+    indicator: { type: Boolean, default: false },
     theme: { type: String as PropType<ArkTheme>, default: undefined },
     lang: { type: String as PropType<ArkLang>, default: undefined },
     localeJson: { type: String, default: undefined }
@@ -69,6 +71,7 @@ export const ArkNav = defineComponent({
           label: props.label,
           size: props.size,
           intent: props.intent,
+          indicator: props.indicator ? "" : undefined,
           theme: props.theme,
           lang: props.lang,
           "locale-json": props.localeJson

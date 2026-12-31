@@ -33,6 +33,7 @@ const meta = {
         options: ["", "none", "soft", "solid"],
         description: "Pintura da aba ativa. Padrão: soft em chips, none nas outras"
       },
+      indicator: { control: "boolean" },
       theme: { control: "select", options: ["auto", "light", "dark"] },
       lang: { control: "select", options: ["en", "pt", "es"] },
       label: { control: "text", description: "aria-label da faixa" }
@@ -46,6 +47,7 @@ const meta = {
     intent: "primary",
     rounded: "",
     fill: "",
+    indicator: false,
     theme: "auto",
     lang: "pt",
     label: "Seções da requisição"
@@ -61,6 +63,7 @@ type StoryArgs = {
   intent: ArkIntent;
   rounded: ArkRounded | "";
   fill: ArkTabsFill | "";
+  indicator: boolean;
   theme: ArkTheme;
   lang: string;
   label: string;
@@ -107,6 +110,7 @@ function createTabs(args: Partial<StoryArgs>, specs: TabSpec[] = SECTIONS, testi
   if (args.intent) tabs.setAttribute("intent", args.intent);
   if (args.rounded) tabs.setAttribute("rounded", args.rounded);
   if (args.fill) tabs.setAttribute("fill", args.fill);
+  if (args.indicator) tabs.setAttribute("indicator", "");
   if (args.theme) tabs.setAttribute("theme", args.theme);
   if (args.lang) tabs.setAttribute("lang", args.lang);
   if (args.label) tabs.setAttribute("label", args.label);
@@ -259,6 +263,85 @@ export const UnderlineInEveryIntent = {
     }
     probe.remove();
     await expect(wrong).toEqual([]);
+  }
+};
+
+/** A cor do que marca a aba ativa pela forma: o contorno por dentro do chip, a linha de baixo ou, no editor, a de cima. */
+function sign(tab: Element): string | null {
+  const { boxShadow, borderTopColor, borderBottomColor } = getComputedStyle(tab);
+  const variant = tab.getAttribute("variant");
+  if (variant !== "chips") return variant === "editor" ? borderTopColor : borderBottomColor;
+  return /((?:rgba?|oklch|oklab|color)\([^)]*\)) 0px 0px 0px 1px inset/.exec(boxShadow)?.[1] ?? null;
+}
+
+// `indicator` marca a aba ativa também pela forma: um contorno por dentro do chip. Em `underline` e `editor` a linha já
+// faz isso, e só a do `warning` muda. A faixa repassa o atributo às abas, e nada muda de tamanho nem de lugar.
+export const Indicator = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col gap-4";
+    const options = { indicator: true, value: "headers" };
+    wrap.append(
+      createTabs({ ...options, variant: "chips", label: "Suave" }),
+      createTabs({ ...options, variant: "chips", fill: "none", label: "Sem cor" }),
+      createTabs({ ...options, variant: "chips", fill: "solid", intent: "warning", label: "Cheia" }),
+      createTabs({ ...options, variant: "underline", intent: "warning", label: "Linha" }),
+      createTabs({ ...options, variant: "editor", value: "req-1", intent: "warning", label: "Editor" }, REQUESTS)
+    );
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const probe = document.createElement("span");
+    canvasElement.append(probe);
+    const token = (name: string): string => {
+      probe.style.color = `var(--ark-color-${name})`;
+      return getComputedStyle(probe).color;
+    };
+    const places = (tabs: Element) =>
+      Array.from(tabs.querySelectorAll("ark-tab"), (tab) => JSON.stringify(tab.getBoundingClientRect()));
+
+    for (const tabs of Array.from(canvasElement.querySelectorAll("ark-tabs"))) {
+      const name = tabs.getAttribute("label");
+      const chips = tabs.getAttribute("variant") === "chips";
+      const [first, second] = Array.from(tabs.querySelectorAll("ark-tab"));
+      for (const tab of Array.from(tabs.querySelectorAll("ark-tab"))) tab.style.transition = "none";
+      const marked = token(`${tabs.getAttribute("intent") ?? "primary"}-soft-fg`);
+
+      // O sinal acompanha a seleção.
+      for (const [chosen, other] of [
+        [first, second],
+        [second, first]
+      ]) {
+        await userEvent.click(chosen);
+        await expect([name, sign(chosen)]).toEqual([name, marked]);
+        await expect([name, sign(other)]).toEqual([name, chips ? null : "rgba(0, 0, 0, 0)"]);
+      }
+
+      // O anel de foco vem antes na lista de sombras: o navegador o pinta por cima do contorno.
+      if (chips) {
+        await userEvent.keyboard("{Shift}");
+        const shadow = getComputedStyle(second).boxShadow;
+        const ring = shadow.indexOf("0px 0px 0px 2px inset");
+        await expect([name, ring > 0, ring < shadow.indexOf("0px 0px 0px 1px inset")]).toEqual([name, true, true]);
+      }
+
+      // Sem o atributo o contorno sai, a linha volta à cor do intent, e nada fica para trás.
+      const on = places(tabs);
+      tabs.indicator = false;
+      await expect([name, sign(second)]).toEqual([name, chips ? null : token("warning")]);
+      await expect([name, tabs.querySelectorAll("[indicator]").length]).toEqual([name, 0]);
+      await expect(places(tabs)).toEqual(on);
+      const off = tabs.outerHTML;
+      tabs.indicator = true;
+      await expect([name, sign(second)]).toEqual([name, marked]);
+      tabs.indicator = false;
+      await expect(tabs.outerHTML).toBe(off);
+
+      // Uma aba pode pedir sozinha.
+      second.indicator = true;
+      await expect([name, sign(second), first.hasAttribute("indicator")]).toEqual([name, marked, false]);
+    }
+    probe.remove();
   }
 };
 

@@ -16,6 +16,23 @@ let navItemSeq = 0;
 type ArkNavItemPalette = { ring: string; soft: string; text: string };
 
 /**
+ * Barra do item atual com `indicator`: 3 px por dentro, no início lógico da linha ou no topo do item do tabbar. É uma
+ * sombra interna na cor do texto: não muda o tamanho, e o anel de foco se desenha por cima dela. Nas cores forçadas o
+ * texto da seleção pode ter a cor da página, e na beirada a barra sumiria: ali ela fica 2 px para dentro do fundo.
+ */
+const INDICATOR = {
+  row: [
+    "ark:shadow-[inset_3px_0_0_0_currentcolor] ark:rtl:shadow-[inset_-3px_0_0_0_currentcolor]",
+    "ark:forced-colors:shadow-[inset_2px_0_0_0_Highlight,inset_5px_0_0_0_currentcolor]",
+    "ark:rtl:forced-colors:shadow-[inset_-2px_0_0_0_Highlight,inset_-5px_0_0_0_currentcolor]"
+  ].join(" "),
+  tab: [
+    "ark:shadow-[inset_0_3px_0_0_currentcolor]",
+    "ark:forced-colors:shadow-[inset_0_2px_0_0_Highlight,inset_0_5px_0_0_currentcolor]"
+  ].join(" ")
+};
+
+/**
  * Item de um ark-nav. O PRÓPRIO host é a linha (classes, cores do item atual);
  * o texto vem de `label` num nó próprio, o ícone do usuário fica em
  * `slot="icon"` e um badge ou atalho em `slot="trailing"`, todos onde estão.
@@ -53,6 +70,7 @@ export class ArkNavItem extends HTMLElementBase {
       "variant",
       "size",
       "intent",
+      "indicator",
       "theme",
       "data-ark-rail",
       "class",
@@ -132,6 +150,15 @@ export class ArkNavItem extends HTMLElementBase {
 
   set current(value: boolean | string | null | undefined) {
     this.toggleAttribute("current", coerceBooleanAttr(value));
+  }
+
+  /** Marca o item atual também pela forma, com uma barra, e não só pela cor. Padrão: desligado, ou o do ark-nav. */
+  get indicator(): boolean {
+    return this.hasAttribute("indicator");
+  }
+
+  set indicator(value: boolean | string | null | undefined) {
+    this.toggleAttribute("indicator", coerceBooleanAttr(value));
   }
 
   get disabled(): boolean {
@@ -252,12 +279,13 @@ export class ArkNavItem extends HTMLElementBase {
     const disabled = this.disabled ? "ark:cursor-not-allowed ark:opacity-50 ark:pointer-events-none" : "";
 
     if (variant === "tabbar") {
-      // Aba de rodapé: ícone sobre o rótulo, largura igual entre os itens, só a cor marca a atual.
+      // Aba de rodapé: ícone sobre o rótulo, largura igual entre os itens, só a cor marca a atual (sem `indicator`).
       return {
         host: [
           "ark:relative ark:flex ark:min-w-0 ark:flex-1 ark:cursor-pointer ark:select-none ark:flex-col ark:items-center ark:justify-center ark:gap-0.5 ark:px-1 ark:py-1.5 ark:text-2xs ark:font-medium ark:transition-colors",
           focus,
           current ? `${palette.text} ark:forced-selected` : "ark:text-fg-muted ark:hover:text-fg",
+          current && this.indicator ? INDICATOR.tab : "",
           disabled
         ]
           .join(" ")
@@ -289,6 +317,7 @@ export class ArkNavItem extends HTMLElementBase {
         current
           ? `${palette.soft} ark:forced-selected`
           : "ark:text-fg-muted ark:hover:bg-surface-muted ark:hover:text-fg",
+        current && this.indicator ? INDICATOR.row : "",
         disabled
       ]
         .join(" ")

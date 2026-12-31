@@ -25,6 +25,7 @@ export type ArkNavNavigateDetail = { href: string | null; value: string };
     [attr.label]="label"
     [attr.size]="size"
     [attr.intent]="intent"
+    [attr.indicator]="indicator ? '' : null"
     [attr.theme]="theme"
     [attr.lang]="lang"
     [attr.locale-json]="localeJson"
@@ -61,6 +62,8 @@ export class ArkNavComponent {
   @Input() label: string | undefined;
   @Input() size: ArkSize | undefined;
   @Input() intent: ArkIntent | undefined;
+  /** Marca o item atual também pela forma, com uma barra, e não só pela cor. Padrão: desligado. */
+  @Input() indicator = false;
   @Input() theme: ArkTheme | undefined;
   @Input() lang: ArkLang | undefined;
   @Input() localeJson: string | undefined;

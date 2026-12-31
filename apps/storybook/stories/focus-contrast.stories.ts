@@ -154,6 +154,80 @@ export const MarkedItems = {
   }
 };
 
+/** A cor do sinal do `indicator`: a barra do item do nav, o contorno do chip ou a linha da aba. */
+function signColor(el: Element): string | null {
+  const { boxShadow, borderTopColor, borderBottomColor } = getComputedStyle(el);
+  const variant = el.getAttribute("variant");
+  if (variant === "underline") return borderBottomColor;
+  if (variant === "editor") return borderTopColor;
+  return /(\S+\([^)]*\)) (?:3px 0px 0px 0px|0px 3px 0px 0px|0px 0px 0px 1px) inset/.exec(boxShadow)?.[1] ?? null;
+}
+
+// Com `indicator`, o que muda do item em repouso para o atual é uma forma, com 3:1 ou mais (WCAG 1.4.11) nos sete intents e
+// nos dois temas: contra o outro item, em repouso e com o ponteiro em cima, contra o painel e contra o fundo do próprio
+// atual. Com `fill="solid"` o chip inteiro é a forma, e vale o que está em volta dele.
+export const IndicatorInEveryIntent = {
+  render: () => {
+    const wrap = document.createElement("div");
+    const kinds: Array<[tag: "ark-nav" | "ark-tabs", attrs: Record<string, string>]> = [
+      ["ark-nav", { variant: "sidebar" }],
+      ["ark-nav", { variant: "navbar" }],
+      ["ark-nav", { variant: "tabbar" }],
+      ["ark-tabs", { variant: "underline" }],
+      ["ark-tabs", { variant: "editor" }],
+      ["ark-tabs", { variant: "chips", fill: "none" }],
+      ["ark-tabs", { variant: "chips", fill: "soft" }],
+      ["ark-tabs", { variant: "chips", fill: "solid" }]
+    ];
+    for (const theme of ["light", "dark"]) {
+      const box = document.createElement("div");
+      box.style.cssText = `color-scheme:${theme};background:var(--ark-color-surface)`;
+      box.className = "grid grid-cols-4 gap-4 p-4";
+      for (const intent of INTENTS) {
+        for (const [tag, attrs] of kinds) {
+          const host = document.createElement(tag);
+          const label = [tag, ...Object.values(attrs), intent, theme].join(" ");
+          const all = { ...attrs, intent, theme, label, value: "a", indicator: "" };
+          for (const [name, value] of Object.entries(all)) host.setAttribute(name, value);
+          for (const value of ["a", "b"]) {
+            const item = document.createElement(tag === "ark-nav" ? "ark-nav-item" : "ark-tab");
+            item.setAttribute("value", value);
+            if (tag === "ark-nav") item.setAttribute("label", value);
+            else item.textContent = value;
+            host.append(item);
+          }
+          box.append(host);
+        }
+      }
+      wrap.append(box);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const wrong: string[] = [];
+    const hosts = Array.from(canvasElement.querySelectorAll<HTMLElement>("ark-nav, ark-tabs"));
+    for (const host of hosts) {
+      const [current, other] = Array.from(host.querySelectorAll<HTMLElement>("ark-nav-item, ark-tab"));
+      const color = signColor(current);
+      const check = (where: string, el: Element): void => {
+        const ratio = color ? colorContrast(color, el) : 0;
+        if (ratio < 3) wrong.push(`${host.getAttribute("label")}, ${where}: ${ratio.toFixed(2)}`);
+      };
+      check("o painel", host);
+      check("o outro em repouso", other);
+      if (host.getAttribute("fill") !== "solid") check("o fundo do atual", current);
+      other.style.transition = "none";
+      other.style.backgroundColor = "var(--ark-color-surface-muted)";
+      check("o outro com o ponteiro", other);
+      if (/3px|0px 0px 0px 1px inset/.test(getComputedStyle(other).boxShadow)) {
+        wrong.push(`${host.getAttribute("label")}: sinal em quem não é o atual`);
+      }
+    }
+    await expect(hosts).toHaveLength(2 * INTENTS.length * 8);
+    await expect(wrong).toEqual([]);
+  }
+};
+
 // O placeholder é texto: no ark-select ele é a opção mostrada, e nos campos é o que orienta o preenchimento. O token
 // tem de dar 4,5:1 sobre `surface`, o fundo de todo campo, nos dois lados; a segunda parte confere o texto de um
 // ark-select de verdade mostrando o placeholder.

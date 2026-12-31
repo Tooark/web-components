@@ -58,6 +58,7 @@ export const ArkTabs = forwardRef<ArkTabsElement, ArkTabsProps>(
     const attrs: Record<string, unknown> = {
       ...domAttrs(rest),
       ref: setRef,
+      indicator: props.indicator ? "" : undefined,
       class: className,
       "locale-json": localeJson
     };

@@ -538,6 +538,12 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       type: "string"
     },
     variant: { description: "Estilo da faixa.", type: "underline | chips | editor", default: "underline" },
+    indicator: {
+      description:
+        "Marca o estado também pela forma, e não só pela cor: em `chips`, um contorno por dentro da aba ativa. Em `underline` e `editor` a linha já marca, e só a do `warning` muda de tom. Repassado às abas.",
+      type: "boolean",
+      default: "false"
+    },
     rounded: { description: "Cantos das abas; o padrão depende da variante.", type: ROUNDED },
     fill: { description: "Pintura da aba ativa.", type: "none | soft | solid" },
     label: "Nome da faixa: vira o `aria-label` e vence o que o app pôs nele.",
@@ -551,6 +557,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       'Na variante `editor`, "x" de fechar para o ponteiro (fora do Tab e da árvore de acessibilidade); Delete também fecha, e a aba diz isso ao leitor de tela.',
     dirty: 'Ponto de "não salvo" nomeado para o leitor de tela.',
     variant: { description: "Propagado pela faixa.", type: "underline | chips | editor" },
+    indicator: {
+      description: "Marca o estado também pela forma, e não só pela cor. Propagado pela faixa.",
+      type: "boolean",
+      default: "false"
+    },
     rounded: { description: "Propagado pela faixa.", type: ROUNDED },
     fill: { description: "Propagado pela faixa.", type: "none | soft | solid" }
   },
@@ -645,7 +656,13 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     label: "Nome do landmark: vira o `aria-label` e vence o que o app pôs nele.",
     "aria-label": { description: "Nome do landmark quando não há `label`.", type: "string" },
     size: { description: "Tamanho dos itens; vence o de cada um.", type: SIZES, default: "md" },
-    intent: { description: "Cor do item atual e do foco; vence a de cada item.", type: INTENTS, default: "primary" }
+    intent: { description: "Cor do item atual e do foco; vence a de cada item.", type: INTENTS, default: "primary" },
+    indicator: {
+      description:
+        "Marca o estado também pela forma, e não só pela cor: uma barra por dentro do item atual, no início da linha ou, no `tabbar`, no topo. Repassado aos itens.",
+      type: "boolean",
+      default: "false"
+    }
   },
   "ark-nav-item": {
     label: "Texto do item, desenhado pelo componente.",
@@ -654,6 +671,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     current: 'Item atual (`aria-current="page"`).',
     divider: 'Vira um separador (`role="separator"`).',
     intent: { description: "Cor do item; a do nav vence enquanto ele a tem.", type: INTENTS, default: "primary" },
+    indicator: {
+      description: "Marca o estado também pela forma, e não só pela cor. Propagado pelo nav.",
+      type: "boolean",
+      default: "false"
+    },
     variant: { description: "Propagado pelo nav.", type: "sidebar | navbar | tabbar" }
   },
   "ark-nav-group": {

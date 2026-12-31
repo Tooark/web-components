@@ -330,6 +330,19 @@ export const ChosenInForcedColors = {
         node.focus({ preventScroll: true });
         await waitFor(() => expect(getComputedStyle(node).outlineColor).toBe(systemColor("HighlightText")));
       }
+      // O sinal do `indicator` fica 2 px para dentro do fundo de destaque: na beirada, na cor do texto dele, que pode ser a
+      // da página, ele sumiria.
+      for (const [selector, gap, sign] of [
+        ['ark-tab[aria-selected="true"]', "0px 0px 0px 2px", "0px 0px 0px 3px"],
+        ['ark-nav[variant="sidebar"] ark-nav-item[current]', "2px 0px 0px 0px", "5px 0px 0px 0px"],
+        ['ark-nav[variant="tabbar"] ark-nav-item[current]', "0px 2px 0px 0px", "0px 5px 0px 0px"]
+      ]) {
+        const node = wrap.querySelector<HTMLElement>(selector)!;
+        node.style.transition = "none";
+        node.setAttribute("indicator", "");
+        const drawn = `${systemColor("Highlight")} ${gap} inset, ${systemColor("HighlightText")} ${sign} inset`;
+        await expect(getComputedStyle(node).boxShadow).toContain(drawn);
+      }
 
       // Os que só existem abertos: a sugestão escolhida do editor de código, o item do menu e a opção da paleta.
       await userEvent.click((wrap.querySelector("ark-code-editor") as ArkCodeEditor).view!.contentDOM);
