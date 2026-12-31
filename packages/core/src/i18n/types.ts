@@ -176,6 +176,8 @@ export interface ArkLocale {
   bulkEdit: string;
   /** Rótulo do modo de edição em tabela do editor chave/valor. */
   tableEdit: string;
+  /** Aviso do modo em massa que esconde valores secretos (`mask-secrets`): eles ficam, até serem trocados. */
+  maskedSecrets: string;
   /** Palavra "entradas", usada depois da contagem. */
   entries: string;
   /** Texto exibido quando o editor chave/valor está vazio. */

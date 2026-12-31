@@ -17,6 +17,7 @@ import {
 import {
   ArkAccordion as ReactArkAccordion,
   ArkAccordionItem as ReactArkAccordionItem,
+  ArkAvatar as ReactArkAvatar,
   ArkBadge as ReactArkBadge,
   ArkBreadcrumb as ReactArkBreadcrumb,
   ArkBreadcrumbItem as ReactArkBreadcrumbItem,
@@ -84,6 +85,7 @@ import {
   type ArkDataViewVueColumn,
   ArkAccordion as VueArkAccordion,
   ArkAccordionItem as VueArkAccordionItem,
+  ArkAvatar as VueArkAvatar,
   ArkBadge as VueArkBadge,
   ArkBreadcrumb as VueArkBreadcrumb,
   ArkBreadcrumbItem as VueArkBreadcrumbItem,
@@ -161,6 +163,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { createApp, h, nextTick, ref } from "vue";
 import { expectAccordionAnimatedWrapper } from "./accordion-animated-wrapper";
+import { type AddedOptions, expectAddedOptions, SECRET_ROWS } from "./added-options-wrapper";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { CHART_CORE_OPTION, expectChartCoreWrapper } from "./chart-core-wrapper";
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
@@ -4053,6 +4056,86 @@ export const VueAccordionAnimated = {
     await nextTick();
     await expectAccordionAnimatedWrapper(host, async () => {
       count.value = 2;
+      await nextTick();
+    });
+    await expect(problems).toEqual([]);
+    app.unmount();
+  }
+};
+
+// Ícones no avatar e na seção do accordion, e as opções do grupo, do menu e do editor de pares
+// (added-options-wrapper.ts).
+export const ReactAddedOptions = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const icon = createElement("span", { slot: "icon", "aria-hidden": true }, "★");
+    const scene = ({ count, on }: AddedOptions): ReactNode =>
+      createElement(
+        "div",
+        null,
+        createElement(ReactArkAvatar, { name: `Time ${count}` }, on ? icon : null),
+        createElement(
+          ReactArkAccordionItem,
+          { heading: "Conta" },
+          on ? icon : null,
+          createElement("p", null, `Texto ${count}`)
+        ),
+        createElement(
+          ReactArkToggleGroup,
+          { mandatory: on, value: "lista", "aria-label": "Vista" },
+          createElement(ReactArkToggle, { value: "lista" }, "Lista"),
+          createElement(ReactArkToggle, { value: "grade" }, "Grade")
+        ),
+        createElement(
+          ReactArkMenu,
+          { disabledFocusable: on, "aria-label": "Editar" },
+          createElement(ReactArkMenuItem, { value: "colar", disabled: true }, "Colar"),
+          createElement(ReactArkMenuItem, { value: "copiar" }, "Copiar")
+        ),
+        createElement(ReactArkKvEditor, { bulk: true, maskSecrets: on, rows: SECRET_ROWS })
+      );
+    const root = render(scene({ count: 1, on: true }));
+    await expect(errors).toEqual([]);
+    await expectAddedOptions(canvasElement.lastElementChild as HTMLElement, (next) => {
+      render(scene(next));
+    });
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueAddedOptions = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const state = ref<AddedOptions>({ count: 1, on: true });
+    const app = createApp({
+      render: () => {
+        const { count, on } = state.value;
+        const icon = () => (on ? h("span", { slot: "icon", "aria-hidden": "true" }, "★") : null);
+        return h("div", null, [
+          h(VueArkAvatar, { name: `Time ${count}` }, () => icon()),
+          h(VueArkAccordionItem, { heading: "Conta" }, () => [icon(), h("p", null, `Texto ${count}`)]),
+          h(VueArkToggleGroup, { mandatory: on, value: "lista", "aria-label": "Vista" }, () => [
+            h(VueArkToggle, { value: "lista" }, () => "Lista"),
+            h(VueArkToggle, { value: "grade" }, () => "Grade")
+          ]),
+          h(VueArkMenu, { disabledFocusable: on, "aria-label": "Editar" }, () => [
+            h(VueArkMenuItem, { value: "colar", disabled: true }, () => "Colar"),
+            h(VueArkMenuItem, { value: "copiar" }, () => "Copiar")
+          ]),
+          h(VueArkKvEditor, { bulk: true, maskSecrets: on, rows: SECRET_ROWS })
+        ]);
+      }
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expectAddedOptions(host, async (next) => {
+      state.value = next;
       await nextTick();
     });
     await expect(problems).toEqual([]);

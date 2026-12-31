@@ -55,6 +55,9 @@ export const accepted: ReactNode[] = [
     Negrito
   </ArkToggle>,
   <ArkAvatar key="avatar" name="Ana" onClick={() => {}} hidden />,
+  <ArkAvatar key="avatar-icon" name="Time Web">
+    <span slot="icon">★</span>
+  </ArkAvatar>,
   <ArkBadge key="badge" id="novo" onMouseEnter={() => {}}>
     Novo
   </ArkBadge>,
@@ -138,7 +141,7 @@ export const rejected: ReactNode[] = [
   <ArkCheckbox key="evento" onChange={(event: React.FormEvent<HTMLElement>) => event.currentTarget} />,
   // Wrapper de elemento sem conteúdo não aceita filhos.
   // @ts-expect-error
-  <ArkAvatar key="filhos">Ana</ArkAvatar>,
+  <ArkProgress key="filhos">Ana</ArkProgress>,
   // Prop que não existe.
   // @ts-expect-error
   <ArkProgress key="prop" valeu={3} />,

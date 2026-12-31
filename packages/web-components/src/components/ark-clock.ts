@@ -8,6 +8,12 @@ import { upgradeProperties } from "./upgrade-properties";
 
 type ArkClockColumn = "hours" | "minutes" | "seconds" | "meridiem";
 
+/** Quantas opções Page Up e Page Down saltam na coluna. */
+const PAGE_OPTIONS = 5;
+
+/** Pausa, em ms, até a qual o segundo dígito completa o primeiro (4 e 5 levam ao 45). */
+const DIGITS_MS = 1000;
+
 type ArkClockPalette = {
   container: string;
   columnLabel: string;
@@ -19,7 +25,8 @@ type ArkClockPalette = {
 /**
  * Superfície de seleção de hora — colunas digitais roláveis de hora/minuto
  * (/segundo), no estilo DigitalClock do MUI. Valor sempre em 24h "HH:mm:ss";
- * `hours-format="12"` só muda a exibição (coluna AM/PM).
+ * `hours-format="12"` só muda a exibição (coluna AM/PM). Na coluna em foco,
+ * digitar o número leva à opção dele.
  */
 export class ArkClock extends HTMLElementBase {
   static readonly tagName = "ark-clock";
@@ -30,6 +37,8 @@ export class ArkClock extends HTMLElementBase {
   /** Colunas sem altura (popup, diálogo ou aba fechada): centralizam a hora escolhida quando aparecem. */
   private readonly unseenColumns = new Set<Element>();
   private resizeObserver: ResizeObserver | null = null;
+  /** O que a pessoa digitou por último, em qual coluna e quando. */
+  private typed: { column: Element | null; text: string; time: number } = { column: null, text: "", time: 0 };
 
   static get observedAttributes(): string[] {
     return ["value", "seconds", "step-minutes", "hours-format", "lang", "locale-json", "theme", "intent", "testid"];
@@ -232,20 +241,51 @@ export class ArkClock extends HTMLElementBase {
     option?.focus();
   }
 
+  // Só o foco anda; quem escolhe a hora é o Enter, o Espaço ou o clique.
   private readonly handleColumnKeydown = (event: KeyboardEvent): void => {
     const target = event.target as HTMLElement | null;
+    const column = event.currentTarget as HTMLElement;
     if (target?.tagName !== "BUTTON") return;
 
-    let next: Element | null = null;
+    let next: Element | null | undefined;
     if (event.key === "ArrowDown") next = target.nextElementSibling;
     else if (event.key === "ArrowUp") next = target.previousElementSibling;
-    else if (event.key === "Home") next = target.parentElement?.firstElementChild ?? null;
-    else if (event.key === "End") next = target.parentElement?.lastElementChild ?? null;
-    else return;
+    else if (event.key === "Home") next = column.firstElementChild;
+    else if (event.key === "End") next = column.lastElementChild;
+    // Com Ctrl, Alt ou Meta a tecla é do navegador (Ctrl+Page Down troca de aba).
+    else if (!event.ctrlKey && !event.altKey && !event.metaKey) {
+      const index = Array.prototype.indexOf.call(column.children, target);
+      if (event.key === "PageDown") next = column.children[index + PAGE_OPTIONS] ?? column.lastElementChild;
+      else if (event.key === "PageUp") next = column.children[index - PAGE_OPTIONS] ?? column.firstElementChild;
+      else next = this.typedOption(event, column);
+    }
+    if (next === undefined) return;
 
     event.preventDefault();
     (next as HTMLElement | null)?.focus();
   };
+
+  /**
+   * A opção que a tecla pede: a do número digitado (dois dígitos em sequência formam um só) ou, sem ela, a primeira que
+   * começa com a tecla (30 numa coluna de 15 em 15; A e P no período).
+   */
+  private typedOption(event: KeyboardEvent, column: Element): Element | undefined {
+    if (event.key.length !== 1 || !event.key.trim()) return undefined;
+    const options = Array.from(column.children, (option) => ({ option, text: option.textContent ?? "" }));
+    const find = (typed: string): Element | undefined =>
+      (
+        options.find(({ text }) => Number(text) === Number(typed)) ??
+        options.find(({ text }) => text.toLowerCase().startsWith(typed))
+      )?.option;
+
+    const key = event.key.toLowerCase();
+    const following = this.typed.column === column && event.timeStamp - this.typed.time < DIGITS_MS;
+    const joined = following ? this.typed.text + key : key;
+    // O que não forma um número da coluna começa outro: 4 e 5 nas horas levam às 05.
+    const found = find(joined);
+    this.typed = { column, text: found ? joined : key, time: event.timeStamp };
+    return found ?? find(key);
+  }
 
   private build(): void {
     const palette = this.getPalette(this.getIntent());

@@ -17,19 +17,24 @@ export const ArkAvatar = defineComponent({
     variant: { type: String as PropType<ArkAvatarVariant>, default: undefined },
     theme: { type: String as PropType<ArkTheme>, default: "auto" }
   },
-  setup(props, { attrs }) {
+  setup(props, { attrs, slots }) {
     ensureTooarkElementsRegistered(ArkAvatarElement);
     return () =>
-      h("ark-avatar", {
-        ...attrs,
-        testid: props.testid,
-        name: props.name,
-        src: props.src,
-        size: props.size,
-        shape: props.shape,
-        color: props.color,
-        variant: props.variant,
-        theme: props.theme
-      });
+      h(
+        "ark-avatar",
+        {
+          ...attrs,
+          testid: props.testid,
+          name: props.name,
+          src: props.src,
+          size: props.size,
+          shape: props.shape,
+          color: props.color,
+          variant: props.variant,
+          theme: props.theme
+        },
+        // Um filho `slot="icon"` toma o lugar das iniciais quando não há imagem.
+        slots.default?.()
+      );
   }
 });

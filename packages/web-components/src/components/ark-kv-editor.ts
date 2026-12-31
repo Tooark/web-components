@@ -14,6 +14,7 @@ import { ArkCheckbox } from "./ark-checkbox";
 import { ArkInput } from "./ark-input";
 import { ArkSelect } from "./ark-select";
 import { ArkTextarea } from "./ark-textarea";
+import { BulkLines, SECRET_MASK } from "./bulk-lines";
 import { HTMLElementBase } from "./html-element-base";
 import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
@@ -77,6 +78,32 @@ function cloneRow(source: Partial<ArkKvRow>): ArkKvRow {
   return next;
 }
 
+/** O formato "lines" do modo em massa: linhas vazias fora, `#` desativa, sem `:` é uma chave sem valor. */
+function readLines(text: string): Array<Partial<ArkKvRow>> {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== "")
+    .map((line) => {
+      const enabled = !line.startsWith("#");
+      const body = enabled ? line : line.slice(1).trim();
+      const colon = body.indexOf(":");
+      const key = (colon < 0 ? body : body.slice(0, colon)).trim();
+      return { key, value: colon < 0 ? "" : body.slice(colon + 1).trim(), enabled };
+    });
+}
+
+/** O formato "json" do modo em massa: um array com os campos de cada linha; `null` quando o texto não é um. */
+function readJson(text: string): Array<Partial<ArkKvRow>> | null {
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    if (!Array.isArray(parsed)) return null;
+    return parsed.map((item) => (typeof item === "object" && item !== null ? (item as Partial<ArkKvRow>) : {}));
+  } catch {
+    return null;
+  }
+}
+
 /** Campos de uma linha, para comparar duas listas. */
 const ROW_FIELDS: ReadonlyArray<keyof ArkKvRow> = ["id", "key", "value", "enabled", "description", "type", "secret"];
 
@@ -109,9 +136,10 @@ type RowParts = {
  * ark-textarea e ark-button, porque renderiza tudo a partir de `rows` (não há
  * filhos do usuário). O modo em massa é uma textarea em `bulk-format`
  * "lines" (`chave:valor` por linha, `#` desativa; tipo e descrição
- * preservados por posição) ou "json" (array com todos os campos). `change`
- * publica as linhas a cada edição, inclusive ao sair do modo em massa;
- * adicionar e remover anunciam a contagem ao leitor de tela. A célula de
+ * preservados por posição) ou "json" (array com todos os campos), e
+ * `mask-secrets` esconde nele os valores secretos. `change` publica as linhas
+ * a cada edição, inclusive ao sair do modo em massa; adicionar e remover
+ * anunciam a contagem ao leitor de tela. A célula de
  * valor é um ark-input; a propriedade `valueField` troca pelo elemento que o
  * app criar (um campo com autocomplete de `{{variável}}`, por exemplo), exceto
  * nas linhas secretas, que mantêm o campo de senha.
@@ -139,6 +167,8 @@ export class ArkKvEditor extends HTMLElementBase {
   private bulkBase: ArkKvRow[] | null = null;
   /** Último texto em massa que o próprio componente escreveu, para não sobrescrever o que o usuário digita. */
   private bulkWritten = "";
+  /** De que linha veio cada linha do texto em massa, para o valor que o `mask-secrets` esconde. */
+  private readonly bulkLines = new BulkLines();
   /** Fábrica da célula de valor (`valueField`); sem ela, todo valor é um ark-input. */
   private valueFactory: ArkKvValueField | null = null;
   /** Células de valor criadas pela fábrica, que não recebem `type`/`reveal` do ark-input. */
@@ -149,6 +179,7 @@ export class ArkKvEditor extends HTMLElementBase {
       "rows",
       "bulk",
       "bulk-format",
+      "mask-secrets",
       "types",
       "description",
       "secret",
@@ -203,6 +234,7 @@ export class ArkKvEditor extends HTMLElementBase {
     }
     // Colunas trocadas: as linhas são recriadas com a grid nova.
     if (name === "types" || name === "description" || name === "secret") this.resetRows();
+    if (name === "mask-secrets") this.trackBulk();
     if (!this.listEl || !this.isConnected) return;
     this.updateAppearance();
   }
@@ -278,6 +310,18 @@ export class ArkKvEditor extends HTMLElementBase {
   }
 
   /**
+   * O modo em massa mostra pontos no lugar dos valores secretos, e o valor fica: só um texto novo no lugar dos pontos o
+   * troca. Padrão: mostra os valores.
+   */
+  get maskSecrets(): boolean {
+    return this.hasAttribute("mask-secrets");
+  }
+
+  set maskSecrets(value: boolean | string | null | undefined) {
+    this.toggleAttribute("mask-secrets", coerceBooleanAttr(value));
+  }
+
+  /**
    * Fábrica da célula de valor (propriedade JS): o elemento que ela devolve substitui o ark-input da linha, exceto
    * nas linhas secretas, que mantêm o campo de senha; `null` numa linha mantém o ark-input nela.
    */
@@ -337,16 +381,22 @@ export class ArkKvEditor extends HTMLElementBase {
     (this.bulk ? this.bulkEl : first ? this.rowParts(first).key : this.addEl)?.focus(options);
   }
 
-  /** Texto do modo em massa no formato atual: `chave:valor` por linha (`#` nas desativadas) ou JSON. */
+  /**
+   * Texto do modo em massa no formato atual: `chave:valor` por linha (`#` nas desativadas) ou JSON. Com `mask-secrets`,
+   * com os valores secretos escondidos; os de verdade estão em `rows`.
+   */
   get bulkText(): string {
+    const rows = this.maskSecrets
+      ? this.model.map((row) => (row.secret && row.value ? { ...row, value: SECRET_MASK } : row))
+      : this.model;
     if (this.bulkFormat === "json") {
       return JSON.stringify(
-        this.model.map(({ id: _id, ...fields }) => fields),
+        rows.map(({ id: _id, ...fields }) => fields),
         null,
         2
       );
     }
-    return this.model.map((row) => `${row.enabled ? "" : "#"}${row.key}:${row.value}`).join("\n");
+    return rows.map((row) => `${row.enabled ? "" : "#"}${row.key}:${row.value}`).join("\n");
   }
 
   private getLocale(): ArkLocale {
@@ -369,7 +419,13 @@ export class ArkKvEditor extends HTMLElementBase {
     const next = rows.map(cloneRow);
     if (sameRows(next, this.model.map(cloneRow))) return false;
     this.model = next;
+    this.trackBulk();
     return true;
+  }
+
+  // Com o modo em massa aberto, a máscara de cada linha do texto passa a valer o segredo que a linha tem agora.
+  private trackBulk(): void {
+    if (this.bulkBase) this.bulkLines.start(this.rows);
   }
 
   // Descarta os nós das linhas: a próxima renderização recria tudo (colunas trocadas).
@@ -387,44 +443,40 @@ export class ArkKvEditor extends HTMLElementBase {
     announce(this.model.length === 0 ? locale.noEntries : `${this.model.length} ${locale.entries}`);
   }
 
-  // Texto em massa → linhas. Lines: linhas vazias fora, `#` desativa, sem `:` vira chave sem valor; tipo e
-  // descrição vêm da linha de mesma posição de quando o modo abriu. JSON: array com os campos; inválido
-  // devolve null. Ids sempre reaproveitados por posição.
+  // Texto em massa → linhas; `null` com um JSON inválido. O id vem da linha de mesma posição de quando o modo abriu e,
+  // no formato lines, que não os escreve, também o tipo, a descrição e o segredo.
   private parseBulk(text: string): ArkKvRow[] | null {
+    const json = this.bulkFormat === "json";
+    const read = json ? readJson(text) : readLines(text);
+    if (!read) return null;
+    if (this.maskSecrets) return this.unmask(read, json);
     const base = this.bulkBase ?? this.model;
-    if (this.bulkFormat === "json") {
-      try {
-        const parsed = JSON.parse(text) as unknown;
-        if (!Array.isArray(parsed)) return null;
-        return parsed.map((item, index) => {
-          const row = typeof item === "object" && item !== null ? (item as Partial<ArkKvRow>) : {};
-          return cloneRow({ ...row, id: base[index]?.id });
-        });
-      } catch {
-        return null;
-      }
-    }
-    return text
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => line !== "")
-      .map((line, index) => {
-        const enabled = !line.startsWith("#");
-        const body = enabled ? line : line.slice(1).trim();
-        const colon = body.indexOf(":");
-        const key = (colon < 0 ? body : body.slice(0, colon)).trim();
-        const value = colon < 0 ? "" : body.slice(colon + 1).trim();
-        const previous = base[index];
-        return cloneRow({
-          id: previous?.id,
-          key,
-          value,
-          enabled,
-          description: previous?.description,
-          type: previous?.type,
-          secret: previous?.secret
-        });
+    return read.map((row, index) => {
+      const { id, description, type, secret }: Partial<ArkKvRow> = base[index] ?? {};
+      return cloneRow(json ? { ...row, id } : { ...row, id, description, type, secret });
+    });
+  }
+
+  // Com `mask-secrets` a linha de origem é achada pela chave e pela ordem, e não pela posição: é ela que diz que valor
+  // a máscara esconde. Uma cópia de uma linha fica com o valor e ganha um id próprio.
+  private unmask(read: Array<Partial<ArkKvRow>>, json: boolean): ArkKvRow[] {
+    const sources = this.bulkLines.sources(read);
+    const rows = read.map((row, index) => {
+      const source = sources[index];
+      const id = sources.indexOf(source) === index ? source?.id : undefined;
+      const value = this.bulkLines.value(row.value, source);
+      if (json) return cloneRow({ ...row, id, value });
+      return cloneRow({
+        ...row,
+        id,
+        value,
+        description: source?.description,
+        type: source?.type,
+        secret: source?.secret
       });
+    });
+    this.bulkLines.accept(rows, sources);
+    return rows;
   }
 
   // --- Interação ---
@@ -848,8 +900,12 @@ export class ArkKvEditor extends HTMLElementBase {
     if (bulk && !this.bulkBase) {
       this.bulkBase = this.rows;
       this.bulkWritten = "";
+      this.trackBulk();
     }
-    if (!bulk) this.bulkBase = null;
+    if (!bulk) {
+      this.bulkBase = null;
+      this.bulkLines.stop();
+    }
 
     this.listEl.hidden = bulk;
     this.listEl.setAttribute("aria-label", locale.entries);
@@ -864,6 +920,8 @@ export class ArkKvEditor extends HTMLElementBase {
     this.bulkEl.className = "ark:block ark:p-3";
     this.bulkEl.setAttribute("size", size);
     this.bulkEl.setAttribute("aria-label", locale.bulkEdit);
+    const masked = this.maskSecrets && !readonly && this.model.some((row) => row.secret && row.value);
+    reflectAttr(this.bulkEl, "helper", masked ? locale.maskedSecrets : null);
     this.bulkEl.setAttribute(
       "placeholder",
       this.bulkFormat === "json"
@@ -886,6 +944,7 @@ export class ArkKvEditor extends HTMLElementBase {
       if (text !== this.bulkWritten && this.bulkEl.value !== text) {
         this.bulkEl.value = text;
         this.bulkEl.removeAttribute("error");
+        this.trackBulk();
       }
       this.bulkWritten = text;
     } else if (this.bulkEl.value) {

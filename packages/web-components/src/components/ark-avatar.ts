@@ -1,6 +1,7 @@
 import type { ArkAvatarShape, ArkAvatarVariant, ArkSize } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { textInColor, textOnColor } from "./intent-colors";
+import { OwnNodes } from "./own-nodes";
 import { OwnStyle } from "./own-style";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -23,7 +24,8 @@ type ArkAvatarSizing = {
  * carregar, as iniciais de `name` (primeira letra, ou primeira mais última
  * quando há sobrenome); sem nome e sem imagem, um glifo de pessoa decorativo
  * (`aria-hidden`, a menos que o host tenha aria-label próprio; um `aria-hidden`
- * do app fica, com ou sem nome). `color` troca
+ * do app fica, com ou sem nome). Um filho `slot="icon"` (o ícone de um time, de
+ * um robô) toma o lugar das iniciais e do glifo, onde está. `color` troca
  * o tint primary por uma cor própria (texto na cor, fundo suave) e
  * `variant="solid"` preenche o fundo com a cor e escreve as iniciais em preto
  * ou branco, o que se lê sobre ela.
@@ -36,6 +38,9 @@ export class ArkAvatar extends HTMLElementBase {
   private readonly ownStyle = new OwnStyle(this);
   private imageEl: HTMLImageElement | null = null;
   private initialsEl: HTMLSpanElement | null = null;
+  private observer: MutationObserver | null = null;
+  /** Imagem e iniciais voltam ao host quando o app ou um framework troca o conteúdo dele inteiro. */
+  private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.imageEl], end: [this.initialsEl] }));
   /** `src` que falhou ao carregar; volta a tentar quando o atributo muda. */
   private failedSrc: string | null = null;
   /** aria-label escrito pelo componente a partir de `name`, para o tirar quando o nome sai. */
@@ -64,8 +69,17 @@ export class ArkAvatar extends HTMLElementBase {
 
   connectedCallback(): void {
     upgradeProperties(this);
+    this.ownNodes.connect();
     if (!this.initialsEl) this.render();
     this.updateAppearance();
+    // O ícone pode entrar, sair ou ser trocado depois (frameworks).
+    this.observer ??= new MutationObserver(() => this.updateAppearance());
+    this.observer.observe(this, { childList: true });
+  }
+
+  disconnectedCallback(): void {
+    this.ownNodes.disconnect();
+    this.observer?.disconnect();
   }
 
   attributeChangedCallback(name: string): void {
@@ -199,9 +213,11 @@ export class ArkAvatar extends HTMLElementBase {
     this.syncImage();
     this.applyCustomColor();
     const showImage = this.imageEl !== null && !this.imageEl.hidden;
+    const icon = this.querySelector<HTMLElement>(':scope > [slot="icon"]');
 
-    // Sem imagem: iniciais, ou o glifo de pessoa quando não há nome.
-    this.initialsEl.hidden = showImage;
+    // Sem imagem: o ícone do app, senão as iniciais, ou o glifo de pessoa quando não há nome. Com a imagem à vista,
+    // quem esconde o ícone é o components.css.
+    this.initialsEl.hidden = showImage || icon !== null;
     if (!showImage) {
       if (initials) {
         this.initialsEl.textContent = initials;
@@ -252,6 +268,7 @@ export class ArkAvatar extends HTMLElementBase {
     applyTestHooks(this, "avatar", this);
     applyTestHooks(this, "avatar", this.initialsEl, "initials");
     if (this.imageEl) applyTestHooks(this, "avatar", this.imageEl, "image");
+    if (icon) applyTestHooks(this, "avatar", icon, "icon");
   }
 }
 

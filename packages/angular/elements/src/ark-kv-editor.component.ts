@@ -30,6 +30,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.types]="typesAttr"
     [attr.description]="description ? '' : null"
     [attr.secret]="secret ? '' : null"
+    [attr.mask-secrets]="maskSecrets ? '' : null"
     [attr.key-placeholder]="keyPlaceholder"
     [attr.value-placeholder]="valuePlaceholder"
     [attr.description-placeholder]="descriptionPlaceholder"
@@ -67,6 +68,8 @@ export class ArkKvEditorComponent implements AfterViewInit, OnChanges, OnDestroy
   @Input() description = false;
   /** Mostra o cadeado por linha: fechado mascara o valor como senha, com o olho para revelar. */
   @Input() secret = false;
+  /** Esconde os valores secretos também no modo em massa; só um texto novo no lugar dos pontos troca o valor. */
+  @Input() maskSecrets = false;
   @Input() keyPlaceholder: string | undefined;
   @Input() valuePlaceholder: string | undefined;
   @Input() descriptionPlaceholder: string | undefined;

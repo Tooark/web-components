@@ -287,6 +287,99 @@ export const StandaloneItem = {
   }
 };
 
+/** Ícone de exemplo de uma seção, na cor do texto. */
+function createIcon(path: string): HTMLElement {
+  const icon = document.createElement("span");
+  icon.setAttribute("slot", "icon");
+  const stroke = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"';
+  icon.innerHTML = `<svg viewBox="0 0 24 24" ${stroke} aria-hidden="true"><path d="${path}"></path></svg>`;
+  return icon;
+}
+
+const SECTION_ICONS = [
+  "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-7 8-7s8 3 8 7",
+  "M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20h4",
+  "M10 14l4-4M8 16l-2 2a3 3 0 0 1-4-4l3-3M16 8l2-2a3 3 0 0 1 4 4l-3 3",
+  "M12 4l9 16H3zM12 10v4M12 17v.5"
+];
+
+// Um filho `slot="icon"` aparece antes do título, com a seção aberta ou fechada, e o clique nele é do cabeçalho.
+export const WithIcons = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Um filho `slot="icon"` da seção aparece antes do título, no tamanho do `size`, com ela aberta ou fechada. O ícone é desenho: o nome do botão continua sendo o `heading`, e clicar nele abre a seção.'
+      }
+    }
+  },
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col gap-6";
+    for (const size of ["md", "xs", "xl"] as ArkSize[]) {
+      const accordion = createAccordion({ size });
+      Array.from(accordion.children).forEach((item, index) => {
+        item.prepend(createIcon(SECTION_ICONS[index]));
+      });
+      wrap.append(accordion);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const accordions = Array.from(canvasElement.querySelectorAll<HTMLElement>("ark-accordion"));
+    const [conta, avisos, , perigo] = Array.from(accordions[0].querySelectorAll<HTMLElement>("ark-accordion-item"));
+    const icon = (item: HTMLElement): HTMLElement => item.querySelector('[slot="icon"]') as HTMLElement;
+    const button = (item: HTMLElement): HTMLButtonElement => triggers(item)[0];
+    const label = (item: HTMLElement): DOMRect => {
+      const text = document.createRange();
+      text.selectNodeContents(button(item).querySelector("span")!);
+      return text.getBoundingClientRect();
+    };
+
+    // Antes do título, no recuo do botão, no meio da linha, aberta ou fechada, em cada tamanho.
+    for (const [index, side, inset] of [
+      [0, 20, 16],
+      [1, 16, 10],
+      [2, 24, 20]
+    ]) {
+      const items = Array.from(accordions[index].querySelectorAll<HTMLElement>("ark-accordion-item"));
+      for (const item of items) {
+        const drawn = icon(item).getBoundingClientRect();
+        const row = button(item).getBoundingClientRect();
+        const name = `${accordions[index].getAttribute("size")} ${item.getAttribute("value")}`;
+        await expect(icon(item)).toBeVisible();
+        await expect([Math.round(drawn.width), Math.round(drawn.height)], name).toEqual([side, side]);
+        await expect(Math.round(drawn.left - row.left), name).toBe(inset);
+        await expect(Math.round(label(item).left - drawn.right), name).toBe(8);
+        await expect(Math.abs(drawn.top + drawn.height / 2 - (row.top + row.height / 2)), name).toBeLessThan(1);
+      }
+    }
+
+    // É desenho, e não painel: o nome do botão e o aria-controls ficam sem ele.
+    await expect(button(conta)).toHaveAccessibleName("Dados da conta");
+    await expect(button(conta).getAttribute("aria-controls")).toBe(conta.querySelector("p")!.id);
+    await expect(icon(conta).id).toBe("");
+    await expect(getComputedStyle(icon(perigo)).opacity).toBe("0.5");
+
+    // O clique sobre o ícone cai no botão.
+    const { left, top, width, height } = icon(avisos).getBoundingClientRect();
+    const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+    await expect(button(avisos).contains(hit)).toBe(true);
+    await userEvent.click(hit as Element);
+    await expect(avisos).toHaveAttribute("open");
+    await expect(conta).not.toHaveAttribute("open");
+    await expect(icon(conta)).toBeVisible();
+
+    // O ícone que sai, ou que chega com a seção já montada, leva o recuo junto.
+    const start = button(conta).getBoundingClientRect().left;
+    const drawing = icon(conta);
+    drawing.remove();
+    await waitFor(() => expect(Math.round(label(conta).left - start)).toBe(16));
+    conta.append(drawing);
+    await waitFor(() => expect(Math.round(label(conta).left - start)).toBe(44));
+  }
+};
+
 // animated: a altura do host vai do cabeçalho à altura inteira (e de volta) na duração do token. O estado muda na
 // hora (open, aria-expanded, ark-toggle); só a altura leva tempo, e o painel que fecha fica visível até ela chegar.
 export const Animated = {
@@ -425,7 +518,7 @@ export const TestHooks = {
     action.type = "button";
     action.className = "rounded border border-slate-300 bg-white px-2 py-0.5 text-xs text-slate-700";
     action.textContent = "Editar";
-    item.append(action);
+    item.append(action, createIcon(SECTION_ICONS[0]));
     return accordion;
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
@@ -434,7 +527,7 @@ export const TestHooks = {
     await expect(accordion).toHaveAttribute("data-testid", "config");
     const item = accordion.querySelector("ark-accordion-item") as HTMLElement;
     await expect(item).toHaveAttribute("data-ark", "accordion-item");
-    for (const part of ["header", "trigger", "actions"]) {
+    for (const part of ["header", "trigger", "icon", "actions"]) {
       await expect(item.querySelector(`[data-ark="accordion-item-${part}"]`)).toHaveAttribute(
         "data-testid",
         `conta-${part}`

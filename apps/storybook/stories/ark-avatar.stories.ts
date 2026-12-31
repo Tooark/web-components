@@ -9,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Avatar: o host é o `role="img"` nomeado por `name`, que vira as iniciais (`"Ana Lima"` → `AL`); `src` mostra a foto e cai nas iniciais se falhar. `size`, `shape` (círculo ou quadrado), `color` (cor própria, suave ou sólida com `variant`) e `theme`. Sem `name` nem `aria-label` é decorativo.'
+          'Avatar: o host é o `role="img"` nomeado por `name`, que vira as iniciais (`"Ana Lima"` → `AL`); `src` mostra a foto e cai nas iniciais se falhar. Um filho `slot="icon"` fica no lugar das iniciais. `size`, `shape` (círculo ou quadrado), `color` (cor própria, suave ou sólida com `variant`) e `theme`. Sem `name` nem `aria-label` é decorativo.'
       }
     }
   },
@@ -74,6 +74,17 @@ function row(...items: HTMLElement[]): HTMLElement {
   wrap.className = "flex flex-wrap items-center gap-4";
   for (const item of items) wrap.appendChild(item);
   return wrap;
+}
+
+/** Ícone de um time, com o traço na cor do texto do avatar. */
+const TEAM =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2 .8 3 2.8 3 5.5"></path></svg>';
+
+function createIcon(): HTMLElement {
+  const icon = document.createElement("span");
+  icon.setAttribute("slot", "icon");
+  icon.innerHTML = TEAM;
+  return icon;
 }
 
 export const Playground = {
@@ -246,6 +257,81 @@ export const AppAriaHidden = {
   }
 };
 
+// Um filho `slot="icon"` fica no lugar das iniciais: um time, um robô, uma pasta. A imagem ainda vem antes dele, e o
+// nome continua sendo o do avatar.
+export const WithIcon = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Um filho `slot="icon"` toma o lugar das iniciais e do glifo de pessoa, na cor do texto e na medida do `size`: um time, um robô, uma pasta. A ordem é imagem, ícone, iniciais: o ícone some quando a foto carrega e volta quando ela falha. O nome acessível segue vindo de `name`.'
+      }
+    }
+  },
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col gap-4";
+    const sizes = (["xs", "sm", "md", "lg", "xl"] as ArkSize[]).map((size) => createAvatar({ name: "Time Web", size }));
+    const others = [
+      createAvatar({ name: "Robô", color: "#0ea5e9" }),
+      createAvatar({ name: "Plantão", color: "#16a34a", variant: "solid", shape: "square" }),
+      createAvatar({ name: "Ana Lima", src: PHOTO }),
+      createAvatar({})
+    ];
+    for (const avatar of [...sizes, ...others]) avatar.append(createIcon());
+    wrap.append(row(...sizes), row(...others));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const avatars = Array.from(canvasElement.querySelectorAll("ark-avatar")) as AvatarEl[];
+    const [xs, sm, md, lg, xl, robot, , photo, unnamed] = avatars;
+    const icon = (avatar: AvatarEl): HTMLElement => avatar.querySelector('[slot="icon"]') as HTMLElement;
+    const initials = (avatar: AvatarEl): HTMLElement =>
+      avatar.querySelector('[data-ark="avatar-initials"]') as HTMLElement;
+
+    // No lugar das iniciais, centralizado, com 60% do lado em cada tamanho.
+    for (const avatar of [xs, sm, md, lg, xl]) {
+      await expect(initials(avatar)).not.toBeVisible();
+      const box = avatar.getBoundingClientRect();
+      const drawn = icon(avatar).querySelector("svg")!.getBoundingClientRect();
+      const name = avatar.getAttribute("size") ?? "";
+      await expect(drawn.width / box.width, name).toBeCloseTo(0.6, 1);
+      await expect(drawn.height, name).toBeCloseTo(drawn.width, 1);
+      await expect(drawn.left + drawn.width / 2, name).toBeCloseTo(box.left + box.width / 2, 0);
+      await expect(drawn.top + drawn.height / 2, name).toBeCloseTo(box.top + box.height / 2, 0);
+    }
+    // O nome é o do avatar; sem nome, ele é decorativo, com o ícone junto. A cor é a do texto.
+    await expect(md).toHaveAccessibleName("Time Web");
+    await expect(unnamed).toHaveAttribute("aria-hidden", "true");
+    await expect(getComputedStyle(icon(robot)).color).toBe(getComputedStyle(robot).color);
+    await expect(getComputedStyle(robot).color).not.toBe(getComputedStyle(md).color);
+
+    // Foto, ícone, iniciais, nessa ordem.
+    await waitFor(() => expect(photo.querySelector("img")).toBeVisible());
+    await expect(icon(photo)).not.toBeVisible();
+    await expect(initials(photo)).not.toBeVisible();
+    photo.setAttribute("src", BROKEN);
+    await waitFor(() => expect(icon(photo)).toBeVisible());
+    await expect(initials(photo)).not.toBeVisible();
+
+    // O ícone que sai devolve as iniciais; o que chega depois as esconde de novo.
+    icon(md).remove();
+    await waitFor(() => expect(initials(md)).toBeVisible());
+    await expect(initials(md)).toHaveTextContent("TW");
+    md.append(createIcon());
+    await waitFor(() => expect(initials(md)).not.toBeVisible());
+
+    // Trocar o conteúdo inteiro, como fazem alguns frameworks, não leva as partes do avatar.
+    photo.replaceChildren();
+    await waitFor(() => expect(initials(photo)).toBeVisible());
+    await expect(initials(photo)).toHaveTextContent("AL");
+    photo.setAttribute("src", PHOTO);
+    await waitFor(() => expect(photo.querySelector("img")).toBeVisible());
+    photo.append(createIcon());
+    await expect(icon(photo)).not.toBeVisible();
+  }
+};
+
 // Iniciais por name (primeira letra, ou primeira + última com sobrenome), role="img" nomeado; sem nome fica
 // decorativo com o glifo; a imagem cai para as iniciais em erro de carga e volta quando o src muda.
 export const Semantics = {
@@ -305,6 +391,11 @@ export const TestHooks = {
     await expect(canvasElement.querySelector('[data-ark="avatar-initials"]')).toHaveAttribute(
       "data-testid",
       "meu-avatar-initials"
+    );
+    const avatar = canvasElement.querySelector("ark-avatar")!;
+    avatar.append(createIcon());
+    await waitFor(() =>
+      expect(avatar.querySelector('[data-ark="avatar-icon"]')).toHaveAttribute("data-testid", "meu-avatar-icon")
     );
   }
 };

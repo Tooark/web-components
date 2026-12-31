@@ -67,7 +67,7 @@ import "@tooark/core/styles.css"; // tokens + presets de motion
 ### Motion
 
 - `arkEnter(element, preset, options)` / `arkExit(element, preset, options)` → `Promise<void>`; presets `fade`, `slide-up`, `slide-down`, `slide-left`, `slide-right`, `scale`; opções `duration` (token ou ms), `easing` (token ou CSS), `distance`.
-- `prefersReducedMotion()`.
+- `prefersReducedMotion()`; `readArkDuration(elemento, token)` → quanto dura um token de duração naquele elemento, em ms (do `@tooark/tokens`).
 
 ### Helpers de overlay
 

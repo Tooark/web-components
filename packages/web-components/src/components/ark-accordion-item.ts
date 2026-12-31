@@ -1,11 +1,4 @@
-import {
-  ARK_DURATION_MS,
-  ARK_EASING_CSS,
-  type ArkIntent,
-  type ArkSize,
-  coerceBooleanAttr,
-  prefersReducedMotion
-} from "@tooark/core";
+import { ARK_EASING_CSS, type ArkIntent, type ArkSize, coerceBooleanAttr, readArkDuration } from "@tooark/core";
 import { headingTag, retagHeading } from "./heading-level";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
@@ -19,6 +12,9 @@ const CHEVRON_SVG = `
   <svg class="ark:h-4 ark:w-4 ark:shrink-0 ark:text-fg-muted ark:transition-transform" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M5 7.5l5 5 5-5"></path>
   </svg>`;
+
+/** Recuo do botão com um `slot="icon"`, que fica por cima dele (as medidas vêm do components.css, por size). */
+const ICON_INSET = "ark:ps-[calc(var(--ark-accordion-px)+var(--ark-accordion-icon)+0.5rem)]";
 
 /** Altura (token --ark-size-*), recuo e texto do botão do cabeçalho por size. */
 const SIZES: Record<ArkSize, string> = {
@@ -48,10 +44,11 @@ let accordionItemSeq = 0;
  * seção, uma grid montada pelo components.css: o cabeçalho é um nó próprio no
  * início (`<h3>`, ou o nível de `heading-level`, com um `<button
  * aria-expanded>` que abre e fecha), um filho `slot="actions"` fica na linha
- * do cabeçalho, FORA do botão (um controle não pode ficar dentro de outro), e
- * os outros filhos são o painel, onde estão: fechado, ele sai do layout, da
- * leitura e do Tab. O clique emite `ark-toggle` com `detail: { open, value }`.
- * Tamanho, intent, tema e nível do título chegam propagados do ark-accordion.
+ * do cabeçalho, FORA do botão (um controle não pode ficar dentro de outro), um
+ * filho `slot="icon"` aparece antes do texto do botão, e os outros filhos são o
+ * painel, onde estão: fechado, ele sai do layout, da leitura e do Tab. O clique
+ * emite `ark-toggle` com `detail: { open, value }`. Tamanho, intent, tema e
+ * nível do título chegam propagados do ark-accordion.
  * `animated` (opt-in, também propagado) anima a altura ao abrir e fechar.
  */
 export class ArkAccordionItem extends HTMLElementBase {
@@ -94,7 +91,10 @@ export class ArkAccordionItem extends HTMLElementBase {
     if (!this.headerEl) this.render();
     if (!this.observer) {
       // Filhos que entram ou saem (frameworks) refazem o aria-controls do botão e devolvem o cabeçalho, se ele saiu.
-      this.observer = new MutationObserver(() => this.syncPanel());
+      this.observer = new MutationObserver(() => {
+        this.syncPanel();
+        this.syncTrigger();
+      });
       this.observer.observe(this, { childList: true });
     }
     this.updateAppearance();
@@ -192,7 +192,7 @@ export class ArkAccordionItem extends HTMLElementBase {
     this.stopHeightAnimation();
     if (!this.settled || !this.animated || typeof this.animate !== "function") return;
     const style = getComputedStyle(this);
-    const duration = prefersReducedMotion() ? 0 : this.readDuration(style);
+    const duration = readArkDuration(this, "default");
     if (duration <= 0) return;
 
     if (!opening) this.setAttribute("data-ark-closing", "");
@@ -237,13 +237,6 @@ export class ArkAccordionItem extends HTMLElementBase {
     if (this.hasAttribute("data-ark-closing")) this.removeAttribute("data-ark-closing");
   }
 
-  // Duração do token no host (zerada pelo CSS com movimento reduzido); sem o CSS, o espelho JS do token.
-  private readDuration(style: CSSStyleDeclaration): number {
-    const match = /^(\d*\.?\d+)(ms|s)$/.exec(style.getPropertyValue("--ark-duration-default").trim());
-    if (!match) return ARK_DURATION_MS.default;
-    return Number(match[1]) * (match[2] === "s" ? 1000 : 1);
-  }
-
   // Cabeçalho montado inteiro antes de entrar no host: título, botão, rótulo e chevron.
   private render(): void {
     const header = document.createElement(headingTag(this, 3)) as HTMLHeadingElement;
@@ -265,8 +258,8 @@ export class ArkAccordionItem extends HTMLElementBase {
     this.prepend(header);
   }
 
-  // Os filhos do painel (tudo menos o cabeçalho e o slot actions) entram no aria-controls do botão; um filho sem id
-  // recebe um do componente, e o perde quando sai do painel.
+  // Os filhos do painel (tudo menos o cabeçalho e os slots icon e actions) entram no aria-controls do botão; um filho
+  // sem id recebe um do componente, e o perde quando sai do painel.
   private syncPanel(): void {
     const trigger = this.triggerEl;
     if (!trigger) return;
@@ -274,7 +267,7 @@ export class ArkAccordionItem extends HTMLElementBase {
     // também): ele volta ao início do host.
     if (this.headerEl && this.headerEl.parentNode !== this) this.prepend(this.headerEl);
     const panel = Array.from(this.children).filter(
-      (child) => !child.hasAttribute("data-ark-chrome") && child.getAttribute("slot") !== "actions"
+      (child) => !child.matches('[data-ark-chrome], [slot="icon"], [slot="actions"]')
     );
     for (const [el, id] of Array.from(this.givenIds)) {
       if (panel.includes(el)) continue;
@@ -298,6 +291,24 @@ export class ArkAccordionItem extends HTMLElementBase {
     if (actions) applyTestHooks(this, "accordion-item", actions, "actions");
   }
 
+  // Classes do botão. Um ícone do app entra ou sai com o elemento já montado (frameworks): o recuo acompanha.
+  private syncTrigger(): void {
+    if (!this.triggerEl) return;
+    const icon = this.querySelector(':scope > [slot="icon"]');
+    const classes = [
+      "ark:flex ark:w-full ark:cursor-pointer ark:items-center ark:text-start ark:font-medium ark:text-fg",
+      "ark:outline-none ark:ring-inset ark:transition-colors ark:hover:bg-surface-muted ark:focus-visible:ring-2",
+      "ark:disabled:cursor-not-allowed ark:disabled:opacity-50 ark:disabled:hover:bg-transparent",
+      SIZES[normalizeSize(this.getAttribute("size"))],
+      RINGS[normalizeIntent(this.getAttribute("intent"))],
+      icon ? ICON_INSET : ""
+    ]
+      .filter(Boolean)
+      .join(" ");
+    if (this.triggerEl.className !== classes) this.triggerEl.className = classes;
+    if (icon) applyTestHooks(this, "accordion-item", icon, "icon");
+  }
+
   private applyOwnClasses(next: string[]): void {
     this.syncingClass = true;
     for (const cls of this.ownClasses) {
@@ -314,19 +325,11 @@ export class ArkAccordionItem extends HTMLElementBase {
     if (!this.headerEl || !this.triggerEl || !this.labelEl) return;
     this.headerEl = retagHeading(this.headerEl, headingTag(this, 3));
     const open = this.open;
-    const size = SIZES[normalizeSize(this.getAttribute("size"))];
-    const ring = RINGS[normalizeIntent(this.getAttribute("intent"))];
 
     this.labelEl.textContent = this.heading;
     this.triggerEl.disabled = this.disabled;
     this.triggerEl.setAttribute("aria-expanded", open ? "true" : "false");
-    this.triggerEl.className = [
-      "ark:flex ark:w-full ark:cursor-pointer ark:items-center ark:text-start ark:font-medium ark:text-fg",
-      "ark:outline-none ark:ring-inset ark:transition-colors ark:hover:bg-surface-muted ark:focus-visible:ring-2",
-      "ark:disabled:cursor-not-allowed ark:disabled:opacity-50 ark:disabled:hover:bg-transparent",
-      size,
-      ring
-    ].join(" ");
+    this.syncTrigger();
     this.triggerEl.querySelector("svg")?.classList.toggle("ark:rotate-180", open);
 
     // Divisória entre as seções: o accordion marca a primeira; uma seção solta não tem borda.

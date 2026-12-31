@@ -103,6 +103,7 @@ export const es: ArkLocale = {
   add: "Agregar",
   bulkEdit: "Edición masiva",
   tableEdit: "Edición en tabla",
+  maskedSecrets: "Los valores ocultos se mantienen. Cambia los puntos para modificar uno.",
   entries: "entradas",
   noEntries: "Sin entradas",
   deleteRow: "Eliminar fila",

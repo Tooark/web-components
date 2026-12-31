@@ -1,4 +1,4 @@
-import type { ArkOrientation, ArkToggleVariant } from "@tooark/core";
+import { type ArkOrientation, type ArkToggleVariant, coerceBooleanAttr } from "@tooark/core";
 import type { ArkElementClass } from "../register-elements";
 import { ArkToggle } from "./ark-toggle";
 import { FormValue } from "./form-value";
@@ -17,6 +17,7 @@ const PROPAGATED_ATTRS = ["size", "intent", "theme"];
  * (`role="group"` + classes): os itens do usuário ficam onde estão, então
  * frameworks podem adicionar/remover toggles livremente. `orientation="vertical"`
  * empilha os itens numa coluna da largura do maior (uma lista de opções).
+ * `mandatory` não deixa o clique soltar a última opção pressionada.
  */
 export class ArkToggleGroup extends HTMLElementBase {
   static readonly tagName = "ark-toggle-group";
@@ -47,6 +48,7 @@ export class ArkToggleGroup extends HTMLElementBase {
       "value",
       "name",
       "multiple",
+      "mandatory",
       "disabled",
       "orientation",
       "variant",
@@ -155,6 +157,18 @@ export class ArkToggleGroup extends HTMLElementBase {
     (enabled.find((toggle) => toggle.pressed) ?? enabled[0])?.focus(options);
   }
 
+  /**
+   * O clique não solta a última opção pressionada, e nenhum `change` sai: para uma escolha que nunca fica vazia. A
+   * primeira escolha vem do `value`. Padrão: o clique na opção ativa a solta.
+   */
+  get mandatory(): boolean {
+    return this.hasAttribute("mandatory");
+  }
+
+  set mandatory(value: boolean | string | null | undefined) {
+    this.toggleAttribute("mandatory", coerceBooleanAttr(value));
+  }
+
   private isMultiple(): boolean {
     return this.hasAttribute("multiple");
   }
@@ -175,6 +189,12 @@ export class ArkToggleGroup extends HTMLElementBase {
     event.stopImmediatePropagation();
 
     const toggle = target as ArkToggle;
+
+    // O item se soltou antes de avisar: o último pressionado volta, e para o app nada mudou.
+    if (this.mandatory && !toggle.pressed && !this.getToggles().some((other) => other.pressed)) {
+      toggle.pressed = true;
+      return;
+    }
 
     if (!this.isMultiple() && toggle.pressed) {
       this.getToggles().forEach((other) => {

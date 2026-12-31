@@ -164,7 +164,10 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   },
   "ark-avatar": {
     name: { description: "Nome: vira as iniciais e o `aria-label`.", type: "string" },
-    src: { description: "URL da imagem; sem ela, ou se falhar, as iniciais.", type: "string" },
+    src: {
+      description: 'URL da imagem; sem ela, ou se falhar, o ícone (um filho `slot="icon"`) ou as iniciais.',
+      type: "string"
+    },
     shape: { description: "Círculo ou quadrado de cantos arredondados.", type: "circle | square", default: "circle" },
     color:
       "Cor CSS própria: iniciais escurecidas sobre o fundo suave dela, ou fundo sólido com texto preto ou branco, o que se lê sobre ela.",
@@ -671,6 +674,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       type: "down | up",
       default: "down"
     },
+    "disabled-focusable": {
+      description: "O teclado para também nos itens desabilitados, que seguem sem acionar.",
+      type: "boolean",
+      default: "false"
+    },
     size: { description: "Propagado aos itens.", type: SIZES, default: "md" }
   },
   "ark-menu-item": {
@@ -819,8 +827,14 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
         "Linhas iniciais como JSON (`{ id, key, value, enabled, type?, secret?, description? }[]`); a propriedade JS é a fonte.",
       type: "JSON"
     },
-    bulk: "Modo em massa: uma textarea no lugar da tabela, com os valores secretos em claro.",
+    bulk: "Modo em massa: uma textarea no lugar da tabela, com os valores secretos em claro (veja `mask-secrets`).",
     "bulk-format": { description: "Formato do modo em massa.", type: "lines | json", default: "lines" },
+    "mask-secrets": {
+      description:
+        "O modo em massa mostra pontos no lugar dos valores secretos; só um texto novo no lugar deles troca o valor.",
+      type: "boolean",
+      default: "false"
+    },
     types: { description: "Tipos de valor oferecidos por linha, separados por vírgula.", type: "string" },
     secret: "Coluna de cadeado por linha (valor como senha).",
     description: { description: "Coluna de descrição por linha.", type: "boolean", default: "false" },
@@ -876,6 +890,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       type: "string"
     },
     multiple: "Vários itens pressionados ao mesmo tempo.",
+    mandatory: {
+      description: "O clique não solta o último item pressionado: a escolha nunca fica vazia, e nenhum `change` sai.",
+      type: "boolean",
+      default: "false"
+    },
     orientation: { description: "Faixa ou coluna.", type: "horizontal | vertical", default: "horizontal" },
     variant: {
       description: "`chip`: pílulas soltas em vez da faixa de segmentos, gravado nos itens.",
@@ -1282,7 +1301,8 @@ export const PROPS: Record<string, Record<string, Doc>> = {
   "ark-kv-editor": {
     rows: "As linhas (a fonte da verdade).",
     valueField: "Célula de valor própria do app.",
-    bulkText: "O texto do modo em massa, no formato de `bulk-format`, com os valores secretos em claro (só leitura).",
+    bulkText:
+      "O texto do modo em massa (só leitura), com os valores secretos em claro, ou escondidos com `mask-secrets`.",
     "add(row?)": "Acrescenta uma linha, vazia ou com os campos dados, e foca a chave dela.",
     "delete(id)": "Remove a linha.",
     "focus()": "Foca a chave da primeira linha; sem linhas, o botão de adicionar; no modo em massa, o texto."

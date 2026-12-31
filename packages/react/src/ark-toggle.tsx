@@ -62,7 +62,7 @@ export type ArkToggleGroupProps = PropsWithChildren<
 
 export const ArkToggleGroup = forwardRef<ArkToggleGroupElement, ArkToggleGroupProps>(
   function ArkToggleGroup(props, forwardedRef): React.JSX.Element {
-    const { children, className, multiple, disabled, onChange, ...rest } = props;
+    const { children, className, multiple, mandatory, disabled, onChange, ...rest } = props;
 
     useEffect(() => {
       ensureTooarkElementsRegistered(ArkToggleGroupElement);
@@ -95,6 +95,7 @@ export const ArkToggleGroup = forwardRef<ArkToggleGroupElement, ArkToggleGroupPr
       defaultValue: undefined,
       class: className,
       multiple: multiple ? "" : undefined,
+      mandatory: mandatory ? "" : undefined,
       disabled: disabled ? "" : undefined
     };
 

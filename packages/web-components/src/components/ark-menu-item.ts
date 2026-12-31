@@ -187,9 +187,11 @@ export class ArkMenuItem extends HTMLElementBase {
       host = `ark:flex ark:w-full ark:shrink-0 ark:cursor-default ark:select-none ark:flex-col ark:justify-center ark:text-fg-muted ${size.static}`;
     } else {
       // O foco (não só focus-visible) destaca o item: as setas movem o foco por script. O fundo sozinho quase não
-      // difere do painel, e o ponteiro usa o mesmo: o contorno, só no foco, diz qual item o Enter aciona.
+      // difere do painel, e o ponteiro usa o mesmo: o contorno, só no foco, diz qual item o Enter aciona. Num item
+      // desabilitado (`disabled-focusable` no menu) o esmaecido passa do item inteiro para o texto, e o contorno fica
+      // inteiro.
       host = [
-        "ark:flex ark:w-full ark:shrink-0 ark:cursor-pointer ark:select-none ark:items-center ark:gap-2 ark:rounded-md ark:text-left ark:[overflow-wrap:anywhere] ark:focus:outline-2 ark:focus:-outline-offset-2 ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50 ark:aria-disabled:pointer-events-none",
+        "ark:flex ark:w-full ark:shrink-0 ark:cursor-pointer ark:select-none ark:items-center ark:gap-2 ark:rounded-md ark:text-left ark:[overflow-wrap:anywhere] ark:focus:outline-2 ark:focus:-outline-offset-2 ark:aria-disabled:cursor-not-allowed ark:aria-disabled:opacity-50 ark:aria-disabled:pointer-events-none ark:aria-disabled:focus:opacity-100 ark:aria-disabled:focus:text-fg-muted",
         size.item,
         this.getPalette()
       ].join(" ");

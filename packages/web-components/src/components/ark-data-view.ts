@@ -1509,6 +1509,8 @@ export class ArkDataView extends HTMLElementBase {
 
     const views = document.createElement("ark-toggle-group") as ArkToggleGroup;
     views.setAttribute("data-ark-chrome", "views");
+    // Clicar na visualização ativa a soltaria: o seletor sempre tem uma escolhida.
+    views.setAttribute("mandatory", "");
     for (const [layout, icon] of [
       ["table", TABLE_SVG],
       ["cards", CARDS_SVG]
@@ -1521,13 +1523,7 @@ export class ArkDataView extends HTMLElementBase {
     views.addEventListener("change", (event) => {
       event.stopPropagation();
       const value = (event as CustomEvent<{ value?: string }>).detail?.value;
-      const current = this.resolvedView;
-      if (value !== "table" && value !== "cards") {
-        // Clicar na visualização ativa a soltaria: o seletor sempre tem uma escolhida.
-        views.setAttribute("value", current);
-        return;
-      }
-      if (value === current) return;
+      if ((value !== "table" && value !== "cards") || value === this.resolvedView) return;
       this.setAttribute("view", value);
       const detail: ArkDataViewViewChangeDetail = { view: value };
       this.dispatchEvent(new CustomEvent("ark-view-change", { detail, bubbles: true, composed: true }));
