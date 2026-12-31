@@ -653,7 +653,8 @@ interface ArkIntrinsicElements {
   };
   "ark-scheduler": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
-    view?: "week" | "day" | "month" | "agenda";
+    view?: "auto" | "week" | "day" | "month" | "agenda";
+    breakpoint?: number;
     date?: string;
     events?: string;
     lang?: ArkDatepickerLang;
@@ -889,6 +890,7 @@ interface ArkIntrinsicElements {
     intent?: ArkIntent;
     "accent-color"?: string;
     "slides-per-view"?: number;
+    "min-slide-width"?: number;
     gap?: number;
     "start-index"?: number;
     loop?: boolean;

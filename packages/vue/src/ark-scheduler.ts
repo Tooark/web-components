@@ -10,7 +10,9 @@ export const ArkScheduler = defineComponent({
   props: {
     /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
     testid: { type: String, default: undefined },
-    view: { type: String as PropType<ArkSchedulerView>, default: "week" },
+    view: { type: String as PropType<ArkSchedulerView | "auto">, default: "week" },
+    /** Largura do componente, em px, abaixo da qual `view="auto"` mostra a agenda. Padrão: 640. */
+    breakpoint: { type: Number, default: undefined },
     date: { type: String, default: undefined },
     events: { type: Array as PropType<ArkSchedulerEvent[]>, default: undefined },
     /** Idioma das strings; sem ele, o de setArkLocale(), senão "en". */
@@ -31,6 +33,7 @@ export const ArkScheduler = defineComponent({
         ...attrs,
         testid: props.testid,
         view: props.view,
+        breakpoint: props.breakpoint,
         date: props.date,
         lang: props.lang,
         "locale-json": props.localeJson,

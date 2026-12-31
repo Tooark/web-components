@@ -19,6 +19,7 @@ const meta = {
     intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] },
     accentColor: { control: "color" },
     slidesPerView: { control: { type: "number", min: 1, max: 4, step: 1 } },
+    minSlideWidth: { control: { type: "number", min: 0, max: 400, step: 20 } },
     gap: { control: { type: "number", min: 0, max: 40, step: 2 } },
     startIndex: { control: { type: "number", min: 0, max: 10, step: 1 } },
     loop: { control: "boolean" },
@@ -34,6 +35,7 @@ const meta = {
     intent: "primary",
     accentColor: "",
     slidesPerView: 1,
+    minSlideWidth: 0,
     gap: 12,
     startIndex: 0,
     loop: false,
@@ -53,6 +55,7 @@ type StoryArgs = {
   intent: NonNullable<ArkCarouselStyleOptions["intent"]>;
   accentColor: string;
   slidesPerView: number;
+  minSlideWidth: number;
   gap: number;
   startIndex: number;
   loop: boolean;
@@ -93,6 +96,7 @@ function renderCarousel(args: StoryArgs): HTMLElement {
   el.setAttribute("theme", args.theme);
   el.setAttribute("intent", args.intent);
   el.setAttribute("slides-per-view", String(args.slidesPerView));
+  if (args.minSlideWidth) el.setAttribute("min-slide-width", String(args.minSlideWidth));
   el.setAttribute("gap", String(args.gap));
   el.setAttribute("start-index", String(args.startIndex));
   el.setAttribute("autoplay-delay", String(args.autoplayDelay));
@@ -167,6 +171,97 @@ export const MultiSlideViewport = {
     intent: "success"
   },
   render: renderCarousel
+};
+
+// Quantos slides cabem sai da largura do carrossel: três no largo, um no celular, e nenhum mais estreito que o mínimo.
+export const MinSlideWidth = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Com `slides-per-view="3"` e `min-slide-width="240"`, aparecem três slides ou, quando eles ficariam com menos de 240 px, dois ou um. Estreite a janela para ver a troca.'
+      }
+    }
+  },
+  args: { slidesPerView: 3, minSlideWidth: 240 },
+  render: renderCarousel,
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const carousel = canvasElement.querySelector("ark-carousel") as CarouselElement;
+    const changes: number[] = [];
+    carousel.addEventListener("ark-slide-change", (event) => changes.push((event as CustomEvent).detail.index));
+    const slides = Array.from(canvasElement.querySelectorAll<HTMLElement>("article"));
+    const next = canvasElement.querySelector<HTMLButtonElement>('[data-ark="carousel-arrow-next"]')!;
+    const left = (el: HTMLElement): number => el.getBoundingClientRect().left;
+    /** Slides por vez, com a posição de cada um no carrossel. */
+    const shows = (count: number, first: number): Promise<void> =>
+      waitFor(() => {
+        const room = carousel.clientWidth;
+        const width = (room - (count - 1) * 12) / count;
+        expect(width, "largura do slide").toBeGreaterThanOrEqual(Math.min(room, 240));
+        for (const slide of slides) expect(slide.getBoundingClientRect().width).toBeCloseTo(width, 0);
+        // Uma parada para cada posição, e a atual encostada na borda.
+        expect(carousel.querySelectorAll('[data-ark^="carousel-dot-"]')).toHaveLength(slides.length - count + 1);
+        expect(carousel.index).toBe(first);
+        expect(left(slides[first]) - left(carousel) - carousel.clientLeft).toBeCloseTo(0, 0);
+      });
+
+    carousel.style.width = "860px";
+    await shows(3, 0);
+    carousel.style.width = "560px";
+    await shows(2, 0);
+    carousel.style.width = "360px";
+    await shows(1, 0);
+    await expect(changes).toEqual([]);
+
+    // No último slide, alargar deixa a posição 4 sem existir: o carrossel volta à última que há, e avisa.
+    await userEvent.click(canvasElement.querySelector('[data-ark="carousel-dot-4"]') as HTMLElement);
+    await shows(1, 4);
+    changes.length = 0;
+    carousel.style.width = "860px";
+    await shows(3, 2);
+    await expect(changes).toEqual([2]);
+    await expect(next).toHaveAttribute("aria-disabled", "true");
+
+    // O terceiro slide volta com folga: a barra de rolagem da página que some e aparece não faz oscilar.
+    carousel.style.width = "560px";
+    await shows(2, 2);
+    carousel.style.width = "752px";
+    await shows(2, 2);
+    carousel.style.width = "780px";
+    await shows(3, 2);
+    carousel.style.width = "752px";
+    await shows(3, 2);
+
+    // Sem o atributo, os três de sempre, em qualquer largura.
+    carousel.removeAttribute("min-slide-width");
+    carousel.style.width = "360px";
+    await waitFor(() => expect(slides[0].getBoundingClientRect().width).toBeCloseTo((358 - 24) / 3, 0));
+  }
+};
+
+// Dentro de uma aba escondida não há largura para medir: a conta espera a aba abrir.
+export const MinSlideWidthInHiddenTab = {
+  tags: ["!autodocs"],
+  args: { slidesPerView: 3, minSlideWidth: 240 },
+  render: (args: StoryArgs) => {
+    const tab = document.createElement("section");
+    tab.style.width = "360px";
+    tab.hidden = true;
+    tab.append(renderCarousel(args));
+    return tab;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const tab = canvasElement.querySelector("section") as HTMLElement;
+    const slide = canvasElement.querySelector("article") as HTMLElement;
+    const width = (): number => slide.getBoundingClientRect().width;
+    tab.hidden = false;
+    await waitFor(() => expect(width()).toBeCloseTo(358, 0));
+    // Escondida e mostrada de novo, ela já volta certa: nada foi refeito enquanto não havia largura.
+    tab.hidden = true;
+    await new Promise((done) => setTimeout(done, 60));
+    tab.hidden = false;
+    await expect(width()).toBeCloseTo(358, 0);
+  }
 };
 
 export const MinimalNavigation = {

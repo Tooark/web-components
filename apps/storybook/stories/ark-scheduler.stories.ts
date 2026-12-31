@@ -17,8 +17,12 @@ const meta = {
   argTypes: withDocs("ark-scheduler", {
     view: {
       control: "inline-radio",
-      options: ["day", "week", "month", "agenda"],
-      description: "View ativa; sincronizada ao clicar no seletor do cabeçalho"
+      options: ["auto", "day", "week", "month", "agenda"],
+      description: "View ativa; sincronizada ao clicar no seletor do cabeçalho. Com `auto`, a largura escolhe"
+    },
+    breakpoint: {
+      control: { type: "number", min: 0, step: 20 },
+      description: 'Largura do componente, em px, abaixo da qual `view="auto"` mostra a agenda'
     },
     date: { control: "text", description: "Data de referência (YYYY-MM-DD); vazio usa hoje. Muda ao navegar" },
     views: {
@@ -55,6 +59,7 @@ const meta = {
   }),
   args: {
     view: "week",
+    breakpoint: 640,
     date: "",
     views: "",
     lang: "pt",
@@ -72,7 +77,8 @@ const meta = {
 export default meta;
 
 type StoryArgs = {
-  view: ArkSchedulerView;
+  view: ArkSchedulerView | "auto";
+  breakpoint: number;
   date: string;
   views: string;
   lang: string;
@@ -115,6 +121,7 @@ const SAMPLE_EVENTS: ArkSchedulerEvent[] = [
 function createScheduler(args: Partial<StoryArgs> & { events?: ArkSchedulerEvent[] }): HTMLElement {
   const el = document.createElement("ark-scheduler");
   el.setAttribute("view", args.view || "week");
+  if (args.breakpoint !== undefined) el.setAttribute("breakpoint", String(args.breakpoint));
   el.setAttribute("lang", args.lang || "pt");
   if (args.theme) el.setAttribute("theme", args.theme);
   if (args.intent) el.setAttribute("intent", args.intent);
@@ -446,6 +453,163 @@ export const AgendaOnNarrowScreen = {
     const header = canvasElement.querySelector('[data-ark="scheduler-header"]') as HTMLElement;
     const views = canvasElement.querySelector('[data-ark="scheduler-views"]') as HTMLElement;
     await expect(views.getBoundingClientRect().right).toBeLessThanOrEqual(header.getBoundingClientRect().right);
+  }
+};
+
+// Dois eventos em cada dia de junho: a lista do mês passa muito da altura dela.
+const FULL_MONTH: ArkSchedulerEvent[] = Array.from({ length: 30 }, (_, index) => {
+  const date = `2026-06-${String(index + 1).padStart(2, "0")}`;
+  return [
+    { id: `ward-${index + 1}`, title: "Visita à ala", start: `${date}T09:00`, end: `${date}T10:00` },
+    { id: `call-${index + 1}`, title: "Ligação", start: `${date}T14:00`, end: `${date}T14:30` }
+  ];
+}).flat();
+
+/** A agenda desse mês, no dia 24, numa caixa de `width` px. */
+function inBox(width: number, args: Parameters<typeof createScheduler>[0]): HTMLElement {
+  const box = document.createElement("div");
+  box.style.cssText = `width: ${width}px; max-width: 100%`;
+  box.append(createScheduler({ date: "2026-06-24", events: FULL_MONTH, ...args }));
+  return box;
+}
+
+/** O que a agenda da caixa emite daqui em diante, e as partes dela pelo nome. */
+function watch(box: HTMLElement) {
+  const scheduler = box.querySelector("ark-scheduler") as ArkScheduler;
+  const log: string[] = [];
+  scheduler.addEventListener("ark-view-change", (event) => log.push(`view:${(event as CustomEvent).detail.view}`));
+  scheduler.addEventListener("ark-range-change", (event) => {
+    const { start, end, view } = (event as CustomEvent).detail;
+    log.push(`range:${view} ${start} ${end}`);
+  });
+  const part = (name: string): HTMLElement => scheduler.querySelector(`[data-ark="scheduler-${name}"]`) as HTMLElement;
+  return { box, scheduler, log, part };
+}
+
+/** Um redesenho por largura espera um quadro: dá tempo de um que não devia vir. */
+const frames = async (count = 3): Promise<void> => {
+  for (let i = 0; i < count; i++) await new Promise((done) => requestAnimationFrame(done));
+};
+
+// A largura do COMPONENTE escolhe a view, como no `view="auto"` do ark-data-view: a semana no largo, a agenda no
+// estreito, e a semana de novo quando o celular gira.
+export const AutoView = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Com `view="auto"`, a largura do componente escolhe: a semana ou, abaixo de `breakpoint` (640 px), a agenda, aberta no dia de `date`. Estreite a janela para ver a troca.'
+      }
+    }
+  },
+  render: () => inBox(800, { view: "auto" }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const { box, scheduler, log, part } = watch(canvasElement.firstElementChild as HTMLElement);
+    const announcer = (): string => document.querySelector('[data-ark="announcer"]')?.textContent ?? "";
+    const said = announcer();
+    await expect(scheduler.view).toBe("week");
+    await expect(part("view-week")).toHaveAttribute("pressed");
+    const event = (id: string): HTMLElement => scheduler.querySelector(`[data-event-id="${id}"]`) as HTMLElement;
+    event("call-24").focus();
+
+    box.style.width = "360px";
+    await waitFor(() => expect(scheduler.view).toBe("agenda"));
+    // O atributo continua "auto", e a troca publica só o intervalo novo.
+    await expect(scheduler).toHaveAttribute("view", "auto");
+    await expect(log).toEqual(["range:agenda 2026-06-01 2026-06-30"]);
+    await expect(part("view-agenda")).toHaveAttribute("pressed");
+    await expect(announcer()).toBe(said);
+    // O foco segue no mesmo evento, e a lista abre no dia de `date`, não no dia 1.
+    await expect(event("call-24")).toHaveFocus();
+    const topOf = (iso: string): number =>
+      Math.round(
+        scheduler.querySelector(`[data-date="${iso}"]`)!.getBoundingClientRect().top -
+          part("scroller").getBoundingClientRect().top
+      );
+    await expect(topOf("2026-06-24")).toBe(0);
+
+    // Eventos novos deixam a lista onde a pessoa a pôs; um dia novo a leva a ele.
+    part("scroller").scrollTop = 120;
+    await frames();
+    scheduler.events = [...FULL_MONTH];
+    await expect(part("scroller").scrollTop).toBe(120);
+    scheduler.date = "2026-06-10";
+    await expect(topOf("2026-06-10")).toBe(0);
+
+    box.style.width = "800px";
+    await waitFor(() => expect(scheduler.view).toBe("week"));
+    await expect(log.slice(1)).toEqual(["range:week 2026-06-07 2026-06-13"]);
+    await expect(part("slot")).not.toBeNull();
+  }
+};
+
+// A escolha da pessoa sai do "auto" e fica, também quando o celular gira.
+export const AutoViewEndsWithAChoice = {
+  tags: ["!autodocs"],
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const { box, scheduler, log, part } = watch(inBox(360, { view: "auto" }));
+    canvasElement.append(box);
+    // Medida antes do primeiro desenho: já nasce na agenda, sem emitir nada.
+    await expect(scheduler.view).toBe("agenda");
+    await frames();
+    await expect(log).toEqual([]);
+
+    await userEvent.click(part("view-month"));
+    await expect(scheduler).toHaveAttribute("view", "month");
+    await expect(log.map((entry) => entry.split(" ")[0])).toEqual(["view:month", "range:month"]);
+    box.style.width = "900px";
+    await frames();
+    await expect(scheduler.view).toBe("month");
+    await expect(log).toHaveLength(2);
+
+    // O app volta a "auto" pela propriedade.
+    scheduler.view = "auto";
+    await expect(scheduler.view).toBe("week");
+  }
+};
+
+// "auto" só escolhe entre as views de `views`, segue o `breakpoint` e tem uma folga para voltar ao largo.
+export const AutoViewWithinTheOffer = {
+  tags: ["!autodocs"],
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const at = async (width: number, args: Parameters<typeof createScheduler>[0]) => {
+      const scene = watch(inBox(width, args));
+      canvasElement.replaceChildren(scene.box);
+      await frames();
+      return scene;
+    };
+    const { scheduler: noAgenda } = await at(360, { view: "auto", views: "day,week" });
+    await expect(noAgenda.view).toBe("day");
+    const { scheduler: noWeek } = await at(900, { view: "auto", views: "month,agenda" });
+    await expect(noWeek.view).toBe("month");
+
+    // Sem agenda nem dia, a view é a mesma nas duas larguras: nada é refeito nem publicado.
+    const same = await at(900, { view: "auto", views: "week,month" });
+    const before = same.part("body");
+    same.box.style.width = "360px";
+    await frames();
+    await expect(same.scheduler.view).toBe("week");
+    await expect(same.part("body")).toBe(before);
+    await expect(same.log).toEqual([]);
+
+    // Sem "auto", o `breakpoint` não faz nada.
+    const { scheduler: fixed } = await at(360, { view: "week", breakpoint: 640 });
+    await expect(fixed.view).toBe("week");
+
+    const { box, scheduler } = await at(510, { view: "auto", breakpoint: 500 });
+    await expect(scheduler.view).toBe("week");
+    box.style.width = "495px";
+    await waitFor(() => expect(scheduler.view).toBe("agenda"));
+    // A barra de rolagem que some devolve uns 15 px: a agenda fica.
+    box.style.width = "510px";
+    await frames();
+    await expect(scheduler.view).toBe("agenda");
+    box.style.width = "530px";
+    await waitFor(() => expect(scheduler.view).toBe("week"));
+    scheduler.breakpoint = 600;
+    await expect(scheduler.view).toBe("agenda");
   }
 };
 

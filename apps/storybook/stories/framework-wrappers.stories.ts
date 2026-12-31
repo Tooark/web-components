@@ -166,6 +166,7 @@ import { CHART_CORE_OPTION, expectChartCoreWrapper } from "./chart-core-wrapper"
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { CODE_BLOCK_SOURCE, codeBlockHighlight, expectCodeBlockWrapper } from "./code-block-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
+import { expectComponentWidthWrapper } from "./component-width-wrapper";
 import { expectDatepickerRefusedWrapper, REFUSED_PROPS } from "./datepicker-refused-wrapper";
 import { SAMPLE_SPEC, SAMPLE_STEPS } from "./diagram-sample";
 import { expectDiagramWrapper } from "./diagram-wrapper";
@@ -3384,6 +3385,51 @@ export const VueSlider = {
     await nextTick();
     await expect(problems).toEqual([]);
     await expectSliderWrapper(host, log);
+    app.unmount();
+  }
+};
+
+// A agenda e o carrossel pela largura do componente, pelos wrappers (component-width-wrapper.ts).
+export const ReactComponentWidth = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const tree = (breakpoint?: number, minSlideWidth?: number): ReactNode => [
+      createElement(ReactArkScheduler, { key: "agenda", view: "auto", breakpoint, date: "2026-09-15" }),
+      createElement(
+        ReactArkCarousel,
+        { key: "carrossel", slidesPerView: 3, minSlideWidth },
+        [1, 2, 3, 4, 5].map((n) => createElement("article", { key: n }, `Destaque ${n}`))
+      )
+    ];
+    const root = render(tree(480, 240));
+    await expectComponentWidthWrapper(canvasElement.lastElementChild as HTMLElement, () => render(tree()));
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueComponentWidth = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const limits = ref<{ breakpoint?: number; minSlideWidth?: number }>({ breakpoint: 480, minSlideWidth: 240 });
+    const app = createApp({
+      render: () => [
+        h(VueArkScheduler, { view: "auto", breakpoint: limits.value.breakpoint, date: "2026-09-15" }),
+        h(VueArkCarousel, { slidesPerView: 3, minSlideWidth: limits.value.minSlideWidth }, () =>
+          [1, 2, 3, 4, 5].map((n) => h("article", { key: n }, `Destaque ${n}`))
+        )
+      ]
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await expectComponentWidthWrapper(host, () => {
+      limits.value = {};
+    });
+    await expect(problems).toEqual([]);
     app.unmount();
   }
 };
