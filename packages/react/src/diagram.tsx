@@ -24,6 +24,10 @@ type ArkDiagramTagProps = React.DetailedHTMLProps<React.HTMLAttributes<HTMLEleme
   selected?: string;
   "selected-edge"?: string;
   interactive?: boolean | "";
+  clearable?: boolean | "";
+  "label-lines"?: number | string;
+  "min-scale"?: number | string;
+  "follow-highlight"?: boolean | "";
   "selectable-edges"?: boolean | "";
   "edge-routing"?: ArkDiagramEdgeRouting;
   "no-flow"?: boolean | "";
@@ -63,6 +67,14 @@ export type ArkDiagramProps = ArkDomProps<{
   selectedEdge?: string | null;
   /** Nós focáveis e selecionáveis por mouse e teclado. Padrão: false. */
   interactive?: boolean;
+  /** Com `interactive`, o item selecionado limpa a seleção quando escolhido de novo, e a área vazia também. Padrão: false. */
+  clearable?: boolean;
+  /** Em quantas linhas o rótulo de um nó pode quebrar antes de ser cortado. Padrão: 1. */
+  labelLines?: number;
+  /** Menor escala do desenho (0.8 = 80%): abaixo dela o elemento rola na horizontal. Sem ela, o desenho encolhe até caber. */
+  minScale?: number;
+  /** Um `highlight` novo rola o elemento até os nós acesos (com `minScale`). Padrão: false. */
+  followHighlight?: boolean;
   /** Arestas clicáveis também (com `interactive`), salvo as que dizem `selectable` no `spec`. Padrão: false. */
   selectableEdges?: boolean;
   /** Traçado das arestas que não dizem o próprio `routing`: straight ou orthogonal. Padrão: "straight". */
@@ -90,6 +102,10 @@ export const ArkDiagram = forwardRef<ArkDiagramElement, ArkDiagramProps>(
       selected,
       selectedEdge,
       interactive,
+      clearable,
+      labelLines,
+      minScale,
+      followHighlight,
       selectableEdges,
       edgeRouting,
       noFlow,
@@ -141,6 +157,10 @@ export const ArkDiagram = forwardRef<ArkDiagramElement, ArkDiagramProps>(
       selected: selected ?? undefined,
       "selected-edge": selectedEdge ?? undefined,
       interactive: interactive ? "" : undefined,
+      clearable: clearable ? "" : undefined,
+      "label-lines": labelLines,
+      "min-scale": minScale,
+      "follow-highlight": followHighlight ? "" : undefined,
       "selectable-edges": selectableEdges ? "" : undefined,
       "edge-routing": edgeRouting,
       "no-flow": noFlow ? "" : undefined,

@@ -939,6 +939,10 @@ interface ArkIntrinsicElements {
     selected?: string;
     "selected-edge"?: string;
     interactive?: boolean | "";
+    clearable?: boolean | "";
+    "label-lines"?: number | string;
+    "min-scale"?: number | string;
+    "follow-highlight"?: boolean | "";
     "selectable-edges"?: boolean | "";
     "edge-routing"?: "straight" | "orthogonal";
     "no-flow"?: boolean | "";

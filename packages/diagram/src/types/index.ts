@@ -32,7 +32,7 @@ export type ArkDiagramZone = {
   width: number;
   /** Altura, nas unidades do `viewBox`. */
   height: number;
-  /** Id da zona que contém esta; dá a hierarquia ao texto acessível. O desenho segue a geometria. */
+  /** Id da zona que contém esta; dá a hierarquia ao texto acessível e põe esta zona por cima dela no desenho. */
   parent?: string;
   /** Categoria livre do app (letras, números e hífen), colorida por `--ark-diagram-category-<categoria>`. */
   category?: string;
@@ -62,6 +62,8 @@ export type ArkDiagramNode = {
   category?: string;
   /** URL de imagem do ícone: http(s), caminho relativo ou `data:image/*`; qualquer outra é ignorada. */
   icon?: string;
+  /** Até 4 caracteres ("ALB", "ECS") num selo na cor da categoria, no lugar do ícone. É enfeite: o leitor de tela não o lê. */
+  tag?: string;
   /** Texto extra para quem usa leitor de tela. */
   description?: string;
 };
@@ -98,7 +100,7 @@ export type ArkDiagramSpec = {
   width: number;
   /** Altura do `viewBox`. */
   height: number;
-  /** Zonas, desenhadas da mais externa para a mais interna. */
+  /** Zonas. A que declara o `parent` fica por cima dele; entre as outras vale a ordem da lista (ver `inferDiagramZones`). */
   zones?: ArkDiagramZone[];
   /** Nós. */
   nodes: ArkDiagramNode[];
@@ -174,6 +176,14 @@ export type ArkDiagramOptions = {
   selectableEdges?: boolean;
   /** Nós focáveis e selecionáveis por mouse e teclado. Padrão: false. */
   interactive?: boolean;
+  /** Com `interactive`, clique, Enter ou Espaço no item selecionado limpa a seleção, e o clique na área vazia também. Padrão: false. */
+  clearable?: boolean;
+  /** Em quantas linhas o rótulo de um nó pode quebrar antes de ser cortado, até onde a altura do nó dá. Padrão: 1. */
+  labelLines?: number;
+  /** Menor escala do desenho: `0.8` não deixa o SVG com menos de 80% da largura do `spec`, e o contêiner rola quando ele não cabe. Sem ele, o desenho encolhe até caber. */
+  minScale?: number | null;
+  /** Ao trocar o `highlight`, rola o contêiner até os nós acesos (com `minScale`). Padrão: false. */
+  followHighlight?: boolean;
   /** Ponto animado nas arestas acesas (nada com movimento reduzido). Padrão: true. */
   flow?: boolean;
   /** Padrão: "auto". */
@@ -211,6 +221,14 @@ export type ArkDiagramInstance = {
   setSelectableEdges(selectable: boolean): void;
   /** Liga ou desliga a interação. */
   setInteractive(interactive: boolean): void;
+  /** Liga ou desliga limpar a seleção pelo item selecionado e pela área vazia. */
+  setClearable(clearable: boolean): void;
+  /** Troca em quantas linhas o rótulo de um nó pode quebrar. */
+  setLabelLines(lines: number): void;
+  /** Troca a menor escala do desenho; `null` volta a encolher até caber. */
+  setMinScale(scale: number | null): void;
+  /** Liga ou desliga rolar até os nós acesos. */
+  setFollowHighlight(follow: boolean): void;
   /** Liga ou desliga o ponto animado. */
   setFlow(flow: boolean): void;
   /** Troca o tema. */

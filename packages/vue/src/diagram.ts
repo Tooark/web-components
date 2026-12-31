@@ -29,6 +29,14 @@ export const ArkDiagram = defineComponent({
     selectedEdge: { type: String as PropType<string | null>, default: undefined },
     /** Nós focáveis e selecionáveis por mouse e teclado. Padrão: false. */
     interactive: { type: Boolean, default: undefined },
+    /** Com `interactive`, o item selecionado limpa a seleção quando escolhido de novo, e a área vazia também. Padrão: false. */
+    clearable: { type: Boolean, default: undefined },
+    /** Em quantas linhas o rótulo de um nó pode quebrar antes de ser cortado. Padrão: 1. */
+    labelLines: { type: Number, default: undefined },
+    /** Menor escala do desenho (0.8 = 80%): abaixo dela o elemento rola na horizontal. Sem ela, o desenho encolhe até caber. */
+    minScale: { type: Number, default: undefined },
+    /** Um `highlight` novo rola o elemento até os nós acesos (com `minScale`). Padrão: false. */
+    followHighlight: { type: Boolean, default: undefined },
     /** Arestas clicáveis também (com `interactive`), salvo as que dizem `selectable` no `spec`. Padrão: false. */
     selectableEdges: { type: Boolean, default: undefined },
     /** Traçado das arestas que não dizem o próprio `routing`: straight ou orthogonal. Padrão: "straight". */
@@ -87,6 +95,10 @@ export const ArkDiagram = defineComponent({
         ...(props.selected !== undefined ? { selected: props.selected } : {}),
         ...(props.selectedEdge !== undefined ? { "selected-edge": props.selectedEdge } : {}),
         interactive: props.interactive ? "" : undefined,
+        clearable: props.clearable ? "" : undefined,
+        "label-lines": props.labelLines,
+        "min-scale": props.minScale,
+        "follow-highlight": props.followHighlight ? "" : undefined,
         "selectable-edges": props.selectableEdges ? "" : undefined,
         "edge-routing": props.edgeRouting,
         "no-flow": props.noFlow ? "" : undefined,

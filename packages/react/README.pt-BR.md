@@ -153,6 +153,8 @@ export function Atalhos() {
 
 `@tooark/react/diagram` (`ArkDiagram`) faz o mesmo para o `@tooark/diagram` (peer opcional, sem dependência própria): `spec` e `highlight` entram como propriedades, só quando a referência muda, e `selected`, `selectedEdge`, `interactive`, `selectableEdges`, `edgeRouting`, `noFlow`, `theme` e `localeJson` como atributos; `onSelect` e `onHover` recebem o `CustomEvent` (`event.detail.id` e `event.detail.kind`, `node` ou `edge`), só os do próprio diagrama. Sem `selected`/`selectedEdge` o elemento guarda a seleção do usuário; com eles, atualize o seu estado no `onSelect` pelo `kind`. A subpath também tipa a tag crua `<ark-diagram spec={…} highlight={…}>` no JSX.
 
+Quatro atributos do `ark-diagram` para tela estreita e toque pedem o `@tooark/diagram` 1.15+: `minScale`, `followHighlight`, `labelLines` e `clearable`. O `inferDiagramZones(spec)`, da mesma versão, aninha as zonas pelas coordenadas; chame-o dentro de um `useMemo`: um `spec` novo desenha o diagrama de novo.
+
 ### Testes
 
 No Testing Library, procure um campo pelo papel e pelo nome: `getByRole("textbox", { name: "E-mail" })`, em que o nome é o `label` ou o `aria-label` que você deu a ele. Essa consulta acha só o controle. Uma consulta pelo atributo (`getByPlaceholderText`, ou `getByLabelText` com `aria-label`) acha também o elemento `ark-*`, que guarda o atributo e o copia para o controle de dentro, e falha por ambiguidade. O campo do `ArkCommandPalette` é um `combobox`, e o nome dele é o `placeholder`. As outras consultas que funcionam estão no [README da raiz](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#hooks-para-testes-e2e), em "Atributos espelhados no host".

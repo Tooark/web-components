@@ -55,6 +55,10 @@ function parseObject<T>(value: unknown): T | null {
  *
  * Eventos (bubbles/composed): `ark-select` `{ id, kind }` quando o usuário seleciona um nó ou uma aresta (ou limpa com
  * Esc: `id: null`), só com `interactive`, e `ark-hover` `{ id, kind }` quando muda o item sob o ponteiro ou com o foco.
+ *
+ * Para telas estreitas e para o toque: `min-scale` (o desenho para de encolher nessa escala e o host rola na
+ * horizontal), `follow-highlight` (rola até os nós do passo novo), `label-lines` (o rótulo do nó quebra em mais de uma
+ * linha antes de ser cortado) e `clearable` (tocar de novo no item selecionado, ou na área vazia, limpa a seleção).
  */
 export class ArkDiagram extends HTMLElementBase {
   static readonly tagName = "ark-diagram";
@@ -78,6 +82,10 @@ export class ArkDiagram extends HTMLElementBase {
       "selected",
       "selected-edge",
       "interactive",
+      "clearable",
+      "label-lines",
+      "min-scale",
+      "follow-highlight",
       "selectable-edges",
       "edge-routing",
       "no-flow",
@@ -161,6 +169,45 @@ export class ArkDiagram extends HTMLElementBase {
     this.toggleAttribute("interactive", coerceBoolean(value));
   }
 
+  /** Com `interactive`, o item selecionado e a área vazia limpam a seleção (atributo `clearable`). */
+  get clearable(): boolean {
+    return this.hasAttribute("clearable");
+  }
+
+  set clearable(value: boolean | string | null | undefined) {
+    this.toggleAttribute("clearable", coerceBoolean(value));
+  }
+
+  /** Em quantas linhas o rótulo de um nó pode quebrar antes de ser cortado (atributo `label-lines`). Padrão: 1. */
+  get labelLines(): number {
+    return Math.max(1, Math.floor(Number(this.getAttribute("label-lines"))) || 1);
+  }
+
+  set labelLines(value: number | string | null | undefined) {
+    if (value === null || value === undefined || value === "") this.removeAttribute("label-lines");
+    else this.setAttribute("label-lines", String(value));
+  }
+
+  /** Menor escala do desenho (atributo `min-scale`); `null` sem limite, e ele encolhe até caber. */
+  get minScale(): number | null {
+    const scale = Number(this.getAttribute("min-scale"));
+    return scale > 0 ? scale : null;
+  }
+
+  set minScale(value: number | string | null | undefined) {
+    if (value === null || value === undefined || value === "") this.removeAttribute("min-scale");
+    else this.setAttribute("min-scale", String(value));
+  }
+
+  /** Um `highlight` novo rola o host até os nós acesos (atributo `follow-highlight`). */
+  get followHighlight(): boolean {
+    return this.hasAttribute("follow-highlight");
+  }
+
+  set followHighlight(value: boolean | string | null | undefined) {
+    this.toggleAttribute("follow-highlight", coerceBoolean(value));
+  }
+
   /** Sem o ponto animado nas arestas acesas (atributo `no-flow`). */
   get noFlow(): boolean {
     return this.hasAttribute("no-flow");
@@ -220,6 +267,10 @@ export class ArkDiagram extends HTMLElementBase {
         selected: this.selected,
         selectedEdge: this.selectedEdge,
         interactive: this.interactive,
+        clearable: this.clearable,
+        labelLines: this.labelLines,
+        minScale: this.minScale,
+        followHighlight: this.followHighlight,
         selectableEdges: this.selectableEdges,
         edgeRouting: this.edgeRouting,
         flow: !this.noFlow,
@@ -256,6 +307,18 @@ export class ArkDiagram extends HTMLElementBase {
       case "selected-edge":
         if (newValue && this.instance) this.quietly(() => this.removeAttribute("selected"));
         this.instance?.setSelectedEdge(newValue || null);
+        return;
+      case "clearable":
+        this.instance?.setClearable(newValue !== null);
+        return;
+      case "label-lines":
+        this.instance?.setLabelLines(this.labelLines);
+        return;
+      case "min-scale":
+        this.instance?.setMinScale(this.minScale);
+        return;
+      case "follow-highlight":
+        this.instance?.setFollowHighlight(newValue !== null);
         return;
       case "selectable-edges":
         this.instance?.setSelectableEdges(newValue !== null);

@@ -123,6 +123,8 @@ One standalone component per element: `ark-button` → `ArkButtonComponent` (`<a
 
 `@tooark/angular/diagram` (`ArkDiagramComponent`, `<ark-diagram-wrapper>`) does the same for `@tooark/diagram` (optional peer, no dependency of its own): `[spec]` and `[highlight]` are property bindings, reassigned only with a new value, and `[selected]`, `[selectedEdge]`, `[interactive]`, `[selectableEdges]`, `edgeRouting`, `[noFlow]`, `theme`, `lang`, `localeJson`, `ariaLabel`, `ariaLabelledby` and `ariaDescribedby` are inputs; outputs `(arkSelect)` and `(arkHover)` (`$event.detail.id` and `$event.detail.kind`, `node` or `edge`), only from the diagram itself.
 
+Four attributes of `ark-diagram` for a narrow screen and for touch need `@tooark/diagram` 1.15+: `[minScale]`, `[followHighlight]`, `[labelLines]` and `[clearable]`. `inferDiagramZones(spec)`, from the same version, nests the zones by their coordinates; call it when the data arrives, or inside a `computed()`, never in the template: a new `spec` draws the diagram again.
+
 ### Testing
 
 In Testing Library, find a field by its role and name: `getByRole("textbox", { name: "E-mail" })`, where the name is the `label` or the `ariaLabel` you gave it. That finds only the control. A query by `placeholder` finds two or three nodes and fails as ambiguous, because the attribute is on the `ark-*` element too and, when you write it without brackets, also on the wrapper. The field of the command palette is a `combobox`, and its name is the `placeholder`. The reason is in the [root README](https://github.com/Tooark/web-components#e2e-test-hooks), under "Attributes mirrored on the host".

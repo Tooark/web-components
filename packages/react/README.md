@@ -153,6 +153,8 @@ export function Shortcuts() {
 
 `@tooark/react/diagram` (`ArkDiagram`) does the same for `@tooark/diagram` (optional peer, no dependency of its own): `spec` and `highlight` go in as properties, only when the reference changes, and `selected`, `selectedEdge`, `interactive`, `selectableEdges`, `edgeRouting`, `noFlow`, `theme` and `localeJson` as attributes; `onSelect` and `onHover` receive the `CustomEvent` (`event.detail.id` and `event.detail.kind`, `node` or `edge`), only from the diagram itself. Without `selected`/`selectedEdge` the element keeps the user's selection; with them, update your state in `onSelect` by the `kind`. The subpath also types the raw `<ark-diagram spec={…} highlight={…}>` in JSX.
 
+Four attributes of `ark-diagram` for a narrow screen and for touch need `@tooark/diagram` 1.15+: `minScale`, `followHighlight`, `labelLines` and `clearable`. `inferDiagramZones(spec)`, from the same version, nests the zones by their coordinates; call it inside a `useMemo`: a new `spec` draws the diagram again.
+
 ### Testing
 
 In Testing Library, find a field by its role and name: `getByRole("textbox", { name: "E-mail" })`, where the name is the `label` or the `aria-label` you gave it. That finds only the control. A query by attribute (`getByPlaceholderText`, or `getByLabelText` with an `aria-label`) finds the `ark-*` element too, because it keeps the attribute and copies it to the control inside, and fails as ambiguous. The field of `ArkCommandPalette` is a `combobox`, and its name is the `placeholder`. The other queries that work are in the [root README](https://github.com/Tooark/web-components#e2e-test-hooks), under "Attributes mirrored on the host".

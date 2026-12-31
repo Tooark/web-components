@@ -18,6 +18,10 @@ const ring = "var(--ark-diagram-selected, var(--ark-color-ring, #62748e))";
 /** CSS base do diagrama. */
 export const diagramCss = `
 :where(ark-diagram:not([hidden]), ark-diagram[hidden="until-found"]) { display: block; }
+/* O contêiner de um desenho que parou de encolher (min-scale). A largura mínima vem do engine. */
+:where([data-ark-scrolls]) { overflow-x: auto; overscroll-behavior-x: contain; }
+:where([data-ark-scrolls]:focus-visible) { outline: 2px solid ${ring}; outline-offset: 2px; }
+:where([data-ark-scrolls] > .ark-diagram) { min-width: var(--_min-width); }
 :where(.ark-diagram) {
   display: block;
   width: 100%;
@@ -37,9 +41,13 @@ export const diagramCss = `
   fill: var(--ark-diagram-zone-bg, color-mix(in oklab, var(--_accent) 5%, transparent));
   stroke: var(--ark-diagram-zone-border, var(--_accent));
   stroke-width: 1;
-  stroke-dasharray: 5 4;
+  stroke-dasharray: var(--ark-diagram-zone-dash, 5 4);
 }
-:where(.ark-diagram) :where(.ark-diagram__zone-label) { fill: ${fg}; font-size: 12px; font-weight: 600; }
+:where(.ark-diagram) :where(.ark-diagram__zone-label) {
+  fill: var(--ark-diagram-zone-fg, ${fg});
+  font-size: 12px;
+  font-weight: 600;
+}
 :where(.ark-diagram) :where(.ark-diagram__zone[data-state="active"] .ark-diagram__zone-box) {
   stroke: ${active};
   stroke-width: 2;
@@ -54,6 +62,12 @@ export const diagramCss = `
 :where(.ark-diagram) :where(.ark-diagram__node-stripe) { fill: var(--_accent); }
 :where(.ark-diagram) :where(.ark-diagram__node-label) { fill: var(--ark-diagram-node-fg, ${fg}); font-size: 13px; font-weight: 600; }
 :where(.ark-diagram) :where(.ark-diagram__node-sublabel) { fill: var(--ark-diagram-node-muted, ${muted}); font-size: 11px; }
+:where(.ark-diagram) :where(.ark-diagram__tag-box) { fill: var(--_accent); }
+:where(.ark-diagram) :where(.ark-diagram__tag-text) {
+  fill: var(--ark-diagram-tag-fg, ${surface});
+  font-size: 11px;
+  font-weight: 700;
+}
 :where(.ark-diagram) :where(.ark-diagram__node[data-state="active"] .ark-diagram__node-box) { stroke: ${active}; stroke-width: 2.5; }
 :where(.ark-diagram) :where(.ark-diagram__node[data-state="failed"] .ark-diagram__node-box) { stroke: ${failed}; stroke-width: 2.5; }
 :where(.ark-diagram) :where(.ark-diagram__badge) { fill: ${failed}; }
@@ -143,6 +157,15 @@ export const diagramCss = `
   }
   :where(.ark-diagram) :where(.ark-diagram__zone-label, .ark-diagram__edge-label) { fill: CanvasText; }
   :where(.ark-diagram) :where(.ark-diagram__badge-glyph) { stroke: Canvas; }
+  /* O selo é texto, e o texto fica nas cores do sistema; a categoria continua na faixa do nó. */
+  :where(.ark-diagram) :where(.ark-diagram__tag-box) { fill: Canvas; stroke: CanvasText; }
+  :where(.ark-diagram) :where(.ark-diagram__tag-text) { fill: CanvasText; }
+}
+
+/* No papel nada rola: o desenho volta a caber na página. */
+@media print {
+  :where([data-ark-scrolls]) { overflow: visible; }
+  :where([data-ark-scrolls] > .ark-diagram) { min-width: 0; }
 }
 `;
 
