@@ -75,6 +75,7 @@ import "@tooark/core/styles.css"; // tokens + presets de motion
 - `openPopover(host, preset, { ...motion, lockScroll })` / `closePopover(host, preset, options)`; `lockScroll(owner)`, `unlockScroll(owner)`, `isScrollLocked()`.
 - `positionAnchored(panel, anchor, { side, align, offset, padding, onPlace, onAnchorHidden })` → função de dispose.
 - `focusableElements(root)`, `isPopoverOpen(host)`.
+- `trapFocus(container, { inertOutside: true })` também deixa o resto da página `inert` enquanto o container está na tela, então nem um leitor de tela o alcança. O que abre por cima e os avisos do `announce()` continuam ao alcance, e um elemento que o app já tinha posto em `inert` fica como está. Desligado por padrão.
 
 ### i18n e tipos
 

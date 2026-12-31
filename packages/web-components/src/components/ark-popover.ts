@@ -6,6 +6,7 @@ import {
   isPopoverOpen,
   positionAnchored
 } from "@tooark/core";
+import { AfterClose } from "./after-close";
 import { forTarget, isForTarget, nameByTrigger, watchForTarget } from "./for-target";
 import { HTMLElementBase } from "./html-element-base";
 import { isComposingKey } from "./key-press";
@@ -26,7 +27,8 @@ const HOVER_CLOSE_MS = 200;
  * O gatilho é o elemento de id `for`, que ganha `aria-expanded`/`aria-controls`/`aria-haspopup="dialog"`; o painel é
  * um `role="dialog"` não modal, nomeado por `label` (ou pelo gatilho). Ao abrir, o foco vai para o primeiro focável
  * do conteúdo (ou para o painel) e, ao fechar, volta ao gatilho. `trigger="hover"` abre também com o ponteiro.
- * Diferente do ark-tooltip, o conteúdo recebe foco; diferente do ark-menu, não é uma lista de itens.
+ * Diferente do ark-tooltip, o conteúdo recebe foco; diferente do ark-menu, não é uma lista de itens. `ark-close` sai
+ * quando o fechamento começa, e `ark-after-close`, quando a animação de saída acaba.
  */
 export class ArkPopover extends HTMLElementBase {
   static readonly tagName = "ark-popover";
@@ -48,6 +50,7 @@ export class ArkPopover extends HTMLElementBase {
   /** Aberto pelo ponteiro (modo hover): o foco fica onde estava, e fechar não o leva ao gatilho. */
   private hoverOpened = false;
   private readonly ownAttrs = new WrittenAttrs(this);
+  private readonly afterClose = new AfterClose(this);
 
   static get observedAttributes(): string[] {
     // aria-label observado: um framework que o grava ou tira depois (o [attr.aria-label] do Angular) refaz o nome.
@@ -83,6 +86,7 @@ export class ArkPopover extends HTMLElementBase {
     this.disposePosition?.();
     this.disposePosition = null;
     this.connectedOnce = false;
+    this.afterClose.cancel();
     if (!wasOpen) return;
     // Quem só mudou de lugar já voltou no microtask, e segue aberto. Quem saiu da página (a tela que um roteador guarda)
     // fecha: com o `open` nele, reabriria sozinho na volta e tomaria o foco.
@@ -206,6 +210,7 @@ export class ArkPopover extends HTMLElementBase {
     this.toggleAttribute("open", open);
     this.syncingOpen = false;
     this.triggerEl?.setAttribute("aria-expanded", open ? "true" : "false");
+    this.afterClose.cancel();
 
     if (open) {
       noteReturn(this, this.triggerEl);
@@ -224,6 +229,8 @@ export class ArkPopover extends HTMLElementBase {
       this.triggerEl.focus({ preventScroll: true });
     }
     this.hoverOpened = false;
+    // Antes do evento: o app que reabre o painel ao ouvi-lo cancela o aviso do fim da saída.
+    this.afterClose.wait();
     this.dispatchEvent(new CustomEvent("ark-close", { bubbles: true, composed: true }));
   }
 

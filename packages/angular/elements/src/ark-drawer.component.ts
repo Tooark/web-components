@@ -26,6 +26,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.no-close-button]="noCloseButton ? '' : null"
     [attr.persistent]="persistent ? '' : null"
     [attr.no-scroll-lock]="noScrollLock ? '' : null"
+    [attr.inert-outside]="inertOutside ? '' : null"
     [attr.theme]="theme"
     [attr.heading-level]="headingLevel"
     [attr.lang]="lang"
@@ -33,7 +34,8 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.aria-label]="ariaLabel"
     [attr.open]="open ? '' : null"
     (ark-open)="openHandler($event)"
-    (ark-close)="closeHandler($event)">
+    (ark-close)="closeHandler($event)"
+    (ark-after-close)="afterCloseHandler($event)">
     <ng-content></ng-content>
   </ark-drawer>`
 })
@@ -66,6 +68,8 @@ export class ArkDrawerComponent {
   @Input() persistent = false;
   /** A página continua rolando com a gaveta aberta em overlay. */
   @Input() noScrollLock = false;
+  /** Com a gaveta aberta em overlay, o resto da página fica `inert`, também para o leitor de tela. Padrão: false. */
+  @Input() inertOutside = false;
   @Input() theme: ArkTheme = "auto";
   /** Nível do título próprio (h1 a h6). Padrão: 2. */
   @Input() headingLevel: ArkHeadingLevel | undefined;
@@ -75,6 +79,8 @@ export class ArkDrawerComponent {
   @Output() arkOpen = new EventEmitter<CustomEvent>();
   /** O fechamento começou; detail.reason diz por quê (escape, backdrop, close-button, api). */
   @Output() arkClose = new EventEmitter<CustomEvent<{ reason: ArkDrawerCloseReason }>>();
+  /** A animação de saída acabou: aqui o conteúdo pode sair sem que ninguém o veja sumir. */
+  @Output() arkAfterClose = new EventEmitter<CustomEvent<{ reason: ArkDrawerCloseReason }>>();
 
   // Ligados no template, e não no ngAfterViewInit: o listener existe desde a criação da view, então o ark-open de um
   // overlay que já nasce aberto (o elemento o emite num microtask) não se perde, nem na hidratação de SSR.
@@ -86,5 +92,9 @@ export class ArkDrawerComponent {
   protected closeHandler = (event: Event) => {
     if (event.target === event.currentTarget)
       this.arkClose.emit(event as CustomEvent<{ reason: ArkDrawerCloseReason }>);
+  };
+  protected afterCloseHandler = (event: Event) => {
+    if (event.target === event.currentTarget)
+      this.arkAfterClose.emit(event as CustomEvent<{ reason: ArkDrawerCloseReason }>);
   };
 }

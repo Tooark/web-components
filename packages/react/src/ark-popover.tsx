@@ -17,15 +17,21 @@ export type ArkPopoverProps = PropsWithChildren<
       className?: string;
       onOpen?: (event: CustomEvent) => void;
       onClose?: (event: CustomEvent) => void;
+      /** A animação de saída acabou: aqui o conteúdo pode sair sem que ninguém o veja sumir. */
+      onAfterClose?: (event: CustomEvent) => void;
     }
   >
 >;
 
 export const ArkPopover = forwardRef<ArkPopoverElement, ArkPopoverProps>(
   function ArkPopover(props, forwardedRef): React.JSX.Element {
-    const { children, className, htmlFor, open, onOpen, onClose, ...rest } = props;
+    const { children, className, htmlFor, open, onOpen, onClose, onAfterClose, ...rest } = props;
     const [, setRef] = useForwardedRef<ArkPopoverElement>(forwardedRef);
-    const attach = useOwnEvents(setRef, { "ark-open": onOpen, "ark-close": onClose });
+    const attach = useOwnEvents(setRef, {
+      "ark-open": onOpen,
+      "ark-close": onClose,
+      "ark-after-close": onAfterClose
+    });
 
     useEffect(() => {
       ensureTooarkElementsRegistered(ArkPopoverElement);

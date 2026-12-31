@@ -1,4 +1,4 @@
-import { isScrollLocked } from "@tooark/core";
+import { announce, isScrollLocked, toast, trapFocus } from "@tooark/core";
 import type { ArkButton, ArkDialog, ArkFileInput, ArkMenu, ArkPopover } from "@tooark/web-components";
 import type { ArkWysiwygEditor } from "@tooark/wysiwyg";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
@@ -668,41 +668,379 @@ export const NothingDropsBehind = {
   }
 };
 
-// A receita do README para desmontar o conteúdo só depois da animação de saída: o `toggle` nativo, no próprio elemento.
-// A gaveta no fluxo da página não é um popover e não o tem; nela, é o `data-ark-state` que sai.
-export const ContentStaysUntilTheExitEnds = {
+/** Fora do alcance do teclado, do ponteiro e do leitor de tela, por ele ou por quem o contém. */
+const isInert = (el: Element): boolean => el.closest("[inert]") !== null;
+const inertElements = (): Element[] => Array.from(document.querySelectorAll("[inert]"));
+
+// Com `inert-outside`, o resto da página sai do alcance também do leitor de tela, e volta como estava quando o painel
+// fecha. Continua ao alcance o que está por cima: os avisos do `announce()`, um toast, um menu aberto fora do painel.
+export const InertOutside = {
   render: () =>
     mount(`
-      ${PANELS.map((tag) => `<${tag} label="Editar"><p data-content>Conteúdo</p></${tag}>`).join("")}
-      <ark-drawer mode="inline" label="Console"><p data-content>Conteúdo</p></ark-drawer>`),
+      <button type="button" data-outside>Fora</button>
+      <p inert>Parado pelo app</p>
+      <ark-menu aria-label="Ações"><ark-menu-item>Copiar</ark-menu-item></ark-menu>
+      <div><ark-toaster duration="0"></ark-toaster><p data-near>Junto dos toasts</p></div>
+      ${PANELS.map(
+        (tag) => `
+          <section>
+            <button type="button">Abrir</button>
+            <${tag} inert-outside label="Editar"><input aria-label="Nome"></${tag}>
+          </section>`
+      ).join("")}`),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    for (const panel of Array.from(canvasElement.querySelectorAll<Panel>(PANELS.join(",")))) {
-      const inline = panel.getAttribute("mode") === "inline";
-      const text = panel.querySelector("[data-content]")!;
-      let running: number | null = null;
-      const unmount = (): void => {
-        running = panel.getAnimations().filter((animation) => animation.playState === "running").length;
-        text.remove();
-      };
-      if (inline) {
-        new MutationObserver((_records, observer) => {
-          if (panel.hasAttribute("data-ark-state")) return;
-          observer.disconnect();
-          unmount();
-        }).observe(panel, { attributes: true, attributeFilter: ["data-ark-state"] });
-      } else {
-        panel.addEventListener("toggle", (event) => {
-          if ((event as ToggleEvent).newState === "closed") unmount();
+    const menu = canvasElement.querySelector<ArkMenu>("ark-menu")!;
+    const item = menu.querySelector<HTMLElement>("ark-menu-item")!;
+    const toaster = canvasElement.querySelector("ark-toaster")!;
+    const near = canvasElement.querySelector("[data-near]")!;
+    const outside = canvasElement.querySelector("[data-outside]")!;
+    const card = (): Element | null => toaster.querySelector("[data-toast-id]");
+    const before = inertElements();
+    announce("Pedido aberto");
+
+    for (const tag of PANELS) {
+      const panel = canvasElement.querySelector<Panel>(tag)!;
+      const section = panel.parentElement!;
+      const opener = section.querySelector("button")!;
+      opener.focus();
+      panel.show();
+      await hasFocus(panel);
+      await expect(
+        [outside, opener, menu, toaster, near].filter((el) => !isInert(el)),
+        tag
+      ).toEqual([]);
+      await expect(isInert(panel), tag).toBe(false);
+      await expect(isInert(document.querySelector('[data-ark="announcer"]')!), tag).toBe(false);
+
+      // O que entra na página com o painel aberto também é fundo.
+      const late = document.createElement("p");
+      section.append(late);
+      await waitFor(() => expect(isInert(late), tag).toBe(true));
+
+      // O toast aparece e o botão dele responde; o que está ao lado da pilha continua fora do alcance.
+      toast("Rascunho salvo");
+      await waitFor(() => expect(card()).toBeVisible());
+      await expect([card()!, near].map(isInert), tag).toEqual([false, true]);
+      await userEvent.click(within(toaster as HTMLElement).getByRole("button"));
+      await waitFor(() => expect(card()).toBeNull());
+      await expect(isShown(panel), tag).toBe(true);
+
+      // O menu recebe o foco ao abrir, o Esc é dele, e o foco volta ao painel.
+      menu.show();
+      await waitFor(() => expect(item).toHaveFocus());
+      await expect([menu, outside].map(isInert), tag).toEqual([false, true]);
+      await pressEscape();
+      await waitFor(() => expect(isInert(menu), tag).toBe(true));
+      await hasFocus(panel);
+      await expect(isShown(panel), tag).toBe(true);
+
+      // Ao fechar, a página volta já, a tempo de o foco voltar a quem abriu.
+      panel.close();
+      await expect(inertElements(), tag).toEqual(before);
+      await closed(panel);
+      await waitFor(() => expect(opener, tag).toHaveFocus());
+      late.remove();
+    }
+  }
+};
+
+// Um painel por cima de outro: o de baixo sai do alcance, e volta com o foco no botão que abriu o de cima. Cada um pede
+// por si: o que abre por cima sem a opção não deixa o de baixo inerte, nem fica inerte por causa dele.
+export const InertOutsideStacked = {
+  render: () =>
+    mount(`
+      <ark-dialog inert-outside label="Pedido"><button type="button">Excluir</button></ark-dialog>
+      <ark-dialog label="Excluir?"><button type="button">Confirmar</button></ark-dialog>`),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const [order, confirmation] = Array.from(canvasElement.querySelectorAll<ArkDialog>("ark-dialog"));
+    const remove = within(order).getByText("Excluir");
+    const confirm = within(confirmation).getByText("Confirmar");
+    const before = inertElements();
+
+    for (const option of [true, false]) {
+      confirmation.inertOutside = option;
+      const step = `confirmação ${option ? "com" : "sem"} a opção`;
+      order.show();
+      await waitFor(() => expect(remove, step).toHaveFocus());
+      confirmation.show();
+      await waitFor(() => expect(confirm, step).toHaveFocus());
+      await expect([order, confirmation].map(isInert), step).toEqual([option, false]);
+
+      confirmation.close();
+      await expect([order, confirmation].map(isInert), step).toEqual([false, false]);
+      await closed(confirmation);
+      await waitFor(() => expect(remove, step).toHaveFocus());
+      await waitFor(() => expect(isInert(confirmation), step).toBe(true));
+      order.close();
+      await expect(inertElements(), step).toEqual(before);
+      await closed(order);
+    }
+  }
+};
+
+// Nada fica preso para trás: o app esconde a parte da página em que o painel está, tira o elemento aberto da página, ou
+// esquece de soltar um painel dele.
+export const InertOutsideLetsGo = {
+  render: () =>
+    mount(`
+      <button type="button" data-outside>Fora</button>
+      <section><ark-dialog inert-outside label="Editar"><input aria-label="Nome"></ark-dialog></section>
+      <div popover="manual" data-own-panel><button type="button">Meu painel</button></div>`),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const outside = canvasElement.querySelector("[data-outside]")!;
+    const dialog = canvasElement.querySelector<ArkDialog>("ark-dialog")!;
+    const section = dialog.parentElement!;
+    const own = canvasElement.querySelector<HTMLElement>("[data-own-panel]")!;
+    const before = inertElements();
+
+    dialog.show();
+    await hasFocus(dialog);
+    await expect(isInert(outside)).toBe(true);
+    section.hidden = true;
+    await waitFor(() => expect(inertElements(), "escondido").toEqual(before));
+    section.hidden = false;
+    await hasFocus(dialog);
+    await waitFor(() => expect(isInert(outside), "de volta").toBe(true));
+    section.remove();
+    await expect(inertElements(), "fora da página").toEqual(before);
+
+    // Um painel do app, com o `trapFocus`: solto por ele, e tirado da página sem ser solto.
+    for (const leave of [false, true]) {
+      own.showPopover();
+      const release = trapFocus(own, { inertOutside: true });
+      await expect(isInert(outside)).toBe(true);
+      await expect(isInert(own)).toBe(false);
+      if (leave) own.remove();
+      else release();
+      await waitFor(() => expect(inertElements(), leave ? "tirado" : "solto").toEqual(before));
+      if (!leave) own.hidePopover();
+      release();
+    }
+  }
+};
+
+// Quem sai da página com o painel aberto e volta recebe uma cópia dela, com o painel aberto e as marcas do fundo: ao
+// fechar, o que o painel de antes marcou volta ao alcance, e o que o app tinha parado continua parado.
+export const InertOutsideInACopiedPage = {
+  render: () =>
+    mount(`
+      <button type="button" data-outside>Fora</button>
+      <p inert>Parado pelo app</p>
+      <ark-dialog inert-outside label="Editar"><input aria-label="Nome"></ark-dialog>`),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const count = inertElements().length;
+    canvasElement.querySelector<ArkDialog>("ark-dialog")!.show();
+    await hasFocus(canvasElement.querySelector<ArkDialog>("ark-dialog")!);
+
+    const page = canvasElement.firstElementChild!;
+    const copy = page.cloneNode(true) as HTMLElement;
+    page.replaceWith(copy);
+    const dialog = copy.querySelector<ArkDialog>("ark-dialog")!;
+    const outside = copy.querySelector("[data-outside]")!;
+    await hasFocus(dialog);
+    await expect(isInert(outside)).toBe(true);
+    dialog.close();
+    await expect(isInert(outside)).toBe(false);
+    await expect(inertElements()).toHaveLength(count);
+    await expect(isInert(copy.querySelector("p")!)).toBe(true);
+    await closed(dialog);
+  }
+};
+
+/** A moldura de um app em shadow DOM: a navegação é dela, e a página entra pelo slot. */
+class StoryShell extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" }).innerHTML =
+      '<nav><a href="#inicio">Início</a></nav><main><slot></slot></main><footer>Rodapé</footer>';
+  }
+}
+
+// O painel dentro de uma moldura em shadow DOM: o que ela desenha em volta também é fundo, e o slot que o mostra não.
+export const InertOutsideInAShell = {
+  render: () => {
+    if (!customElements.get("story-shell")) customElements.define("story-shell", StoryShell);
+    return mount(`
+      <story-shell>
+        <p>Página</p>
+        <ark-dialog inert-outside label="Editar"><input aria-label="Nome"></ark-dialog>
+      </story-shell>`);
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const dialog = canvasElement.querySelector<ArkDialog>("ark-dialog")!;
+    const shell = canvasElement.querySelector("story-shell")!.shadowRoot!;
+    const inShell = (): string[] => Array.from(shell.querySelectorAll("[inert]"), (el) => el.localName);
+    dialog.show();
+    await waitFor(() => expect(dialog.querySelector("input")).toHaveFocus());
+    await expect(inShell()).toEqual(["nav", "footer"]);
+    await expect(isInert(canvasElement.querySelector("story-shell > p")!)).toBe(true);
+    dialog.close();
+    await expect(inShell()).toEqual([]);
+    await closed(dialog);
+  }
+};
+
+// Passar o ponteiro por um botão de trás abria a dica ou o popover dele por cima do painel, e o popover até respondia
+// ao clique. Os de dentro do painel abrem, e o que já estava aberto atrás fecha quando o ponteiro sai.
+export const NothingOpensBehind = {
+  render: () => {
+    const triggers = (id: string): string => `
+      <ark-tooltip content="Dica" side="right" delay="0"><button type="button">Com dica</button></ark-tooltip>
+      <button type="button" id="${id}">Termo</button>
+      <ark-popover for="${id}" trigger="hover">O que o termo quer dizer</ark-popover>`;
+    return mount(
+      triggers("op-behind") +
+        PANELS.map((tag) => `<${tag} label="Editar">${triggers(`op-in-${tag}`)}</${tag}>`).join("")
+    );
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const mouse = await real();
+    const scene = canvasElement.firstElementChild!;
+    /** Passa o ponteiro pelos dois gatilhos de `root`; diz quais abriram. */
+    const hoverAll = async (root: Element): Promise<string[]> => {
+      const tooltip = root.querySelector<HTMLElement>(":scope > ark-tooltip")!;
+      const popover = root.querySelector<ArkPopover>(":scope > ark-popover")!;
+      const opened: string[] = [];
+      await mouse.hover(tooltip.querySelector("button")!);
+      // Mais que os 300 ms que o popover espera para abrir: não abrir só se prova depois deles.
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      if (tooltip.hasAttribute("open")) opened.push("dica");
+      await mouse.hover(root.querySelector(":scope > button[id]")!);
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      if (popover.open) opened.push("popover");
+      return opened;
+    };
+
+    await expect(await hoverAll(scene), "sem painel").toEqual(["dica", "popover"]);
+    const behind = scene.querySelector<ArkPopover>(":scope > ark-popover")!;
+    for (const tag of PANELS) {
+      const panel = canvasElement.querySelector<Panel>(tag)!;
+      panel.show();
+      await hasFocus(panel);
+      await Promise.all(panel.getAnimations().map((animation) => animation.finished));
+      await expect(await hoverAll(panel), `${tag}, por dentro`).toEqual(["dica", "popover"]);
+      await waitFor(() => expect(behind.open, tag).toBe(false));
+      await expect(await hoverAll(scene), `${tag}, atrás`).toEqual([]);
+      panel.close();
+      await closed(panel);
+    }
+    // De volta ao canto: parado no meio da página, o ponteiro segura o carousel do arquivo que roda depois deste.
+    await mouse.hover(document.body, { position: { x: 0, y: 0 } });
+  }
+};
+
+// Com a página travada, a roda também não rola a área de trás que tem rolagem própria. Seguem valendo a roda dentro do
+// painel, o zoom (Ctrl com a roda) e, com `no-scroll-lock`, a página inteira.
+export const WheelStaysInThePanel = {
+  render: () =>
+    mount(`
+      <div data-behind class="h-24 w-64 overflow-auto" role="region" aria-label="Lista" tabindex="0">
+        <p class="h-96">Lista de trás</p>
+      </div>
+      ${PANELS.map((tag) => `<${tag} label="Editar"><p data-inside>Conteúdo</p></${tag}>`).join("")}`),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const behind = canvasElement.querySelector("[data-behind] p")!;
+    const passes = (el: Element, ctrlKey = false): boolean =>
+      el.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: 40, ctrlKey }));
+
+    for (const tag of PANELS) {
+      const panel = canvasElement.querySelector<Panel>(tag)!;
+      for (const free of [false, true]) {
+        panel.toggleAttribute("no-scroll-lock", free);
+        panel.show();
+        await hasFocus(panel);
+        const step = free ? `${tag} no-scroll-lock` : tag;
+        await expect(passes(behind), `${step}: atrás`).toBe(free);
+        await expect(passes(behind, true), `${step}: zoom`).toBe(true);
+        await expect(passes(panel.querySelector("[data-inside]")!), `${step}: dentro`).toBe(true);
+        panel.close();
+        await closed(panel);
+        await expect(passes(behind), `${step}: fechado`).toBe(true);
+      }
+    }
+  }
+};
+
+// --- O fim da saída ---
+
+type Closable = HTMLElement & { show(): void; close?(): void; hide?(): void };
+
+const CLOSABLE = [...PANELS, "ark-drawer[mode]", "ark-menu", "ark-popover"];
+const shut = (panel: Closable): void => (panel.close ? panel.close() : panel.hide?.());
+const settled = (panel: Element) => Promise.allSettled(panel.getAnimations().map((animation) => animation.finished));
+
+function closableScene(): HTMLElement {
+  return mount(`
+    <ark-dialog label="Editar"><p data-content>Conteúdo</p></ark-dialog>
+    <ark-drawer label="Editar"><p data-content>Conteúdo</p></ark-drawer>
+    <ark-command-palette label="Comandos"><p data-content>Conteúdo</p></ark-command-palette>
+    <ark-drawer mode="inline" label="Console"><p data-content>Conteúdo</p></ark-drawer>
+    <ark-menu aria-label="Ações"><ark-menu-item data-content>Copiar</ark-menu-item></ark-menu>
+    <ark-popover label="Ficha"><p data-content>Conteúdo</p></ark-popover>`);
+}
+
+// O `ark-close` sai quando o fechamento começa, com o painel ainda na tela. O `ark-after-close`, com o mesmo `detail`,
+// sai quando a animação de saída acaba: é ali que o app tira o conteúdo sem que a pessoa o veja sumir.
+export const AfterCloseComesWhenTheExitEnds = {
+  render: closableScene,
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const selector of CLOSABLE) {
+      const panel = canvasElement.querySelector<Closable>(selector)!;
+      const content = panel.querySelector("[data-content]")!;
+      const events: { type: string; detail: unknown; shown: boolean }[] = [];
+      for (const type of ["ark-open", "ark-close", "ark-after-close"]) {
+        panel.addEventListener(type, (event) => {
+          if (event.target !== panel) return;
+          events.push({ type, detail: (event as CustomEvent).detail, shown: content.checkVisibility() });
         });
       }
 
       panel.show();
-      await waitFor(() => expect(text).toBeVisible());
-      await Promise.all(panel.getAnimations().map((animation) => animation.finished));
-      panel.close();
-      await expect(text.isConnected, panel.localName).toBe(true);
-      await waitFor(() => expect(text.isConnected, panel.localName).toBe(false));
-      await expect(running, panel.localName).toBe(0);
+      await waitFor(() => expect(content, selector).toBeVisible());
+      await settled(panel);
+      shut(panel);
+      await waitFor(() => expect(events.at(-1)?.type, selector).toBe("ark-after-close"));
+      await expect(
+        events.map((event) => event.type),
+        selector
+      ).toEqual(["ark-open", "ark-close", "ark-after-close"]);
+      await expect(events[2].detail, selector).toEqual(events[1].detail);
+      await expect(events[2].shown, selector).toBe(false);
+    }
+  }
+};
+
+// Um `ark-after-close` por fechamento que chega ao fim: aberto de novo no meio da saída, ou tirado da página, não há.
+export const AfterCloseOnlyWhenItEnds = {
+  render: closableScene,
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const selector of CLOSABLE) {
+      const panel = canvasElement.querySelector<Closable>(selector)!;
+      const content = panel.querySelector("[data-content]")!;
+      const ended = fn();
+      panel.addEventListener("ark-after-close", ended);
+      const open = async (): Promise<void> => {
+        panel.show();
+        await waitFor(() => expect(content, selector).toBeVisible());
+        await settled(panel);
+      };
+
+      await open();
+      shut(panel);
+      await open();
+      await expect(ended, `${selector}, reaberto`).not.toHaveBeenCalled();
+      shut(panel);
+      panel.show();
+      shut(panel);
+      await waitFor(() => expect(ended, selector).toHaveBeenCalled());
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await expect(ended, `${selector}, fechado duas vezes seguidas`).toHaveBeenCalledTimes(1);
+
+      await open();
+      shut(panel);
+      panel.remove();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await expect(ended, `${selector}, tirado da página`).toHaveBeenCalledTimes(1);
     }
   }
 };

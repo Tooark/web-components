@@ -1484,7 +1484,8 @@ export const Reorder = {
 
     // Um toque na alça abre o menu de mover: a alternativa sem arrastar, e o caminho até o início ou o fim da lista.
     let leaked = 0;
-    for (const type of ["ark-select", "ark-open", "ark-close"]) el.addEventListener(type, () => leaked++);
+    const inner = ["ark-select", "ark-open", "ark-close", "ark-after-close"];
+    for (const type of inner) el.addEventListener(type, () => leaked++);
     await expect(handle("Ana Lima")).toHaveAttribute("aria-haspopup", "menu");
     await userEvent.click(handle("Ana Lima"));
     const menu = part(el, "menu");
@@ -1511,9 +1512,11 @@ export const Reorder = {
     await expect(events).toHaveLength(4);
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(menu.matches(":popover-open")).toBe(true));
+    const gone = new Promise((resolve) => menu.addEventListener("ark-after-close", resolve, { once: true }));
     await userEvent.click(option("Mover para baixo"));
     await expect(shown(el)).toEqual(["2", "1", "3", "4"]);
-    // Os eventos do ark-menu composto não saem do host.
+    // Os eventos do ark-menu composto não saem do host, nem o do fim da saída.
+    await gone;
     await expect(leaked).toBe(0);
 
     // Lista ordenada não tem ordem manual: as alças desligam e voltam sem a ordenação.

@@ -75,6 +75,7 @@ import "@tooark/core/styles.css"; // tokens + motion presets
 - `openPopover(host, preset, { ...motion, lockScroll })` / `closePopover(host, preset, options)`; `lockScroll(owner)`, `unlockScroll(owner)`, `isScrollLocked()`.
 - `positionAnchored(panel, anchor, { side, align, offset, padding, onPlace, onAnchorHidden })` → dispose function.
 - `focusableElements(root)`, `isPopoverOpen(host)`.
+- `trapFocus(container, { inertOutside: true })` also makes the rest of the page `inert` while the container is on the screen, so a screen reader does not reach it either. What opens on top and the messages of `announce()` stay within reach, and an element your app had already made `inert` is left alone. Off by default.
 
 ### i18n and types
 

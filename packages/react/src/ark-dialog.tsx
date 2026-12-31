@@ -20,11 +20,15 @@ export type ArkDialogProps = PropsWithChildren<
       persistent?: boolean;
       /** A página continua rolando com o diálogo aberto. */
       noScrollLock?: boolean;
+      /** Com o diálogo aberto, o resto da página fica `inert`, também para o leitor de tela. Padrão: false. */
+      inertOutside?: boolean;
       "aria-label"?: string;
       className?: string;
       onOpen?: (event: CustomEvent) => void;
       /** O fechamento começou; detail.reason diz por que (escape, backdrop, close-button, api). */
       onClose?: (event: CustomEvent<{ reason: ArkDialogCloseReason }>) => void;
+      /** A animação de saída acabou: aqui o conteúdo pode sair sem que ninguém o veja sumir. */
+      onAfterClose?: (event: CustomEvent<{ reason: ArkDialogCloseReason }>) => void;
     }
   >
 >;
@@ -40,14 +44,20 @@ export const ArkDialog = forwardRef<ArkDialogElement, ArkDialogProps>(
       noCloseButton,
       persistent,
       noScrollLock,
+      inertOutside,
       localeJson,
       headingLevel,
       onOpen,
       onClose,
+      onAfterClose,
       ...rest
     } = props;
     const [, setRef] = useForwardedRef<ArkDialogElement>(forwardedRef);
-    const attach = useOwnEvents(setRef, { "ark-open": onOpen, "ark-close": onClose });
+    const attach = useOwnEvents(setRef, {
+      "ark-open": onOpen,
+      "ark-close": onClose,
+      "ark-after-close": onAfterClose
+    });
 
     useEffect(() => {
       ensureTooarkElementsRegistered(ArkDialogElement);
@@ -64,6 +74,7 @@ export const ArkDialog = forwardRef<ArkDialogElement, ArkDialogProps>(
       "no-close-button": noCloseButton ? "" : undefined,
       persistent: persistent ? "" : undefined,
       "no-scroll-lock": noScrollLock ? "" : undefined,
+      "inert-outside": inertOutside ? "" : undefined,
       "locale-json": localeJson,
       "heading-level": headingLevel
     };

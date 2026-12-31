@@ -177,6 +177,7 @@ import { moveCaret } from "./move-caret";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOtpWrapper } from "./otp-wrapper";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
+import { exitOf, expectOverlayExit } from "./overlay-exit-wrapper";
 import { expectOwnChildAttrs } from "./own-child-attrs";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
 import {
@@ -1148,6 +1149,73 @@ export const ReactOverlayKeepsTheAppFocus = {
     await waitFor(() => expect(opener).toHaveFocus());
     root.unmount();
     await expect(errors).toEqual([]);
+  }
+};
+
+// `inertOutside` e o fim da animação de saída (ver overlay-exit-wrapper.ts).
+export const ReactOverlayExit = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const log: string[] = [];
+    const scene = (tag: string) => ({
+      key: tag,
+      onAfterClose: (event: CustomEvent) => log.push(exitOf(tag, event))
+    });
+    const child = createElement("span", { "data-child": "" }, "Corpo");
+    const root = reactRoot(
+      canvasElement,
+      errors
+    )([
+      createElement(ReactArkDialog, { label: "Editar", inertOutside: true, ...scene("ark-dialog") }, child),
+      createElement(ReactArkDrawer, { label: "Filtros", inertOutside: true, ...scene("ark-drawer") }, child),
+      createElement(
+        ReactArkCommandPalette,
+        { label: "Comandos", inertOutside: true, ...scene("ark-command-palette") },
+        createElement(ReactArkCommandItem, { value: "a" }, child)
+      ),
+      createElement(
+        ReactArkMenu,
+        { "aria-label": "Opções", ...scene("ark-menu") },
+        createElement(ReactArkMenuItem, { value: "copy" }, child)
+      ),
+      createElement(ReactArkPopover, { label: "Verbete", ...scene("ark-popover") }, child)
+    ]);
+    await expect(errors).toEqual([]);
+    await expectOverlayExit(canvasElement.lastElementChild as HTMLElement, log);
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueOverlayExit = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const log: string[] = [];
+    const scene = (tag: string) => ({ onArkAfterClose: (event: CustomEvent) => log.push(exitOf(tag, event)) });
+    const child = () => h("span", { "data-child": "" }, "Corpo");
+    const app = createApp({
+      render: () =>
+        h("div", [
+          h(VueArkDialog, { label: "Editar", inertOutside: true, ...scene("ark-dialog") }, child),
+          h(VueArkDrawer, { label: "Filtros", inertOutside: true, ...scene("ark-drawer") }, child),
+          h(VueArkCommandPalette, { label: "Comandos", inertOutside: true, ...scene("ark-command-palette") }, () =>
+            h(VueArkCommandItem, { value: "a" }, child)
+          ),
+          h(VueArkMenu, { "aria-label": "Opções", ...scene("ark-menu") }, () =>
+            h(VueArkMenuItem, { value: "copy" }, child)
+          ),
+          h(VueArkPopover, { label: "Verbete", ...scene("ark-popover") }, child)
+        ])
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expect(problems).toEqual([]);
+    await expectOverlayExit(host, log);
+    app.unmount();
   }
 };
 

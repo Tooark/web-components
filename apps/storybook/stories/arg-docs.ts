@@ -79,6 +79,7 @@ const BOOLEAN = new Set([
   "controls",
   "animated",
   "no-scroll-lock",
+  "inert-outside",
   "no-view-selector",
   "no-close-button",
   "dismissible",

@@ -9,7 +9,7 @@ import { ensureTooarkElementsRegistered } from "./register-elements.js";
 export const ArkCommandPalette = defineComponent({
   name: "ArkCommandPalette",
   inheritAttrs: false,
-  emits: ["ark-select", "ark-query", "ark-open", "ark-close"],
+  emits: ["ark-select", "ark-query", "ark-open", "ark-close", "ark-after-close"],
   props: {
     /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
     testid: { type: String, default: undefined },
@@ -17,6 +17,8 @@ export const ArkCommandPalette = defineComponent({
     placeholder: { type: String, default: undefined },
     hotkey: { type: String, default: undefined },
     noScrollLock: { type: Boolean, default: false },
+    /** Com a paleta aberta, o resto da página fica `inert`, também para o leitor de tela. */
+    inertOutside: { type: Boolean, default: false },
     filter: { type: Boolean, default: false },
     queryDelay: { type: Number, default: undefined },
     /** Nome acessível do diálogo: vira o `aria-label` e vence o que o app pôs nele. */
@@ -59,6 +61,12 @@ export const ArkCommandPalette = defineComponent({
         (event) => {
           if (event.target === event.currentTarget) emit("ark-close", event as CustomEvent);
         }
+      ],
+      [
+        "ark-after-close",
+        (event) => {
+          if (event.target === event.currentTarget) emit("ark-after-close", event as CustomEvent);
+        }
       ]
     ];
     onMounted(() => {
@@ -79,6 +87,7 @@ export const ArkCommandPalette = defineComponent({
           placeholder: props.placeholder,
           hotkey: props.hotkey,
           "no-scroll-lock": props.noScrollLock ? "" : undefined,
+          "inert-outside": props.inertOutside ? "" : undefined,
           filter: props.filter ? "" : undefined,
           "query-delay": props.queryDelay,
           label: props.label,

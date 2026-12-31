@@ -17,6 +17,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.placeholder]="placeholder"
     [attr.hotkey]="hotkey"
     [attr.no-scroll-lock]="noScrollLock ? '' : null"
+    [attr.inert-outside]="inertOutside ? '' : null"
     [attr.filter]="filter ? '' : null"
     [attr.query-delay]="queryDelay"
     [attr.label]="label"
@@ -30,7 +31,8 @@ import { ensureTooarkElementsRegistered } from "./register";
     (ark-select)="selectHandler($event)"
     (ark-query)="queryHandler($event)"
     (ark-open)="openHandler($event)"
-    (ark-close)="closeHandler($event)">
+    (ark-close)="closeHandler($event)"
+    (ark-after-close)="afterCloseHandler($event)">
     <ng-content></ng-content>
   </ark-command-palette>`
 })
@@ -55,6 +57,8 @@ export class ArkCommandPaletteComponent {
   @Input() hotkey: string | undefined;
   /** A página continua rolando com a paleta aberta. */
   @Input() noScrollLock = false;
+  /** Com a paleta aberta, o resto da página fica `inert`, também para o leitor de tela. Padrão: false. */
+  @Input() inertOutside = false;
   /** Filtra localmente pelo label dos itens. */
   @Input() filter = false;
   /** Debounce de ark-query em ms. Padrão: 150. */
@@ -73,6 +77,8 @@ export class ArkCommandPaletteComponent {
   @Output() arkQuery = new EventEmitter<CustomEvent<{ query: string }>>();
   @Output() arkOpen = new EventEmitter<CustomEvent>();
   @Output() arkClose = new EventEmitter<CustomEvent>();
+  /** A animação de saída acabou: aqui o conteúdo pode sair sem que ninguém o veja sumir. */
+  @Output() arkAfterClose = new EventEmitter<CustomEvent>();
 
   // Ligados no template, e não no ngAfterViewInit: o listener existe desde a criação da view, então o ark-open de um
   // overlay que já nasce aberto (o elemento o emite num microtask) não se perde, nem na hidratação de SSR.
@@ -90,6 +96,9 @@ export class ArkCommandPaletteComponent {
   };
   protected closeHandler = (event: Event) => {
     if (event.target === event.currentTarget) this.arkClose.emit(event as CustomEvent);
+  };
+  protected afterCloseHandler = (event: Event) => {
+    if (event.target === event.currentTarget) this.arkAfterClose.emit(event as CustomEvent);
   };
 }
 

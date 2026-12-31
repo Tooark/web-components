@@ -46,8 +46,10 @@ type ArkDialogState = "closed" | "open" | "closing";
  * `open` é a fonte da verdade: `show()`/`close(reason)` e a propriedade só o
  * alternam, e a saída anima antes de sair do top layer mesmo quando um
  * framework remove o atributo. A Popover API não aplica `inert` ao resto da
- * página: o `trapFocus` de core cobre teclado e ponteiro; um leitor de tela
- * navegando por cursor virtual ainda alcança o conteúdo atrás. A página para
+ * página: o `trapFocus` de core cobre teclado e ponteiro, e um leitor de tela
+ * navegando por cursor virtual só deixa de alcançar o conteúdo atrás com
+ * `inert-outside`. `ark-close` sai quando o fechamento começa, e
+ * `ark-after-close`, quando a animação de saída acaba. A página para
  * de rolar enquanto aberto (`lockScroll` de core), salvo com `no-scroll-lock`.
  */
 export class ArkDialog extends HTMLElementBase {
@@ -186,6 +188,15 @@ export class ArkDialog extends HTMLElementBase {
     this.toggleAttribute("no-scroll-lock", coerceBooleanAttr(value));
   }
 
+  /** Com o diálogo aberto, o resto da página fica `inert`, também para o leitor de tela (atributo `inert-outside`). */
+  get inertOutside(): boolean {
+    return this.hasAttribute("inert-outside");
+  }
+
+  set inertOutside(value: boolean | string | null | undefined) {
+    this.toggleAttribute("inert-outside", coerceBooleanAttr(value));
+  }
+
   /** Abre o diálogo: adiciona `open`, que faz o resto. */
   show(): void {
     if (!this.open) this.setAttribute("open", "");
@@ -235,6 +246,7 @@ export class ArkDialog extends HTMLElementBase {
       this.releaseTrap = trapFocus(this, {
         initial: chosen ?? this.initialFocus(),
         returnTo: this.opener,
+        inertOutside: this.inertOutside,
         onOutsidePointer: () => {
           if (!this.persistent) this.close("backdrop");
         }
@@ -264,6 +276,7 @@ export class ArkDialog extends HTMLElementBase {
       if (this.state !== "closing") return;
       this.state = "closed";
       this.removeAttribute("data-ark-state");
+      this.dispatchEvent(new CustomEvent("ark-after-close", { detail: { reason }, bubbles: true, composed: true }));
     });
   }
 

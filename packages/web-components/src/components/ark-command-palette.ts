@@ -207,6 +207,15 @@ export class ArkCommandPalette extends HTMLElementBase {
     this.toggleAttribute("no-scroll-lock", coerceBooleanAttr(value));
   }
 
+  /** Com a paleta aberta, o resto da página fica `inert`, também para o leitor de tela (atributo `inert-outside`). */
+  get inertOutside(): boolean {
+    return this.hasAttribute("inert-outside");
+  }
+
+  set inertOutside(value: boolean | string | null | undefined) {
+    this.toggleAttribute("inert-outside", coerceBooleanAttr(value));
+  }
+
   /** Busca assíncrona em andamento (atributo `busy`): o listbox fica `aria-busy` e, sem opções, aparece `searching`. */
   get busy(): boolean {
     return this.hasAttribute("busy");
@@ -571,6 +580,7 @@ export class ArkCommandPalette extends HTMLElementBase {
       this.releaseTrap?.();
       this.releaseTrap = trapFocus(this, {
         initial: chosen ?? this,
+        inertOutside: this.inertOutside,
         returnTo: this.opener,
         onOutsidePointer: () => this.close()
       });
@@ -601,6 +611,7 @@ export class ArkCommandPalette extends HTMLElementBase {
       if (this.state !== "closing") return;
       this.state = "closed";
       this.removeAttribute("data-ark-state");
+      this.dispatchEvent(new CustomEvent("ark-after-close", { bubbles: true, composed: true }));
     });
   }
 

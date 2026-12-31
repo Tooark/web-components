@@ -1314,7 +1314,7 @@ export class ArkDataView extends HTMLElementBase {
       menu.appendChild(item);
     }
     // Os eventos do menu composto não saem do host: mover chega ao app por `ark-reorder`.
-    menu.addEventListener("ark-open", (event) => event.stopPropagation());
+    for (const type of ["ark-open", "ark-after-close"]) menu.addEventListener(type, (event) => event.stopPropagation());
     menu.addEventListener("ark-select", (event) => {
       event.stopPropagation();
       const target = this.menuTarget;

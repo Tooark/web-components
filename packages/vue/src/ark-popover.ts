@@ -6,7 +6,7 @@ import { ensureTooarkElementsRegistered } from "./register-elements.js";
 export const ArkPopover = defineComponent({
   name: "ArkPopover",
   inheritAttrs: false,
-  emits: ["ark-open", "ark-close"],
+  emits: ["ark-open", "ark-close", "ark-after-close"],
   props: {
     /** Propagado como data-testid ao host. */
     testid: { type: String, default: undefined },
@@ -32,13 +32,18 @@ export const ArkPopover = defineComponent({
     const closeHandler = (event: Event) => {
       if (event.target === event.currentTarget) emit("ark-close", event as CustomEvent);
     };
+    const afterCloseHandler = (event: Event) => {
+      if (event.target === event.currentTarget) emit("ark-after-close", event as CustomEvent);
+    };
     onMounted(() => {
       elRef.value?.addEventListener("ark-open", openHandler);
       elRef.value?.addEventListener("ark-close", closeHandler);
+      elRef.value?.addEventListener("ark-after-close", afterCloseHandler);
     });
     onBeforeUnmount(() => {
       elRef.value?.removeEventListener("ark-open", openHandler);
       elRef.value?.removeEventListener("ark-close", closeHandler);
+      elRef.value?.removeEventListener("ark-after-close", afterCloseHandler);
     });
 
     return () =>
