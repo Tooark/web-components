@@ -48,7 +48,7 @@ Essas dependências são transitivas: com pnpm (`node_modules` isolado) o seu c�
 pnpm add @tooark/web-components @tooark/core
 ```
 
-Usa React, Vue ou Angular? Instale `@tooark/react`, `@tooark/vue` ou `@tooark/angular`: eles dependem deste pacote, acrescentam wrappers tipados e reexportam o `toast`.
+Usa React, Vue ou Angular? Instale `@tooark/react`, `@tooark/vue` ou `@tooark/angular`: eles dependem deste pacote, acrescentam wrappers tipados e reexportam o `toast`. Nos dois casos, atualize todos os pacotes `@tooark/*` juntos: duas versões na página misturam os elementos de uma com a folha de estilo da outra ([como ver e corrigir](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#instalação)).
 
 **Navegadores:** Chrome e Edge 123, Firefox 128 e Safari 17.5 (macOS e iOS), ou mais novos. [O que falta abaixo disso](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#navegadores-suportados).
 

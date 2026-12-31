@@ -38,6 +38,12 @@ function normalize(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 }
 
+/** Um item já montado, também o de outra cópia da biblioteca na página, que é de outra classe. */
+function isItem(el: Element | null | undefined): el is ArkCommandItem {
+  const owner = customElements.get(ArkCommandItem.tagName);
+  return owner !== undefined && el instanceof owner;
+}
+
 /**
  * Paleta de comandos. O PRÓPRIO host é o painel (`popover="manual"`,
  * `role="dialog"`, scrim, trap de foco, Esc), centrado no topo. Os filhos
@@ -254,7 +260,7 @@ export class ArkCommandPalette extends HTMLElementBase {
    */
   private items(): ArkCommandItem[] {
     return Array.from(this.querySelectorAll("ark-command-item")).filter(
-      (el): el is ArkCommandItem => el instanceof ArkCommandItem && el.closest("ark-command-palette") === this
+      (el): el is ArkCommandItem => isItem(el) && el.closest("ark-command-palette") === this
     );
   }
 
@@ -482,7 +488,7 @@ export class ArkCommandPalette extends HTMLElementBase {
 
   private readonly handlePointerOver = (event: PointerEvent): void => {
     const item = (event.target as Element | null)?.closest("ark-command-item");
-    if (item instanceof ArkCommandItem && !item.disabled && !item.hidden && item.id !== this.activeId) {
+    if (isItem(item) && !item.disabled && !item.hidden && item.id !== this.activeId) {
       this.setActive(item);
     }
   };

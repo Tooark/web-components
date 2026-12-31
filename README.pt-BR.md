@@ -485,6 +485,13 @@ import "@tooark/web-components/styles.css";
 registerTooarkElements(ArkButton, ArkDialog);
 ```
 
+**Uma versão só na página.** Atualize todos os pacotes `@tooark/*` juntos. Um wrapper traz o `@tooark/web-components` de que precisa, então atualizar só o wrapper pode deixar duas versões instaladas: os elementos vêm da nova e a folha de estilo, que você importa, da antiga. O `pnpm dedupe` ou o `npm dedupe` volta para uma só, e micro-frontends que dividem uma página devem dividir uma cópia. No Vite, `resolve.dedupe: ["@tooark/web-components", "@tooark/core", "@tooark/tokens"]` impede que um pacote ligado por link traga a dele. Com duas cópias na página, cada tag fica com a que a definiu primeiro, e o console avisa quando as versões são diferentes. O idioma do `setArkLocale()`, os toasts, a trava da rolagem da página e o foco dos overlays são comuns às duas, então um diálogo de uma e uma gaveta da outra funcionam juntos. Para ver o que uma página está usando, pergunte no console do navegador:
+
+```js
+customElements.get("ark-button")[Symbol.for("tooark.version")]; // os elementos
+getComputedStyle(document.documentElement).getPropertyValue("--ark-version"); // a folha de estilo
+```
+
 ### Navegadores suportados
 
 | Navegador           | Versão mínima |

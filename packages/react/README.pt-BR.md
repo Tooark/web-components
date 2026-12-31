@@ -47,6 +47,8 @@ O `@tooark/react` já depende de `@tooark/web-components`, `@tooark/core` e `@to
 
 Peer dependencies: `react` e `react-dom` ≥ 18.
 
+O pacote é só ESM. Atualize-o junto com o `@tooark/web-components`: duas versões na página misturam os elementos de uma com a folha de estilo da outra ([como ver e corrigir](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#instalação)).
+
 ---
 
 ## ⚙️ Configuração

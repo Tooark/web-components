@@ -47,6 +47,8 @@ pnpm add @tooark/react @tooark/web-components
 
 Peer dependencies: `react` and `react-dom` ≥ 18.
 
+The package is ESM only. Update it together with `@tooark/web-components`: two versions on the page mix the elements of one with the stylesheet of the other ([how to see and fix it](https://github.com/Tooark/web-components#installation)).
+
 ---
 
 ## ⚙️ Configuration

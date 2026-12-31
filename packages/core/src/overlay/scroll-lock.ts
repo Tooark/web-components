@@ -4,23 +4,34 @@
 // último dono libera, então dialog sobre dialog não solta a trava cedo.
 
 import { watchScreen } from "./on-screen";
+import { pageState } from "./page-state";
 
-const owners = new Set<object>();
-/** Donos que são um painel escondido com a parte da página em que está: a trava deles espera ele voltar à tela. */
-const waiting = new Set<object>();
-/** Quem para de observar cada painel. */
-const watches = new Map<object, () => void>();
-let restore: (() => void) | null = null;
+type ScrollLock = {
+  owners: Set<object>;
+  /** Donos que são um painel escondido com a parte da página em que está: a trava deles espera ele voltar à tela. */
+  waiting: Set<object>;
+  /** Quem para de observar cada painel. */
+  watches: Map<object, () => void>;
+  /** Solta a página; `null` com ela solta. */
+  restore: (() => void) | null;
+};
+
+const lock = /* @__PURE__ */ pageState<ScrollLock>("scroll-lock", () => ({
+  owners: new Set(),
+  waiting: new Set(),
+  watches: new Map(),
+  restore: null
+}));
 
 /** Trava a página enquanto há um dono que não está esperando, e a solta quando não há. */
 function sync(): void {
-  const locked = Array.from(owners).some((owner) => !waiting.has(owner));
-  if (locked === (restore !== null)) return;
+  const locked = Array.from(lock.owners).some((owner) => !lock.waiting.has(owner));
+  if (locked === (lock.restore !== null)) return;
   if (locked) {
     apply();
   } else {
-    restore?.();
-    restore = null;
+    lock.restore?.();
+    lock.restore = null;
   }
 }
 
@@ -43,7 +54,7 @@ function apply(): void {
     root.style.setProperty("--ark-scroll-lock-gap", `${gap}px`);
   }
 
-  restore = () => {
+  lock.restore = () => {
     root.style.overflow = previous.overflow;
     root.style.paddingRight = previous.paddingRight;
     if (previous.gap) {
@@ -61,31 +72,31 @@ function apply(): void {
  * várias travas se acumulam. No-op sem DOM.
  */
 export function lockScroll(owner: object): void {
-  if (typeof document === "undefined" || owners.has(owner)) return;
-  owners.add(owner);
+  if (typeof document === "undefined" || lock.owners.has(owner)) return;
+  lock.owners.add(owner);
   sync();
 }
 
 /** A trava de `host` só vale com ele na tela. Interno ao core: o `openPopover` chama depois de mostrá-lo. */
 export function unlockOffScreen(host: HTMLElement): void {
-  if (!owners.has(host) || watches.has(host)) return;
+  if (!lock.owners.has(host) || lock.watches.has(host)) return;
   const unwatch = watchScreen(host, (offScreen) => {
-    if (offScreen) waiting.add(host);
-    else waiting.delete(host);
+    if (offScreen) lock.waiting.add(host);
+    else lock.waiting.delete(host);
     sync();
   });
-  watches.set(host, unwatch);
+  lock.watches.set(host, unwatch);
 }
 
 /** Libera a trava de `owner`; a página volta a rolar quando o último dono libera. No-op para quem não travou. */
 export function unlockScroll(owner: object): void {
-  watches.get(owner)?.();
-  watches.delete(owner);
-  waiting.delete(owner);
-  if (owners.delete(owner)) sync();
+  lock.watches.get(owner)?.();
+  lock.watches.delete(owner);
+  lock.waiting.delete(owner);
+  if (lock.owners.delete(owner)) sync();
 }
 
 /** Indica se alguma trava de rolagem está ativa. */
 export function isScrollLocked(): boolean {
-  return restore !== null;
+  return lock.restore !== null;
 }

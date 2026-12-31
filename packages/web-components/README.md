@@ -48,7 +48,7 @@ Those dependencies are transitive: with pnpm (isolated `node_modules`) your code
 pnpm add @tooark/web-components @tooark/core
 ```
 
-Using React, Vue or Angular? Install `@tooark/react`, `@tooark/vue` or `@tooark/angular` instead: they depend on this package, add typed wrappers and re-export `toast`.
+Using React, Vue or Angular? Install `@tooark/react`, `@tooark/vue` or `@tooark/angular` instead: they depend on this package, add typed wrappers and re-export `toast`. Either way, update every `@tooark/*` package together: two versions on the page mix the elements of one with the stylesheet of the other ([how to see and fix it](https://github.com/Tooark/web-components#installation)).
 
 **Browsers:** Chrome and Edge 123, Firefox 128 and Safari 17.5 (macOS and iOS), or newer. [What is missing below that](https://github.com/Tooark/web-components#browser-support).
 

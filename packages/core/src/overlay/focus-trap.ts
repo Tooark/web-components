@@ -3,6 +3,7 @@
 
 import { canHoldFocus, focusableElements, mayTakeFocus, tabRoute } from "./focusable";
 import { isOffScreen, watchScreen } from "./on-screen";
+import { pageState } from "./page-state";
 import { isPopoverClosing, isPopoverOpen } from "./popover";
 
 /** Opções do focus trap. */
@@ -51,7 +52,7 @@ const POINTER_EVENTS = [
 const GESTURE_END = ["click", "auxclick", "contextmenu", "pointercancel", "touchend", "touchcancel"];
 
 // Traps aninhados (dialog que abre dialog): só o do topo escuta; os de baixo pausam até ele ser liberado.
-const stack: Trap[] = [];
+const stack = /* @__PURE__ */ pageState("traps", (): Trap[] => []);
 
 /** O trap que vale: o mais recente entre os que estão na tela. O de um painel escondido com a página espera a vez. */
 function topTrap(): Trap | undefined {
@@ -68,7 +69,7 @@ function arrange(): Trap | undefined {
 
 // Para onde o foco de cada container volta. O `returnTo` de um overlay pode estar em outro que fechou antes dele (um
 // diálogo trocado por outro): a devolução sobe por aqui até achar um elemento que ainda aceite o foco.
-const returns = new WeakMap<HTMLElement, HTMLElement | null>();
+const returns = /* @__PURE__ */ pageState("returns", () => new WeakMap<HTMLElement, HTMLElement | null>());
 
 /**
  * Diz para onde o foco segue a partir de um painel que não o prende (um menu, um popover). O botão dele que abriu um
@@ -80,7 +81,7 @@ export function setFocusReturn(panel: HTMLElement, returnTo: HTMLElement | null)
 }
 
 // Os popovers de light dismiss que já estavam abertos quando cada painel abriu: ficaram embaixo dele.
-const below = new WeakMap<HTMLElement, WeakSet<Element>>();
+const below = /* @__PURE__ */ pageState("below", () => new WeakMap<HTMLElement, WeakSet<Element>>());
 
 /** Anota os popovers de light dismiss abertos agora como os que ficam embaixo de `panel`. Chame antes de mostrá-lo. */
 export function markPopoversBelow(panel: HTMLElement): void {

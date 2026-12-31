@@ -3,6 +3,7 @@
 
 import { arkEnter, arkExit } from "../motion/animate";
 import type { ArkMotionOptions, ArkMotionPreset } from "../motion/types";
+import { pageState } from "./page-state";
 import { lockScroll, unlockOffScreen, unlockScroll } from "./scroll-lock";
 
 /** Opções de `openPopover`: as da animação de entrada mais a trava de rolagem. */
@@ -12,7 +13,7 @@ export type ArkPopoverOptions = ArkMotionOptions & {
 };
 
 // Saídas em andamento por host: uma reabertura no meio da animação invalida o hidePopover() pendente.
-const closing = new WeakMap<HTMLElement, object>();
+const closing = /* @__PURE__ */ pageState("closing", () => new WeakMap<HTMLElement, object>());
 
 /** Indica se o host está aberto como popover (no top layer). `false` sem suporte à Popover API. */
 export function isPopoverOpen(host: Element): boolean {
