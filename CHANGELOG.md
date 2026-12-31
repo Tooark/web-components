@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.14.1] - 2026-12-31
+
 ### Changed
 
 - `@tooark/motion` depends on `motion` ^15.0.3 (was ^14.14.0). The re-exported functions keep the same types and the
@@ -68,6 +70,13 @@ The others:
 - `arkReveal` (`@tooark/motion`) with `once: false`: a block that stopped near the point where it enters blinked
   without end, because its own entrance moved it across that point, and a block that left the view before its entrance
   was over stayed shown and did not enter again on the way back.
+- `ark-split-pane`: an app that hides a panel while its handle is being dragged left the component stuck in the drag,
+  and no click reached the panels until the next one. The drag ends when its handle leaves the page.
+- `ark-dialog`, `ark-drawer`, `ark-command-palette`: calling `show()` in the `ark-close` listener, as an app does to
+  keep a form with unsaved changes, left the panel open and transparent, still holding the focus and the clicks of the
+  page. The panel opens again.
+- `ark-code-block`: selecting the code and copying it dropped the blank lines. The pasted text is now the code as it is
+  in `code`. The copy button already did this.
 
 ### Documentation
 
@@ -76,6 +85,11 @@ The others:
   `variant="dots"`, `ark-toggle-group` left with no choice, and `cloneNode` of an element that is already built.
 - READMEs of the chart, diagram and code packages: series told apart without color, a way to clear the selection on a
   touch screen, and the words that CodeMirror shows in English, ready to translate.
+- READMEs: a component with `href` hands the address to its `<a>` as it is, `javascript:` included. React 19 and Angular
+  refuse such an address on an `<a>` of the app, and not on these components. There is a function to check an address
+  that comes from a person or from another system.
+- READMEs of the Vue and Angular packages: how to turn a boolean attribute off on a raw `ark-*` tag, with
+  `:disabled="locked || null"` and `[attr.disabled]="locked ? '' : null"`.
 
 ## [1.14.0] - 2026-12-29
 
@@ -2187,7 +2201,8 @@ First public release of the Tooark Web Components family.
   (`ark-code-editor` on CodeMirror 6 with completions, formatting, indentation and line-ending options),
   `@tooark/motion` (stagger, reveal, FLIP and swipe on the Motion library).
 
-[Unreleased]: https://github.com/Tooark/web-components/compare/v1.14.0...HEAD
+[Unreleased]: https://github.com/Tooark/web-components/compare/v1.14.1...HEAD
+[1.14.1]: https://github.com/Tooark/web-components/compare/v1.14.0...v1.14.1
 [1.14.0]: https://github.com/Tooark/web-components/compare/v1.13.1...v1.14.0
 [1.13.1]: https://github.com/Tooark/web-components/compare/v1.13.0...v1.13.1
 [1.13.0]: https://github.com/Tooark/web-components/compare/v1.12.1...v1.13.0
