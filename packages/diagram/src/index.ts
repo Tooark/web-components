@@ -11,6 +11,7 @@ export { isSafeIconUrl } from "./security";
 export { DIAGRAM_STYLE_ID, diagramCss } from "./styles";
 // Tipos
 export type {
+  ArkDiagramDescriptionFormat,
   ArkDiagramEdge,
   ArkDiagramEdgeDirection,
   ArkDiagramEdgeRouting,

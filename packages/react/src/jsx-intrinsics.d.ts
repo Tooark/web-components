@@ -942,6 +942,7 @@ interface ArkIntrinsicElements {
     "selectable-edges"?: boolean | "";
     "edge-routing"?: "straight" | "orthogonal";
     "no-flow"?: boolean | "";
+    "description-format"?: "text" | "list";
     "locale-json"?: string;
   };
   "ark-wysiwyg-editor": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {

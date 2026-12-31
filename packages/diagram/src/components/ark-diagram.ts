@@ -2,6 +2,7 @@ import { type ArkThemeSelected, getArkLocale, observeArkLocale } from "@tooark/t
 import { createDiagram } from "../engine";
 import { mergeDiagramLabels, parseLabels, resolveDiagramLabels } from "../i18n";
 import type {
+  ArkDiagramDescriptionFormat,
   ArkDiagramEdgeRouting,
   ArkDiagramHighlight,
   ArkDiagramHoverDetail,
@@ -46,12 +47,13 @@ function parseObject<T>(value: unknown): T | null {
  * Atributos: `selected` (id do nó selecionado), `selected-edge` (id da aresta selecionada; a seleção é uma só),
  * `interactive` (nós focáveis e selecionáveis), `selectable-edges` (arestas clicáveis também), `edge-routing`
  * ("straight" | "orthogonal": linhas retas ou com quinas em ângulo reto), `no-flow` (sem o ponto animado das arestas
- * acesas), `theme` ("auto" | "light" | "dark"), `lang` e `locale-json` (textos da descrição) e `testid`. Uma aresta
- * do `spec` pode dizer o próprio `routing` e o próprio `selectable`, por cima dos atributos. Sem `interactive` o host é
- * `role="img"` com a descrição gerada no `aria-describedby`; com ele, `role="group"` descrito pelas zonas acesas ou com
- * texto extra, e cada nó um botão com `aria-pressed`, descrito pelo estado e pelas conexões. O nome vem do `aria-label`
- * (ou `aria-labelledby`) do app; sem ele, "Diagrama" no idioma do elemento. Um `role` ou um `aria-describedby` do app
- * ficam como estão.
+ * acesas), `description-format` ("text" | "list": a descrição gerada num texto só ou em listas), `theme` ("auto" |
+ * "light" | "dark"), `lang` e `locale-json` (textos da descrição) e `testid`. Uma aresta do `spec` pode dizer o próprio
+ * `routing` e o próprio `selectable`, por cima dos atributos. Sem `interactive` o host é `role="img"` com a descrição
+ * gerada no `aria-describedby`, ou `role="figure"` com ela em listas; com ele, `role="group"` descrito pelo texto do
+ * passo e pelas zonas acesas ou com texto extra, e cada nó um botão com `aria-pressed`, descrito pelo estado e pelas
+ * conexões. O nome vem do `aria-label` (ou `aria-labelledby`) do app; sem ele, "Diagrama" no idioma do elemento. Um
+ * `role` ou um `aria-describedby` do app ficam como estão.
  *
  * Eventos (bubbles/composed): `ark-select` `{ id, kind }` quando o usuário seleciona um nó ou uma aresta (ou limpa com
  * Esc: `id: null`), só com `interactive`, e `ark-hover` `{ id, kind }` quando muda o item sob o ponteiro ou com o foco.
@@ -81,6 +83,7 @@ export class ArkDiagram extends HTMLElementBase {
       "selectable-edges",
       "edge-routing",
       "no-flow",
+      "description-format",
       "theme",
       "lang",
       "locale-json",
@@ -170,6 +173,16 @@ export class ArkDiagram extends HTMLElementBase {
     this.toggleAttribute("no-flow", coerceBoolean(value));
   }
 
+  /** Forma da descrição gerada, sem `interactive`: text ou list (atributo `description-format`). */
+  get descriptionFormat(): ArkDiagramDescriptionFormat {
+    return this.getAttribute("description-format") === "list" ? "list" : "text";
+  }
+
+  set descriptionFormat(value: ArkDiagramDescriptionFormat | null | undefined) {
+    if (value) this.setAttribute("description-format", value);
+    else this.removeAttribute("description-format");
+  }
+
   /** auto, light ou dark (atributo `theme`). */
   get theme(): ArkDiagramTheme {
     const value = (this.getAttribute("theme") || "auto").toLowerCase();
@@ -223,6 +236,7 @@ export class ArkDiagram extends HTMLElementBase {
         selectableEdges: this.selectableEdges,
         edgeRouting: this.edgeRouting,
         flow: !this.noFlow,
+        descriptionFormat: this.descriptionFormat,
         theme: this.theme,
         labels: this.resolveLabels(),
         testid: this.getAttribute("testid"),
@@ -269,6 +283,10 @@ export class ArkDiagram extends HTMLElementBase {
         return;
       case "no-flow":
         this.instance?.setFlow(newValue === null);
+        return;
+      case "description-format":
+        this.instance?.setDescriptionFormat(this.descriptionFormat);
+        this.syncA11y();
         return;
       case "theme":
         this.instance?.setTheme(this.theme);
@@ -341,15 +359,17 @@ export class ArkDiagram extends HTMLElementBase {
     this.syncA11y();
   }
 
-  // Papel, nome e descrição do host. Sem `interactive` o diagrama é uma imagem com a descrição gerada; com ele, um
-  // grupo de botões que já trazem nome e descrição próprios, e a do host só existe quando há uma zona acesa ou com texto
-  // extra. O que o app gravou (role, nome, descrição) fica.
+  // Papel, nome e descrição do host. Sem `interactive` o diagrama é uma imagem com a descrição gerada, ou uma figura
+  // com ela em listas, que já são conteúdo (o ARIA torna apresentacionais os filhos de uma imagem). Com ele, um grupo
+  // de botões que já trazem nome e descrição próprios, e a do host só existe quando há o texto do passo ou uma zona
+  // acesa ou com texto extra. O que o app gravou (role, nome, descrição) fica.
   private syncA11y(): void {
     if (!this.isConnected) return;
     this.writing = true;
     try {
       const interactive = this.interactive;
-      const role = interactive ? "group" : "img";
+      const listed = !interactive && this.descriptionFormat === "list";
+      const role = interactive ? "group" : listed ? "figure" : "img";
       const current = this.getAttribute("role");
       if (current === null || current === this.ownRole) {
         if (current !== role) this.setAttribute("role", role);
@@ -366,8 +386,10 @@ export class ArkDiagram extends HTMLElementBase {
         this.ownsLabel = false;
       }
 
+      // Sem desenho ainda (uma propriedade gravada antes do registro), não há id nem o que descrever.
       const id = this.instance?.descriptionId ?? "";
-      const described = !!id && !!this.pendingSpec && (!interactive || !!this.querySelector(`#${id}`)?.hasChildNodes());
+      const filled = !!id && (!interactive || !!this.querySelector(`#${id}`)?.hasChildNodes());
+      const described = filled && !!this.pendingSpec && !listed;
       if (described && (this.ownsDescription || !this.hasAttribute("aria-describedby"))) {
         if (this.getAttribute("aria-describedby") !== id) this.setAttribute("aria-describedby", id);
         this.ownsDescription = true;

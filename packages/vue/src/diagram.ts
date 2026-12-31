@@ -35,6 +35,8 @@ export const ArkDiagram = defineComponent({
     edgeRouting: { type: String as PropType<ArkDiagramEdgeRouting>, default: undefined },
     /** Sem o ponto animado nas arestas acesas. Padrão: false. */
     noFlow: { type: Boolean, default: undefined },
+    /** Forma da descrição gerada, sem `interactive`: text ou list (listas, item por item). Padrão: "text". */
+    descriptionFormat: { type: String as PropType<"text" | "list">, default: undefined },
     /** auto (segue o color-scheme da página), light ou dark. Padrão: "auto". */
     theme: { type: String as PropType<"auto" | "light" | "dark">, default: undefined },
     /** Textos por cima do idioma: objeto ou JSON. */
@@ -90,6 +92,7 @@ export const ArkDiagram = defineComponent({
         "selectable-edges": props.selectableEdges ? "" : undefined,
         "edge-routing": props.edgeRouting,
         "no-flow": props.noFlow ? "" : undefined,
+        "description-format": props.descriptionFormat,
         "locale-json": typeof props.localeJson === "object" ? JSON.stringify(props.localeJson) : props.localeJson
       });
   }

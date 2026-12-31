@@ -5,9 +5,10 @@ import { SAMPLE_SPEC } from "./diagram-sample";
 // Conferência comum às cenas dos wrappers React, Vue e Angular do ark-diagram (não é uma story: o nome do arquivo fica
 // fora do glob). A cena, igual nos três: um ArkDiagram com `spec` = SAMPLE_SPEC (a mesma referência a cada render),
 // `highlight` = SAMPLE_STEPS[passo] (o passo começa em 1), `interactive`, `selectableEdges`, `edgeRouting`
-// "orthogonal", `aria-label` "Rede", `lang` "pt", `testid` "rede" e `selected`/`selectedEdge` vindos do estado do
-// app, que o handler de seleção atualiza pelo `kind` (gravando `select:<kind>:<id>` no log); o de hover grava
-// `hover:<kind>:<id>`. `nextStep` leva a cena ao passo 2 com um novo render.
+// "orthogonal", `descriptionFormat` "list", `aria-label` "Rede", `lang` "pt", `testid` "rede" e
+// `selected`/`selectedEdge` vindos do estado do app, que o handler de seleção atualiza pelo `kind` (gravando
+// `select:<kind>:<id>` no log); o de hover grava `hover:<kind>:<id>`. `nextStep` leva a cena ao passo 2 com um novo
+// render.
 
 export async function expectDiagramWrapper(
   scope: HTMLElement,
@@ -25,6 +26,7 @@ export async function expectDiagramWrapper(
   await expect(el.querySelector('[data-ark="diagram"]')).toHaveAttribute("data-testid", "rede");
   await expect(el).toHaveAttribute("edge-routing", "orthogonal");
   await expect(el).toHaveAttribute("selectable-edges");
+  await expect(el).toHaveAttribute("description-format", "list");
   await expect(node("internet")).toHaveAttribute("data-state", "active");
 
   // Um novo render troca o destaque e não reatribui o `spec` (cada atribuição redesenharia tudo).

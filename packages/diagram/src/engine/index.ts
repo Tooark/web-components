@@ -3,6 +3,7 @@ import { DIAGRAM_LABELS_EN, format, mergeDiagramLabels } from "../i18n";
 import { finite, isSafeIconUrl, sanitizeCategory, text } from "../security";
 import { ensureDiagramStyles } from "../styles";
 import type {
+  ArkDiagramDescriptionFormat,
   ArkDiagramEdgeDirection,
   ArkDiagramEdgeRouting,
   ArkDiagramHighlight,
@@ -33,6 +34,14 @@ export const DIAGRAM_NODE_SIZE = { width: 128, height: 56 } as const;
 const FLOW_DURATION_MS = 1500;
 /** Comprimento da ponta da seta. */
 const HEAD_LENGTH = 9;
+
+// Fora da tela e dentro da árvore de acessibilidade. Vai pelo `style`: o app que serve o CSS do pacote num arquivo
+// próprio pode ter uma cópia antiga dele, e as listas apareceriam na página.
+const SR_ONLY =
+  "position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
+
+/** O maior prazo do `setTimeout`: com mais do que isso, o navegador chama na hora. */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
 // Os sete intents valem como categoria sem CSS do app: a cor vem do token, com um par próprio sem os tokens.
 const INTENT_COLORS: Record<string, string> = {
@@ -111,6 +120,9 @@ type EdgeView = {
   button: boolean;
   descriptionId: string | null;
 };
+
+/** Uma parte da descrição (zonas, nós ou conexões), com um texto por item. */
+type DescriptionGroup = { title: string; items: string[] };
 
 const keyOf = (item: ItemRef | null): string | null => (item ? `${item.kind}:${item.id}` : null);
 const sameItem = (a: ItemRef | null, b: ItemRef | null): boolean => keyOf(a) === keyOf(b);
@@ -308,11 +320,21 @@ function parseDuration(value: string, fallback: number): number {
   return match[2] === "s" ? amount * 1000 : amount;
 }
 
+/** Número de voltas do ponto, de zero para cima; `infinite`, vazio ou inválido devolve `null` (sem fim). */
+function parseIterations(value: string): number | null {
+  const amount = Number.parseFloat(value);
+  return Number.isFinite(amount) && amount >= 0 ? amount : null;
+}
+
+function setText(el: Element, value: string): void {
+  if (el.textContent !== value) el.textContent = value;
+}
+
 /**
  * Desenha um diagrama SVG dentro de `container` (zonas aninhadas, nós e arestas do `spec`), com o destaque do
  * `highlight`, a seleção e a interação por mouse e teclado. O contêiner não recebe papel nem nome: quem usa o engine
  * sem o elemento dá ao contêiner um nome, `aria-describedby={instance.descriptionId}` e `role="img"`, ou
- * `role="group"` com `interactive`.
+ * `role="group"` com `interactive`. Com a descrição em listas, `role="figure"` e nenhum `aria-describedby`.
  */
 export function createDiagram(container: HTMLElement, options: ArkDiagramOptions = {}): ArkDiagramInstance {
   ensureDiagramStyles();
@@ -330,6 +352,7 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
   let theme: ArkDiagramTheme = options.theme ?? "auto";
   let routing: ArkDiagramEdgeRouting = options.edgeRouting === "orthogonal" ? "orthogonal" : "straight";
   let selectableEdges = options.selectableEdges === true;
+  let descriptionFormat: ArkDiagramDescriptionFormat = options.descriptionFormat === "list" ? "list" : "text";
   let labels: ArkDiagramLabels = mergeDiagramLabels(DIAGRAM_LABELS_EN, options.labels);
   let testid: string | null = options.testid ?? null;
   let destroyed = false;
@@ -360,6 +383,13 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
   let lastHover: ItemRef | null = null;
   /** Falta medir os textos com o SVG à vista. */
   let unmeasured = true;
+  /**
+   * Quando cada aresta acesa começou a contar as voltas, no relógio do SVG: refazer os pontos não as recomeça. Depois da
+   * última volta, `-Infinity`.
+   */
+  const flowStarts = new Map<string, number>();
+  /** Os pontos esperam o SVG aparecer. */
+  let flowsWaiting = false;
   /** O foco está voltando ao mesmo item depois de um redesenho: a página não rola. */
   let restoringFocus = false;
 
@@ -768,17 +798,29 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
   }
 
   // Um ponto percorre cada aresta acesa (as com falha não), na duração de `--ark-diagram-flow-duration`; nada com
-  // movimento reduzido, com `flow` desligado ou com a duração zerada.
+  // movimento reduzido, com `flow` desligado ou com a duração zerada. Com `--ark-diagram-flow-iterations` ele sai
+  // depois dessas voltas, e volta quando a aresta se apaga e acende de novo ou quando `flow` é religado.
   function renderFlows(): void {
     if (!flowLayer || !model) return;
     flowLayer.replaceChildren();
+    const lit = new Map([...edgeViews].filter(([, view]) => view.group.getAttribute("data-state") === "active"));
+    for (const id of [...flowStarts.keys()]) if (!lit.has(id)) flowStarts.delete(id);
+    // Fora da página as variáveis ainda não têm valor.
+    flowsWaiting = !root.isConnected;
     if (!flow || prefersReducedMotion()) return;
-    const duration = root.isConnected
-      ? parseDuration(getComputedStyle(root).getPropertyValue("--ark-diagram-flow-duration"), FLOW_DURATION_MS)
-      : FLOW_DURATION_MS;
-    if (duration <= 0) return;
-    for (const [id, view] of edgeViews) {
-      if (view.group.getAttribute("data-state") !== "active") continue;
+    const style = root.isConnected ? getComputedStyle(root) : null;
+    const duration = parseDuration(style?.getPropertyValue("--ark-diagram-flow-duration") ?? "", FLOW_DURATION_MS);
+    const laps = parseIterations(style?.getPropertyValue("--ark-diagram-flow-iterations") ?? "");
+    if (duration <= 0 || laps === 0) return;
+    // Escondido (dialog fechado, aba inativa), as voltas acabariam sem ninguém ver.
+    if (laps !== null && root.getBoundingClientRect().width === 0) {
+      flowsWaiting = true;
+      // Observado de novo, o SVG avisa quando aparecer, mesmo que o app o esconda e o mostre no mesmo quadro.
+      resizeObserver?.unobserve(root);
+      resizeObserver?.observe(root);
+      return;
+    }
+    for (const [id, view] of lit) {
       const dot = svg("circle", { r: 4, "data-id": id }, "ark-diagram__flow");
       hooks(dot, "flow");
       const motionEl = svg("animateMotion", {
@@ -786,8 +828,35 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
         repeatCount: "indefinite",
         path: view.line.getAttribute("d") ?? ""
       });
+      const start = flowStarts.get(id);
+      let left = 0;
+      if (laps !== null) {
+        left = laps * duration - (start === undefined ? 0 : (root.getCurrentTime() - start) * 1000);
+        if (left <= 0) continue;
+        motionEl.setAttribute("begin", start === undefined ? "indefinite" : `${start}s`);
+        motionEl.setAttribute("repeatCount", String(laps));
+        // Entre a última volta e a saída, o ponto fica no fim da aresta, e não no canto do desenho.
+        motionEl.setAttribute("fill", "freeze");
+      }
       dot.append(motionEl);
       flowLayer.append(dot);
+      if (laps === null) continue;
+      if (start === undefined) {
+        // As voltas contam de agora, e não de quando o SVG entrou na página. O relógio só vale depois do início: sem
+        // nenhuma animação, o do Firefox fica parado.
+        motionEl.beginElement();
+        flowStarts.set(id, root.getCurrentTime());
+      }
+      const began = flowStarts.get(id);
+      const leave = (): void => {
+        dot.remove();
+        // O relógio do SVG anda por quadro: sem a marca, um redesenho agora acharia que ainda falta um pouco.
+        if (flowStarts.get(id) === began) flowStarts.set(id, Number.NEGATIVE_INFINITY);
+      };
+      motionEl.addEventListener("endEvent", leave);
+      // O evento não vem quando nenhum quadro pega o ponto andando: refeito em cima do fim, ou com a página ocupada até
+      // depois da última volta (Safari).
+      setTimeout(leave, Math.min(left + 50, MAX_TIMEOUT_MS));
     }
   }
 
@@ -802,12 +871,9 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
       failed ? labels.failed : active ? labels.active : "";
     const edgeState = (edge: EdgeModel): string =>
       stateOf(state.failedEdges.has(edge.id), state.activeEdges.has(edge.id));
-    const blocks: HTMLElement[] = [];
+    const groups: DescriptionGroup[] = [];
     const block = (title: string, items: string[]): void => {
-      if (!items.length) return;
-      const p = document.createElement("p");
-      p.textContent = `${title}: ${items.join("; ")}.`;
-      blocks.push(p);
+      if (items.length) groups.push({ title, items });
     };
 
     // Com `interactive` os nós e as arestas se descrevem nos botões, e o nome de cada nó já traz as zonas dele: sobram
@@ -852,7 +918,7 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
         })
       );
     }
-    description.replaceChildren(...blocks);
+    writeDescription(groups);
     hooks(description, "description");
 
     // Com `interactive`, cada nó e cada aresta clicável tem a própria descrição: estado, texto extra e, no nó, para quem
@@ -900,6 +966,54 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
       }
     }
     itemDescriptions.replaceChildren(...items);
+  }
+
+  // O texto do passo e, depois dele, cada parte: num parágrafo só, para o `aria-describedby`, ou num título com uma
+  // lista, que o leitor de tela percorre. As listas ficam no lugar de um passo ao outro e só muda o texto do item que
+  // mudou: refeitas, tirariam o leitor de tela de onde ele está.
+  function writeDescription(groups: DescriptionGroup[]): void {
+    const step = text(highlight?.description) ?? "";
+    const listed = descriptionFormat === "list" && !interactive;
+    if (description.hidden === listed) {
+      description.replaceChildren();
+      description.hidden = !listed;
+      if (listed) description.style.cssText = SR_ONLY;
+      else description.removeAttribute("style");
+    }
+    if (!listed) {
+      const texts = groups.map(({ title, items }) => `${title}: ${items.join("; ")}.`);
+      description.replaceChildren(
+        ...[step, ...texts].filter(Boolean).map((value) => {
+          const p = document.createElement("p");
+          p.textContent = value;
+          return p;
+        })
+      );
+      return;
+    }
+    // Sempre na mesma ordem: o texto do passo, e um título e uma lista por parte.
+    const child = (parent: Element, index: number, tag: string): HTMLElement =>
+      (parent.children[index] as HTMLElement | undefined) ?? parent.appendChild(document.createElement(tag));
+    const trim = (parent: Element, count: number): void => {
+      while (parent.childElementCount > count) parent.lastElementChild?.remove();
+    };
+    trim(description, 1 + groups.length * 2);
+    const stepText = child(description, 0, "p");
+    setText(stepText, step);
+    stepText.hidden = !step;
+    groups.forEach(({ title, items }, index) => {
+      const heading = child(description, 1 + index * 2, "p");
+      const list = child(description, 2 + index * 2, "ul");
+      heading.id = `${uid}-group-${index}`;
+      setText(heading, title);
+      // O papel explícito: sem marcador (o reset de CSS do app), o Safari deixa de tratar a `<ul>` como lista.
+      list.setAttribute("role", "list");
+      list.setAttribute("aria-labelledby", heading.id);
+      trim(list, items.length);
+      items.forEach((item, position) => {
+        setText(child(list, position, "li"), item);
+      });
+    });
   }
 
   // --- Interação ---
@@ -1059,7 +1173,9 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
   const resizeObserver =
     typeof ResizeObserver === "function"
       ? new ResizeObserver((entries) => {
-          if (unmeasured && entries.some((entry) => entry.contentRect.width > 0)) measure();
+          if (!entries.some((entry) => entry.contentRect.width > 0)) return;
+          if (unmeasured) measure();
+          if (flowsWaiting) renderFlows();
         })
       : null;
   resizeObserver?.observe(root);
@@ -1104,7 +1220,14 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
     setFlow(next) {
       if (next === flow) return;
       flow = next;
+      if (next) flowStarts.clear();
       renderFlows();
+    },
+    setDescriptionFormat(next) {
+      const value: ArkDiagramDescriptionFormat = next === "list" ? "list" : "text";
+      if (value === descriptionFormat) return;
+      descriptionFormat = value;
+      applyState();
     },
     setTheme(next) {
       theme = next;

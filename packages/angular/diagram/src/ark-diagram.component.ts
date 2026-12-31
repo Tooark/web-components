@@ -25,6 +25,7 @@ import {
     [attr.selectable-edges]="selectableEdges ? '' : null"
     [attr.edge-routing]="edgeRouting"
     [attr.no-flow]="noFlow ? '' : null"
+    [attr.description-format]="descriptionFormat"
     [attr.lang]="lang"
     [attr.locale-json]="localeJson"
     [attr.aria-label]="ariaLabel"
@@ -64,6 +65,8 @@ export class ArkDiagramComponent {
   @Input() edgeRouting: ArkDiagramEdgeRouting | undefined;
   /** Sem o ponto animado nas arestas acesas. Padrão: false. */
   @Input() noFlow = false;
+  /** Forma da descrição gerada, sem `interactive`: text ou list (listas, item por item). Padrão: "text". */
+  @Input() descriptionFormat: "text" | "list" | undefined;
   /** auto (segue o color-scheme da página), light ou dark. Padrão: "auto". */
   @Input() theme: "auto" | "light" | "dark" | undefined;
   /** Idioma do nome padrão e da descrição gerada. */
