@@ -318,6 +318,8 @@ export class ArkDrawer extends HTMLElementBase {
     }
 
     this.dispatchEvent(new CustomEvent("ark-close", { detail: { reason }, bubbles: true, composed: true }));
+    // Quem ouviu o evento pode ter chamado `show()`: a saída, daqui em diante, esconderia a gaveta já reaberta.
+    if (this.state !== "closing") return;
 
     const exit =
       this.mode === "overlay"

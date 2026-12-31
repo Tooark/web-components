@@ -594,6 +594,8 @@ export class ArkCommandPalette extends HTMLElementBase {
     this.stopAnnouncing();
 
     this.dispatchEvent(new CustomEvent("ark-close", { bubbles: true, composed: true }));
+    // Quem ouviu o evento pode ter chamado `show()`: a saída, daqui em diante, esconderia a paleta já reaberta.
+    if (this.state !== "closing") return;
 
     void closePopover(this, "fade").then(() => {
       if (this.state !== "closing") return;

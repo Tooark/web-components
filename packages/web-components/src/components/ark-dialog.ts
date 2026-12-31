@@ -256,6 +256,8 @@ export class ArkDialog extends HTMLElementBase {
     this.releaseTrap = null;
 
     this.dispatchEvent(new CustomEvent("ark-close", { detail: { reason }, bubbles: true, composed: true }));
+    // Quem ouviu o evento pode ter chamado `show()`: a saída, daqui em diante, esconderia o diálogo já reaberto.
+    if (this.state !== "closing") return;
 
     void closePopover(this, "fade").then(() => {
       // Reaberto no meio da saída: o openNow já assumiu o estado.
