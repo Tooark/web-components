@@ -146,6 +146,8 @@ export class ArkCombobox extends HTMLElementBase {
   private shown: ArkComboboxOption[] = [];
   /** Posição da opção ativa em `shown`; -1 sem nenhuma. */
   private active = -1;
+  /** O item da opção ativa, com as classes que recebeu por isso. */
+  private painted: { item: Element; classes: string[] } | null = null;
   private popupOpen = false;
   private disposePosition: (() => void) | null = null;
   private announceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -406,8 +408,9 @@ export class ArkCombobox extends HTMLElementBase {
     if (!this.inputEl) return;
     this.query = this.inputEl.value;
     this.dispatchEvent(new CustomEvent("ark-query", { detail: { query: this.query }, bubbles: true, composed: true }));
-    this.openPopup();
-    this.renderList(true);
+    // Uma vez por tecla: a lista que estava fechada já abre com o que casa com o texto.
+    if (this.popupOpen) this.renderList(true);
+    else this.openPopup(true);
   };
 
   // O change nativo do texto não sobe: o host emite o próprio, com a opção escolhida. O preenchimento automático do
@@ -558,12 +561,13 @@ export class ArkCombobox extends HTMLElementBase {
 
   // --- Popup e lista ---
 
-  private openPopup(): void {
+  /** Abre a lista; `typed` como em `renderList`. */
+  private openPopup(typed = false): void {
     if (!this.popupEl || !this.inputEl || this.popupOpen) return;
     if (this.hasAttribute("disabled") || this.inputEl.readOnly) return;
     this.popupOpen = true;
     this.syncExpanded();
-    this.renderList();
+    this.renderList(typed);
     document.addEventListener("pointerdown", this.handleOutsidePointer, true);
     // A lista acompanha a largura do campo, sem passar da janela quando ele vai de ponta a ponta (`min-width` vence
     // `max-width`); showPopover() antes de medir, para o painel ter caixa.
@@ -617,6 +621,7 @@ export class ArkCombobox extends HTMLElementBase {
       item.id = `${this.baseId}-option-${index}`;
       item.dataset.index = String(index);
       item.setAttribute("role", "option");
+      item.setAttribute("aria-selected", "false");
       if (option.disabled) item.setAttribute("aria-disabled", "true");
       item.className = [
         "ark:group ark:flex ark:cursor-pointer ark:items-center ark:gap-2 ark:select-none",
@@ -645,6 +650,7 @@ export class ArkCombobox extends HTMLElementBase {
       return item;
     });
     this.listEl.replaceChildren(...items);
+    this.painted = null;
     this.listEl.hidden = items.length === 0;
 
     const emptyText = loading ? locale.searching : items.length === 0 ? locale.noResults : "";
@@ -659,16 +665,22 @@ export class ArkCombobox extends HTMLElementBase {
     if (typed) this.announceResults(locale);
   }
 
-  // Fundo da ativa, aria-selected e aria-activedescendant; a ativa rola para a vista.
+  // Fundo da ativa, aria-selected e aria-activedescendant; a ativa rola para a vista. Só mexe na que deixou de ser e na
+  // que passou a ser: numa lista longa, percorrer todas a cada seta atrasava a tecla.
   private paintActive(): void {
     if (!this.listEl || !this.inputEl) return;
-    const intent = normalizeIntent(this.getAttribute("intent"));
-    const activeClasses = `${ACTIVE[intent]} ark:forced-selected`.split(" ");
-    for (const item of Array.from(this.listEl.children) as HTMLElement[]) {
-      const on = Number(item.dataset.index) === this.active;
-      item.setAttribute("aria-selected", on ? "true" : "false");
-      for (const cls of activeClasses) item.classList.toggle(cls, on);
-      if (on) item.scrollIntoView?.({ block: "nearest" });
+    if (this.painted) {
+      this.painted.item.setAttribute("aria-selected", "false");
+      this.painted.item.classList.remove(...this.painted.classes);
+      this.painted = null;
+    }
+    const item = this.listEl.children[this.active];
+    if (item) {
+      const classes = `${ACTIVE[normalizeIntent(this.getAttribute("intent"))]} ark:forced-selected`.split(" ");
+      item.setAttribute("aria-selected", "true");
+      item.classList.add(...classes);
+      item.scrollIntoView?.({ block: "nearest" });
+      this.painted = { item, classes };
     }
     const id = this.active >= 0 ? `${this.baseId}-option-${this.active}` : "";
     if (id && this.popupOpen) {
