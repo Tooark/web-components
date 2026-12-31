@@ -355,6 +355,7 @@ export class ArkClock extends HTMLElementBase {
     }
 
     container.appendChild(columnsRow);
+    container.setAttribute("data-ark-chrome", "root");
     this.appendChild(container);
     this.root = container;
 

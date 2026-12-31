@@ -89,9 +89,11 @@ export class ArkSpinner extends HTMLElementBase {
 
   private render(): void {
     const icon = document.createElement("span");
+    icon.setAttribute("data-ark-chrome", "icon");
     icon.setAttribute("aria-hidden", "true");
     icon.innerHTML = SPINNER_SVG;
     const label = document.createElement("span");
+    label.setAttribute("data-ark-chrome", "label");
     this.append(icon, label);
     this.iconEl = icon;
     this.labelEl = label;

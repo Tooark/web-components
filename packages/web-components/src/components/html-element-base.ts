@@ -2,6 +2,8 @@
 // HTMLElement, e um `extends HTMLElement` no topo do módulo derrubaria o import de quem só renderiza o HTML; lá a
 // base é uma classe vazia, e os elementos só passam a existir no cliente, quando registerTooark*() os define.
 
+import { noteCopy } from "./clean-copy";
+
 // Propriedades globais do HTML. Num custom element o React 19 grava a propriedade em vez do atributo, e o navegador
 // converte o que receber: um `title` que volta a `undefined` virava a dica "undefined", um `lang` assim passava o
 // componente para o inglês, `translate="no"` virava "yes", e um `tabIndex` ausente virava 0, com o cartão que deixou de
@@ -24,7 +26,12 @@ const GLOBAL_PROPS = [
 function createBase(): typeof HTMLElement {
   if (typeof HTMLElement === "undefined") return class {} as unknown as typeof HTMLElement;
 
-  class Base extends HTMLElement {}
+  class Base extends HTMLElement {
+    constructor() {
+      super();
+      noteCopy(this);
+    }
+  }
   for (const name of GLOBAL_PROPS) {
     const native =
       Object.getOwnPropertyDescriptor(HTMLElement.prototype, name) ??

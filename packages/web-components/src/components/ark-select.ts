@@ -132,16 +132,20 @@ export class ArkSelect extends HTMLElementBase {
 
     const label = document.createElement("label");
     label.htmlFor = id;
+    label.setAttribute("data-ark-chrome", "label");
 
     const select = document.createElement("select");
     select.id = id;
+    select.setAttribute("data-ark-chrome", "select");
     select.addEventListener("change", this.handleChange);
 
     const chevron = document.createElement("span");
     chevron.innerHTML = CHEVRON_SVG;
     chevron.setAttribute("aria-hidden", "true");
+    chevron.setAttribute("data-ark-chrome", "chevron");
 
     const message = document.createElement("p");
+    message.setAttribute("data-ark-chrome", "message");
 
     // Ordem visual (label, campo, mensagem) vem das grid-areas em components.css.
     this.appendChild(label);

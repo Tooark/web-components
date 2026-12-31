@@ -203,6 +203,7 @@ export class ArkColorSwatches extends HTMLElementBase {
       const button = document.createElement("button");
       button.type = "button";
       button.setAttribute("role", "radio");
+      button.setAttribute("data-ark-chrome", "swatch");
       button.dataset.value = color.value;
       button.addEventListener("click", () => this.select(color.value));
       this.appendChild(button);

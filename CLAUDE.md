@@ -78,7 +78,7 @@ Every color is `light-dark(...)`, so theming is pure CSS (`theme="light|dark"` s
 2. Attributes are the source of truth. Every getter named after an observed attribute needs a setter that accepts the string a wrapper would write (JSON for lists, `""` for booleans); boolean setters go through `coerceBooleanAttr`, never `Boolean(value)`.
 3. `connectedCallback` starts with `upgradeProperties(this)`, then `followArkLocale(this)` and `OwnNodes.connect()` where they apply; the DOM is built once and every change goes through one `updateAppearance()` that rewrites `className` from lookup tables.
 4. Never write an observed attribute, or `disabled`, `hidden`, `tabIndex`, `aria-*`, without checking it changed: `attributeChangedCallback` and `MutationObserver`s fire even for the same value.
-5. Light DOM: never move or wrap user children. Host classes go through `ownClasses` + `applyOwnClasses()` so a framework rewriting `class` keeps them.
+5. Light DOM: never move or wrap user children. Host classes go through `ownClasses` + `applyOwnClasses()` so a framework rewriting `class` keeps them. Every first-level node the element creates carries `data-ark-chrome`, and nothing is drawn before the host is in the page: a copy of a mounted element (`cloneNode`, `outerHTML`) relies on both.
 6. `applyTestHooks(host, "<component>", el, "<part>")` on every internal element; the README hooks table lists the parts.
 7. Events are `CustomEvent`s with `bubbles: true, composed: true`: form-like controls emit `change`, the rest `ark-*`; groups consume the child's event and emit their own.
 8. Dates (`YYYY-MM-DD[THH:mm[:ss]]`) are parsed in local time via `date-utils.ts`, never `new Date("YYYY-MM-DD")`.

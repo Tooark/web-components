@@ -113,6 +113,7 @@ export class ArkAvatar extends HTMLElementBase {
 
   private render(): void {
     const initials = document.createElement("span");
+    initials.setAttribute("data-ark-chrome", "initials");
     initials.setAttribute("aria-hidden", "true");
     this.appendChild(initials);
     this.initialsEl = initials;

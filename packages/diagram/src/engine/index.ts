@@ -341,6 +341,7 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
   // Os textos dos botões (com `interactive`) ficam à parte: a descrição do contêiner não os inclui.
   const itemDescriptions = document.createElement("div");
   itemDescriptions.hidden = true;
+  for (const part of [root, description, itemDescriptions]) part.setAttribute("data-ark-chrome", "");
   container.append(root, description, itemDescriptions);
   hooks(description, "description");
   hooks(itemDescriptions, "item-descriptions");

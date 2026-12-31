@@ -79,6 +79,7 @@ export class ArkWysiwygViewer extends HTMLElementBase {
 
     const root = document.createElement("div");
     root.className = "ark-wysiwyg ark-wysiwyg--viewer";
+    root.setAttribute("data-ark-chrome", "root");
 
     const mount = document.createElement("div");
     mount.className = "ark-wysiwyg__content";
