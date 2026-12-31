@@ -61,7 +61,11 @@ export const SHARED: Record<string, Doc> = {
     type: "1 | 2 | 3 | 4 | 5 | 6"
   },
   open: "Aberto. Refletido: a fonte da verdade do estado do overlay.",
-  href: { description: "Com ele um `<a>` esticado cobre o host e a navegação é a de um link.", type: "string" },
+  href: {
+    description:
+      "Com ele um `<a>` esticado cobre o host e a navegação é a de um link. Um `javascript:` vale como não ter `href`.",
+    type: "string"
+  },
   target: {
     description:
       '`target` do link; `_blank` recebe `rel="noopener noreferrer"`, e o nome de uma janela não, como no `<a>` nativo.',
@@ -117,7 +121,7 @@ const BUTTON: Record<string, Doc> = {
     default: "button"
   },
   "icon-only": "Botão quadrado (`min-width` igual ao token de tamanho), para só um ícone; dê um `aria-label`.",
-  href: "Vira link: um `<a>` esticado cobre o host; um clique simples emite `ark-navigate` cancelável.",
+  href: "Vira link: um `<a>` esticado cobre o host; um clique simples emite `ark-navigate` cancelável. Um `javascript:` vale como não ter `href`.",
   download: {
     description: "Repassado ao `<a>`: vazio mantém o nome do arquivo da URL, um valor nomeia o arquivo.",
     type: "string"
@@ -228,7 +232,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     heading: "Título próprio (`h2`, ou o nível de `heading-level`) no início do host.",
     padding: { description: "Padding do host: 0 / 0,75 / 1 / 1,5 rem.", type: "none | sm | md | lg", default: "md" },
     rounded: { description: "Raio dos cantos.", type: ROUNDED, default: "lg" },
-    href: "Link esticado sobre o cartão inteiro, nomeado pelo título; emite `ark-navigate` cancelável.",
+    href: "Link esticado sobre o cartão inteiro, nomeado pelo título; emite `ark-navigate` cancelável. Um `javascript:` vale como não ter `href`.",
     target: "`target` do link do cartão.",
     "wrap-actions": {
       description:
@@ -578,7 +582,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     intent: { description: "Anel de foco dos links.", type: INTENTS, default: "primary" }
   },
   "ark-breadcrumb-item": {
-    href: "Link esticado sobre o item; um clique simples emite `ark-navigate` cancelável.",
+    href: "Link esticado sobre o item; um clique simples emite `ark-navigate` cancelável. Um `javascript:` vale como não ter `href`.",
     current: 'Página atual (`aria-current="page"`, sem link); sem ele vale o último item.',
     separator: { description: "Gravado pela trilha.", type: "chevron | slash | dot" }
   },
@@ -650,7 +654,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
   "ark-nav-item": {
     label: "Texto do item, desenhado pelo componente.",
     value: { description: "Identificador no evento e no `value` do nav; padrão o `href`.", type: "string" },
-    href: 'Link real esticado sobre o item; sem ele o host é `role="button"`.',
+    href: 'Link real esticado sobre o item; sem ele, ou com um `javascript:`, o host é `role="button"`.',
     current: 'Item atual (`aria-current="page"`).',
     divider: 'Vira um separador (`role="separator"`).',
     intent: { description: "Cor do item; a do nav vence enquanto ele a tem.", type: INTENTS, default: "primary" },

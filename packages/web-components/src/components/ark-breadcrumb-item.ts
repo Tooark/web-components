@@ -1,7 +1,7 @@
 import { type ArkBreadcrumbSeparator, type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
-import { isRoutableClick, syncLinkTarget } from "./link-rule";
+import { isRoutableClick, linkHref, syncLinkTarget } from "./link-rule";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -100,7 +100,7 @@ export class ArkBreadcrumbItem extends HTMLElementBase {
     this.updateAppearance();
   }
 
-  /** Destino do link; sem ele o item é só texto. */
+  /** Destino do link, como o app o escreveu; sem ele, ou com um `javascript:`, o item é só texto. */
   get href(): string {
     return this.getAttribute("href") || "";
   }
@@ -126,9 +126,10 @@ export class ArkBreadcrumbItem extends HTMLElementBase {
   // Clique simples no link: `ark-navigate` cancelável antes de o navegador seguir o href, como no ark-nav-item.
   private readonly handleClick = (event: MouseEvent): void => {
     if (!this.anchorEl || !isRoutableClick(event, this.anchorEl)) return;
+    const href = linkHref(this) ?? "";
     const accepted = this.dispatchEvent(
       new CustomEvent("ark-navigate", {
-        detail: { href: this.href, value: this.href },
+        detail: { href, value: href },
         bubbles: true,
         composed: true,
         cancelable: true
@@ -143,8 +144,8 @@ export class ArkBreadcrumbItem extends HTMLElementBase {
   }
 
   // Link próprio no fim do host, esticado por cima do rótulo; some na página atual e sem href.
-  private syncAnchor(linked: boolean): void {
-    if (!linked) {
+  private syncAnchor(href: string | null): void {
+    if (!href) {
       this.anchorEl?.remove();
       this.anchorEl = null;
       return;
@@ -158,7 +159,7 @@ export class ArkBreadcrumbItem extends HTMLElementBase {
       this.append(anchor);
     }
     const anchor = this.anchorEl;
-    if (anchor.getAttribute("href") !== this.href) anchor.setAttribute("href", this.href);
+    if (anchor.getAttribute("href") !== href) anchor.setAttribute("href", href);
     syncLinkTarget(anchor, this.getAttribute("target"));
     anchor.setAttribute("aria-labelledby", this.ensureId());
     applyTestHooks(this, "breadcrumb-item", anchor, "link");
@@ -210,7 +211,7 @@ export class ArkBreadcrumbItem extends HTMLElementBase {
     const current = this.isCurrent();
     const inTrail = this.closest("ark-breadcrumb") !== null;
     this.syncSeparator(inTrail && !this.hasAttribute("data-ark-first"));
-    this.syncAnchor(Boolean(this.href) && !current);
+    this.syncAnchor(current ? null : linkHref(this));
 
     if (current) {
       if (this.getAttribute("aria-current") !== "page") this.setAttribute("aria-current", "page");

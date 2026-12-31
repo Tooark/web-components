@@ -3,7 +3,7 @@ import { blockDisabledClick } from "./disabled-click";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { clickOnKeys } from "./key-press";
-import { isRoutableClick, syncLinkTarget } from "./link-rule";
+import { isRoutableClick, linkHref, syncLinkTarget } from "./link-rule";
 import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
@@ -89,7 +89,7 @@ export class ArkNavItem extends HTMLElementBase {
     this.updateAppearance();
   }
 
-  /** Destino do link; sem ele o item é um botão. */
+  /** Destino do link, como o app o escreveu; sem ele, ou com um `javascript:`, o item é um botão. */
   get href(): string | null {
     return this.getAttribute("href");
   }
@@ -118,7 +118,7 @@ export class ArkNavItem extends HTMLElementBase {
 
   /** Identificador publicado em `ark-navigate` e comparado com o `value` do ark-nav. Padrão: o `href`. */
   get value(): string {
-    return this.getAttribute("value") ?? this.getAttribute("href") ?? "";
+    return this.getAttribute("value") ?? linkHref(this) ?? "";
   }
 
   set value(value: string | null | undefined) {
@@ -157,7 +157,7 @@ export class ArkNavItem extends HTMLElementBase {
   private emitNavigate(): boolean {
     return this.dispatchEvent(
       new CustomEvent("ark-navigate", {
-        detail: { href: this.href, value: this.value },
+        detail: { href: linkHref(this), value: this.value },
         bubbles: true,
         composed: true,
         cancelable: true
@@ -317,7 +317,8 @@ export class ArkNavItem extends HTMLElementBase {
 
   /** Modo link: cria/remove o <a> esticado conforme `href` entra/sai. */
   private syncAnchor(): void {
-    const wantsAnchor = this.getAttribute("href") !== null && !this.divider;
+    const href = this.divider ? null : linkHref(this);
+    const wantsAnchor = href !== null;
 
     if (wantsAnchor && !this.anchorEl) {
       const anchor = document.createElement("a");
@@ -350,7 +351,7 @@ export class ArkNavItem extends HTMLElementBase {
       anchor.setAttribute("tabindex", "-1");
       anchor.setAttribute("role", "link");
     } else {
-      anchor.setAttribute("href", this.getAttribute("href") || "");
+      anchor.setAttribute("href", href ?? "");
       anchor.removeAttribute("aria-disabled");
       anchor.removeAttribute("tabindex");
       anchor.removeAttribute("role");

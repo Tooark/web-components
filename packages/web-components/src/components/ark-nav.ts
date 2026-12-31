@@ -14,6 +14,7 @@ import { ArkNavItem } from "./ark-nav-item";
 import { CurrentInView } from "./current-in-view";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
+import { linkHref } from "./link-rule";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
@@ -260,7 +261,7 @@ export class ArkNav extends HTMLElementBase {
     // Com `value`, o nav é a fonte do item atual: o item cujo value (ou href) coincide ganha `current`.
     if (value !== null) {
       for (const item of items) {
-        const own = item.getAttribute("value") ?? item.getAttribute("href") ?? "";
+        const own = item.getAttribute("value") ?? linkHref(item) ?? "";
         const current = value !== "" && own === value;
         if (item.hasAttribute("current") !== current) item.toggleAttribute("current", current);
       }

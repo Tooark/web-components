@@ -1971,7 +1971,7 @@ What the components do with a preference of the system or of the browser, on pap
 
 ### Links that come from your users
 
-`ark-button`, `ark-copy-button`, `ark-card`, `ark-nav-item` and `ark-breadcrumb-item` pass `href` on to a real `<a>` without looking at it, as the `<a>` of HTML does: with `href="javascript:..."`, a click or Enter runs that script in your page. React 19 and Angular refuse such an address on an `<a>`, but not on these elements nor on their wrappers, so trading one for the other loses that protection. Check an address written by a person or by another system (the site of a profile, a link of a CMS) before you pass it on:
+`ark-button`, `ark-copy-button`, `ark-card`, `ark-nav-item` and `ark-breadcrumb-item`, and their wrappers, refuse an `href` that would run a script in your page (`javascript:...`, in any spelling the browser accepts). The component is drawn as if it had no `href` (a button, or plain content), `ark-navigate` never carries that address, and a warning in the console shows which element it was. Any other address reaches the `<a>` as it was written, whatever it opens. When it comes from a person or from another system (the site of a profile, a link of a CMS) and you want to accept only the kinds you know, check it before you pass it on:
 
 ```js
 const ALLOWED = ["http:", "https:", "mailto:", "tel:"];
@@ -1986,7 +1986,7 @@ function safeHref(address) {
 }
 ```
 
-Without `href` the component is drawn as a button or as plain content, with no link. Addresses written in your own code need none of this. A Content Security Policy whose `script-src` does not allow `'unsafe-inline'` also refuses the script.
+With `undefined` there is no link either. Addresses written in your own code need none of this. An action that is not a link goes in a `click` listener, not in `href`.
 
 ### Content Security Policy
 
