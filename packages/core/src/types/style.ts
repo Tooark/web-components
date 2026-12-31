@@ -933,8 +933,13 @@ export type ArkSchedulerStyleOptions = {
   theme?: ArkTheme;
   /** Intenção semântica de cor dos eventos sem cor própria; a linha de agora é sempre danger. Padrão: "primary". */
   intent?: ArkIntent;
-  /** Visualização atual, sincronizada ao trocar pelo seletor. Padrão: "week". */
-  view?: ArkSchedulerView;
+  /**
+   * Visualização atual, sincronizada ao trocar pelo seletor. Com "auto", a largura do componente escolhe: a semana ou,
+   * abaixo de `breakpoint`, a agenda. Padrão: "week".
+   */
+  view?: ArkSchedulerView | "auto";
+  /** Largura do componente, em px, abaixo da qual `view="auto"` mostra a agenda. Padrão: 640. */
+  breakpoint?: number;
   /** Data de referência em YYYY-MM-DD, sincronizada ao navegar. */
   date?: string;
   /** Eventos da agenda; equivale ao atributo events em JSON. */
@@ -1735,8 +1740,10 @@ export type ArkCarouselStyleOptions = {
   intent?: ArkIntent;
   /** Cor CSS custom do dot ativo e da borda das setas, com precedência sobre intent. */
   accentColor?: string;
-  /** Slides visíveis por vez. Padrão: 1. */
+  /** Slides visíveis por vez; com `minSlideWidth`, o máximo. Padrão: 1. */
   slidesPerView?: number;
+  /** Largura mínima de um slide, em px: quando `slidesPerView` não cabem, aparecem menos por vez. */
+  minSlideWidth?: number;
   /** Espaço entre slides em px. Padrão: 12. */
   gap?: number;
   /** Slide mostrado na montagem. Padrão: 0. */

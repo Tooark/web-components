@@ -13,6 +13,8 @@ export const ArkCarousel = defineComponent({
     intent: { type: String as PropType<ArkIntent>, default: "primary" },
     accentColor: { type: String, default: undefined },
     slidesPerView: { type: Number, default: 1 },
+    /** Largura mínima de um slide, em px: quando `slidesPerView` não cabem, aparecem menos por vez. */
+    minSlideWidth: { type: Number, default: undefined },
     gap: { type: Number, default: 12 },
     startIndex: { type: Number, default: 0 },
     loop: { type: Boolean, default: false },
@@ -47,6 +49,7 @@ export const ArkCarousel = defineComponent({
           intent: props.intent,
           "accent-color": props.accentColor,
           "slides-per-view": props.slidesPerView,
+          "min-slide-width": props.minSlideWidth,
           gap: props.gap,
           "start-index": props.startIndex,
           loop: props.loop ? "" : undefined,

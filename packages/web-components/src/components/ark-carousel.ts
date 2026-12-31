@@ -1,6 +1,7 @@
 import type { ArkCarouselSnap, ArkIntent } from "@tooark/core";
 import { prefersReducedMotion } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
+import { NARROW_HYSTERESIS, pxAttr } from "./narrow-host";
 import { OwnNodes } from "./own-nodes";
 import { onReducedMotion } from "./reduced-motion";
 import { applyTestHooks } from "./test-hooks";
@@ -47,10 +48,14 @@ export class ArkCarousel extends HTMLElementBase {
   private arrowNextEl: HTMLButtonElement | null = null;
 
   private currentIndex = 0;
+  /** Quantos slides aparecem por vez. */
+  private perView = 1;
   private autoplayId: number | null = null;
   private scrollTimer: number | null = null;
   private scrollFrame: number | null = null;
   private mountFrame: number | null = null;
+  /** Quadro agendado para mostrar outro número de slides. */
+  private fitFrame: number | null = null;
   private observer: MutationObserver | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private stopMotionWatch: (() => void) | null = null;
@@ -70,6 +75,7 @@ export class ArkCarousel extends HTMLElementBase {
       "intent",
       "accent-color",
       "slides-per-view",
+      "min-slide-width",
       "gap",
       "start-index",
       "loop",
@@ -145,6 +151,7 @@ export class ArkCarousel extends HTMLElementBase {
       this.resizeObserver = new ResizeObserver(() => {
         this.renderDots();
         this.goTo(this.currentIndex, { behavior: "auto" });
+        this.refit();
       });
       this.resizeObserver.observe(this);
     }
@@ -168,6 +175,8 @@ export class ArkCarousel extends HTMLElementBase {
       cancelAnimationFrame(this.mountFrame);
       this.mountFrame = null;
     }
+    if (this.fitFrame !== null) cancelAnimationFrame(this.fitFrame);
+    this.fitFrame = null;
     this.stopAutoplay();
     this.endDrag();
     this.observer?.disconnect();
@@ -248,6 +257,41 @@ export class ArkCarousel extends HTMLElementBase {
     return Math.max(1, Math.floor(parsed));
   }
 
+  /**
+   * Quantos slides mostrar por vez: os de `slides-per-view` ou, com `min-slide-width`, só os que cabem sem ficar mais
+   * estreitos que isso. `slack` é uma parte da largura, em px, que não entra na conta.
+   */
+  private slidesThatFit(slack = 0): number {
+    const most = this.getSlidesPerView();
+    const min = pxAttr(this, "min-slide-width", 0);
+    // Sem layout (numa aba escondida) não há largura para dividir.
+    if (min === 0 || this.clientWidth === 0) return most;
+    const { paddingLeft, paddingRight } = getComputedStyle(this);
+    const room = this.clientWidth - Number.parseFloat(paddingLeft) - Number.parseFloat(paddingRight) - slack;
+    const gap = this.getGap();
+    return Math.max(1, Math.min(most, Math.floor((room + gap) / (min + gap))));
+  }
+
+  // A largura do carrossel mudou. No quadro seguinte, porque outro número de slides muda também a altura dele, o que
+  // dentro do ResizeObserver faria o navegador acusar um laço.
+  private refit(): void {
+    if (this.fitFrame !== null || this.clientWidth === 0 || this.nextPerView() === this.perView) return;
+    this.fitFrame = requestAnimationFrame(() => {
+      this.fitFrame = null;
+      if (this.nextPerView() === this.perView) return;
+      const before = this.currentIndex;
+      this.build();
+      this.goTo(this.currentIndex, { behavior: "auto" });
+      if (this.currentIndex !== before) this.emitSlideChange();
+    });
+  }
+
+  /** Para mostrar mais slides que agora, a largura tem de passar da conta com folga. */
+  private nextPerView(): number {
+    const fit = this.slidesThatFit();
+    return fit > this.perView ? Math.max(this.perView, this.slidesThatFit(NARROW_HYSTERESIS)) : fit;
+  }
+
   private getGap(): number {
     const parsed = Number(this.getAttribute("gap") || "12");
     if (!Number.isFinite(parsed)) return 12;
@@ -288,7 +332,7 @@ export class ArkCarousel extends HTMLElementBase {
   }
 
   private getMaxIndex(): number {
-    return Math.max(0, this.slides.length - this.getSlidesPerView());
+    return Math.max(0, this.slides.length - this.perView);
   }
 
   private normalizeIndex(index: number): number {
@@ -643,7 +687,8 @@ export class ArkCarousel extends HTMLElementBase {
     const palette = this.getPalette(this.getIntent());
 
     // Host: frame + container rolável (estrutura em components.css).
-    this.style.setProperty("--ark-carousel-per-view", String(this.getSlidesPerView()));
+    this.perView = this.slidesThatFit();
+    this.style.setProperty("--ark-carousel-per-view", String(this.perView));
     this.style.setProperty("--ark-carousel-gap", `${this.getGap()}px`);
     this.applyOwnClasses(palette.frame.split(/\s+/).filter(Boolean));
     if (this.getSnapMode() === "proximity") {

@@ -49,6 +49,7 @@ import {
   ArkProgressComponent,
   ArkRadioComponent,
   ArkRadioGroupComponent,
+  ArkSchedulerComponent,
   ArkSelectComponent,
   ArkShapePickerComponent,
   ArkSliderComponent,
@@ -93,6 +94,7 @@ import { CHART_CORE_OPTION, expectChartCoreWrapper } from "./chart-core-wrapper"
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { CODE_BLOCK_SOURCE, codeBlockHighlight, expectCodeBlockWrapper } from "./code-block-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
+import { expectComponentWidthWrapper } from "./component-width-wrapper";
 import { expectDatepickerRefusedWrapper, REFUSED_PROPS, type RefusedLog } from "./datepicker-refused-wrapper";
 import { SAMPLE_SPEC, SAMPLE_STEPS } from "./diagram-sample";
 import { expectDiagramWrapper } from "./diagram-wrapper";
@@ -1458,6 +1460,42 @@ export const Slider = {
     const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectSliderWrapper(canvasElement.lastElementChild as HTMLElement, host.log);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class ComponentWidthHost {
+  breakpoint: number | undefined = 480;
+  minSlideWidth: number | undefined = 240;
+}
+
+// A agenda e o carrossel pela largura do componente, pelo wrapper (component-width-wrapper.ts).
+export const ComponentWidth = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkSchedulerComponent, ArkCarouselComponent],
+      template: `
+        <ark-scheduler-wrapper view="auto" [breakpoint]="breakpoint" date="2026-09-15"></ark-scheduler-wrapper>
+        <ark-carousel-wrapper [slidesPerView]="3" [minSlideWidth]="minSlideWidth">
+          <article>Destaque 1</article>
+          <article>Destaque 2</article>
+          <article>Destaque 3</article>
+          <article>Destaque 4</article>
+          <article>Destaque 5</article>
+        </ark-carousel-wrapper>`
+    })(ComponentWidthHost);
+
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    await expectComponentWidthWrapper(canvasElement.lastElementChild as HTMLElement, () => {
+      host.breakpoint = undefined;
+      host.minSlideWidth = undefined;
+      detect();
+    });
+    await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();
   }

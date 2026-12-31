@@ -26,6 +26,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.intent]="intent"
     [attr.accent-color]="accentColor"
     [attr.slides-per-view]="slidesPerView"
+    [attr.min-slide-width]="minSlideWidth"
     [attr.gap]="gap"
     [attr.start-index]="startIndex"
     [attr.autoplay-delay]="autoplayDelay"
@@ -55,6 +56,8 @@ export class ArkCarouselComponent implements AfterViewInit, OnDestroy {
   @Input() intent: ArkIntent = "primary";
   @Input() accentColor: string | undefined;
   @Input() slidesPerView = 1;
+  /** Largura mínima de um slide, em px: quando `slidesPerView` não cabem, aparecem menos por vez. */
+  @Input() minSlideWidth: number | undefined;
   @Input() gap = 12;
   @Input() startIndex = 0;
   @Input() loop = false;

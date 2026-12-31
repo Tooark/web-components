@@ -19,6 +19,7 @@ import {
 import { HTMLElementBase } from "./html-element-base";
 import { intentColors } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
+import { NarrowHost, pxAttr } from "./narrow-host";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -72,11 +73,15 @@ const DEFAULT_EVENT_MINUTES = 60;
 /** Altura mínima do bloco de um evento: o alvo de clique da WCAG 2.5.8, com lugar para o título. */
 const MIN_EVENT_PX = 24;
 const MIN_EVENT_MINUTES = (MIN_EVENT_PX / HOUR_HEIGHT_PX) * 60;
+/** Largura do host, em px, abaixo da qual `view="auto"` mostra a agenda. */
+const DEFAULT_BREAKPOINT = 640;
 
 /**
  * Agenda/scheduler: exibe eventos em quatro views — `week` e `day` com timeline
  * por horário (eventos posicionados e sobreposições resolvidas em colunas),
- * `month` em grid com chips por dia e `agenda` como lista cronológica.
+ * `month` em grid com chips por dia e `agenda` como lista cronológica. Com
+ * `view="auto"`, a largura do PRÓPRIO componente escolhe: a semana ou, abaixo de
+ * `breakpoint`, a agenda. A escolha da pessoa no seletor reescreve `view`.
  *
  * Diferente do ark-calendar (que é uma superfície de SELEÇÃO de data), aqui os
  * eventos são o conteúdo: clicar num evento emite `ark-event-click` e clicar num
@@ -103,10 +108,21 @@ export class ArkScheduler extends HTMLElementBase {
   /** Identifica view + período: se não mudou, o rebuild preserva o scroll do usuário. */
   private lastRenderKey = "";
   private lastScrollTop = 0;
+  /** A largura que decide a view em "auto"; fora dele nada é medido. */
+  private readonly width = new NarrowHost(
+    this,
+    () => (this.isAuto() ? this.breakpoint : null),
+    () => this.handleWidth()
+  );
+  /** A view do último desenho. */
+  private shownView: ArkSchedulerView | null = null;
+  /** A lista de "auto": o dia em que ela abriu e, se a pessoa a rolou, até onde. */
+  private opened: { date: string; top: number | null } = { date: "", top: null };
 
   static get observedAttributes(): string[] {
     return [
       "view",
+      "breakpoint",
       "date",
       "events",
       "lang",
@@ -127,6 +143,7 @@ export class ArkScheduler extends HTMLElementBase {
     followArkLocale(this);
     this.locale = this.getLocale();
     this.refDate = parseLocalDate(this.getAttribute("date")) || new Date();
+    this.width.sync();
     this.build();
     // A linha de "agora" só precisa acompanhar o relógio de minuto em minuto.
     this.nowTimer = window.setInterval(() => this.updateNowIndicator(), 60_000);
@@ -134,6 +151,7 @@ export class ArkScheduler extends HTMLElementBase {
 
   disconnectedCallback(): void {
     unfollowArkLocale(this);
+    this.width.disconnect();
     if (this.nowTimer !== null) {
       window.clearInterval(this.nowTimer);
       this.nowTimer = null;
@@ -150,6 +168,7 @@ export class ArkScheduler extends HTMLElementBase {
     if (name === "date") {
       this.refDate = parseLocalDate(newValue) || new Date();
     }
+    if ((name === "view" || name === "breakpoint") && this.isConnected) this.width.sync();
     this.build();
   }
 
@@ -169,14 +188,44 @@ export class ArkScheduler extends HTMLElementBase {
     if (this.root) this.build();
   }
 
-  /** View atual. */
+  /** View na tela. Aceita também "auto", e aí devolve a que a largura do componente pediu. */
   get view(): ArkSchedulerView {
+    if (this.isAuto()) return this.autoView();
     const view = (this.getAttribute("view") || "week").toLowerCase();
     return view === "day" || view === "month" || view === "agenda" ? view : "week";
   }
 
-  set view(next: ArkSchedulerView | null | undefined) {
+  set view(next: ArkSchedulerView | "auto" | null | undefined) {
     reflectAttr(this, "view", next);
+  }
+
+  /** Largura do componente, em px, abaixo da qual `view="auto"` mostra a agenda. Padrão: 640. */
+  get breakpoint(): number {
+    return pxAttr(this, "breakpoint", DEFAULT_BREAKPOINT);
+  }
+
+  set breakpoint(value: number | string | null | undefined) {
+    reflectAttr(this, "breakpoint", value);
+  }
+
+  private isAuto(): boolean {
+    return this.getAttribute("view")?.toLowerCase() === "auto";
+  }
+
+  /** A view que a largura pede, só entre as que `views` oferece: a semana ou, no estreito, a agenda e depois o dia. */
+  private autoView(): ArkSchedulerView {
+    const offered = this.getAvailableViews();
+    const wanted: ArkSchedulerView[] = this.width.narrow ? ["agenda", "day"] : ["week"];
+    return wanted.find((view) => offered.includes(view)) ?? offered[0];
+  }
+
+  // Publica só o intervalo, que é outro. O `ark-view-change` é a escolha da pessoa: um app que a grava de volta em
+  // `view` desligaria o "auto" quando o celular gira. O leitor de tela também não é avisado: ninguém mudou de período.
+  private handleWidth(): void {
+    if (this.view === this.shownView) return;
+    this.announcedPeriod = null;
+    this.build();
+    this.emitRangeChange();
   }
 
   /** Data de referência da view atual (ISO YYYY-MM-DD). */
@@ -434,6 +483,7 @@ export class ArkScheduler extends HTMLElementBase {
 
   private goToToday(): void {
     this.refDate = new Date();
+    this.opened.date = "";
     this.syncDateAttr();
     this.build();
     this.emitRangeChange();
@@ -971,6 +1021,23 @@ export class ArkScheduler extends HTMLElementBase {
     return wrapper;
   }
 
+  /**
+   * Em "auto" a lista entra no lugar da semana, e abre no dia de referência, não no começo do mês. Se a pessoa a rolou,
+   * um novo desenho (os eventos que chegaram) a deixa onde estava, até o dia de referência mudar.
+   */
+  private openAtDate(list: HTMLElement): void {
+    const date = formatISODate(this.refDate);
+    if (this.opened.date !== date) this.opened = { date, top: null };
+    const opened = this.opened;
+    const days = Array.from(list.querySelectorAll<HTMLElement>("[data-date]"));
+    const day = days.find((el) => (el.dataset.date ?? "") >= date) ?? days[days.length - 1];
+    list.scrollTop = opened.top ?? (day ? day.offsetTop - list.offsetTop : 0);
+    const start = list.scrollTop;
+    list.addEventListener("scroll", () => {
+      if (opened.top !== null || Math.abs(list.scrollTop - start) > 1) opened.top = list.scrollTop;
+    });
+  }
+
   /** Move só a linha de "agora"; rebuildar a cada minuto custaria o scroll e o foco. */
   private updateNowIndicator(): void {
     if (this.nowLines.length === 0) return;
@@ -1061,6 +1128,8 @@ export class ArkScheduler extends HTMLElementBase {
     container.appendChild(body);
     this.appendChild(container);
     this.root = container;
+    this.shownView = view;
+    if (view === "agenda" && this.isAuto()) this.openAtDate(body.firstElementChild as HTMLElement);
     if (focused) this.restoreFocus(container, focused);
 
     // Motion: slide direcional ao navegar no período (tokens zeram a duração

@@ -23,6 +23,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     #scheduler
     [attr.testid]="testid"
     [attr.view]="view"
+    [attr.breakpoint]="breakpoint"
     [attr.date]="date"
     [attr.events]="eventsStr"
     [attr.lang]="lang"
@@ -49,7 +50,9 @@ export class ArkSchedulerComponent implements AfterViewInit, OnDestroy {
   }
 
   @Input() testid: string | undefined;
-  @Input() view: ArkSchedulerView = "week";
+  @Input() view: ArkSchedulerView | "auto" = "week";
+  /** Largura do componente, em px, abaixo da qual `view="auto"` mostra a agenda. Padrão: 640. */
+  @Input() breakpoint: number | undefined;
   @Input() date: string | undefined;
   @Input() events: ArkSchedulerEvent[] | undefined;
   /** Idioma das strings; sem ele, o de setArkLocale(), senão "en". */

@@ -468,7 +468,16 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     }
   },
   "ark-scheduler": {
-    view: { description: "Vista.", type: "week | day | month | agenda", default: "week" },
+    view: {
+      description: "Vista. Com `auto`, a semana ou, abaixo de `breakpoint`, a agenda.",
+      type: "auto | week | day | month | agenda",
+      default: "week"
+    },
+    breakpoint: {
+      description: 'Largura do componente, em px, abaixo da qual `view="auto"` mostra a agenda.',
+      type: "number",
+      default: "640"
+    },
     date: { description: "Data de referência (`YYYY-MM-DD`), acompanhada ao navegar.", type: "string" },
     events: { description: "`{ id?, title, start, end?, allDay?, location?, color?, intent? }[]`.", type: "JSON" },
     views: { description: "Limita o seletor de vista, separado por vírgula.", type: "string" },
@@ -834,7 +843,15 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     sizes: { description: "Porcentagens dos painéis, separadas por vírgula; reescrito a cada arraste.", type: "string" }
   },
   "ark-carousel": {
-    "slides-per-view": { description: "Slides visíveis por vez.", type: "number", default: "1" },
+    "slides-per-view": {
+      description: "Slides visíveis por vez; com `min-slide-width`, o máximo.",
+      type: "number",
+      default: "1"
+    },
+    "min-slide-width": {
+      description: "Largura mínima de um slide, em px: quando `slides-per-view` não cabem, aparecem menos por vez.",
+      type: "number"
+    },
     gap: { description: "Espaço entre slides em px.", type: "number", default: "12" },
     "start-index": { description: "Slide inicial.", type: "number", default: "0" },
     loop: "Volta ao início depois do último.",
@@ -1074,8 +1091,9 @@ export const EVENTS: Record<string, Record<string, Doc>> = {
     "ark-event-click": "Clique num evento (`detail: { event, id }`).",
     "ark-slot-click":
       "Clique numa faixa vazia (`detail: { start, end, allDay }`); na semana e no dia, só pelo ponteiro.",
-    "ark-view-change": "Vista trocada (`detail: { view }`).",
-    "ark-range-change": "Intervalo visível mudou (`detail: { start, end, view }`)."
+    "ark-view-change": "Vista trocada pela pessoa (`detail: { view }`).",
+    "ark-range-change":
+      'Intervalo visível mudou (`detail: { start, end, view }`), também quando `view="auto"` troca de vista.'
   },
   "ark-timer": {
     "ark-tick": "A cada segundo mostrado enquanto roda (`detail: { seconds }`); um salto do relógio pula segundos.",
@@ -1229,7 +1247,7 @@ export const PROPS: Record<string, Record<string, Doc>> = {
   "ark-calendar": { events: "Os eventos como array.", "focus()": "Foca o dia em que o Tab para." },
   "ark-clock": { "focus()": "Foca a hora escolhida, senão a primeira." },
   "ark-datepicker": { "focus()": "Foca o campo, com `input`; sem ele, o dia ou a hora em que o Tab para." },
-  "ark-scheduler": { events: "Os eventos como array." },
+  "ark-scheduler": { events: "Os eventos como array.", view: "A vista na tela, também com `auto`." },
   "ark-timer": {
     seconds: "Segundos restantes (ou decorridos).",
     "start()": "Começa.",
