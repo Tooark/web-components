@@ -892,7 +892,7 @@ export const OverlayEventsAreItsOwn = {
         ArkPopoverComponent
       ],
       template: `
-        <ark-dialog-wrapper label="Editar"
+        <ark-dialog-wrapper label="Editar" [closeOnBack]="true"
           (arkOpen)="log.push('ark-dialog:open')" (arkClose)="log.push('ark-dialog:close')">
           <span data-child>Corpo</span>
           <button type="button" id="angular-events-trigger">Opções</button>
@@ -905,11 +905,11 @@ export const OverlayEventsAreItsOwn = {
             <ark-tab-wrapper value="t1" [closable]="true"><span data-child>um.ts</span></ark-tab-wrapper>
           </ark-tabs-wrapper>
         </ark-dialog-wrapper>
-        <ark-drawer-wrapper label="Filtros"
+        <ark-drawer-wrapper label="Filtros" [closeOnBack]="true"
           (arkOpen)="log.push('ark-drawer:open')" (arkClose)="log.push('ark-drawer:close')">
           <span data-child>Corpo</span>
         </ark-drawer-wrapper>
-        <ark-command-palette-wrapper label="Comandos"
+        <ark-command-palette-wrapper label="Comandos" [closeOnBack]="true"
           (arkOpen)="log.push('ark-command-palette:open')" (arkClose)="log.push('ark-command-palette:close')">
           <ark-command-item-wrapper value="a"><span data-child>Alpha</span></ark-command-item-wrapper>
         </ark-command-palette-wrapper>

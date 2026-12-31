@@ -187,7 +187,7 @@ The wrappers need `@tooark/web-components` next to them, and chart and code need
 </ark-menu>
 ```
 
-**`ark-calendar`** — `value` (`YYYY-MM-DD`, parsed in the LOCAL timezone), `min`/`max`, `lang` (`en`/`pt`/`es`/`custom` + `locale-json`), `theme`, `intent`, `accent-color`. Clickable title cycles days → months → years. Events: `events` attribute (JSON) or JS `events` property with `{ date, label?, color?, intent? }`, rendered per `event-display` (`dots` default, `count`, `list`). Emits `ark-change` with `detail: { value, date, events }`. The footer has Today and Clear buttons (labelled by `lang`): Today selects the current day, Clear empties the value and emits `ark-change` with `value` and `date` `null` and `events` `[]`. Keyboard navigation: arrows move between days (crossing months), `Home`/`End` jump to month start/end, `PageUp`/`PageDown` switch months, and every key stops at the nearest day allowed by `min` and `max`. Without a `value` the calendar opens on the month nearest to today that has a selectable day. A `value` that is not a real date (`2026-02-31`, `0000-00-00`) selects nothing, and such a `min` or `max` sets no limit. The accessible name of a day is its weekday and date plus how many events it has (`Friday, 12 June 2026, events: 5`); with `event-display="list"` it also has the first three labels. With `dots` and `count` the labels only reach your app through `ark-change`, so show them somewhere. In a test, find a day by `data-date` rather than by that name. Safari on iPhone may read quick taps on the same spot, such as the month arrows, as a double tap and zoom the page: `html { touch-action: manipulation; }` in your CSS turns that off for the whole page and keeps scrolling and pinch zoom. The host is `display: block`, so a `width` on it sizes the calendar. JS: `focus()` goes to the day where Tab stops.
+**`ark-calendar`** — `value` (`YYYY-MM-DD`, parsed in the LOCAL timezone), `min`/`max`, `lang` (`en`/`pt`/`es`/`custom` + `locale-json`), `theme`, `intent`, `accent-color`. Clickable title cycles days → months → years. Events: `events` attribute (JSON) or JS `events` property with `{ date, label?, color?, intent? }`, rendered per `event-display` (`dots` default, `count`, `list`). Emits `ark-change` with `detail: { value, date, events }`. The footer has Today and Clear buttons (labelled by `lang`): Today selects the current day, Clear empties the value and emits `ark-change` with `value` and `date` `null` and `events` `[]`. Keyboard navigation: arrows move between days (crossing months), `Home`/`End` jump to month start/end, `PageUp`/`PageDown` switch months, and every key stops at the nearest day allowed by `min` and `max`. Without a `value` the calendar opens on the month nearest to today that has a selectable day. A `value` that is not a real date (`2026-02-31`, `0000-00-00`) selects nothing, and such a `min` or `max` sets no limit. The accessible name of a day is its weekday and date plus how many events it has (`Friday, 12 June 2026, events: 5`); with `event-display="list"` it also has the first three labels. With `dots` and `count` the labels only reach your app through `ark-change`, so show them somewhere. In a test, find a day by `data-date` rather than by that name. Safari on iPhone may read quick taps on the same spot as a double tap and zoom the page: the month arrows, like the other buttons of `@tooark/web-components`, turn that off, and `html { touch-action: manipulation; }` in your CSS does it for the whole page, keeping scrolling and pinch zoom. The host is `display: block`, so a `width` on it sizes the calendar. JS: `focus()` goes to the day where Tab stops.
 
 **`ark-checkbox`** — the visual box is a `<button role="checkbox">` drawn by the component and a hidden native `<input type="checkbox">` carries `name`/`value` to the form (submitted only when checked; `value` defaults to `on`); both are native controls, so `<fieldset disabled>` disables them with no attribute on the host, and the host dims box and label together. `checked`, `indeterminate` (`aria-checked="mixed"` with a dash; the next click clears it and toggles `checked`), `disabled`, `name`, `value`, `size` (`xs`–`xl`, box on the spacing scale), `intent`, `theme`, `testid`. Accessible name: `label` renders the component's own `<label for>` (clicking it toggles); without it put `aria-label` on the host (a box alone in a table row), or use free children as the label (text, links) — they name the box through `aria-labelledby` and clicking them toggles, while a link or control inside them keeps its own behavior. A phrase (text with a link in it) flows as text beside the box, which stays on the first line; the space for the box is the start padding of the host, so put a padding of your own on an element around it. An icon or a field beside a text is an item of a row, so a phrase that also has one goes in one element (a `<span>`). A word wider than the screen (an e-mail in large type) breaks in `label`, in `helper`, in a phrase and in a single element; put a lone text in a `<span>` for that. A `<label>` of your own wrapped around the element works too (the drawn button is the first labelable control inside it, so the label names the box and a click on its text toggles once), which lets a raw `<input type="checkbox">` inside a `<label>` be swapped for the element as is; a `<label for>` pointing at the host does not, since the host is not a form control. `helper` adds a hint below the label (the host becomes a grid: the box, then the label and the hint stacked) that describes the box through `aria-describedby`; when free children name the box, the hint is `aria-hidden` so it stays out of the name and is still read as the description, and a free label that is not a phrase should then be one element or one text. `variant="card"` (opt-in) makes the host a card with a border and padding, painted with the intent's border and soft background while checked, where `helper` reads as the description under the label and a click anywhere on the card toggles; without it the box and label render as before. Small checkboxes, radios, switches and color swatches are under 24 px: keep at least 24 px between their centers (WCAG 2.5.8). Space toggles, Enter does not. Emits `change` with `detail: { checked }`. JS: `checked`, `indeterminate`, `disabled`, `name`, `value`, `variant`, `toggle()`, `focus()`. With `name`, a form `reset` puts the `checked` of the HTML back, box and hidden input alike, without `change`; without `name` the box is not part of the form and stays as it is (the boxes inside `ark-data-view` and `ark-kv-editor` mirror the selection and the rows, which are the app's data and are not reset), its hidden input following it. The `defaultChecked` JS property (also on the wrappers) sets the state a reset brings back instead; `null` returns to the HTML one.
 
@@ -216,6 +216,8 @@ The wrappers need `@tooark/web-components` next to them, and chart and code need
 **`ark-dialog`** — the host is the panel, opened as `popover="manual"` (top layer, `::backdrop` as the scrim, no portal and no `z-index`); your children are the body and stay in place, and a child with `slot="footer"` becomes the footer (actions aligned to the end, sticky at the bottom of the scrolling panel, or at the bottom of the panel when it is taller than its content) by CSS only. In a window that is short for the size of the text (less than 16rem high, more when it is narrower than 26rem: a phone with the text at 200%), the header and the footer of `ark-dialog` and `ark-drawer` scroll with the body instead of covering it. The component adds the header (an `h2` from `label`, or the level set by `heading-level` plus the close button) as its first child, so reading starts at the title. `open` (reflected, the source of truth: `show()`, `close(reason)` and the `open` property only toggle it, so a framework removing the attribute still gets the exit animation), `size` (`sm` / `md`, default / `lg` / `xl` / `full`, which fills the viewport without corners), `width`/`height` (a CSS length, a bare number meaning px; each overrides the preset on its axis and stays capped by the viewport margin; without `height` the panel is as tall as its content), `label` (title and accessible name via `aria-labelledby`; without it give the host an `aria-label`, otherwise the component warns once), `no-close-button`, `persistent` (Esc and the scrim do not close), `no-scroll-lock` (by default the page stops scrolling while the dialog is open, see `lockScroll` in the overlay helpers), `theme`, `lang`/`locale-json` (close label), `testid`; JS: `persistent`, `noScrollLock`. Focus goes to the first child with `autofocus`, else the first focusable in the body, else the close button, else the panel, and returns to the opener on close. Only the dialog's own header is left out of that choice, so an `ark-checkbox`, `ark-radio` or `ark-file-input` at the top of the body gets the focus; when the first focusable is not the one you want (a dismissible `ark-alert` above a form), put `autofocus` on the field. The trap, the initial focus and `ark-open` come one microtask after `open` changes (in `ark-drawer` and `ark-command-palette` too): a framework that sets `open` inside its own update is done moving the focus by then (React refocuses the previously focused element at the end of the commit), the focus you put on a field of your own right after opening is kept, and the focus returns on close to the element that had it when `open` changed. When that element left the page with the close (the row whose button opened a confirmation), the focus goes to the overlay underneath when there is one, and otherwise ends on `<body>`, as with a native `<dialog>`: pick the destination after the close, right after `close()` or in the `ark-close` listener on the raw tag, and in React in an effect that runs when `open` turns `false` (a `focus()` inside the click or `onClose` handler is undone, React hands the focus back to the button at the end of the commit). A focused control that becomes `disabled` or leaves the page while the dialog is open (a field during a submit) hands the focus to the panel and does not get it back when it is enabled again (focus it yourself, or block the form with `readonly` on the field and `loading` on the button, which keep the focus), so Esc keeps closing and a repeated Enter activates nothing; with the focus on `<body>` (a `blur()` of yours, a click on the text of a toast) Esc still reaches the dialog. Closing in the same step still emits `ark-open` before `ark-close`. `ark-drawer` chooses the same way. Emits `ark-open` and `ark-close` with `detail: { reason: "escape" | "backdrop" | "close-button" | "api" }` when the close starts. Both bubble, like every `ark-*` event: a listener on the dialog also receives the `ark-open`/`ark-close` of an `ark-menu`, a closable `ark-tab` or another overlay inside it, so check `event.target` on the raw tag (the React, Vue and Angular wrappers deliver only the element's own). To clear the content only when the exit animation ends, with the panel already gone, listen to the native `toggle` of the element itself and check `event.newState === "closed"`: through a `ref` in React, where `onToggle` does not fire, on the wrapper's `element` in Angular, and with `@toggle` in Vue. `ark-drawer` and `ark-command-palette` do the same, except the drawer with `mode="inline"`, which is not a popover: there, watch `data-ark-state` leave the element with a `MutationObserver`. Motion: `scale` in, `fade` out (run before leaving the top layer), scrim by opacity; override the scrim color with `--ark-dialog-scrim`. **Limit:** the Popover API does not make the rest of the page `inert`. The trap keeps keyboard focus inside (focus taken out comes back to the element that had it) and cancels the clicks, the touches and the files dropped outside the panel, the dialog underneath included when one dialog opens another (popovers opened on top, such as a menu or the toaster, stay usable). The hover, the wheel over an area that scrolls on its own and the second click of a double click that closed the panel still reach the page behind, and so does a screen reader that does not honor `aria-modal`. When the app hides the part of the page the panel is in (a tab that only hides its content, a React `<Suspense>` back to its fallback), the panel stays `open`, emits nothing and lets go of the page, which scrolls and takes the focus and the clicks as with nothing open; once that part shows again, the panel takes the focus and holds the page as before (`ark-drawer` and `ark-command-palette` too). An `iframe` of the page takes neither the pointer nor the focus while the dialog is open. Inside an `iframe` of the dialog the keys belong to its own document: Tab goes back to the dialog when it leaves the frame, but an Esc pressed there does not close anything, so keep a close button on the screen. An area of yours that scrolls on its own needs `tabindex="0"`, `role="region"` and a name: without them WebKit does not stop Tab on it, and the keyboard cannot scroll it.
 
 **`ark-drawer`** — the host is the panel and your children are its body; a `slot="footer"` child becomes the sticky footer and `label` renders the header (h2, or the `heading-level` you set, + close button, first child) exactly like `ark-dialog`. A `slot="actions"` container (a `<div>` with a console's filters and buttons, or an edit button) joins the header row between the title and the close button, centered on the title line and sticky with the header; the title reserves the actions' width, measured with a `ResizeObserver`, and when its longest word does not fit beside them it goes on the line below (on a narrow screen, prefer one action or a menu); the header exists even without `label`. `mode="overlay"` (default) opens it as `popover="manual"`: top layer, `::backdrop` scrim (`--ark-drawer-scrim`), `role="dialog"` with `aria-modal`, the core focus trap, Esc and scrim clicks close (unless `persistent`), the page stops scrolling (unless `no-scroll-lock`), and the panel slides in from its edge across its whole width or height. `mode="inline"` keeps the host in the page flow as a `role="region"` (the bottom console, a side panel): no popover, no scrim, no trap, Esc does nothing; `open` toggles it with a short slide. When its text scrolls and nothing inside takes the focus, the inline drawer itself becomes a Tab stop, with a focus outline, so the keyboard can scroll it; a `tabindex` of yours is kept, in either mode. `side` (`left`/`right`/`top`, default `right`, `bottom`) picks the edge, the slide direction and the drawn border; `size` is `sm`/`md`/`lg` (18/24/32 rem wide, 16/20/28 rem tall) or any CSS length on the drawer's axis (a number is px; `100%` is a full-width mobile sidebar; any other text is the default). Enter uses the `sheet` easing (`cubic-bezier(0.32, 0.72, 0, 1)`, a new motion token) on the `default` duration, exit `in` on `quick`. `open` is the source of truth (`show()`, `close(reason)`, tolerant `open` setter); `no-close-button`, `theme`, `lang`/`locale-json`, `testid`; JS: `side`, `mode`, `persistent`, `noScrollLock`. Emits `ark-open` and `ark-close` with `detail: { reason }` (`escape`, `backdrop`, `close-button`, `api`).
+
+**The Back of Android in `ark-dialog`, `ark-drawer` and `ark-command-palette`** — with `close-on-back`, the Back of the device (the gesture or the button) closes the panel instead of leaving the page, as it already does with an `ark-menu`, an `ark-popover` or a `<dialog>`. It closes one layer at a time: what is open inside the panel (the calendar of an `ark-datepicker`, the list of an `ark-combobox`, a menu), then the panel on top, then the one below. In `ark-dialog` and `ark-drawer`, `ark-close` comes with `reason: "escape"`. A `persistent` panel, a drawer with `mode="inline"` and a panel without the attribute leave Back to the page, also with another panel below them: put the attribute on every panel that opens on top of another. Esc works the same with or without it. It needs `CloseWatcher` in the browser, and does nothing in one that lacks it. JS: `closeOnBack`.
 
 **Esc, focus and name in `ark-dialog`, `ark-drawer` and `ark-command-palette`** — Esc closes one layer at a time. A popover open on top (an `ark-popover`, an `ark-menu`, one of your own with `popover="auto"`) closes first and the panel stays, a `persistent` one too; a popover that was already open when the panel opened is under it, and closes last. An Esc used inside the panel does not close it: the one that closes the suggestion list or the search of an `ark-code-editor` or clears its selection, or one that a listener of yours cancels with `preventDefault()`. On close the focus returns to what opened the panel, also when a field has `autofocus`; when that was an item of a menu or a button in a popover, gone by then, it goes to the trigger of that menu or popover. An inline drawer that closes with the focus inside returns it too. The field or option that takes the focus scrolls clear of the header, the footer and the search field, which stay in place. A panel that opens with no text in `label`, in `aria-label` or in the element that `aria-labelledby` points to warns once in the console.
 
@@ -387,7 +389,7 @@ With that rule the header does not answer the mouse: its text cannot be selected
 
 **`ark-wysiwyg-editor`** / **`ark-wysiwyg-viewer`** (`@tooark/wysiwyg`) — Tiptap editor and read-only viewer sharing one schema. Content travels as Tiptap JSON through the `content` property (never raw HTML) and is sanitized on the way in by `sanitizeWysiwygContent`: nodes and marks outside the schema are dropped, `href`/`src`/`poster` must be http(s), mailto, tel or a relative path starting with `/`, `#`, `?`, `./` or `../` (`javascript:`, `data:`, `blob:` and any other scheme are removed), colors must be a hex value, a CSS color name or `rgb()`/`hsl()` and `textAlign`/heading `level` are clamped, a link keeps only its address and title, and blocks nested more than 50 levels deep are dropped; whatever is pasted follows the same rules. Links always render with `target="_blank"` and `rel="noopener noreferrer nofollow"`. Setting `content` does not emit `ark-wysiwyg-change` and is kept out of the undo history. `toolbar` lists groups and/or items, comma-separated: `style` (a native select with Normal and Heading 1–4), `marks` (bold, italic, underline, strike, code), `color` (text color and highlight, each a palette popover fed by `colors`/`highlights`, JSON arrays of colors in those same forms (hex, CSS name, `rgb()`/`hsl()`; anything else is dropped), default nine mid-tones and six pastels; a text color goes into the document as it is and does not follow the theme of whoever reads it, and no single color keeps 4.5:1 against both the light and the dark background: in an app with both themes, prefer the `highlight` item alone, whose text stays dark in either), `align` (left, center, right, justify), `lists` (bulleted, numbered, indent/outdent — list items only), `link` (popover with the URL, applies to the selection or inserts the URL as linked text, prefixes `https://` to a bare host, refuses unsafe schemes inline), `media` (image, video), `blocks` (quote, rule), `clear` (clear formatting) and `history`; `all` enables everything, `none` hides the bar, and the default is `style,marks,lists,link,blocks,clear,history`. The toolbar is a `role="toolbar"` with a single tab stop (arrows, Home/End) and its labels follow `lang` (`en`, default / `pt` / `es`) with `locale-json` overrides. In a list, Tab indents the item and Shift+Tab takes it out, and Tab at the start of the paragraph right after a list pulls it in; with nothing left to change, both move the focus, as in the rest of the text. **Media never becomes base64:** set the `uploadFile(file, kind)` JS property to a function that stores the file wherever the app wants and resolves `{ src, alt?, title?, poster? }`; the editor inserts only that URL (validated with the same allow-list). It may be a new function on every render, files pasted or dropped together enter in order, and an upload that ends while the person writes elsewhere takes neither the cursor nor the focus. Every `image/*` file reaches it, SVG included, and an SVG opened directly runs its scripts on the domain that serves it: accept a list of formats checked by content, or serve the uploads from another domain. Without the hook the `media` group is not rendered even with `all`, and no image or video enters by pasting, dropping or typing `![alt](url)` (the media in the JSON of `content` always shows); `max-file-size` (bytes, default 10 MiB) and unsupported types are refused too, always with `ark-wysiwyg-upload-error` (`detail: { reason, file, error? }`, reasons `no-uploader`, `unsupported-type`, `too-large`, `invalid-src`, `failed`). `theme` (`auto`, default, follows the page at runtime / `light` / `dark`), `placeholder`, `editable="false"` (a read-only field: Tab reaches the text, a screen reader says that it cannot be changed, and Ctrl/Cmd+A selects the document and nothing else on the page), `aria-label` (names the editable content, Tiptap's `role="textbox"`), `testid` (`data-ark="wysiwyg-editor"` on the root with `-toolbar` and `-content` parts; the viewer `wysiwyg-viewer` and `-content`); changing any of them keeps the cursor, the undo history and the uploads in progress, and `editable` does not emit `ark-wysiwyg-change`. Both hosts are `display: block` and shrink as a flex or grid item; an item of yours around them needs `min-width: 0` (a grid column, `minmax(0, 1fr)`), or a long URL makes the page scroll sideways on a phone. JS: `content`, `uploadFile`, `colors`, `highlights`, `insertFile(file)`, `focus()` (goes to the text, with the cursor where it was; the `autofocus` of an `ark-dialog` or `ark-drawer` gets there too), `resolvedTheme`, `editor` (the Tiptap instance); the same engine is exposed as `createWysiwygEditor`/`createWysiwygViewer` without the elements.
 
-**Overlay helpers** (`@tooark/core`) — the pieces `ark-dialog` is built from, for overlays of your own on the Popover API. `trapFocus(container, { initial, returnTo, onOutsidePointer })` returns a release function: Tab and Shift+Tab cycle through the container (between its ends the browser moves the focus, so the fields of a shadow root and an `iframe` are stops too, and a component that cancels the key keeps it), focus that escapes comes back to where it was (the last element focused inside the container, `initial` when that one left, and the container itself when it cannot take the focus right now or there is neither), pointer events that start outside are cancelled at capture for the whole gesture, so a scrim click that closes the overlay never activates what is behind it (the `pointerdown` is reported to `onOutsidePointer`, e.g. to close on the scrim), and so is a file dropped outside, popovers opened on top are left alone (one on its way out through `closePopover` still takes the pointer but no longer holds the focus), nested traps stack, the container of a trap underneath is not a popover on top (the dialog that opened another one takes neither the focus nor the clicks while the other is open), and releasing restores focus to `returnTo` (default: the element focused at activation) one microtask later, and only while the focus is still inside the container or on `<body>`: a framework that refocuses the previously focused element at the end of its own update (React, on every commit) would undo a synchronous return, and an app that moved the focus elsewhere on purpose keeps its choice. When `returnTo` can no longer take the focus (it sits in an overlay that has closed, is the panel of one, or left the page), the `returnTo` of that overlay's trap is used; a `returnTo` on `<body>` counts as none, and the element focused at activation is used when it is outside the container. While it is active, the trap also takes the focus to the container when the focused element stops accepting it: it left the page or stopped being rendered (a row removed with its button), became `disabled` (a field during a submit, a `<fieldset disabled>`), went `inert`, or lost what made it focusable; the browser drops the focus on `<body>`, where Esc no longer reaches the overlay. The container, never another control, so an Enter repeated during the submit activates nothing; when the element was in a popover on top (the button of a toast), the focus comes back to where it was. A `blur()` of your own, with the element still focusable, is left alone. An Esc pressed with the focus on `<body>` (after that `blur()`, or a click on the text of a toast) is handed to the container as a `keydown`, unless you already cancelled it or a light-dismiss popover is open, which the browser closes with it. `openPopover(host, preset, options)` calls `showPopover()` then `arkEnter`; `closePopover(host, preset, options)` runs `arkExit` first and only then `hidePopover()`, and a reopen during the exit abandons it. `openPopover` also takes `lockScroll: true` (what `ark-dialog`, `ark-drawer` and `ark-command-palette` pass): `lockScroll(owner)` sets `overflow: hidden` on the root element plus a `padding-right` the size of the scrollbar that disappeared (also exposed as `--ark-scroll-lock-gap` while there is one, for fixed elements of your own to compensate with `var(--ark-scroll-lock-gap, 0px)`), reference-counted by owner so stacked overlays release only when the last one closes; `closePopover` calls `unlockScroll(owner)` after the exit, and `isScrollLocked()` tells whether any lock is active. While the app hides the part of the page the container is in, `trapFocus` waits and the lock taken by `openPopover` lets the page scroll; both hold it again when that part shows (a `lockScroll(owner)` of your own watches nothing). `positionAnchored(panel, anchor, { side, align, offset, padding, onPlace, onAnchorHidden })` places a `position: fixed` panel, already open, next to an element or a `{ x, y, width, height }` rect from `getBoundingClientRect()`: preferred side with a flip to the opposite one when there is no room, alignment along that side, sliding to stay inside the viewport; it writes `left`/`top`/`transform-origin` inline plus `data-ark-side`/`data-ark-align` on the panel, sets `right` and `bottom` to `auto` unless you wrote them on the element, and repositions on scroll, on resize, when the size of the panel changes and while an animation moves the anchor, until the returned dispose runs. `onAnchorHidden` is called when the anchor element leaves the window or the scroll area it is in. `focusableElements(root)` lists the tabbable elements in DOM order (editable areas included; of a group of native radios with one checked, only that one); `isPopoverOpen(host)` checks `:popover-open`.
+**Overlay helpers** (`@tooark/core`) — the pieces `ark-dialog` is built from, for overlays of your own on the Popover API. `trapFocus(container, { initial, returnTo, onOutsidePointer, onActiveChange })` returns a release function: Tab and Shift+Tab cycle through the container (between its ends the browser moves the focus, so the fields of a shadow root and an `iframe` are stops too, and a component that cancels the key keeps it), focus that escapes comes back to where it was (the last element focused inside the container, `initial` when that one left, and the container itself when it cannot take the focus right now or there is neither), pointer events that start outside are cancelled at capture for the whole gesture, so a scrim click that closes the overlay never activates what is behind it (the `pointerdown` is reported to `onOutsidePointer`, e.g. to close on the scrim), and so is a file dropped outside, popovers opened on top are left alone (one on its way out through `closePopover` still takes the pointer but no longer holds the focus), nested traps stack, the container of a trap underneath is not a popover on top (the dialog that opened another one takes neither the focus nor the clicks while the other is open), and releasing restores focus to `returnTo` (default: the element focused at activation) one microtask later, and only while the focus is still inside the container or on `<body>`: a framework that refocuses the previously focused element at the end of its own update (React, on every commit) would undo a synchronous return, and an app that moved the focus elsewhere on purpose keeps its choice. When `returnTo` can no longer take the focus (it sits in an overlay that has closed, is the panel of one, or left the page), the `returnTo` of that overlay's trap is used; a `returnTo` on `<body>` counts as none, and the element focused at activation is used when it is outside the container. While it is active, the trap also takes the focus to the container when the focused element stops accepting it: it left the page or stopped being rendered (a row removed with its button), became `disabled` (a field during a submit, a `<fieldset disabled>`), went `inert`, or lost what made it focusable; the browser drops the focus on `<body>`, where Esc no longer reaches the overlay. The container, never another control, so an Enter repeated during the submit activates nothing; when the element was in a popover on top (the button of a toast), the focus comes back to where it was. A `blur()` of your own, with the element still focusable, is left alone. An Esc pressed with the focus on `<body>` (after that `blur()`, or a click on the text of a toast) is handed to the container as a `keydown`, unless you already cancelled it or a light-dismiss popover is open, which the browser closes with it. `onActiveChange(active)` is called with `true` when the container becomes the panel on top, and with `false` when it stops being it: another one opened above it, your app hid the part of the page it is in, or the trap was released. `openPopover(host, preset, options)` calls `showPopover()` then `arkEnter`; `closePopover(host, preset, options)` runs `arkExit` first and only then `hidePopover()`, and a reopen during the exit abandons it. `openPopover` also takes `lockScroll: true` (what `ark-dialog`, `ark-drawer` and `ark-command-palette` pass): `lockScroll(owner)` sets `overflow: hidden` on the root element plus a `padding-right` the size of the scrollbar that disappeared (also exposed as `--ark-scroll-lock-gap` while there is one, for fixed elements of your own to compensate with `var(--ark-scroll-lock-gap, 0px)`), reference-counted by owner so stacked overlays release only when the last one closes; `closePopover` calls `unlockScroll(owner)` after the exit, and `isScrollLocked()` tells whether any lock is active. While the app hides the part of the page the container is in, `trapFocus` waits and the lock taken by `openPopover` lets the page scroll; both hold it again when that part shows (a `lockScroll(owner)` of your own watches nothing). `positionAnchored(panel, anchor, { side, align, offset, padding, onPlace, onAnchorHidden })` places a `position: fixed` panel, already open, next to an element or a `{ x, y, width, height }` rect from `getBoundingClientRect()`: preferred side with a flip to the opposite one when there is no room, alignment along that side, sliding to stay inside the viewport and clear of the safe area (`--ark-safe-area-*`); it writes `left`/`top`/`transform-origin` inline plus `data-ark-side`/`data-ark-align` on the panel, sets `right` and `bottom` to `auto` unless you wrote them on the element, and repositions on scroll, on resize, when the size of the panel changes and while an animation moves the anchor, until the returned dispose runs. `onAnchorHidden` is called when the anchor element leaves the window or the scroll area it is in. `focusableElements(root)` lists the tabbable elements in DOM order (editable areas included; of a group of native radios with one checked, only that one); `isPopoverOpen(host)` checks `:popover-open`.
 
 Four more keep the overlays you build in step with the ones of the library. Call `markPopoversBelow(panel)` right before showing a panel, and `hasPopoverAbove(panel)` in its `keydown`: `true` means that the Esc is for a light-dismiss popover open on top, which the browser closes if you leave the event alone. Call `setFocusReturn(panel, returnTo)` each time a menu or popover of yours opens: a dialog opened from inside it returns the focus to `returnTo` when the button that opened it is gone. For a panel without a trap, `returnFocus(target)` takes the same path when it closes: it focuses `target` or, when that went away with its overlay, what opened that overlay, and gives `false` when nobody took the focus.
 
@@ -1177,7 +1179,7 @@ nav.addEventListener("ark-collapse", (event) => {
 });
 ```
 
-On a phone the open nav leaves almost no room for the content. With few destinations, show it there as `variant="tabbar"`, fixed at the bottom of the screen.
+On a phone the open nav leaves almost no room for the content. With few destinations, show it there as `variant="tabbar"`, fixed at the bottom of the screen: the recipe is in [On a phone](#on-a-phone).
 
 **An account menu in the navigation** — an `ark-button` with an `ark-avatar` in the footer of the `ark-nav`, and an `ark-menu` that opens up from it. The button has an `aria-label` because the name leaves the screen when the nav is collapsed, and the `title` goes on the avatar, since on the button a screen reader would say the name twice:
 
@@ -1364,6 +1366,167 @@ tabs.addEventListener("change", (event) => localStorage.setItem("lesson-tab", ev
 ```
 
 Writing `value` fires no `change`, so the same handler can keep several strips on the same tab. A browser that blocks the storage throws on `localStorage`: put the calls in a `try` when that matters.
+
+#### On a phone
+
+**The page and the edges of the screen** — the `viewport` tag draws the page at the width of the phone; set no limit to the zoom in it. `viewport-fit=cover` is only for an app that takes the whole screen, such as one installed on an iPhone: the page then goes under the notch and the home bar, and four variables tell the components how much of each edge they take. A dialog or a drawer keeps its title, its content and its buttons clear of them, and so do the tab bar, the toasts, the menus and the lists; the backgrounds still reach the edge:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+```
+
+```css
+:root {
+  --ark-safe-area-top: env(safe-area-inset-top);
+  --ark-safe-area-right: env(safe-area-inset-right);
+  --ark-safe-area-bottom: env(safe-area-inset-bottom);
+  --ark-safe-area-left: env(safe-area-inset-left);
+}
+
+body {
+  overflow-wrap: break-word; /* a long e-mail breaks instead of widening the page */
+}
+```
+
+Without the variables nothing changes. What your own page puts at an edge reads them too, as the next recipe does.
+
+**A tab bar at the bottom** — on a wide screen the shell of an app, above, keeps its column; on a narrow one a second nav, the `tabbar`, takes its place. What `display: none` hides also leaves the Tab order and the screen reader, so there is only one of them at a time:
+
+```html
+<div class="shell">
+  <ark-nav label="Main" collapsible>…</ark-nav>
+  <main id="main" tabindex="-1">…</main>
+</div>
+<ark-nav class="tab-bar" variant="tabbar" label="Main">…</ark-nav>
+```
+
+```css
+.shell {
+  /* in an app that takes the whole screen: the column clear of the notch, with the phone on its side too */
+  padding: var(--ark-safe-area-top) var(--ark-safe-area-right) 0 var(--ark-safe-area-left);
+}
+
+.shell > ark-nav {
+  top: var(--ark-safe-area-top);
+  height: calc(100dvh - var(--ark-safe-area-top) - var(--ark-safe-area-bottom));
+}
+
+.tab-bar {
+  display: none;
+}
+
+@media (max-width: 47.99rem) {
+  .shell {
+    display: block;
+  }
+
+  .shell > ark-nav {
+    display: none;
+  }
+
+  .tab-bar {
+    display: flex;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 1;
+  }
+
+  #main {
+    padding-bottom: calc(5rem + var(--ark-safe-area-bottom)); /* the end of the page stops above the bar */
+  }
+}
+```
+
+Write the `value` of the current page on both.
+
+**Filters in a bottom drawer** — a question or a long form fits a phone in the default `ark-dialog`: the middle scrolls, and the title and the buttons stay in view. Filters are closer to the thumb in a drawer that comes from the bottom. With `height: auto` it is as tall as its content, and past 85% of the screen the middle scrolls; `close-on-back` lets the Back of Android close it:
+
+```html
+<ark-button id="open-filters" variant="outline">Filters</ark-button>
+<ark-drawer id="filters" side="bottom" label="Filters" close-on-back>
+  <ark-radio-group label="Status" name="status" value="all">
+    <ark-radio value="all">All</ark-radio>
+    <ark-radio value="open">Open</ark-radio>
+    <ark-radio value="late">Late</ark-radio>
+  </ark-radio-group>
+  <div slot="footer">
+    <ark-button intent="primary">Show the orders</ark-button>
+  </div>
+</ark-drawer>
+```
+
+```css
+#filters {
+  height: auto;
+  max-height: 85dvh;
+}
+```
+
+```js
+const filters = document.querySelector("#filters");
+document.querySelector("#open-filters").addEventListener("click", () => filters.show());
+```
+
+**One menu for every row** — in a long list, an `ark-menu` per row makes each redraw slower. A single one is enough: it goes to the button that was tapped, and its `for` tells which row that is:
+
+```html
+<ark-data-view id="orders" label="Orders" no-view-selector></ark-data-view>
+<ark-menu id="order-menu">
+  <ark-menu-item value="edit">Edit</ark-menu-item>
+  <ark-menu-item value="delete" intent="danger">Delete</ark-menu-item>
+</ark-menu>
+```
+
+```js
+const orders = document.querySelector("#orders");
+const menu = document.querySelector("#order-menu");
+
+function menuButton({ row }) {
+  const button = document.createElement("ark-button");
+  button.id = `order-${row.id}`;
+  button.setAttribute("variant", "ghost");
+  button.setAttribute("aria-label", `Actions of ${row.name}`);
+  button.textContent = "⋯";
+  button.addEventListener("click", () => {
+    if (menu.getAttribute("for") === button.id) return; // the menu already answers this one
+    menu.setAttribute("for", button.id);
+    menu.show();
+  });
+  return button;
+}
+
+orders.columns = [
+  { key: "name", label: "Order", cardRole: "title" },
+  { key: "actions", label: "Actions", cardLabel: false, render: menuButton }
+];
+orders.rows = [
+  { id: 1042, name: "Order 1042" },
+  { id: 1043, name: "Order 1043" }
+];
+menu.addEventListener("ark-select", (event) => {
+  const id = Number(menu.getAttribute("for").replace("order-", ""));
+  runAction(event.detail.value, id); // your app's
+});
+```
+
+When the list redraws, the menu finds the new button by its `id`.
+
+**Targets for a finger** — a button or a field is 36 px tall at the default size, which suits the mouse. The usual advice for a finger is 44 px: `size="lg"` in buttons and fields, `variant="card"` in `ark-checkbox` and `ark-radio`. To leave the attributes as they are, this rule makes the change only where the main pointer is a finger:
+
+```css
+@media (pointer: coarse) {
+  :root {
+    --ark-size-md: 2.75rem;
+  }
+
+  :is(ark-checkbox, ark-radio, ark-switch):not([aria-label]) {
+    padding-block: 0.75rem; /* the new space takes the tap too */
+  }
+}
+```
+
+A box without a visible label is left out by the `:not()`: with it, every row of a selectable `ark-data-view` would grow. The slider, the color and shape pickers and the buttons inside a field keep their size.
 
 #### Forms and exercises
 

@@ -559,26 +559,36 @@ export const Posicoes = {
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement);
     const toaster = canvasElement.querySelector<ArkToaster>("ark-toaster")!;
-    const stack = canvasElement.querySelector<HTMLElement>('[data-ark="toaster"]')!;
+    // As bordas da tela de que o card fica a 16 px.
+    const edge = (start: number, end: number, first: string, last: string): string => {
+      if (Math.abs(start - end) < 1) return "center";
+      if (Math.abs(start - 16) < 1) return first;
+      return Math.abs(end - 16) < 1 ? last : `${start} e ${end}`;
+    };
+    const place = (card: HTMLElement): string => {
+      const { left, right, top, bottom } = card.getBoundingClientRect();
+      const { clientWidth, clientHeight } = document.documentElement;
+      return `${edge(top, clientHeight - bottom, "top", "bottom")}-${edge(left, clientWidth - right, "left", "right")}`;
+    };
     const expected: Array<[string, string]> = [
-      ["top-left", "ark:left-0 ark:top-0 ark:items-start"],
-      ["top-center", "ark:left-1/2 ark:top-0 ark:-translate-x-1/2 ark:items-center"],
-      ["top-right", "ark:right-0 ark:top-0 ark:items-end"],
-      ["bottom-left", "ark:bottom-0 ark:left-0 ark:items-start"],
-      ["bottom-center", "ark:bottom-0 ark:left-1/2 ark:-translate-x-1/2 ark:items-center"],
-      ["bottom-right", "ark:bottom-0 ark:right-0 ark:items-end"],
-      ["middle", "ark:bottom-0 ark:right-0 ark:items-end"],
-      ["TOP-LEFT", "ark:left-0 ark:top-0 ark:items-start"]
+      ["top-left", "top-left"],
+      ["top-center", "top-center"],
+      ["top-right", "top-right"],
+      ["bottom-left", "bottom-left"],
+      ["bottom-center", "bottom-center"],
+      ["bottom-right", "bottom-right"],
+      ["middle", "bottom-right"],
+      ["TOP-LEFT", "top-left"]
     ];
 
-    for (const [position, classes] of expected) {
+    for (const [position, where] of expected) {
       toaster.setAttribute("position", position);
-      expect(stack.className).toContain(classes);
 
       const id = toast(`Posição ${position}`);
       const card = cardOf(canvasElement, `Posição ${position}`);
       expect(card.getAnimations().length, `entrada em ${position}`).toBeGreaterThan(0);
       await waitFor(() => expect(card.getAnimations()).toHaveLength(0));
+      expect(place(card), position).toBe(where);
 
       toast.dismiss(id);
       expect(card.getAnimations().length, `saída em ${position}`).toBeGreaterThan(0);

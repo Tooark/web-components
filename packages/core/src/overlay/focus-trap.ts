@@ -13,6 +13,11 @@ export type ArkFocusTrapOptions = {
   returnTo?: HTMLElement | null;
   /** Chamado a cada pointerdown iniciado fora do container (o evento já foi cancelado); serve para fechar no scrim. */
   onOutsidePointer?: (event: PointerEvent) => void;
+  /**
+   * Chamado com `true` quando o container passa a ser o painel de cima, e com `false` quando deixa de ser: outro abriu
+   * por cima, o app escondeu a parte da página em que ele está, ou o trap foi liberado.
+   */
+  onActiveChange?: (active: boolean) => void;
 };
 
 type Trap = {
@@ -490,8 +495,10 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
       removals.observe(container, { childList: true, subtree: true });
       removals.observe(doc, { childList: true, subtree: true });
       bindPointer();
+      options.onActiveChange?.(true);
     },
     pause(): void {
+      const active = listening;
       listening = false;
       doc.removeEventListener("keydown", handleKeydown, true);
       doc.removeEventListener("keydown", handleTab);
@@ -502,6 +509,7 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
       aboveFocused = null;
       leaving = null;
       if (!gesture) unbindPointer();
+      if (active) options.onActiveChange?.(false);
     },
     restore: focusInside,
     enter(): void {

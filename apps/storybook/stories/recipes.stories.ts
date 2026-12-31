@@ -528,6 +528,202 @@ export const RememberTheChosenTab = recipe("Remember the chosen tab", async ({ m
   }
 });
 
+// --- No celular ---
+
+/** A tela em que a receita vale: um celular em pé, com as barras do navegador. */
+const phone = {
+  globals: { viewport: { value: "story" } },
+  parameters: {
+    viewport: { options: { story: { name: "390 × 664", styles: { width: "390px", height: "664px" } } } }
+  }
+};
+
+/** Faz a consulta de mídia da receita valer, ou não, seja qual for a tela do teste. */
+function forceMedia(root: HTMLElement, applies: boolean): void {
+  for (const rule of (root.previousElementSibling as HTMLStyleElement).sheet!.cssRules) {
+    if (rule instanceof CSSMediaRule) rule.media.mediaText = applies ? "all" : "not all";
+  }
+}
+
+export const EdgesOfTheScreen = {
+  ...recipe("The page and the edges of the screen", async ({ mount }) => {
+    const email = "nome.completo.da.pessoa@departamento.empresa.exemplo.com.br";
+    const root = mount((html) => `${html}<p>${email}</p>`);
+    await expect(root.querySelector("meta")!.content).not.toMatch(/scalable|maximum/);
+
+    // O navegador do teste não tem recorte nem barra de início: as quatro valem 0, com o nome certo do `env()` de cada
+    // uma.
+    const page = document.documentElement;
+    const rule = (root.previousElementSibling as HTMLStyleElement).sheet!.cssRules[0] as CSSStyleRule;
+    for (const side of ["top", "right", "bottom", "left"]) {
+      await expect(rule.style.getPropertyValue(`--ark-safe-area-${side}`)).toBe(`env(safe-area-inset-${side})`);
+      await expect(getComputedStyle(page).getPropertyValue(`--ark-safe-area-${side}`)).toBe("0px");
+    }
+
+    root.style.width = "12rem";
+    await expect(textBox(root.querySelector("p")!).right).toBeLessThanOrEqual(root.getBoundingClientRect().right);
+    await expect(page.scrollWidth).toBe(page.clientWidth);
+  }),
+  ...phone
+};
+
+export const TabBarAtTheBottom = {
+  ...recipe(
+    "A tab bar at the bottom",
+    async ({ mount }) => {
+      const items = ["A", "B", "C"]
+        .map((name) => `<ark-nav-item href="#${name}">${ICON}${name}</ark-nav-item>`)
+        .join("");
+      const content = '<div style="height: 200vh">D</div><a id="last" href="#e">E</a>';
+      const root = mount((html) => html.replace("…", items).replace("…", content).replace("…", items));
+      const [column, bar] = root.querySelectorAll("ark-nav");
+      const page = document.documentElement;
+      const last = root.querySelector("#last")!;
+      const shown = () => within(root).getAllByRole("navigation");
+
+      try {
+        await expect(shown()).toEqual([bar]);
+        // Na largura toda, no pé da tela, com o fim da página acima dela. A área segura do app soma nos dois.
+        for (const area of ["0px", "34px"]) {
+          page.style.setProperty("--ark-safe-area-bottom", area);
+          window.scrollTo(0, page.scrollHeight);
+          await waitFor(() => {
+            const { left, right, top, bottom } = bar.getBoundingClientRect();
+            expect([left, right, bottom].map(Math.round)).toEqual([0, page.clientWidth, window.innerHeight]);
+            expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(top);
+          });
+          const gap = window.innerHeight - bar.querySelector("ark-nav-item")!.getBoundingClientRect().bottom;
+          await expect(gap).toBeGreaterThanOrEqual(Number.parseFloat(area));
+        }
+        await expect(page.scrollWidth).toBe(page.clientWidth);
+
+        // Na tela larga volta a coluna, fora do recorte e da barra de início também com a página rolada.
+        forceMedia(root, false);
+        await expect(shown()).toEqual([column]);
+        page.style.setProperty("--ark-safe-area-top", "24px");
+        page.style.setProperty("--ark-safe-area-left", "47px");
+        for (const top of [0, 300]) {
+          window.scrollTo(0, top);
+          const box = column.getBoundingClientRect();
+          await expect([box.left, box.top, box.bottom].map(Math.round)).toEqual([47, 24, window.innerHeight - 34]);
+        }
+      } finally {
+        for (const side of ["top", "bottom", "left"]) page.style.removeProperty(`--ark-safe-area-${side}`);
+        window.scrollTo(0, 0);
+      }
+    },
+    "The shell of an app"
+  ),
+  ...phone
+};
+
+export const FiltersInABottomDrawer = {
+  ...recipe("Filters in a bottom drawer", async ({ mount, run, t }) => {
+    const root = mount();
+    run();
+    const opener = within(root).getByRole("button", { name: t("Filters", "Filtros") });
+    await userEvent.click(opener);
+    const drawer = (await within(root).findByRole("dialog", { name: t("Filters", "Filtros") })) as HTMLElement & {
+      close(): void;
+    };
+    const box = (el: Element) => el.getBoundingClientRect();
+    // A entrada tem de acabar: antes do primeiro quadro dela, a gaveta já responde com o lugar em que vai parar.
+    await waitFor(() => expect(drawer.getAnimations({ subtree: true }).length).toBe(0));
+    await expect(box(drawer).bottom).toBeCloseTo(window.innerHeight, 0);
+
+    // Com três opções, a altura delas, sem nada a rolar; com quarenta, 85% da tela, com o título e o botão à vista.
+    await expect(box(drawer).height).toBeLessThan(window.innerHeight / 2);
+    await expect(drawer.scrollHeight).toBe(drawer.clientHeight);
+    const group = drawer.querySelector("ark-radio-group")!;
+    for (let index = 0; index < 37; index++) {
+      const radio = document.createElement("ark-radio");
+      radio.setAttribute("value", `${index}`);
+      radio.textContent = `${index}`;
+      group.append(radio);
+    }
+    await waitFor(() => expect(box(drawer).height).toBeCloseTo(window.innerHeight * 0.85, 0));
+    await expect(drawer.scrollHeight).toBeGreaterThan(drawer.clientHeight);
+    const title = within(drawer).getByRole("heading");
+    const submit = within(drawer).getByRole("button", { name: t("Show the orders", "Ver os pedidos") });
+    for (const top of [0, drawer.scrollHeight]) {
+      drawer.scrollTop = top;
+      await expect(box(title).top).toBeGreaterThanOrEqual(box(drawer).top);
+      await expect(box(submit).bottom).toBeLessThanOrEqual(window.innerHeight);
+    }
+    drawer.close();
+    await waitFor(() => expect(opener).toHaveFocus());
+  }),
+  ...phone
+};
+
+export const OneMenuForEveryRow = {
+  ...recipe("One menu for every row", async ({ mount, run, t }) => {
+    const root = mount();
+    const runAction = fn();
+    run({ runAction });
+    const list = root.querySelector("ark-data-view") as HTMLElement & { rows: unknown[]; resolvedView: string };
+    await expect(list.resolvedView).toBe("cards");
+    const button = (id: number) =>
+      within(root).getByRole("button", { name: t(`Actions of Order ${id}`, `Ações do Pedido ${id}`) });
+    const choose = async (id: number, action: string) => {
+      await userEvent.click(button(id));
+      await userEvent.click(await within(root).findByRole("menuitem", { name: action }));
+      await waitFor(() => expect(button(id)).toHaveFocus());
+    };
+    await choose(1042, t("Edit", "Editar"));
+    await choose(1043, t("Delete", "Excluir"));
+    // A lista refaz os botões, e o menu continua com o da mesma linha; o segundo toque nele fecha.
+    const before = button(1043);
+    list.rows = [...list.rows];
+    await waitFor(() => expect(button(1043)).not.toBe(before));
+    await choose(1043, t("Edit", "Editar"));
+    await userEvent.click(button(1043));
+    await within(root).findByRole("menuitem", { name: t("Edit", "Editar") });
+    await userEvent.click(button(1043));
+    await waitFor(() => expect(within(root).queryByRole("menu")).toBeNull());
+    await expect(runAction.mock.calls).toEqual([
+      ["edit", 1042],
+      ["delete", 1043],
+      ["edit", 1043]
+    ]);
+  }),
+  ...phone
+};
+
+export const TargetsForAFinger = {
+  ...recipe("Targets for a finger", async ({ mount }) => {
+    const root = mount(
+      () => `<ark-button>A</ark-button>
+        <ark-input label="B"></ark-input>
+        <ark-checkbox label="C"></ark-checkbox>
+        <ark-radio-group label="D"><ark-radio value="a" label="E"></ark-radio></ark-radio-group>
+        <ark-switch>F</ark-switch>
+        <ark-checkbox class="bare" aria-label="G"></ark-checkbox>`
+    );
+    const height = (selector: string) => Math.round(root.querySelector(selector)!.getBoundingClientRect().height);
+    const boxes = ["ark-checkbox:not(.bare)", "ark-radio", "ark-switch"];
+    const controls = ["ark-button", "input"];
+    forceMedia(root, false);
+    await expect(controls.map(height)).toEqual([36, 36]);
+    const bare = height(".bare");
+    for (const selector of boxes) await expect(height(selector), selector).toBeLessThan(30);
+
+    forceMedia(root, true);
+    await waitFor(() => expect(controls.map(height)).toEqual([44, 44]));
+    await expect(height(".bare")).toBe(bare);
+    for (const selector of boxes) {
+      await expect(height(selector), selector).toBeGreaterThanOrEqual(44);
+      // O espaço novo, em cima e embaixo do texto, também recebe o toque.
+      const { left, top } = root.querySelector(selector)!.getBoundingClientRect();
+      const target = document.elementFromPoint(left + 8, top + 4)!;
+      await expect(target.closest(selector), selector).not.toBeNull();
+      await userEvent.click(target);
+      await expect(root.querySelector(selector), selector).toHaveAttribute("checked");
+    }
+  }),
+  ...phone
+};
+
 // --- Formulários e exercícios ---
 
 /** O pedido de rede que a receita de envio faz, conduzido pela story. */
@@ -745,7 +941,7 @@ export const EveryRecipeHasAStory = {
     const languages = (list: Recipe[]) => list.map((item) => item.blocks.map((block) => block.language).join(" "));
     await expect(languages(RECIPES.pt)).toEqual(languages(RECIPES.en));
     // Um bloco de outra linguagem ficaria no README sem rodar aqui.
-    const others = languages(RECIPES.en).filter((list) => !/^html( css)?( js)?$/.test(list));
+    const others = languages(RECIPES.en).filter((list) => !/^(html( css)?( js)?|css)$/.test(list));
     await expect(others).toEqual([]);
   }
 };

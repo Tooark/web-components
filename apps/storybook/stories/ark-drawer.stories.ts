@@ -261,12 +261,12 @@ export const HeaderActions = {
 
     // Sem ações, o cabeçalho volta ao que era.
     actions.remove();
-    await waitFor(() => expect(header.className).not.toContain("ark:-mt-12"));
-    await expect(header.className).not.toContain("--ark-drawer-actions-width");
+    await waitFor(() => expect(header.className).not.toContain("--ark-drawer-actions-width"));
+    await expect(getComputedStyle(header).marginTop).toBe("0px");
     await expect(drawer.style.getPropertyValue("--ark-drawer-actions-width")).toBe("");
     await near(rect(header).top, rect(drawer).top);
     drawer.appendChild(actions);
-    await waitFor(() => expect(header.className).toContain("ark:-mt-12"));
+    await waitFor(() => expect(getComputedStyle(header).marginTop).toBe("-48px"));
 
     // Overlay: a mesma linha; o foco inicial vai ao corpo, não às ações nem ao chrome.
     const details = part("detalhes") as DrawerEl;

@@ -23,7 +23,7 @@ export type ArkPositionAnchoredOptions = {
   align?: ArkAnchorAlign;
   /** Distância entre âncora e painel, em px. Padrão: 4. */
   offset?: number;
-  /** Margem mínima até as bordas da viewport, em px. Padrão: 8. */
+  /** Margem mínima até as bordas da tela, em px, mais a área segura do aparelho (`--ark-safe-area-*`). Padrão: 8. */
   padding?: number;
   /** Chamado a cada posicionamento com o lado e o alinhamento efetivos. */
   onPlace?: (placement: ArkAnchorPlacement) => void;
@@ -56,6 +56,17 @@ function spaceOn(side: ArkAnchorSide, rect: ArkAnchorRect, viewportWidth: number
   return rect.x;
 }
 
+// Quanto o aparelho ocupa de cada borda, em px: o que o app informou em `--ark-safe-area-*`. O tokens.css registra as
+// quatro como comprimento, e elas chegam aqui já em px; sem ele, só vale o que o app escreveu assim.
+function safeArea(panel: HTMLElement): Record<ArkAnchorSide, number> {
+  const style = getComputedStyle(panel);
+  const read = (side: ArkAnchorSide): number => {
+    const value = style.getPropertyValue(`--ark-safe-area-${side}`).trim();
+    return /^\d*\.?\d+px$/.test(value) ? Number.parseFloat(value) : 0;
+  };
+  return { top: read("top"), right: read("right"), bottom: read("bottom"), left: read("left") };
+}
+
 // Na ordem em que o CSSOM serializa (horizontal, vertical). No Firefox o valor lido traz também a profundidade (`0px`).
 function transformOrigin(side: ArkAnchorSide, align: ArkAnchorAlign): string {
   if (side === "top" || side === "bottom") {
@@ -84,10 +95,11 @@ function movingAnimations(anchor: Element): Animation[] {
 /**
  * Posiciona `panel` (position: fixed, em geral um popover, já aberto) junto de `anchor`, a partir de
  * `getBoundingClientRect()`: lado preferido com flip para o oposto quando não cabe e o oposto tem mais espaço,
- * alinhamento ao longo do lado e deslizamento para caber na viewport. Escreve left/top e transform-origin inline
- * e `data-ark-side`/`data-ark-align` no painel, e reposiciona até o dispose devolvido rodar: em scroll e resize, quando
- * o tamanho do painel muda e enquanto uma animação de quem contém a âncora a move.
- * Mede o painel por offsetWidth/offsetHeight, então um transform de entrada não entra na conta. No-op sem DOM.
+ * alinhamento ao longo do lado e deslizamento para caber na viewport, fora da área que o aparelho ocupa, quando o app a
+ * informa em `--ark-safe-area-*`. Escreve left/top e transform-origin inline e `data-ark-side`/`data-ark-align` no
+ * painel, e reposiciona até o dispose devolvido rodar: em scroll e resize, quando o tamanho do painel muda e enquanto
+ * uma animação de quem contém a âncora a move. Mede o painel por offsetWidth/offsetHeight, então um transform de
+ * entrada não entra na conta. No-op sem DOM.
  */
 export function positionAnchored(
   panel: HTMLElement,
@@ -116,13 +128,12 @@ export function positionAnchored(
     height = panel.offsetHeight;
     const viewportWidth = document.documentElement.clientWidth;
     const viewportHeight = document.documentElement.clientHeight;
+    const area = safeArea(panel);
+    const free = (on: ArkAnchorSide): number => spaceOn(on, rect, viewportWidth, viewportHeight) - area[on];
 
     let side = options.side ?? "bottom";
     const needed = (side === "top" || side === "bottom" ? height : width) + offset + padding;
-    const available = spaceOn(side, rect, viewportWidth, viewportHeight);
-    if (available < needed && spaceOn(OPPOSITE[side], rect, viewportWidth, viewportHeight) > available) {
-      side = OPPOSITE[side];
-    }
+    if (free(side) < needed && free(OPPOSITE[side]) > free(side)) side = OPPOSITE[side];
 
     let x: number;
     let y: number;
@@ -139,8 +150,8 @@ export function positionAnchored(
             ? rect.y + rect.height - height
             : rect.y + (rect.height - height) / 2;
     }
-    x = clamp(x, padding, viewportWidth - width - padding);
-    y = clamp(y, padding, viewportHeight - height - padding);
+    x = clamp(x, padding + area.left, viewportWidth - width - padding - area.right);
+    y = clamp(y, padding + area.top, viewportHeight - height - padding - area.bottom);
 
     panel.style.left = `${Math.round(x)}px`;
     panel.style.top = `${Math.round(y)}px`;

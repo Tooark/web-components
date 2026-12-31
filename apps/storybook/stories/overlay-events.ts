@@ -7,7 +7,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 // A cena, igual nos três frameworks: um diálogo com um [data-child], um <button> "Opções" com o menu dele (um item com
 // um [data-child]) e abas `editor` com uma aba fechável "t1" (com um [data-child]); ao lado, uma gaveta e uma paleta,
 // cada uma com um [data-child], e um ark-popover (gatilho fora dele) com um [data-child]. Os handlers escrevem `<tag>:open` e `<tag>:close` no log; o das abas,
-// `ark-tabs:close:<value>`.
+// `ark-tabs:close:<value>`. O diálogo, a gaveta e a paleta levam a prop `closeOnBack`.
 
 type Overlay = HTMLElement & { show(): void; close(): void };
 
@@ -18,6 +18,10 @@ function fire(el: Element, type: string): void {
 }
 
 export async function expectOwnOverlayEvents(scope: HTMLElement, log: string[]): Promise<void> {
+  for (const tag of ["ark-dialog", "ark-drawer", "ark-command-palette"]) {
+    await expect(scope.querySelector(tag)).toHaveAttribute("close-on-back", "");
+  }
+
   // Eventos feitos à mão: de um descendente não chegam ao app, do próprio elemento chegam. Nas abas o evento é o da
   // ark-tab filha, que é quem o emite.
   for (const tag of OWN_EVENT_TAGS) {

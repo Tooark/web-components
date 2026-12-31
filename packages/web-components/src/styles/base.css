@@ -140,6 +140,9 @@
 
     & :where(button, input:where([type="button"], [type="reset"], [type="submit"])) {
       appearance: button;
+      /* O Safari do iPhone lê dois toques rápidos no mesmo botão (as setas do mês) como o toque duplo que aproxima a
+         página. Assim ele não lê; rolar com o dedo no botão e o zoom com dois dedos continuam. */
+      touch-action: manipulation;
     }
 
     & input::placeholder {
@@ -151,6 +154,11 @@
       /* biome-ignore lint/complexity/noImportantStyles: espelha o preflight do Tailwind para [hidden] */
       display: none !important;
     }
+  }
+
+  /* Os hosts que são, eles mesmos, o botão: o mesmo toque dos botões internos, acima. */
+  :where(ark-button, ark-nav-item, ark-toggle) {
+    touch-action: manipulation;
   }
 
   /*

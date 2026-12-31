@@ -187,7 +187,7 @@ Os wrappers pedem o `@tooark/web-components` junto, e chart e code pedem as peer
 </ark-menu>
 ```
 
-**`ark-calendar`** — `value` (`YYYY-MM-DD`, interpretado no fuso local), `min`/`max`, `lang` (`en`/`pt`/`es`/`custom` + `locale-json`), `theme`, `intent`, `accent-color`. Título clicável alterna dias → meses → anos. Eventos: atributo `events` (JSON) ou propriedade JS `events` com `{ date, label?, color?, intent? }`, exibidos conforme `event-display` (`dots` padrão, `count`, `list`). Emite `ark-change` com `detail: { value, date, events }`. O rodapé tem os botões Hoje e Limpar (rotulados por `lang`): Hoje seleciona o dia atual, Limpar esvazia o valor e emite `ark-change` com `value` e `date` `null` e `events` `[]`. Navegação por teclado: setas movem entre dias (cruzando meses), `Home`/`End` início/fim do mês, `PageUp`/`PageDown` trocam de mês, e toda tecla para no dia mais próximo que `min` e `max` permitem. Sem `value`, o calendário abre no mês mais próximo de hoje com algum dia para escolher. Um `value` que não é uma data de verdade (`2026-02-31`, `0000-00-00`) não marca dia nenhum, e um `min` ou `max` assim não limita. O nome acessível de um dia é o dia da semana e a data, mais quantos eventos ele tem (`Sexta, 12 Junho 2026, eventos: 5`); com `event-display="list"` leva também os três primeiros rótulos. Com `dots` e `count`, os rótulos só chegam ao app pelo `ark-change`: mostre-os em algum lugar. Num teste, ache o dia por `data-date`, e não por esse nome. O Safari do iPhone pode ler toques rápidos no mesmo lugar, como nas setas do mês, como um toque duplo e aproximar a página: `html { touch-action: manipulation; }` no seu CSS desliga isso na página toda e mantém a rolagem e o zoom com dois dedos. O host é `display: block`, então um `width` nele dimensiona o calendário. JS: `focus()` vai ao dia em que o Tab para.
+**`ark-calendar`** — `value` (`YYYY-MM-DD`, interpretado no fuso local), `min`/`max`, `lang` (`en`/`pt`/`es`/`custom` + `locale-json`), `theme`, `intent`, `accent-color`. Título clicável alterna dias → meses → anos. Eventos: atributo `events` (JSON) ou propriedade JS `events` com `{ date, label?, color?, intent? }`, exibidos conforme `event-display` (`dots` padrão, `count`, `list`). Emite `ark-change` com `detail: { value, date, events }`. O rodapé tem os botões Hoje e Limpar (rotulados por `lang`): Hoje seleciona o dia atual, Limpar esvazia o valor e emite `ark-change` com `value` e `date` `null` e `events` `[]`. Navegação por teclado: setas movem entre dias (cruzando meses), `Home`/`End` início/fim do mês, `PageUp`/`PageDown` trocam de mês, e toda tecla para no dia mais próximo que `min` e `max` permitem. Sem `value`, o calendário abre no mês mais próximo de hoje com algum dia para escolher. Um `value` que não é uma data de verdade (`2026-02-31`, `0000-00-00`) não marca dia nenhum, e um `min` ou `max` assim não limita. O nome acessível de um dia é o dia da semana e a data, mais quantos eventos ele tem (`Sexta, 12 Junho 2026, eventos: 5`); com `event-display="list"` leva também os três primeiros rótulos. Com `dots` e `count`, os rótulos só chegam ao app pelo `ark-change`: mostre-os em algum lugar. Num teste, ache o dia por `data-date`, e não por esse nome. O Safari do iPhone pode ler toques rápidos no mesmo lugar como um toque duplo e aproximar a página: as setas do mês, como os outros botões do `@tooark/web-components`, desligam isso, e `html { touch-action: manipulation; }` no seu CSS desliga na página toda, sem tirar a rolagem nem o zoom com dois dedos. O host é `display: block`, então um `width` nele dimensiona o calendário. JS: `focus()` vai ao dia em que o Tab para.
 
 **`ark-checkbox`** — a caixa visual é um `<button role="checkbox">` desenhado pelo componente e um `<input type="checkbox">` nativo oculto leva `name`/`value` ao formulário (enviado só quando marcado; `value` padrão `on`); os dois são controles nativos, então `<fieldset disabled>` os desabilita sem atributo no host, e o host apaga caixa e rótulo juntos. `checked`, `indeterminate` (`aria-checked="mixed"` com um traço; o próximo clique o limpa e alterna `checked`), `disabled`, `name`, `value`, `size` (`xs`–`xl`, caixa na escala de espaçamento), `intent`, `theme`, `testid`. Nome acessível: `label` renderiza um `<label for>` próprio (clicar nele alterna); sem ele use `aria-label` no host (uma caixa sozinha na linha de uma tabela), ou filhos livres como rótulo (texto, links): eles nomeiam a caixa por `aria-labelledby` e clicar neles alterna, enquanto um link ou controle dentro deles mantém o próprio comportamento. Uma frase (texto com um link no meio) corre como texto ao lado da caixa, que fica na primeira linha; o lugar da caixa é o `padding` inicial do host, então ponha um `padding` seu num elemento em volta. Um ícone ou um campo ao lado de um texto é um item de uma linha, então uma frase que também tem um deles vai num elemento só (um `<span>`). Uma palavra mais larga que a tela (um e-mail com a letra grande) quebra em `label`, em `helper`, numa frase e num elemento só; para isso, ponha um texto sozinho num `<span>`. Um `<label>` seu em volta do elemento também funciona (o botão desenhado é o primeiro controle rotulável dentro dele, então o rótulo nomeia a caixa e um clique no texto alterna uma vez só), o que deixa trocar um `<input type="checkbox">` cru dentro de um `<label>` pelo elemento sem mexer no resto; um `<label for>` apontando para o host não, porque o host não é um controle de formulário. `helper` acrescenta uma dica abaixo do rótulo (o host vira grid: a caixa, e depois rótulo e dica empilhados) que descreve a caixa por `aria-describedby`; quando filhos livres nomeiam a caixa, a dica fica `aria-hidden` para ficar fora do nome e continua lida como descrição, e um rótulo livre que não é uma frase deve então ser um elemento ou um texto. `variant="card"` (opt-in) faz do host um cartão com borda e espaçamento, pintado com a borda e o fundo suave do intent enquanto marcado, em que o `helper` é lido como a descrição abaixo do rótulo e um clique em qualquer ponto do cartão alterna; sem ele, a caixa e o rótulo ficam como antes. Checkbox, radio, switch e amostras de cor pequenos têm menos de 24 px: deixe ao menos 24 px entre os centros deles (WCAG 2.5.8). Espaço alterna, Enter não. Emite `change` com `detail: { checked }`. JS: `checked`, `indeterminate`, `disabled`, `name`, `value`, `variant`, `toggle()`, `focus()`. Com `name`, um `reset` do formulário devolve o `checked` do HTML, na caixa e no input oculto, sem `change`; sem `name` a caixa não faz parte do formulário e fica como está (as caixas dentro do `ark-data-view` e do `ark-kv-editor` espelham a seleção e as linhas, que são dados do app e não voltam no reset), com o input oculto acompanhando. A propriedade JS `defaultChecked` (também nos wrappers) define o estado que o reset devolve no lugar desse; `null` volta ao do HTML.
 
@@ -216,6 +216,8 @@ Os wrappers pedem o `@tooark/web-components` junto, e chart e code pedem as peer
 **`ark-dialog`** — o host é o painel, aberto como `popover="manual"` (top layer, `::backdrop` como scrim, sem portal nem `z-index`); seus filhos são o corpo e ficam onde estão, e um filho com `slot="footer"` vira o rodapé (ações alinhadas ao fim, sticky no fundo do painel rolável, ou no fundo do painel quando ele é mais alto que o conteúdo) só por CSS. Numa janela baixa para o tamanho da letra (menos de 16rem de altura, e mais quando ela tem menos de 26rem de largura: um celular com a letra a 200%), o cabeçalho e o rodapé do `ark-dialog` e do `ark-drawer` rolam com o corpo, em vez de cobri-lo. O componente adiciona o cabeçalho (um `h2` a partir de `label`, ou o nível de `heading-level`, mais o botão de fechar) como primeiro filho, para a leitura começar pelo título. `open` (refletido, a fonte da verdade: `show()`, `close(reason)` e a propriedade `open` só o alternam, então um framework que remove o atributo ainda recebe a animação de saída), `size` (`sm` / `md`, padrão / `lg` / `xl` / `full`, que ocupa a viewport sem cantos), `width`/`height` (um comprimento CSS, número puro em px; cada um sobrescreve o preset no seu eixo e continua limitado à margem da viewport; sem `height` o painel tem a altura do conteúdo), `label` (título e nome acessível via `aria-labelledby`; sem ele dê um `aria-label` ao host, senão o componente avisa uma vez), `no-close-button`, `persistent` (Esc e scrim não fecham), `no-scroll-lock` (por padrão a página para de rolar com o diálogo aberto, ver `lockScroll` nos helpers de overlay), `theme`, `lang`/`locale-json` (rótulo de fechar), `testid`; JS: `persistent`, `noScrollLock`. O foco vai ao primeiro filho com `autofocus`, senão ao primeiro focável do corpo, senão ao botão de fechar, senão ao painel, e volta ao opener ao fechar. Só o cabeçalho do próprio diálogo fica fora dessa escolha, então um `ark-checkbox`, `ark-radio` ou `ark-file-input` no começo do corpo recebe o foco; quando o primeiro focável não é o que você quer (um `ark-alert` dispensável acima de um formulário), ponha `autofocus` no campo. O trap, o foco inicial e o `ark-open` vêm um microtask depois de `open` mudar (no `ark-drawer` e no `ark-command-palette` também): um framework que grava `open` dentro da própria atualização já terminou de mexer no foco (o React refoca, ao fim do commit, o elemento focado antes dele), o foco que você põe num campo seu logo depois de abrir é mantido, e ao fechar o foco volta ao elemento que o tinha quando `open` mudou. Quando esse elemento saiu da página junto com o fechamento (a linha cujo botão abriu uma confirmação), o foco vai para o overlay de baixo quando há um, e senão termina no `<body>`, como no `<dialog>` nativo: escolha o destino depois do fechamento, logo depois de `close()` ou no listener de `ark-close` na tag crua, e no React num efeito que roda quando `open` vira `false` (um `focus()` dentro do handler do clique ou do `onClose` é desfeito, o React devolve o foco ao botão ao fim do commit). Um controle focado que fica `disabled` ou sai da página com o diálogo aberto (um campo durante o envio) passa o foco ao painel e não o recebe de volta ao ser reabilitado (foque-o você, ou bloqueie o formulário com `readonly` no campo e `loading` no botão, que mantêm o foco), então o Esc continua fechando e um Enter repetido não aciona nada; com o foco no `<body>` (um `blur()` seu, um clique no texto de um toast) o Esc ainda chega ao diálogo. Fechar no mesmo passo ainda emite `ark-open` antes de `ark-close`. O `ark-drawer` escolhe do mesmo jeito. Emite `ark-open` e `ark-close` com `detail: { reason: "escape" | "backdrop" | "close-button" | "api" }` quando o fechamento começa. Os dois borbulham, como todo evento `ark-*`: um listener no diálogo também recebe o `ark-open`/`ark-close` de um `ark-menu`, de uma `ark-tab` fechável ou de outro overlay de dentro dele, então confira `event.target` na tag crua (os wrappers React, Vue e Angular entregam só os do próprio elemento). Para limpar o conteúdo só quando a animação de saída termina, com o painel já fora da tela, ouça o `toggle` nativo do próprio elemento e confira `event.newState === "closed"`: por um `ref` no React, onde o `onToggle` não dispara, no `element` do wrapper no Angular, e com `@toggle` no Vue. O `ark-drawer` e o `ark-command-palette` fazem o mesmo, menos a gaveta com `mode="inline"`, que não é um popover: nela, observe com um `MutationObserver` o `data-ark-state` sair do elemento. Motion: entra com `scale`, sai com `fade` (antes de sair do top layer), scrim só por opacidade; troque a cor do scrim com `--ark-dialog-scrim`. **Limite:** a Popover API não torna o resto da página `inert`. O trap mantém o foco do teclado dentro (foco levado para fora volta ao elemento que o tinha) e cancela os cliques, os toques e os arquivos soltos fora do painel, inclusive no diálogo de baixo quando um diálogo abre outro (popovers abertos por cima, como um menu ou o toaster, continuam usáveis). Ainda chegam à página de trás o hover, a roda do mouse sobre uma área com rolagem própria e o segundo clique de um duplo clique que fechou o painel, e também um leitor de tela que não respeita o `aria-modal`. Quando o app esconde a parte da página em que o painel está (uma aba que só esconde o conteúdo, um `<Suspense>` do React de volta ao fallback), o painel continua `open`, não emite nada e solta a página, que rola e recebe o foco e os cliques como sem nada aberto; quando essa parte reaparece, o painel recebe o foco e prende a página como antes (o `ark-drawer` e o `ark-command-palette` também). Um `iframe` da página não recebe o ponteiro nem o foco com o diálogo aberto. Dentro de um `iframe` do diálogo as teclas são do documento dele: o Tab volta ao diálogo quando sai do iframe, mas um Esc dado ali não fecha nada, então mantenha um botão de fechar na tela. Uma área sua com rolagem própria pede `tabindex="0"`, `role="region"` e um nome: sem eles o WebKit não para o Tab nela, e o teclado não consegue rolá-la.
 
 **`ark-drawer`** — o host é o painel e os seus filhos são o corpo; um filho `slot="footer"` vira o rodapé sticky e `label` renderiza o cabeçalho (h2, ou o `heading-level` que você definir, + botão de fechar, primeiro filho) exatamente como no `ark-dialog`. Um container `slot="actions"` (um `<div>` com os filtros e botões de um console, ou um botão de editar) entra na linha do cabeçalho entre o título e o botão de fechar, centrado na linha do título e sticky com o cabeçalho; o título reserva a largura das ações, medida com um `ResizeObserver`, e quando a palavra mais comprida dele não cabe ao lado delas ele desce para a linha de baixo (em tela estreita, prefira uma ação só, ou um menu); o cabeçalho existe mesmo sem `label`. `mode="overlay"` (padrão) abre como `popover="manual"`: top layer, scrim por `::backdrop` (`--ark-drawer-scrim`), `role="dialog"` com `aria-modal`, o focus trap do core, Esc e clique no scrim fecham (salvo `persistent`), a página para de rolar (salvo `no-scroll-lock`), e o painel desliza da própria borda pela largura ou altura inteira. `mode="inline"` mantém o host no fluxo da página como `role="region"` (o console inferior, um painel lateral): sem popover, sem scrim, sem trap, Esc não faz nada; `open` o alterna com um slide curto. Quando o texto rola e nada dentro recebe o foco, a própria gaveta inline vira parada do Tab, com contorno de foco, para o teclado poder rolá-la; um `tabindex` seu é mantido, nos dois modos. `side` (`left`/`right`/`top`, padrão `right`, `bottom`) escolhe a borda, a direção do slide e a borda desenhada; `size` é `sm`/`md`/`lg` (18/24/32 rem de largura, 16/20/28 rem de altura) ou qualquer comprimento CSS no eixo da gaveta (número vira px; `100%` é a sidebar de celular na largura toda; outro texto vale o padrão). A entrada usa o easing `sheet` (`cubic-bezier(0.32, 0.72, 0, 1)`, token de motion novo) na duração `default`, a saída `in` na `quick`. `open` é a fonte da verdade (`show()`, `close(reason)`, setter `open` tolerante); `no-close-button`, `theme`, `lang`/`locale-json`, `testid`; JS: `side`, `mode`, `persistent`, `noScrollLock`. Emite `ark-open` e `ark-close` com `detail: { reason }` (`escape`, `backdrop`, `close-button`, `api`).
+
+**O Voltar do Android no `ark-dialog`, no `ark-drawer` e no `ark-command-palette`** — com `close-on-back`, o Voltar do aparelho (o gesto ou o botão) fecha o painel em vez de sair da página, como já faz com um `ark-menu`, um `ark-popover` ou um `<dialog>`. Fecha uma camada por vez: o que estiver aberto dentro do painel (o calendário de um `ark-datepicker`, a lista de um `ark-combobox`, um menu), depois o painel de cima, depois o de baixo. No `ark-dialog` e no `ark-drawer`, o `ark-close` sai com `reason: "escape"`. Um painel `persistent`, uma gaveta com `mode="inline"` e um painel sem o atributo deixam o Voltar com a página, também quando há outro painel embaixo deles: ponha o atributo em todo painel que abre por cima de outro. O Esc funciona igual com ou sem ele. Precisa do `CloseWatcher` no navegador, e não faz nada num que não o tenha. JS: `closeOnBack`.
 
 **Esc, foco e nome no `ark-dialog`, no `ark-drawer` e no `ark-command-palette`** — o Esc fecha uma camada por vez. Um popover aberto por cima (um `ark-popover`, um `ark-menu`, um seu com `popover="auto"`) fecha primeiro e o painel fica, também o `persistent`; um popover que já estava aberto quando o painel abriu está embaixo dele e fecha por último. Um Esc usado dentro do painel não o fecha: o que fecha a lista de sugestões ou a busca de um `ark-code-editor` ou desfaz a seleção dele, ou um que um listener seu cancela com `preventDefault()`. Ao fechar, o foco volta a quem abriu o painel, também quando um campo tem `autofocus`; se foi um item de menu ou um botão de um popover, que a essa altura já sumiu, vai para o gatilho desse menu ou popover. A gaveta inline que fecha com o foco dentro também o devolve. O campo ou a opção que recebe o foco rola até ficar livre do cabeçalho, do rodapé e do campo de busca, que ficam presos. Um painel que abre sem texto no `label`, no `aria-label` ou no elemento que o `aria-labelledby` aponta avisa uma vez no console.
 
@@ -387,7 +389,7 @@ Com essa regra o cabeçalho não responde ao mouse: o texto dele não pode ser s
 
 **`ark-wysiwyg-editor`** / **`ark-wysiwyg-viewer`** (`@tooark/wysiwyg`) — editor Tiptap e viewer somente leitura com o mesmo schema. O conteúdo trafega como JSON do Tiptap pela propriedade `content` (nunca HTML cru) e é sanitizado ao entrar por `sanitizeWysiwygContent`: nós e marcas fora do schema caem, `href`/`src`/`poster` precisam ser http(s), mailto, tel ou caminho relativo começando por `/`, `#`, `?`, `./` ou `../` (`javascript:`, `data:`, `blob:` e qualquer outro esquema são removidos), cores precisam ser hex, nome CSS ou `rgb()`/`hsl()` e `textAlign`/`level` de título ficam nos valores previstos, um link guarda só o endereço e o título, e blocos com mais de 50 níveis de aninhamento caem; o que é colado segue as mesmas regras. Os links sempre saem com `target="_blank"` e `rel="noopener noreferrer nofollow"`. Atribuir `content` não emite `ark-wysiwyg-change` e fica fora do histórico de desfazer. `toolbar` lista grupos e/ou itens separados por vírgula: `style` (um select nativo com Normal e Título 1–4), `marks` (negrito, itálico, sublinhado, tachado, código), `color` (cor do texto e marca-texto, cada um uma paleta em popover alimentada por `colors`/`highlights`, arrays JSON de cores nessas mesmas formas (hex, nome CSS, `rgb()`/`hsl()`; o resto é descartado), padrão nove tons médios e seis pastéis; a cor do texto vai para o documento como está e não acompanha o tema de quem o lê, e nenhuma cor sozinha mantém 4,5:1 contra o fundo claro e o escuro: num app com os dois temas, prefira só o item `highlight`, cujo texto continua escuro em ambos), `align` (esquerda, centro, direita, justificado), `lists` (marcadores, numerada, aumentar/diminuir recuo — só em itens de lista), `link` (popover com a URL, aplica à seleção ou insere a URL como texto linkado, acrescenta `https://` a um host sem esquema, recusa esquemas inseguros na hora), `media` (imagem, vídeo), `blocks` (citação, linha), `clear` (limpar formatação) e `history`; `all` liga tudo, `none` esconde a barra, e o padrão é `style,marks,lists,link,blocks,clear,history`. A toolbar é um `role="toolbar"` com um único tab stop (setas, Home/End) e os rótulos seguem `lang` (`en`, padrão / `pt` / `es`) com override por `locale-json`. Numa lista, o Tab recua o item e o Shift+Tab o tira dela, e o Tab no começo do parágrafo logo depois de uma lista o puxa para dentro; sem mais o que mudar, os dois levam o foco adiante, como no resto do texto. **Mídia nunca vira base64:** atribua à propriedade JS `uploadFile(file, kind)` uma função que guarda o arquivo onde o app quiser e resolve `{ src, alt?, title?, poster? }`; o editor insere só essa URL (validada pela mesma lista de permissão). Ela pode ser uma função nova a cada render, arquivos colados ou soltos juntos entram em ordem, e um envio que termina enquanto a pessoa escreve em outro ponto não leva o cursor nem o foco. Todo arquivo `image/*` chega a ela, SVG incluído, e um SVG aberto direto roda os scripts dele no domínio que o serve: aceite uma lista de formatos conferidos pelo conteúdo, ou sirva os envios de outro domínio. Sem o gancho o grupo `media` não é renderizado nem com `all`, e nenhuma imagem ou vídeo entra por colagem, arraste ou digitando `![alt](url)` (a mídia do JSON de `content` sempre aparece); `max-file-size` (bytes, padrão 10 MiB) e tipos não suportados também são recusados, sempre com `ark-wysiwyg-upload-error` (`detail: { reason, file, error? }`, motivos `no-uploader`, `unsupported-type`, `too-large`, `invalid-src`, `failed`). `theme` (`auto`, padrão, segue a página em tempo de execução / `light` / `dark`), `placeholder`, `editable="false"` (um campo só de leitura: o Tab chega ao texto, o leitor de tela diz que ele não pode ser mudado, e Ctrl/Cmd+A seleciona o documento e nada mais da página), `aria-label` (nomeia o conteúdo editável, o `role="textbox"` do Tiptap), `testid` (`data-ark="wysiwyg-editor"` na raiz, com as partes `-toolbar` e `-content`; o viewer `wysiwyg-viewer` e `-content`); trocar qualquer um deles mantém o cursor, o histórico de desfazer e os envios em andamento, e `editable` não emite `ark-wysiwyg-change`. Os dois hosts são `display: block` e encolhem como item de flex ou de grade; um item seu em volta deles precisa de `min-width: 0` (uma coluna de grade, `minmax(0, 1fr)`), senão uma URL comprida faz a página rolar de lado no celular. JS: `content`, `uploadFile`, `colors`, `highlights`, `insertFile(file)`, `focus()` (vai ao texto, com o cursor onde estava; o `autofocus` de um `ark-dialog` ou `ark-drawer` também chega lá), `resolvedTheme`, `editor` (a instância do Tiptap); o mesmo engine existe sem os elementos em `createWysiwygEditor`/`createWysiwygViewer`.
 
-**Helpers de overlay** (`@tooark/core`) — as peças de que o `ark-dialog` é feito, para overlays seus sobre a Popover API. `trapFocus(container, { initial, returnTo, onOutsidePointer })` devolve a função que libera: Tab e Shift+Tab ciclam pelo container (entre as pontas quem leva o foco é o navegador, então os campos de um shadow root e um `iframe` também são paradas, e um componente que cancela a tecla fica com ela), foco que escapa volta para onde estava (o último elemento focado dentro do container, `initial` quando ele saiu, e o próprio container quando ele não aceita o foco agora ou não há nenhum dos dois), eventos de ponteiro iniciados fora são cancelados na captura pelo gesto inteiro, então um clique no scrim que fecha o overlay nunca ativa o que está atrás (o `pointerdown` é reportado em `onOutsidePointer`, por exemplo para fechar no scrim), e assim também um arquivo solto fora, popovers abertos por cima ficam de fora (um que está na saída do `closePopover` ainda recebe o ponteiro, mas já não segura o foco), traps aninhados empilham, o container de um trap de baixo não é um popover por cima (o diálogo que abriu outro não recebe nem o foco nem os cliques enquanto o outro está aberto), e liberar devolve o foco a `returnTo` (padrão: o elemento focado na ativação) um microtask depois, e só enquanto o foco ainda está dentro do container ou no `<body>`: um framework que refoca ao fim da própria atualização o elemento focado antes dela (o React, a cada commit) desfaria uma devolução síncrona, e o app que levou o foco a outro lugar de propósito fica com a escolha dele. Quando `returnTo` já não aceita o foco (está num overlay que fechou, é o painel de um, ou saiu da página), vale o `returnTo` do trap desse overlay; um `returnTo` no `<body>` conta como nenhum, e vale o elemento focado na ativação quando está fora do container. Enquanto está ativo, o trap também leva o foco ao container quando o elemento focado deixa de aceitá-lo: saiu da página ou deixou de ser desenhado (uma linha removida junto com o botão dela), ficou `disabled` (um campo durante o envio, um `<fieldset disabled>`), entrou em `inert`, ou perdeu o que o tornava focável; o navegador larga o foco no `<body>`, onde o Esc já não chega ao overlay. O container, nunca outro controle, então um Enter repetido durante o envio não aciona nada; quando o elemento estava num popover por cima (o botão de um toast), o foco volta para onde estava. Um `blur()` seu, com o elemento ainda focável, fica como está. Um Esc com o foco no `<body>` (depois desse `blur()`, ou de um clique no texto de um toast) é entregue ao container como um `keydown`, salvo se você já o cancelou ou com um popover de light dismiss aberto, que o navegador fecha com ele. `openPopover(host, preset, options)` chama `showPopover()` e depois `arkEnter`; `closePopover(host, preset, options)` roda `arkExit` primeiro e só então `hidePopover()`, e reabrir durante a saída a abandona. `openPopover` também aceita `lockScroll: true` (o que `ark-dialog`, `ark-drawer` e `ark-command-palette` passam): `lockScroll(owner)` põe `overflow: hidden` no elemento raiz mais um `padding-right` do tamanho da barra de rolagem que sumiu (também exposto em `--ark-scroll-lock-gap` enquanto há uma, para elementos fixos seus compensarem com `var(--ark-scroll-lock-gap, 0px)`), contado por dono para overlays empilhados só liberarem quando o último fecha; `closePopover` chama `unlockScroll(owner)` depois da saída, e `isScrollLocked()` diz se alguma trava está ativa. Enquanto o app esconde a parte da página em que o container está, o `trapFocus` espera e a trava do `openPopover` deixa a página rolar; os dois voltam a prendê-la quando essa parte reaparece (um `lockScroll(owner)` seu não observa nada). `positionAnchored(panel, anchor, { side, align, offset, padding, onPlace, onAnchorHidden })` posiciona um painel `position: fixed`, já aberto, junto de um elemento ou de um retângulo `{ x, y, width, height }` a partir de `getBoundingClientRect()`: lado preferido com flip para o oposto quando não cabe, alinhamento ao longo do lado, deslizamento para caber na viewport; escreve `left`/`top`/`transform-origin` inline mais `data-ark-side`/`data-ark-align` no painel, põe `right` e `bottom` em `auto` quando você não os escreveu no elemento, e reposiciona em scroll, em resize, quando o tamanho do painel muda e enquanto uma animação move a âncora, até o dispose devolvido rodar. `onAnchorHidden` é chamado quando o elemento âncora sai da janela ou da área com rolagem em que está. `focusableElements(root)` lista os elementos tabuláveis na ordem do DOM (áreas editáveis incluídas; de um grupo de rádios nativos com um marcado, só ele); `isPopoverOpen(host)` verifica `:popover-open`.
+**Helpers de overlay** (`@tooark/core`) — as peças de que o `ark-dialog` é feito, para overlays seus sobre a Popover API. `trapFocus(container, { initial, returnTo, onOutsidePointer, onActiveChange })` devolve a função que libera: Tab e Shift+Tab ciclam pelo container (entre as pontas quem leva o foco é o navegador, então os campos de um shadow root e um `iframe` também são paradas, e um componente que cancela a tecla fica com ela), foco que escapa volta para onde estava (o último elemento focado dentro do container, `initial` quando ele saiu, e o próprio container quando ele não aceita o foco agora ou não há nenhum dos dois), eventos de ponteiro iniciados fora são cancelados na captura pelo gesto inteiro, então um clique no scrim que fecha o overlay nunca ativa o que está atrás (o `pointerdown` é reportado em `onOutsidePointer`, por exemplo para fechar no scrim), e assim também um arquivo solto fora, popovers abertos por cima ficam de fora (um que está na saída do `closePopover` ainda recebe o ponteiro, mas já não segura o foco), traps aninhados empilham, o container de um trap de baixo não é um popover por cima (o diálogo que abriu outro não recebe nem o foco nem os cliques enquanto o outro está aberto), e liberar devolve o foco a `returnTo` (padrão: o elemento focado na ativação) um microtask depois, e só enquanto o foco ainda está dentro do container ou no `<body>`: um framework que refoca ao fim da própria atualização o elemento focado antes dela (o React, a cada commit) desfaria uma devolução síncrona, e o app que levou o foco a outro lugar de propósito fica com a escolha dele. Quando `returnTo` já não aceita o foco (está num overlay que fechou, é o painel de um, ou saiu da página), vale o `returnTo` do trap desse overlay; um `returnTo` no `<body>` conta como nenhum, e vale o elemento focado na ativação quando está fora do container. Enquanto está ativo, o trap também leva o foco ao container quando o elemento focado deixa de aceitá-lo: saiu da página ou deixou de ser desenhado (uma linha removida junto com o botão dela), ficou `disabled` (um campo durante o envio, um `<fieldset disabled>`), entrou em `inert`, ou perdeu o que o tornava focável; o navegador larga o foco no `<body>`, onde o Esc já não chega ao overlay. O container, nunca outro controle, então um Enter repetido durante o envio não aciona nada; quando o elemento estava num popover por cima (o botão de um toast), o foco volta para onde estava. Um `blur()` seu, com o elemento ainda focável, fica como está. Um Esc com o foco no `<body>` (depois desse `blur()`, ou de um clique no texto de um toast) é entregue ao container como um `keydown`, salvo se você já o cancelou ou com um popover de light dismiss aberto, que o navegador fecha com ele. `onActiveChange(active)` é chamado com `true` quando o container passa a ser o painel de cima, e com `false` quando deixa de ser: outro abriu por cima, o seu app escondeu a parte da página em que ele está, ou o trap foi liberado. `openPopover(host, preset, options)` chama `showPopover()` e depois `arkEnter`; `closePopover(host, preset, options)` roda `arkExit` primeiro e só então `hidePopover()`, e reabrir durante a saída a abandona. `openPopover` também aceita `lockScroll: true` (o que `ark-dialog`, `ark-drawer` e `ark-command-palette` passam): `lockScroll(owner)` põe `overflow: hidden` no elemento raiz mais um `padding-right` do tamanho da barra de rolagem que sumiu (também exposto em `--ark-scroll-lock-gap` enquanto há uma, para elementos fixos seus compensarem com `var(--ark-scroll-lock-gap, 0px)`), contado por dono para overlays empilhados só liberarem quando o último fecha; `closePopover` chama `unlockScroll(owner)` depois da saída, e `isScrollLocked()` diz se alguma trava está ativa. Enquanto o app esconde a parte da página em que o container está, o `trapFocus` espera e a trava do `openPopover` deixa a página rolar; os dois voltam a prendê-la quando essa parte reaparece (um `lockScroll(owner)` seu não observa nada). `positionAnchored(panel, anchor, { side, align, offset, padding, onPlace, onAnchorHidden })` posiciona um painel `position: fixed`, já aberto, junto de um elemento ou de um retângulo `{ x, y, width, height }` a partir de `getBoundingClientRect()`: lado preferido com flip para o oposto quando não cabe, alinhamento ao longo do lado, deslizamento para caber na viewport e ficar fora da área segura (`--ark-safe-area-*`); escreve `left`/`top`/`transform-origin` inline mais `data-ark-side`/`data-ark-align` no painel, põe `right` e `bottom` em `auto` quando você não os escreveu no elemento, e reposiciona em scroll, em resize, quando o tamanho do painel muda e enquanto uma animação move a âncora, até o dispose devolvido rodar. `onAnchorHidden` é chamado quando o elemento âncora sai da janela ou da área com rolagem em que está. `focusableElements(root)` lista os elementos tabuláveis na ordem do DOM (áreas editáveis incluídas; de um grupo de rádios nativos com um marcado, só ele); `isPopoverOpen(host)` verifica `:popover-open`.
 
 Mais quatro mantêm os overlays que você constrói no passo dos da biblioteca. Chame `markPopoversBelow(panel)` logo antes de mostrar um painel, e `hasPopoverAbove(panel)` no `keydown` dele: `true` quer dizer que o Esc é de um popover de light dismiss aberto por cima, que o navegador fecha se você não mexer no evento. Chame `setFocusReturn(panel, returnTo)` a cada vez que um menu ou popover seu abre: um diálogo aberto de dentro dele devolve o foco a `returnTo` quando o botão que o abriu já sumiu. Num painel sem trap, `returnFocus(target)` faz o mesmo caminho ao fechar: foca `target` ou, se ele sumiu com o overlay em que estava, quem abriu esse overlay, e devolve `false` quando ninguém aceitou o foco.
 
@@ -1177,7 +1179,7 @@ nav.addEventListener("ark-collapse", (event) => {
 });
 ```
 
-No celular, a navegação aberta quase não deixa espaço para o conteúdo. Com poucos destinos, mostre-a ali como `variant="tabbar"`, fixa no pé da tela.
+No celular, a navegação aberta quase não deixa espaço para o conteúdo. Com poucos destinos, mostre-a ali como `variant="tabbar"`, fixa no pé da tela: a receita está em [No celular](#no-celular).
 
 **Um menu de conta na navegação** — um `ark-button` com um `ark-avatar` no rodapé do `ark-nav`, e um `ark-menu` que abre para cima a partir dele. O botão tem `aria-label` porque o nome sai da tela com a navegação recolhida, e o `title` vai no avatar, já que no botão o leitor de tela diria o nome duas vezes:
 
@@ -1364,6 +1366,167 @@ tabs.addEventListener("change", (event) => localStorage.setItem("lesson-tab", ev
 ```
 
 Gravar `value` não dispara `change`, então o mesmo tratamento pode manter várias faixas na mesma aba. Um navegador que bloqueia o armazenamento lança um erro no `localStorage`: ponha as chamadas num `try` quando isso importar.
+
+#### No celular
+
+**A página e as bordas da tela** — a tag `viewport` desenha a página na largura do celular; não ponha limite ao zoom nela. O `viewport-fit=cover` é só para o app que ocupa a tela inteira, como um instalado num iPhone: a página passa então por baixo do recorte da câmera e da barra de início, e quatro variáveis dizem aos componentes quanto de cada borda eles tomam. Um diálogo ou uma gaveta mantém fora dali o título, o conteúdo e os botões, e também a barra de abas, os toasts, os menus e as listas; os fundos continuam chegando à borda:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+```
+
+```css
+:root {
+  --ark-safe-area-top: env(safe-area-inset-top);
+  --ark-safe-area-right: env(safe-area-inset-right);
+  --ark-safe-area-bottom: env(safe-area-inset-bottom);
+  --ark-safe-area-left: env(safe-area-inset-left);
+}
+
+body {
+  overflow-wrap: break-word; /* um e-mail longo quebra em vez de alargar a página */
+}
+```
+
+Sem as variáveis, nada muda. O que a sua página põe numa borda também as lê, como na próxima receita.
+
+**Uma barra de abas no pé da tela** — numa tela larga, a casca do app, acima, mantém a coluna dela; numa estreita, um segundo nav, o `tabbar`, toma o lugar. O que o `display: none` esconde também sai da ordem do Tab e do leitor de tela, então só existe um dos dois por vez:
+
+```html
+<div class="shell">
+  <ark-nav label="Principal" collapsible lang="pt">…</ark-nav>
+  <main id="main" tabindex="-1">…</main>
+</div>
+<ark-nav class="tab-bar" variant="tabbar" label="Principal">…</ark-nav>
+```
+
+```css
+.shell {
+  /* no app que ocupa a tela inteira: a coluna fora do recorte, também com o celular deitado */
+  padding: var(--ark-safe-area-top) var(--ark-safe-area-right) 0 var(--ark-safe-area-left);
+}
+
+.shell > ark-nav {
+  top: var(--ark-safe-area-top);
+  height: calc(100dvh - var(--ark-safe-area-top) - var(--ark-safe-area-bottom));
+}
+
+.tab-bar {
+  display: none;
+}
+
+@media (max-width: 47.99rem) {
+  .shell {
+    display: block;
+  }
+
+  .shell > ark-nav {
+    display: none;
+  }
+
+  .tab-bar {
+    display: flex;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 1;
+  }
+
+  #main {
+    padding-bottom: calc(5rem + var(--ark-safe-area-bottom)); /* o fim da página para acima da barra */
+  }
+}
+```
+
+Escreva o `value` da página atual nos dois.
+
+**Filtros numa gaveta de baixo** — uma pergunta ou um formulário longo cabe no celular no `ark-dialog` padrão: o meio rola, e o título e os botões ficam à vista. Os filtros ficam mais perto do polegar numa gaveta que vem de baixo. Com `height: auto` ela tem a altura do conteúdo, e a partir de 85% da tela o meio rola; o `close-on-back` deixa o Voltar do Android fechá-la:
+
+```html
+<ark-button id="open-filters" variant="outline">Filtros</ark-button>
+<ark-drawer id="filters" side="bottom" label="Filtros" close-on-back lang="pt">
+  <ark-radio-group label="Situação" name="status" value="all">
+    <ark-radio value="all">Todos</ark-radio>
+    <ark-radio value="open">Em aberto</ark-radio>
+    <ark-radio value="late">Atrasados</ark-radio>
+  </ark-radio-group>
+  <div slot="footer">
+    <ark-button intent="primary">Ver os pedidos</ark-button>
+  </div>
+</ark-drawer>
+```
+
+```css
+#filters {
+  height: auto;
+  max-height: 85dvh;
+}
+```
+
+```js
+const filters = document.querySelector("#filters");
+document.querySelector("#open-filters").addEventListener("click", () => filters.show());
+```
+
+**Um menu só para todas as linhas** — numa lista longa, um `ark-menu` por linha deixa cada redesenho mais lento. Um só basta: ele vai para o botão que foi tocado, e o `for` dele diz de qual linha é:
+
+```html
+<ark-data-view id="orders" label="Pedidos" no-view-selector lang="pt"></ark-data-view>
+<ark-menu id="order-menu">
+  <ark-menu-item value="edit">Editar</ark-menu-item>
+  <ark-menu-item value="delete" intent="danger">Excluir</ark-menu-item>
+</ark-menu>
+```
+
+```js
+const orders = document.querySelector("#orders");
+const menu = document.querySelector("#order-menu");
+
+function menuButton({ row }) {
+  const button = document.createElement("ark-button");
+  button.id = `order-${row.id}`;
+  button.setAttribute("variant", "ghost");
+  button.setAttribute("aria-label", `Ações do ${row.name}`);
+  button.textContent = "⋯";
+  button.addEventListener("click", () => {
+    if (menu.getAttribute("for") === button.id) return; // o menu já responde a este
+    menu.setAttribute("for", button.id);
+    menu.show();
+  });
+  return button;
+}
+
+orders.columns = [
+  { key: "name", label: "Pedido", cardRole: "title" },
+  { key: "actions", label: "Ações", cardLabel: false, render: menuButton }
+];
+orders.rows = [
+  { id: 1042, name: "Pedido 1042" },
+  { id: 1043, name: "Pedido 1043" }
+];
+menu.addEventListener("ark-select", (event) => {
+  const id = Number(menu.getAttribute("for").replace("order-", ""));
+  runAction(event.detail.value, id); // do seu app
+});
+```
+
+Quando a lista se redesenha, o menu acha o botão novo pelo `id`.
+
+**Alvos para o dedo** — um botão ou um campo tem 36 px de altura no tamanho padrão, que serve ao mouse. Para o dedo, o costume é 44 px: `size="lg"` em botões e campos, `variant="card"` no `ark-checkbox` e no `ark-radio`. Para deixar os atributos como estão, esta regra faz a troca só onde o ponteiro principal é um dedo:
+
+```css
+@media (pointer: coarse) {
+  :root {
+    --ark-size-md: 2.75rem;
+  }
+
+  :is(ark-checkbox, ark-radio, ark-switch):not([aria-label]) {
+    padding-block: 0.75rem; /* o espaço novo também recebe o toque */
+  }
+}
+```
+
+O `:not()` deixa de fora a caixa sem rótulo visível: com ela, toda linha de um `ark-data-view` com seleção cresceria. O slider, os seletores de cor e de forma e os botões dentro de um campo ficam como estão.
 
 #### Formulários e exercícios
 

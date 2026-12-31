@@ -2855,7 +2855,7 @@ export const ReactOverlayEventsAreItsOwn = {
     )([
       createElement(
         ReactArkDialog,
-        { key: "dialog", label: "Editar", ...on("ark-dialog") },
+        { key: "dialog", label: "Editar", closeOnBack: true, ...on("ark-dialog") },
         createElement("span", { key: "child", "data-child": "" }, "Corpo"),
         createElement("button", { key: "trigger", type: "button", id: "react-events-trigger" }, "Opções"),
         createElement(
@@ -2874,10 +2874,14 @@ export const ReactOverlayEventsAreItsOwn = {
           createElement(ReactArkTab, { value: "t1", closable: true }, child("um.ts"))
         )
       ),
-      createElement(ReactArkDrawer, { key: "drawer", label: "Filtros", ...on("ark-drawer") }, child("Corpo")),
+      createElement(
+        ReactArkDrawer,
+        { key: "drawer", label: "Filtros", closeOnBack: true, ...on("ark-drawer") },
+        child("Corpo")
+      ),
       createElement(
         ReactArkCommandPalette,
-        { key: "palette", label: "Comandos", ...on("ark-command-palette") },
+        { key: "palette", label: "Comandos", closeOnBack: true, ...on("ark-command-palette") },
         createElement(ReactArkCommandItem, { value: "a" }, child("Alpha"))
       ),
       createElement("button", { key: "popover-trigger", type: "button", id: "react-events-popover" }, "NAT"),
@@ -2907,7 +2911,7 @@ export const VueOverlayEventsAreItsOwn = {
     const app = createApp({
       render: () =>
         h("div", [
-          h(VueArkDialog, { label: "Editar", ...on("ark-dialog") }, () => [
+          h(VueArkDialog, { label: "Editar", closeOnBack: true, ...on("ark-dialog") }, () => [
             child("Corpo"),
             h("button", { type: "button", id: "vue-events-trigger" }, "Opções"),
             h(VueArkMenu, { for: "vue-events-trigger", "aria-label": "Opções", ...on("ark-menu") }, () => [
@@ -2923,8 +2927,8 @@ export const VueOverlayEventsAreItsOwn = {
               () => [h(VueArkTab, { value: "t1", closable: true }, () => child("um.ts"))]
             )
           ]),
-          h(VueArkDrawer, { label: "Filtros", ...on("ark-drawer") }, () => child("Corpo")),
-          h(VueArkCommandPalette, { label: "Comandos", ...on("ark-command-palette") }, () => [
+          h(VueArkDrawer, { label: "Filtros", closeOnBack: true, ...on("ark-drawer") }, () => child("Corpo")),
+          h(VueArkCommandPalette, { label: "Comandos", closeOnBack: true, ...on("ark-command-palette") }, () => [
             h(VueArkCommandItem, { value: "a" }, () => child("Alpha"))
           ]),
           h("button", { type: "button", id: "vue-events-popover" }, "NAT"),

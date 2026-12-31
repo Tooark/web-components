@@ -389,11 +389,12 @@ export class ArkToaster extends HTMLElementBase {
 
   private getPalette(): ArkToasterPalette {
     // Redefine o que o UA dá a [popover] (inset, margin, border, padding, overflow, cores); o display vem do
-    // components.css, para a pilha vazia ficar oculta mesmo com display do autor. A pilha não passa da tela: o que não
-    // couber rola, com o toast mais novo à vista. É também o contêiner das classes `@max` dos cards.
+    // components.css, para a pilha vazia ficar oculta mesmo com display do autor. A pilha não passa da tela, nem da
+    // área segura do aparelho: o que não couber rola, com o toast mais novo à vista. É também o contêiner das classes
+    // `@max` dos cards.
     return {
       stack:
-        "ark:@container ark:fixed ark:inset-auto ark:m-0 ark:max-h-dvh ark:w-full ark:max-w-sm ark:flex-col ark:gap-3 ark:overflow-x-hidden ark:overflow-y-auto ark:overscroll-contain ark:border-0 ark:bg-transparent ark:p-4 ark:text-inherit ark:pointer-events-none",
+        "ark:@container ark:fixed ark:inset-auto ark:m-0 ark:max-h-[calc(100dvh-var(--ark-safe-area-top,0px)-var(--ark-safe-area-bottom,0px))] ark:w-full ark:max-w-sm ark:flex-col ark:gap-3 ark:overflow-x-hidden ark:overflow-y-auto ark:overscroll-contain ark:border-0 ark:bg-transparent ark:p-4 ark:text-inherit ark:pointer-events-none",
       toastBase:
         "ark:pointer-events-auto ark:rounded-xl ark:border ark:bg-surface/95 ark:p-4 ark:shadow-lg ark:backdrop-blur",
       title: "ark:text-sm ark:font-semibold ark:[overflow-wrap:anywhere] ark:text-fg",
@@ -419,12 +420,17 @@ export class ArkToaster extends HTMLElementBase {
   }
 
   private getPositionClasses(position: ArkToastPosition): string {
-    if (position === "top-left") return "ark:left-0 ark:top-0 ark:items-start";
-    if (position === "top-center") return "ark:left-1/2 ark:top-0 ark:-translate-x-1/2 ark:items-center";
-    if (position === "top-right") return "ark:right-0 ark:top-0 ark:items-end";
-    if (position === "bottom-left") return "ark:bottom-0 ark:left-0 ark:items-start";
-    if (position === "bottom-center") return "ark:bottom-0 ark:left-1/2 ark:-translate-x-1/2 ark:items-center";
-    return "ark:bottom-0 ark:right-0 ark:items-end";
+    // A borda da tela, ou a da área segura do aparelho.
+    const top = "ark:top-(--ark-safe-area-top,0px)";
+    const bottom = "ark:bottom-(--ark-safe-area-bottom,0px)";
+    const left = "ark:left-(--ark-safe-area-left,0px)";
+    const right = "ark:right-(--ark-safe-area-right,0px)";
+    if (position === "top-left") return `${left} ${top} ark:items-start`;
+    if (position === "top-center") return `ark:left-1/2 ${top} ark:-translate-x-1/2 ark:items-center`;
+    if (position === "top-right") return `${right} ${top} ark:items-end`;
+    if (position === "bottom-left") return `${bottom} ${left} ark:items-start`;
+    if (position === "bottom-center") return `${bottom} ark:left-1/2 ark:-translate-x-1/2 ark:items-center`;
+    return `${bottom} ${right} ark:items-end`;
   }
 
   /** Borda, fundo e texto na cor do tipo; vazio sem `rich-colors` ou no tipo padrão. */

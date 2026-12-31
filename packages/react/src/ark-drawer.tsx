@@ -19,6 +19,8 @@ export type ArkDrawerProps = PropsWithChildren<
       noCloseButton?: boolean;
       /** Esc e clique no scrim não fecham (só no overlay). */
       persistent?: boolean;
+      /** O Voltar do Android fecha a gaveta em vez de sair da página (só no overlay). `persistent` vence. */
+      closeOnBack?: boolean;
       /** A página continua rolando com a gaveta aberta em overlay. */
       noScrollLock?: boolean;
       "aria-label"?: string;
@@ -39,6 +41,7 @@ export const ArkDrawer = forwardRef<ArkDrawerElement, ArkDrawerProps>(
       size,
       noCloseButton,
       persistent,
+      closeOnBack,
       noScrollLock,
       localeJson,
       headingLevel,
@@ -62,6 +65,7 @@ export const ArkDrawer = forwardRef<ArkDrawerElement, ArkDrawerProps>(
       size: size === undefined ? undefined : String(size),
       "no-close-button": noCloseButton ? "" : undefined,
       persistent: persistent ? "" : undefined,
+      "close-on-back": closeOnBack ? "" : undefined,
       "no-scroll-lock": noScrollLock ? "" : undefined,
       "locale-json": localeJson,
       "heading-level": headingLevel

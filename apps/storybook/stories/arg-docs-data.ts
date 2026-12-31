@@ -722,6 +722,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     label: "Título próprio e nome acessível; sem ele dê um `aria-label` ao host.",
     "no-close-button": "Sem o botão de fechar do cabeçalho.",
     persistent: "Esc e o clique no fundo não fecham.",
+    "close-on-back": {
+      description: "O Voltar do Android fecha o diálogo em vez de sair da página. `persistent` vence.",
+      type: "boolean",
+      default: "false"
+    },
     "no-scroll-lock": "A página continua rolando com o diálogo aberto."
   },
   "ark-drawer": {
@@ -735,6 +740,12 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     label: "Título do cabeçalho e nome acessível.",
     "no-close-button": "Sem o botão de fechar.",
     persistent: "Esc e o clique no fundo não fecham.",
+    "close-on-back": {
+      description:
+        'O Voltar do Android fecha a gaveta em vez de sair da página, em `mode="overlay"`. `persistent` vence.',
+      type: "boolean",
+      default: "false"
+    },
     "no-scroll-lock": "A página continua rolando com o painel aberto."
   },
   "ark-command-palette": {
@@ -749,6 +760,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     label: 'Nome do painel (`role="dialog"`): vira o `aria-label` e vence o que o app pôs nele.',
     hint: { description: "Mensagem com o campo vazio, no lugar de `noResults`.", type: "string" },
     busy: "Busca em andamento: mostra `searching` e `aria-busy`.",
+    "close-on-back": {
+      description: "O Voltar do Android fecha a paleta em vez de sair da página.",
+      type: "boolean",
+      default: "false"
+    },
     "no-scroll-lock": "A página continua rolando com a paleta aberta."
   },
   "ark-command-item": {
