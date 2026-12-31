@@ -2,6 +2,7 @@ import { type ArkIntent, type ArkLocale, type ArkSize, resolveLocale } from "@to
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
+import { swapTokens } from "./token-list";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeSize } from "./valid-values";
 import { WrittenAttrs } from "./written-attrs";
@@ -99,13 +100,7 @@ export class ArkSpinner extends HTMLElementBase {
 
   private applyOwnClasses(next: string[]): void {
     this.syncingClass = true;
-    for (const cls of this.ownClasses) {
-      if (!next.includes(cls)) this.classList.remove(cls);
-    }
-    for (const cls of next) {
-      if (!this.classList.contains(cls)) this.classList.add(cls);
-    }
-    this.ownClasses = next;
+    this.ownClasses = swapTokens(this.classList, this.ownClasses, next);
     this.syncingClass = false;
   }
 

@@ -4,6 +4,7 @@ import { HTMLElementBase } from "./html-element-base";
 import { clickOnKeys } from "./key-press";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
+import { swapTokens } from "./token-list";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeSize } from "./valid-values";
 
@@ -60,7 +61,7 @@ export class ArkToggle extends HTMLElementBase {
       return;
     }
     // O `tabindex` do app fica; quando ele o tira, volta o do componente.
-    if (!this.isConnected || (name === "tabindex" && this.hasAttribute(name))) return;
+    if (!this.isConnected || this.ownClasses.length === 0 || (name === "tabindex" && this.hasAttribute(name))) return;
     this.updateAppearance();
   }
 
@@ -264,13 +265,7 @@ export class ArkToggle extends HTMLElementBase {
 
   private applyOwnClasses(next: string[]): void {
     this.syncingClass = true;
-    for (const cls of this.ownClasses) {
-      if (!next.includes(cls)) this.classList.remove(cls);
-    }
-    for (const cls of next) {
-      if (!this.classList.contains(cls)) this.classList.add(cls);
-    }
-    this.ownClasses = next;
+    this.ownClasses = swapTokens(this.classList, this.ownClasses, next);
     this.syncingClass = false;
   }
 

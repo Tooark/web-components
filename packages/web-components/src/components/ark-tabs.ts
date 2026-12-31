@@ -6,6 +6,7 @@ import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { syncTabPanels } from "./tab-panels";
 import { applyTestHooks } from "./test-hooks";
+import { swapTokens } from "./token-list";
 import { TrackedChildren } from "./tracked-children";
 import { upgradeProperties } from "./upgrade-properties";
 import { WrittenAttrs } from "./written-attrs";
@@ -105,7 +106,7 @@ export class ArkTabs extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
-    if (this.written.isOwnChange(name) || !this.isConnected) return;
+    if (this.written.isOwnChange(name) || !this.isConnected || this.ownClasses.length === 0) return;
 
     this.updateAppearance();
     if (this.syncingValue || name === "aria-label") return;
@@ -309,13 +310,7 @@ export class ArkTabs extends HTMLElementBase {
 
   private applyOwnClasses(next: string[]): void {
     this.syncingClass = true;
-    for (const cls of this.ownClasses) {
-      if (!next.includes(cls)) this.classList.remove(cls);
-    }
-    for (const cls of next) {
-      if (!this.classList.contains(cls)) this.classList.add(cls);
-    }
-    this.ownClasses = next;
+    this.ownClasses = swapTokens(this.classList, this.ownClasses, next);
     this.syncingClass = false;
   }
 

@@ -76,7 +76,7 @@ Every color is `light-dark(...)`, so theming is pure CSS (`theme="light|dark"` s
 
 1. Subclass `HTMLElementBase` (never `extends HTMLElement`; `pnpm check:ssr` fails on it), with `static readonly tagName` and `static get observedAttributes()`.
 2. Attributes are the source of truth. Every getter named after an observed attribute needs a setter that accepts the string a wrapper would write (JSON for lists, `""` for booleans); boolean setters go through `coerceBooleanAttr`, never `Boolean(value)`.
-3. `connectedCallback` starts with `upgradeProperties(this)`, then `followArkLocale(this)` and `OwnNodes.connect()` where they apply; the DOM is built once and every change goes through one `updateAppearance()` that rewrites `className` from lookup tables.
+3. `connectedCallback` starts with `upgradeProperties(this)`, then `followArkLocale(this)` and `OwnNodes.connect()` where they apply; the DOM is built once and every change goes through one `updateAppearance()` that rewrites `className` from lookup tables. `attributeChangedCallback` returns until the element has drawn itself (its inner node, or `this.ownClasses.length === 0` on a host without one): a tag already in the page is connected before `connectedCallback` runs.
 4. Never write an observed attribute, or `disabled`, `hidden`, `tabIndex`, `aria-*`, without checking it changed: `attributeChangedCallback` and `MutationObserver`s fire even for the same value.
 5. Light DOM: never move or wrap user children. Host classes go through `ownClasses` + `applyOwnClasses()` so a framework rewriting `class` keeps them.
 6. `applyTestHooks(host, "<component>", el, "<part>")` on every internal element; the README hooks table lists the parts.

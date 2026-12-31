@@ -43,6 +43,7 @@ import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { timerDelay } from "./timer-delay";
+import { swapTokens } from "./token-list";
 import { upgradeProperties } from "./upgrade-properties";
 
 /** Ícones do chrome próprio: lupa da busca, visualizações, alça de reordenar e setas de ordenação. */
@@ -2160,13 +2161,7 @@ export class ArkDataView extends HTMLElementBase {
 
   private applyOwnClasses(next: string[]): void {
     this.syncingClass = true;
-    for (const cls of this.ownClasses) {
-      if (!next.includes(cls)) this.classList.remove(cls);
-    }
-    for (const cls of next) {
-      if (!this.classList.contains(cls)) this.classList.add(cls);
-    }
-    this.ownClasses = next;
+    this.ownClasses = swapTokens(this.classList, this.ownClasses, next);
     this.syncingClass = false;
   }
 

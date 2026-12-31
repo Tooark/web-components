@@ -3,6 +3,7 @@ import { HTMLElementBase } from "./html-element-base";
 import { OwnStyle } from "./own-style";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
+import { swapTokens } from "./token-list";
 import { upgradeProperties } from "./upgrade-properties";
 import { WrittenAttrs } from "./written-attrs";
 
@@ -119,13 +120,7 @@ export class ArkMark extends HTMLElementBase {
 
   private applyOwnClasses(next: string[]): void {
     this.syncingClass = true;
-    for (const cls of this.ownClasses) {
-      if (!next.includes(cls)) this.classList.remove(cls);
-    }
-    for (const cls of next) {
-      if (!this.classList.contains(cls)) this.classList.add(cls);
-    }
-    this.ownClasses = next;
+    this.ownClasses = swapTokens(this.classList, this.ownClasses, next);
     this.syncingClass = false;
   }
 

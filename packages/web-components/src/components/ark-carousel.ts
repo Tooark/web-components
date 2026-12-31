@@ -5,6 +5,7 @@ import { OwnNodes } from "./own-nodes";
 import { onReducedMotion } from "./reduced-motion";
 import { applyTestHooks } from "./test-hooks";
 import { timerDelay } from "./timer-delay";
+import { swapTokens } from "./token-list";
 import { upgradeProperties } from "./upgrade-properties";
 
 type ArkCarouselPalette = {
@@ -184,7 +185,7 @@ export class ArkCarousel extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
-    if (!this.isConnected) return;
+    if (!this.isConnected || this.ownClasses.length === 0) return;
 
     // Antes da comparação: regravar o mesmo start-index volta ao slide pedido.
     if (name === "start-index") {
@@ -629,13 +630,7 @@ export class ArkCarousel extends HTMLElementBase {
 
   private applyOwnClasses(next: string[]): void {
     this.syncingClass = true;
-    for (const cls of this.ownClasses) {
-      if (!next.includes(cls)) this.classList.remove(cls);
-    }
-    for (const cls of next) {
-      if (!this.classList.contains(cls)) this.classList.add(cls);
-    }
-    this.ownClasses = next;
+    this.ownClasses = swapTokens(this.classList, this.ownClasses, next);
     this.syncingClass = false;
   }
 

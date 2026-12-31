@@ -4,6 +4,8 @@ import { ArkDiagram } from "@tooark/diagram";
 import * as components from "@tooark/web-components";
 import { ArkWysiwygEditor, ArkWysiwygViewer } from "@tooark/wysiwyg";
 import { expect, userEvent } from "storybook/test";
+import { openFreshPage } from "./fresh-page";
+import type { ElementsPage } from "./fresh-page-elements";
 
 // React 19 e Vue gravam uma prop como propriedade quando o elemento já registrado a expõe (`key in el`) e só caem no
 // atributo quando ela não existe. Os wrappers passam a string que iriam pôr no atributo (JSON para listas, "" para
@@ -139,6 +141,50 @@ export const InlineStyleStays = {
       el.remove();
     }
     await expect(lost).toEqual([]);
+  }
+};
+
+// Um visual que nenhum componente tem por padrão.
+const LOOK = { size: "lg", variant: "outline", intent: "danger", orientation: "vertical", loading: "" };
+
+// O `class` do host é dividido com o app, e cada gravação avisa o próprio elemento e quem observa a página: ao se
+// desenhar, um componente tira numa gravação as classes que sobram e põe noutra as que faltam (token-list.ts). Do
+// visual anterior não fica nenhuma, e as do app não saem, nem quando ele reescreve o `class` inteiro.
+export const HostClassesChangeAtOnce = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const host = canvasElement.firstElementChild as HTMLElement;
+    const problems: string[] = [];
+    const classes = (el: Element): string => [...el.classList].sort().join(" ");
+    const wear = (el: Element): void => {
+      for (const [name, value] of Object.entries(LOOK)) el.setAttribute(name, value);
+    };
+    for (const tag of TAGS) {
+      const el = document.createElement(tag);
+      el.className = "do-app";
+      const observer = new MutationObserver(() => {});
+      observer.observe(el, { attributeFilter: ["class"] });
+      host.append(el);
+      const mounting = observer.takeRecords().length;
+      if (mounting > 2) problems.push(`${tag}: ${mounting} gravações ao montar`);
+      wear(el);
+      const changing = observer.takeRecords().length;
+      const limit = 2 * Object.keys(LOOK).length;
+      if (changing > limit) problems.push(`${tag}: ${changing} gravações em ${limit / 2} trocas`);
+
+      const fresh = document.createElement(tag);
+      fresh.className = "do-app";
+      wear(fresh);
+      host.append(fresh);
+      if (classes(el) !== classes(fresh)) problems.push(`${tag}: ${classes(el)} em vez de ${classes(fresh)}`);
+      el.className = fresh.className = "outra";
+      if (classes(el) !== classes(fresh) || !el.classList.contains("outra") || el.classList.contains("do-app")) {
+        problems.push(`${tag}: ${classes(el)} depois de o app reescrever o class`);
+      }
+      el.remove();
+      fresh.remove();
+    }
+    await expect(problems).toEqual([]);
   }
 };
 
@@ -385,6 +431,62 @@ export const EveryPropertySetBeforeRegistration = {
       registered.remove();
     }
     await expect(problems).toEqual([]);
+  }
+};
+
+// Pela variável, e não direto no `new URL`: escrito ali, o build do Storybook publicaria o .ts como um arquivo solto.
+const ELEMENTS_PAGE = "./fresh-page-elements.ts";
+
+// Numa tag que já estava na página, o navegador entrega os atributos um a um antes do connectedCallback. Quem se
+// desenha a cada um deles gasta à toa (um botão com quatro atributos se desenhava cinco vezes) e pode emitir um evento
+// que o mesmo elemento criado por script não emite, como o carrossel com `start-index`.
+export const UpgradeDrawsAsOftenAsCreation = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const page = await openFreshPage<ElementsPage>(canvasElement, new URL(ELEMENTS_PAGE, import.meta.url));
+    const { body } = page.document;
+    const draws = new Map<HTMLElement, number>();
+    const events: string[] = [];
+    for (const type of ["change", "ark-change", "ark-slide-change"]) {
+      body.addEventListener(type, ({ target }) => events.push(`${(target as Element).localName} ${type}`));
+    }
+    // Aberto, um painel cobriria os outros. O `disabled` de um controle de formulário o navegador avisa outra vez, à
+    // parte (`formDisabledCallback`), num momento que muda de um caso para o outro.
+    const skipped = ["class", "open", "disabled"];
+    const mount = (): HTMLElement[] =>
+      TAGS.map((tag) => {
+        const { observedAttributes = [] } = customElements.get(tag) as { observedAttributes?: string[] };
+        const el = page.document.createElement(tag);
+        for (const attr of observedAttributes)
+          if (!skipped.includes(attr)) el.setAttribute(attr, SAMPLES[attr] ?? FALLBACK);
+        body.append(el);
+        return el;
+      });
+    /** Quantas vezes cada um se desenhou até aqui, e os eventos que saíram. */
+    const collect = (elements: HTMLElement[]): string[] => {
+      const seen = [...elements.map((el) => `${el.localName}: ${draws.get(el) ?? 0}`), ...events.splice(0)];
+      for (const el of elements) el.remove();
+      return seen;
+    };
+
+    const inPage = mount();
+    const { customElements: registry } = page;
+    const define = registry.define.bind(registry);
+    registry.define = (name, ctor, options) => {
+      for (const method of ["updateAppearance", "build"]) {
+        const draw = ctor.prototype[method];
+        if (!draw) continue;
+        ctor.prototype[method] = function (this: HTMLElement, ...args: unknown[]) {
+          draws.set(this, (draws.get(this) ?? 0) + 1);
+          return draw.apply(this, args);
+        };
+      }
+      define(name, ctor, options);
+    };
+    page.registerTooarkComponents();
+    const upgraded = collect(inPage);
+    await expect(upgraded).toContain("ark-badge: 1");
+    await expect(upgraded).toEqual(collect(mount()));
   }
 };
 
