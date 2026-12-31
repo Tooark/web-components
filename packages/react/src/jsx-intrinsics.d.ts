@@ -229,6 +229,7 @@ interface ArkIntrinsicElements {
     pressed?: boolean;
     disabled?: boolean;
     intent?: ArkIntent;
+    indicator?: boolean;
     theme?: ArkTheme;
     size?: ArkSize;
     value?: string;
@@ -242,6 +243,7 @@ interface ArkIntrinsicElements {
     orientation?: ArkOrientation;
     disabled?: boolean;
     intent?: ArkIntent;
+    indicator?: boolean;
     theme?: ArkTheme;
     size?: ArkSize;
   };
@@ -638,6 +640,7 @@ interface ArkIntrinsicElements {
     label?: string;
     disabled?: boolean;
     size?: ArkSize;
+    indicator?: boolean;
     theme?: ArkTheme;
     lang?: ArkLang;
     "locale-json"?: string;

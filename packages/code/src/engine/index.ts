@@ -250,7 +250,7 @@ function chromeTheme(side: ArkThemeSelected): Extension {
         colorScheme: side,
         backgroundColor: v("surface", f.surface),
         color: v("fg", f.fg),
-        border: `1px solid ${v("border", f.border)}`,
+        border: `1px solid ${v("control-border", v("border", f.border))}`,
         borderRadius: "0.5rem",
         fontSize: "var(--ark-code-font-size, 0.875rem)",
         minHeight: "var(--ark-code-min-height, 8rem)",

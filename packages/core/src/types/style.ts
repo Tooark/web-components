@@ -300,6 +300,8 @@ export type ArkShapePickerStyleOptions = {
   color?: string;
   /** Tamanho das opções na escala de espaçamento. Padrão: "md". */
   size?: ArkSize;
+  /** Contorna a forma escolhida, para a seleção não depender só da cor do fundo. Padrão: false. */
+  indicator?: boolean;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
   theme?: ArkTheme;
   /** Idioma dos nomes das formas (rótulos acessíveis). Padrão: o de `setArkLocale()`, senão "en". */
@@ -718,6 +720,8 @@ export type ArkToggleStyleOptions = {
   variant?: ArkToggleVariant;
   /** Intenção semântica de cor. Padrão: "primary". */
   intent?: ArkIntent;
+  /** Contorna o pressionado, para o estado não depender só da cor do fundo. Padrão: false, ou o do grupo. */
+  indicator?: boolean;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
   theme?: ArkTheme;
   /** Altura do controle via token --ark-size-*. Padrão: "md". */
@@ -783,6 +787,8 @@ export type ArkToggleGroupStyleOptions = {
   variant?: ArkToggleVariant;
   /** Intenção semântica de cor, propagada aos itens; só dá cor com `variant="chip"`. Padrão: "primary". */
   intent?: ArkIntent;
+  /** Contorna o item pressionado, para o estado não depender só da cor do fundo; gravado nos itens. Padrão: false. */
+  indicator?: boolean;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
   theme?: ArkTheme;
   /** Altura dos itens via token --ark-size-*, propagada a eles. Padrão: "md". */

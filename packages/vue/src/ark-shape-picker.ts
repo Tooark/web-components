@@ -23,6 +23,8 @@ export const ArkShapePicker = defineComponent({
     label: { type: String, default: undefined },
     disabled: { type: Boolean, default: false },
     size: { type: String as PropType<ArkSize>, default: "md" },
+    /** Contorna a forma escolhida, para a seleção não depender só da cor do fundo. */
+    indicator: { type: Boolean, default: false },
     theme: { type: String as PropType<ArkTheme>, default: "auto" },
     lang: { type: String as PropType<ArkLang>, default: undefined },
     localeJson: { type: String, default: undefined }
@@ -46,6 +48,7 @@ export const ArkShapePicker = defineComponent({
         label: props.label,
         disabled: props.disabled ? "" : undefined,
         size: props.size,
+        indicator: props.indicator ? "" : undefined,
         theme: props.theme,
         lang: props.lang,
         "locale-json": props.localeJson,

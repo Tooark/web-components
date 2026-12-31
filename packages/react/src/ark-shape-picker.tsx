@@ -24,7 +24,7 @@ export type ArkShapePickerProps = ArkDomProps<
 
 export const ArkShapePicker = forwardRef<ArkShapePickerElement, ArkShapePickerProps>(
   function ArkShapePicker(props, forwardedRef): React.JSX.Element {
-    const { className, disabled, shapes, localeJson, onChange, ...rest } = props;
+    const { className, disabled, indicator, shapes, localeJson, onChange, ...rest } = props;
     const [ref, setRef] = useForwardedRef<ArkShapePickerElement>(forwardedRef);
 
     // Pela propriedade (o React 18 gravaria um atributo que o elemento não lê); sem a prop, o padrão volta ao do primeiro
@@ -53,6 +53,7 @@ export const ArkShapePicker = forwardRef<ArkShapePickerElement, ArkShapePickerPr
       defaultValue: undefined,
       class: className,
       disabled: disabled ? "" : undefined,
+      indicator: indicator ? "" : undefined,
       shapes: Array.isArray(shapes) ? (shapes.length > 0 ? shapes.join(",") : undefined) : shapes,
       "locale-json": localeJson
     };

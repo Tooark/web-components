@@ -338,7 +338,7 @@ export class ArkSelect extends HTMLElementBase {
       "ark:w-full ark:min-w-0 ark:appearance-none ark:cursor-pointer ark:bg-none ark:border ark:transition ark:focus:outline-none ark:focus:ring-2 ark:disabled:cursor-not-allowed ark:disabled:opacity-50",
       rounded,
       size.field,
-      "ark:border-border-strong ark:bg-surface",
+      "ark:border-control-border ark:bg-surface",
       showingPlaceholder ? "ark:text-fg-placeholder" : "ark:text-fg",
       error ? "ark:border-danger" : "",
       focusRing

@@ -858,7 +858,12 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     shapes: { description: "Formas oferecidas, separadas por vírgula, nessa ordem.", type: "string" },
     color: "Cor CSS em que as formas são desenhadas.",
     label: "Nome do grupo de rádios: vira o `aria-label` e vence o que o app pôs nele.",
-    size: { description: "Tamanho das opções.", type: SIZES, default: "md" }
+    size: { description: "Tamanho das opções.", type: SIZES, default: "md" },
+    indicator: {
+      description: "Contorna a forma escolhida, para a seleção não depender só da cor do fundo.",
+      type: "boolean",
+      default: "false"
+    }
   },
   "ark-toggle": {
     pressed: "Pressionado (`aria-pressed`).",
@@ -866,6 +871,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       description: "`chip`: uma pílula que ganha a cor do `intent` quando pressionada.",
       type: "default | chip",
       default: "default"
+    },
+    indicator: {
+      description: "Contorna o pressionado, para o estado não depender só da cor do fundo.",
+      type: "boolean",
+      default: "false"
     },
     value: { description: "Publicado em `change` e usado pelo `ark-toggle-group`.", type: "string" }
   },
@@ -886,6 +896,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       description: 'Cor dos itens pressionados com `variant="chip"`; na faixa de segmentos não muda nada.',
       type: INTENTS,
       default: "primary"
+    },
+    indicator: {
+      description: "Contorna o item pressionado, para o estado não depender só da cor do fundo; gravado nos itens.",
+      type: "boolean",
+      default: "false"
     }
   },
   "ark-button-group": {

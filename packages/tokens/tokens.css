@@ -37,6 +37,8 @@
  *   surface / surface-muted / surface-strong / surface-raised
  *   fg / fg-soft / fg-muted / fg-faint / fg-placeholder
  *   border / border-strong / muted (controles apagados) / ring (foco padrão)
+ *   control-border    contorno dos campos, das caixas e dos toggles, e o trilho do switch desligado; sem valor aqui:
+ *                     enquanto o app não o define, valem border-strong e muted (ver depois do @theme)
  */
 @theme static {
   /* ---------- primary (amber, cor do Tooark) ---------- */
@@ -149,6 +151,28 @@
    * próprio, o texto herda a altura de linha do contexto.
    */
   --text-2xs: 0.6875rem;
+}
+
+/*
+ * Contorno em repouso dos controles, a utility `border-control-border`. O token fica sem valor de propósito: assim o
+ * contorno segue o `border-strong`, e o trilho do switch desligado o `muted`, como sempre, também onde o app os troca só
+ * numa parte da página (um padrão escrito no :root já teria sido calculado lá, com as cores do :root). Definido pelo
+ * app, no :root ou num trecho, ele vale para todos os controles dali. `reference`: nenhuma variável sai no CSS.
+ */
+@theme inline reference {
+  --color-control-border: var(--ark-color-control-border, --theme(--color-border-strong));
+}
+
+/*
+ * Mais contraste (a preferência do sistema): o contorno dos controles passa a ter 3:1 contra `surface` e
+ * `surface-muted` nos dois temas (WCAG 1.4.11). O README mostra como usar o mesmo valor sempre.
+ */
+@layer theme {
+  @media (prefers-contrast: more) {
+    :root {
+      --ark-color-control-border: light-dark(oklch(65.5% 0.043 257), oklch(55% 0.043 257));
+    }
+  }
 }
 
 /*

@@ -1,4 +1,4 @@
-import type { ArkOrientation, ArkToggleVariant } from "@tooark/core";
+import { type ArkOrientation, type ArkToggleVariant, coerceBooleanAttr } from "@tooark/core";
 import type { ArkElementClass } from "../register-elements";
 import { ArkToggle } from "./ark-toggle";
 import { FormValue } from "./form-value";
@@ -10,7 +10,7 @@ import { TrackedChildren } from "./tracked-children";
 import { upgradeProperties } from "./upgrade-properties";
 
 /** Atributos do grupo propagados a cada item; `variant` e `disabled` descem à parte. */
-const PROPAGATED_ATTRS = ["size", "intent", "theme"];
+const PROPAGATED_ATTRS = ["size", "intent", "indicator", "theme"];
 
 /**
  * Segmented control de ark-toggle. O PRÓPRIO host é o container
@@ -52,6 +52,7 @@ export class ArkToggleGroup extends HTMLElementBase {
       "variant",
       "size",
       "intent",
+      "indicator",
       "theme",
       "class",
       "testid"
@@ -217,7 +218,7 @@ export class ArkToggleGroup extends HTMLElementBase {
 
   private readonly tracked = new TrackedChildren(this, PROPAGATED_ATTRS);
 
-  /** Propaga size/intent/theme, a variante `chip` (os itens se desenham) e o `disabled` do grupo para os itens. */
+  /** Propaga size/intent/indicator/theme, a variante `chip` (os itens se desenham) e o `disabled` do grupo aos itens. */
   private syncToggles(): void {
     const variant = this.variant === "chip" ? "chip" : null;
     const disabled = this.hasAttribute("disabled") ? "" : null;
@@ -254,6 +255,15 @@ export class ArkToggleGroup extends HTMLElementBase {
   set variant(value: ArkToggleVariant | null | undefined) {
     if (value === null || value === undefined || value === ("" as ArkToggleVariant)) this.removeAttribute("variant");
     else this.setAttribute("variant", String(value));
+  }
+
+  /** Contorna o item pressionado, para o estado não depender só da cor do fundo. Padrão: desligado. */
+  get indicator(): boolean {
+    return this.hasAttribute("indicator");
+  }
+
+  set indicator(value: boolean | string | null | undefined) {
+    this.toggleAttribute("indicator", coerceBooleanAttr(value));
   }
 
   private applyOwnClasses(next: string[]): void {

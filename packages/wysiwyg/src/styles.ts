@@ -106,7 +106,7 @@ ark-wysiwyg-viewer:where(:not([hidden]), [hidden="until-found"]) {
   appearance: auto;
   height: 32px;
   padding: 0 8px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--ark-color-control-border, #cbd5e1);
   border-radius: 6px;
   background: #ffffff;
   color: inherit;
@@ -117,7 +117,7 @@ ark-wysiwyg-viewer:where(:not([hidden]), [hidden="until-found"]) {
 .ark-wysiwyg__select:focus-visible { outline: 2px solid #6366f1; outline-offset: 1px; }
 .ark-wysiwyg__select:disabled { opacity: 0.45; cursor: not-allowed; }
 .ark-wysiwyg[data-ark-theme="dark"] .ark-wysiwyg__select {
-  border-color: #475569;
+  border-color: var(--ark-color-control-border, #475569);
   background: #0f172a;
 }
 
@@ -176,7 +176,7 @@ ark-wysiwyg-viewer:where(:not([hidden]), [hidden="until-found"]) {
   max-width: 100%;
   height: 32px;
   padding: 0 8px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--ark-color-control-border, #cbd5e1);
   border-radius: 6px;
   background: #ffffff;
   color: inherit;
@@ -186,7 +186,7 @@ ark-wysiwyg-viewer:where(:not([hidden]), [hidden="until-found"]) {
 .ark-wysiwyg__input:focus-visible { outline: 2px solid #6366f1; outline-offset: 1px; }
 .ark-wysiwyg__input[aria-invalid="true"] { border-color: #dc2626; }
 .ark-wysiwyg[data-ark-theme="dark"] .ark-wysiwyg__input {
-  border-color: #475569;
+  border-color: var(--ark-color-control-border, #475569);
   background: #0f172a;
 }
 .ark-wysiwyg[data-ark-theme="dark"] .ark-wysiwyg__input[aria-invalid="true"] { border-color: #f87171; }
@@ -199,12 +199,12 @@ ark-wysiwyg-viewer:where(:not([hidden]), [hidden="until-found"]) {
 
 /* ---------- Conteudo ---------- */
 .ark-wysiwyg__content {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--ark-color-control-border, #e2e8f0);
   border-radius: 8px;
   background: #ffffff;
 }
 .ark-wysiwyg[data-ark-theme="dark"] .ark-wysiwyg__content {
-  border-color: #334155;
+  border-color: var(--ark-color-control-border, #334155);
   background: #0f172a;
 }
 /* O anel do campo. O viewer nao e um campo: nele o foco e de um link do texto, que ja tem o seu. */

@@ -424,9 +424,13 @@ export class ArkSwitch extends HTMLElementBase {
     const icons = this.hasAttribute("icons");
     const color = this.getAttribute("color")?.trim();
 
-    const offTrack = "ark:bg-muted";
-    // fg-soft sobre o trilho desligado: fg-muted dava 3,2:1 num texto de 9 px (WCAG 1.4.3 pede 4,5:1).
-    const labelOffColor = "ark:text-fg-soft";
+    // O contorno dos controles, quando o app (ou a preferência por mais contraste) o define; sem ele, `muted`.
+    const offTrack = "ark:bg-(--ark-color-control-border,var(--ark-color-muted))";
+    // fg-soft sobre o trilho desligado: fg-muted dava 3,2:1 num texto de 9 px (WCAG 1.4.3 pede 4,5:1). Sobre o contorno
+    // dos controles o fg-soft também não chega lá, e o rótulo vai ao extremo do lado: a mistura com 0% dessa cor só é
+    // válida quando ela existe; sem ela a variável não vale nada, e fica o fg-soft.
+    const labelOffColor =
+      "ark:[--ark-switch-off-fg:color-mix(in_srgb,var(--ark-color-control-border)_0%,light-dark(var(--ark-color-fg),#fff))] ark:text-(color:--ark-switch-off-fg,var(--ark-color-fg-soft))";
     // Rótulo antes do trilho (`label-position="start"`, a linha de uma tela de configurações); o padrão é depois.
     const start = (this.getAttribute("label-position") || "").toLowerCase() === "start";
     const content = labelContent(this, [this.trackEl, this.inputEl, this.helperEl]);

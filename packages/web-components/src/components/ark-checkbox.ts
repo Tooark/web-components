@@ -503,7 +503,7 @@ export class ArkCheckbox extends HTMLElementBase {
       sizing.box,
       checked || indeterminate
         ? palette.on
-        : "ark:border-border-strong ark:bg-surface ark:text-transparent ark:hover:bg-surface-muted",
+        : "ark:border-control-border ark:bg-surface ark:text-transparent ark:hover:bg-surface-muted",
       phrase?.box
     ]
       .filter(Boolean)

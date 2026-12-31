@@ -18,7 +18,7 @@ export type ArkToggleProps = PropsWithChildren<
 
 export const ArkToggle = forwardRef<ArkToggleElement, ArkToggleProps>(
   function ArkToggle(props, forwardedRef): React.JSX.Element {
-    const { children, className, pressed, disabled, onChange, ...rest } = props;
+    const { children, className, pressed, disabled, indicator, onChange, ...rest } = props;
 
     useEffect(() => {
       ensureTooarkElementsRegistered(ArkToggleElement);
@@ -43,7 +43,8 @@ export const ArkToggle = forwardRef<ArkToggleElement, ArkToggleProps>(
       ref: setRef,
       class: className,
       pressed: pressed ? "" : undefined,
-      disabled: disabled ? "" : undefined
+      disabled: disabled ? "" : undefined,
+      indicator: indicator ? "" : undefined
     };
 
     return useArkHost("ark-toggle", attrs, children);
@@ -93,6 +94,7 @@ export const ArkToggleGroup = forwardRef<ArkToggleGroupElement, ArkToggleGroupPr
       ...domAttrs(rest),
       ref: setRef,
       defaultValue: undefined,
+      indicator: props.indicator ? "" : undefined,
       class: className,
       multiple: multiple ? "" : undefined,
       disabled: disabled ? "" : undefined

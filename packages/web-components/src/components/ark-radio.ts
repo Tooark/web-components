@@ -589,7 +589,7 @@ export class ArkRadio extends HTMLElementBase {
       "ark:col-start-1 ark:row-start-1 ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:items-center ark:justify-center ark:rounded-full ark:border ark:outline-none ark:transition-colors ark:duration-(--ark-duration-quick) ark:ease-(--ark-ease-out) ark:focus-visible:ring-2 ark:focus-visible:ring-offset-2 ark:ring-offset-surface ark:disabled:cursor-not-allowed",
       palette.ring,
       sizing.box,
-      checked ? palette.on : "ark:border-border-strong ark:bg-surface ark:text-transparent ark:hover:bg-surface-muted",
+      checked ? palette.on : "ark:border-control-border ark:bg-surface ark:text-transparent ark:hover:bg-surface-muted",
       phrase?.box
     ]
       .filter(Boolean)

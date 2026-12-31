@@ -19,6 +19,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.label]="label"
     [attr.disabled]="disabled ? '' : null"
     [attr.size]="size"
+    [attr.indicator]="indicator ? '' : null"
     [attr.theme]="theme"
     [attr.lang]="lang"
     [attr.locale-json]="localeJson"
@@ -54,6 +55,8 @@ export class ArkShapePickerComponent {
   @Input() label: string | undefined;
   @Input() disabled = false;
   @Input() size: ArkSize = "md";
+  /** Contorna a forma escolhida, para a seleção não depender só da cor do fundo. */
+  @Input() indicator = false;
   @Input() theme: ArkTheme = "auto";
   @Input() lang: ArkLang | undefined;
   @Input() localeJson: string | undefined;

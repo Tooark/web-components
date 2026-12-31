@@ -107,8 +107,9 @@ export const SyntaxAgainstSurfaces = {
 
 // --- Cores de reserva ---
 
-// Realces com reserva própria: sem os tokens, a busca e o item escolhido das sugestões usam outro par.
-const OWN_FALLBACK = /^--ark-color-(?:warning-soft|warning-border|primary-soft|primary-soft-fg)$/;
+// Reserva própria: sem os tokens, a busca e o item escolhido das sugestões usam outro par, e o contorno do editor, cujo
+// token só tem valor com a preferência por mais contraste, é o `border`.
+const OWN_FALLBACK = /^--ark-color-(?:warning-soft|warning-border|primary-soft|primary-soft-fg|control-border)$/;
 
 /** Pares [token, reserva] de cada `var(--ark-color-x, reserva)` de um CSS; a reserva pode ter parênteses dentro. */
 function fallbackPairs(css: string): Array<[token: string, fallback: string]> {

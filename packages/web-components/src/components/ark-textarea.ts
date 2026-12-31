@@ -268,7 +268,7 @@ export class ArkTextarea extends HTMLElementBase {
       resize,
       autosize && !this.autosizeByJs ? "ark:field-sizing-content" : "",
       this.hasAttribute("monospace") ? "ark:font-mono" : "",
-      "ark:border-border-strong ark:bg-surface ark:text-fg ark:placeholder:text-fg-placeholder",
+      "ark:border-control-border ark:bg-surface ark:text-fg ark:placeholder:text-fg-placeholder",
       error ? "ark:border-danger" : "",
       focusRing
     ]

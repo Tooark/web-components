@@ -14,13 +14,21 @@ type ArkTogglePalette = {
 };
 
 /** Chip em repouso: superfície com borda, igual em todo intent (a cor só entra quando pressionado). */
-const CHIP_BASE = "ark:border-border-strong ark:bg-surface ark:text-fg-soft ark:hover:bg-surface-muted";
+const CHIP_BASE = "ark:border-control-border ark:bg-surface ark:text-fg-soft ark:hover:bg-surface-muted";
+
+/**
+ * O pressionado com `indicator`: contorno de 2 px na cor do texto, a borda mais um fio por dentro, que não muda o tamanho
+ * nem empurra o vizinho. Não é a cor do `-ring`, que é a do foco. O `aria-pressed:` o faz vencer a borda da paleta, seja
+ * qual for a ordem das classes no CSS.
+ */
+const INDICATOR = "ark:aria-pressed:border-current ark:aria-pressed:inset-ring-1 ark:aria-pressed:inset-ring-current";
 
 /**
  * Botão de estado pressionado (`aria-pressed`). O PRÓPRIO host é o controle
  * (classes, role, foco, teclado): os filhos do usuário ficam onde estão.
  * Dentro de um ark-toggle-group vira item de segmented control. `variant="chip"` (no toggle, ou no grupo, que o grava
- * nos itens) desenha uma pílula que ganha a cor do `intent` quando pressionada: o chip de filtro.
+ * nos itens) desenha uma pílula que ganha a cor do `intent` quando pressionada: o chip de filtro. `indicator` contorna o
+ * pressionado, para o estado não depender só do fundo.
  */
 export class ArkToggle extends HTMLElementBase {
   static readonly tagName = "ark-toggle";
@@ -33,7 +41,19 @@ export class ArkToggle extends HTMLElementBase {
   static readonly formAssociated = true;
 
   static get observedAttributes(): string[] {
-    return ["pressed", "disabled", "variant", "size", "intent", "theme", "value", "class", "testid", "tabindex"];
+    return [
+      "pressed",
+      "disabled",
+      "variant",
+      "size",
+      "intent",
+      "indicator",
+      "theme",
+      "value",
+      "class",
+      "testid",
+      "tabindex"
+    ];
   }
 
   constructor() {
@@ -102,6 +122,15 @@ export class ArkToggle extends HTMLElementBase {
   set variant(value: ArkToggleVariant | null | undefined) {
     if (value === null || value === undefined || value === ("" as ArkToggleVariant)) this.removeAttribute("variant");
     else this.setAttribute("variant", String(value));
+  }
+
+  /** Contorna o pressionado, para o estado não depender só da cor do fundo. Padrão: desligado, ou o do grupo. */
+  get indicator(): boolean {
+    return this.hasAttribute("indicator");
+  }
+
+  set indicator(value: boolean | string | null | undefined) {
+    this.toggleAttribute("indicator", coerceBooleanAttr(value));
   }
 
   toggle(): void {
@@ -199,17 +228,17 @@ export class ArkToggle extends HTMLElementBase {
       };
     }
 
-    const base = "ark:border-border-strong ark:bg-transparent ark:text-fg-soft ark:hover:bg-surface-muted";
+    const base = "ark:border-control-border ark:bg-transparent ark:text-fg-soft ark:hover:bg-surface-muted";
     const palettes: Record<ArkIntent, ArkTogglePalette> = {
       primary: {
         focusRing: "ark:ring-primary-ring",
         base,
-        pressed: "ark:border-border-strong ark:bg-surface-strong ark:text-fg"
+        pressed: "ark:border-control-border ark:bg-surface-strong ark:text-fg"
       },
       secondary: {
         focusRing: "ark:ring-secondary-ring",
         base,
-        pressed: "ark:border-border-strong ark:bg-surface-muted ark:text-fg-soft"
+        pressed: "ark:border-control-border ark:bg-surface-muted ark:text-fg-soft"
       },
       success: {
         focusRing: "ark:ring-success-ring",
@@ -259,7 +288,11 @@ export class ArkToggle extends HTMLElementBase {
     };
 
     const state = this.pressed ? `${palette.pressed} ark:forced-selected` : palette.base;
-    return [base, palette.focusRing, state, sizes[normalizeSize(size)]].join(" ").split(/\s+/).filter(Boolean);
+    const indicator = this.indicator ? INDICATOR : "";
+    return [base, palette.focusRing, state, indicator, sizes[normalizeSize(size)]]
+      .join(" ")
+      .split(/\s+/)
+      .filter(Boolean);
   }
 
   private applyOwnClasses(next: string[]): void {

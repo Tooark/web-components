@@ -377,7 +377,7 @@ export class ArkTreeItem extends HTMLElementBase {
       this.checkEl,
       `ark:inline-flex ark:shrink-0 ark:items-center ark:justify-center ark:rounded-sm ark:border ${size.check} ${
         checked === "false"
-          ? "ark:border-border-strong ark:bg-surface"
+          ? "ark:border-control-border ark:bg-surface"
           : "ark:border-primary ark:bg-primary ark:text-primary-fg"
       }`
     );
