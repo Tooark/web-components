@@ -458,6 +458,67 @@ export const ServerMode = {
   }
 };
 
+// Desenhar a lista é o que mais pesa em cada tecla: ela sai uma vez só, também na tecla que abre o painel, e uma seta
+// mexe em dois itens, o que deixa de ser o ativo e o que passa a ser.
+export const DrawsOncePerKey = {
+  // Cena de teste: fica fora da Docs, continua na suíte e na sidebar.
+  tags: ["!autodocs"],
+  render: () => {
+    const el = createCombobox({ label: "Turma", lang: "pt" });
+    el.options = Array.from({ length: 60 }, (_, i) => ({ value: String(i + 1), label: `Turma ${i + 1}` }));
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-combobox") as ComboboxEl;
+    const list = part(el, "listbox");
+    const records: MutationRecord[] = [];
+    const observer = new MutationObserver((batch) => records.push(...batch));
+    observer.observe(list, { subtree: true, childList: true, attributes: true });
+    const active = (): string[] =>
+      within(list)
+        .queryAllByRole("option", { selected: true })
+        .map((item) => item.textContent ?? "");
+    /** Quantas vezes a lista foi trocada e quantos itens dela mudaram desde a última pergunta. */
+    const work = (): { lists: number; items: number } => {
+      const seen = records.splice(0);
+      const lists = seen.filter((record) => record.type === "childList" && record.target === list).length;
+      const items = new Set(seen.filter((record) => record.type === "attributes").map((record) => record.target));
+      return { lists, items: items.size };
+    };
+
+    await userEvent.type(el.inputElement, "2");
+    await waitFor(() => expect(part(el, "popup").matches(":popover-open")).toBe(true));
+    await expect(work().lists).toBe(1);
+    await expect(optionNames(el)).toHaveLength(15);
+    await expect(active()).toEqual(["Turma 2"]);
+    await userEvent.keyboard("0");
+    await expect(work().lists).toBe(1);
+    await expect(active()).toEqual(["Turma 20"]);
+    await userEvent.keyboard("{Backspace}");
+    await expect(work().lists).toBe(1);
+
+    for (const [key, name] of [
+      ["{ArrowDown}", "Turma 12"],
+      ["{ArrowDown}", "Turma 20"],
+      ["{ArrowUp}", "Turma 12"]
+    ]) {
+      await userEvent.keyboard(key);
+      await expect(work()).toEqual({ lists: 0, items: 2 });
+      await expect(active()).toEqual([name]);
+    }
+
+    // A cor trocada com a lista aberta: o item que deixa de ser o ativo não guarda nada da anterior.
+    const classes = (item: Element): string => [...item.classList].sort().join(" ");
+    const plain = classes(list.lastElementChild!);
+    el.setAttribute("intent", "danger");
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    const painted = [...list.children].filter((item) => classes(item) !== plain).map((item) => item.textContent);
+    await expect(painted).toEqual(["Turma 21"]);
+    await expect(active()).toEqual(painted);
+    observer.disconnect();
+  }
+};
+
 const LONG_OPTIONS: ArkComboboxOption[] = Array.from({ length: 8 }, (_, index) => ({
   value: String(index + 1),
   label: `Convênio de cooperação técnica com a Secretaria de Educação nº ${index + 1}`,
