@@ -12,6 +12,7 @@ import { normalizeIntent } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { OwnNodes } from "./own-nodes";
 import { applyTestHooks } from "./test-hooks";
+import { swapTokens } from "./token-list";
 import { upgradeProperties } from "./upgrade-properties";
 
 /** Ícone do botão de dispensar (chrome próprio do componente). */
@@ -107,7 +108,7 @@ export class ArkAlert extends HTMLElementBase {
         for (const animation of this.getAnimations?.() ?? []) animation.cancel();
       return;
     }
-    if (!this.isConnected) return;
+    if (!this.isConnected || this.ownClasses.length === 0) return;
     this.updateAppearance();
   }
 
@@ -310,13 +311,7 @@ export class ArkAlert extends HTMLElementBase {
 
   private applyOwnClasses(next: string[]): void {
     this.syncingClass = true;
-    for (const cls of this.ownClasses) {
-      if (!next.includes(cls)) this.classList.remove(cls);
-    }
-    for (const cls of next) {
-      if (!this.classList.contains(cls)) this.classList.add(cls);
-    }
-    this.ownClasses = next;
+    this.ownClasses = swapTokens(this.classList, this.ownClasses, next);
     this.syncingClass = false;
   }
 

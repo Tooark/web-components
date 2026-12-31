@@ -2,6 +2,7 @@ import { type ArkTooltipSide, coerceBooleanAttr, isPopoverOpen, openPopover, pos
 import { HTMLElementBase } from "./html-element-base";
 import { applyTestHooks } from "./test-hooks";
 import { timerDelay } from "./timer-delay";
+import { swapTokens } from "./token-list";
 import { upgradeProperties } from "./upgrade-properties";
 
 /** Contador para o id do balão, que o `aria-describedby` do gatilho referência. */
@@ -100,7 +101,7 @@ export class ArkTooltip extends HTMLElementBase {
       if (!this.syncingClass) this.applyOwnClasses(this.ownClasses);
       return;
     }
-    if (!this.isConnected) return;
+    if (!this.isConnected || this.ownClasses.length === 0) return;
 
     if (name === "open") {
       // Sem o observer o connectedCallback ainda não rodou (upgrade de uma tag já no DOM): quem abre é ele.
@@ -393,13 +394,7 @@ export class ArkTooltip extends HTMLElementBase {
 
   private applyOwnClasses(next: string[]): void {
     this.syncingClass = true;
-    for (const cls of this.ownClasses) {
-      if (!next.includes(cls)) this.classList.remove(cls);
-    }
-    for (const cls of next) {
-      if (!this.classList.contains(cls)) this.classList.add(cls);
-    }
-    this.ownClasses = next;
+    this.ownClasses = swapTokens(this.classList, this.ownClasses, next);
     this.syncingClass = false;
   }
 

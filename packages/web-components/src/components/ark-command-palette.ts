@@ -21,6 +21,7 @@ import { warnUnnamedPanel } from "./panel-name";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { timerDelay } from "./timer-delay";
+import { swapTokens } from "./token-list";
 import { upgradeProperties } from "./upgrade-properties";
 import { WrittenAttrs } from "./written-attrs";
 
@@ -166,7 +167,7 @@ export class ArkCommandPalette extends HTMLElementBase {
       return;
     }
     if (this.ownAttrs.isOwnChange(name)) return;
-    if (!this.isConnected) return;
+    if (!this.isConnected || this.ownClasses.length === 0) return;
 
     if (name === "open") {
       // Sem o observer o connectedCallback ainda não rodou (upgrade de uma tag já no DOM, hidratação de SSR, prop
@@ -659,13 +660,7 @@ export class ArkCommandPalette extends HTMLElementBase {
 
   private applyOwnClasses(next: string[]): void {
     this.syncingClass = true;
-    for (const cls of this.ownClasses) {
-      if (!next.includes(cls)) this.classList.remove(cls);
-    }
-    for (const cls of next) {
-      if (!this.classList.contains(cls)) this.classList.add(cls);
-    }
-    this.ownClasses = next;
+    this.ownClasses = swapTokens(this.classList, this.ownClasses, next);
     this.syncingClass = false;
   }
 
