@@ -79,6 +79,7 @@ Nomes como as folhas de estilo do Tooark os expõem; na sua própria entrada do 
 - Tamanhos: `--ark-size-xs…xl` (1,5 / 1,75 / 2,25 / 2,75 / 3,25 rem, a altura mínima dos controles); `--ark-text-2xs` (0,6875 rem) para micro-rótulos.
 - Motion (custom properties puras, fora do `@theme`: o mesmo nome em qualquer lugar, inclusive com o `tokens.css` como CSS puro): `--ark-duration-none|instant|quick|default|moderate|gentle|slow|long`, `--ark-ease-*`, `--ark-motion-distance`.
 - Sintaxe (custom properties puras, fora do `@theme`, pares `light-dark()`): `--ark-syntax-keyword|string|number|property|comment|atom|punctuation|invalid`, as cores de sintaxe do editor de código (`@tooark/code`), também para colorir um `<pre>` seu.
+- Área segura do celular (custom properties puras, fora do `@theme`, registradas como comprimento, 0 por padrão): `--ark-safe-area-top|right|bottom|left`. O app que ocupa a tela inteira escreve nelas o `env(safe-area-inset-*)`, e os componentes mantêm o conteúdo fora do recorte e da barra de início; a receita está no [README da raiz](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#no-celular).
 
 ### JavaScript
 

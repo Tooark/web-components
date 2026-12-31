@@ -79,6 +79,7 @@ Names as the Tooark stylesheets expose them; in your own Tailwind entry the `@th
 - Sizes: `--ark-size-xs…xl` (1.5 / 1.75 / 2.25 / 2.75 / 3.25 rem, the min-height of form controls); `--ark-text-2xs` (0.6875 rem) for micro-labels.
 - Motion (plain custom properties outside `@theme`: the same name everywhere, even with `tokens.css` as plain CSS): `--ark-duration-none|instant|quick|default|moderate|gentle|slow|long`, `--ark-ease-*`, `--ark-motion-distance`.
 - Syntax (plain custom properties outside `@theme`, `light-dark()` pairs): `--ark-syntax-keyword|string|number|property|comment|atom|punctuation|invalid`, the code editor's syntax colors (`@tooark/code`), also usable to color a `<pre>` of your own.
+- Safe area of a phone (plain custom properties outside `@theme`, registered as lengths, 0 by default): `--ark-safe-area-top|right|bottom|left`. An app that takes the whole screen writes `env(safe-area-inset-*)` in them, and the components keep their content clear of the notch and the home bar; the recipe is in the [root README](https://github.com/Tooark/web-components/blob/main/README.md#on-a-phone).
 
 ### JavaScript
 

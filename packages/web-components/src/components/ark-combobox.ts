@@ -377,7 +377,7 @@ export class ArkCombobox extends HTMLElementBase {
     const popup = document.createElement("div");
     popup.setAttribute("popover", "manual");
     popup.className =
-      "ark:fixed ark:inset-auto ark:m-0 ark:w-max ark:max-w-[calc(100%-1rem)] ark:overflow-hidden ark:rounded-lg ark:border ark:border-border ark:bg-surface ark:p-0 ark:text-fg ark:shadow-lg";
+      "ark:fixed ark:inset-auto ark:m-0 ark:w-max ark:max-w-[calc(100%-1rem-var(--ark-safe-area-left,0px)-var(--ark-safe-area-right,0px))] ark:overflow-hidden ark:rounded-lg ark:border ark:border-border ark:bg-surface ark:p-0 ark:text-fg ark:shadow-lg";
     popup.append(list, empty);
 
     const message = document.createElement("p");
@@ -770,7 +770,8 @@ export class ArkCombobox extends HTMLElementBase {
     }
     // Numa janela baixa, a altura dela menos 8 px em cima e embaixo e a borda do popup. Não é uma porcentagem porque o
     // popup tem a altura do conteúdo.
-    this.listEl.className = "ark:max-h-[min(16rem,100dvh-1rem-2px)] ark:overflow-y-auto ark:py-1";
+    this.listEl.className =
+      "ark:max-h-[min(16rem,100dvh-1rem-2px-var(--ark-safe-area-top,0px)-var(--ark-safe-area-bottom,0px))] ark:overflow-y-auto ark:py-1";
 
     this.labelEl.textContent = labelText;
     this.labelEl.hidden = !labelText;

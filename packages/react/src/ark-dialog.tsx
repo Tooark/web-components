@@ -18,6 +18,8 @@ export type ArkDialogProps = PropsWithChildren<
       noCloseButton?: boolean;
       /** Esc e clique no scrim não fecham. */
       persistent?: boolean;
+      /** O Voltar do Android fecha o diálogo em vez de sair da página. `persistent` vence. */
+      closeOnBack?: boolean;
       /** A página continua rolando com o diálogo aberto. */
       noScrollLock?: boolean;
       "aria-label"?: string;
@@ -39,6 +41,7 @@ export const ArkDialog = forwardRef<ArkDialogElement, ArkDialogProps>(
       height,
       noCloseButton,
       persistent,
+      closeOnBack,
       noScrollLock,
       localeJson,
       headingLevel,
@@ -63,6 +66,7 @@ export const ArkDialog = forwardRef<ArkDialogElement, ArkDialogProps>(
       height: height === undefined ? undefined : String(height),
       "no-close-button": noCloseButton ? "" : undefined,
       persistent: persistent ? "" : undefined,
+      "close-on-back": closeOnBack ? "" : undefined,
       "no-scroll-lock": noScrollLock ? "" : undefined,
       "locale-json": localeJson,
       "heading-level": headingLevel

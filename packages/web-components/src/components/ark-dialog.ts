@@ -13,6 +13,7 @@ import {
   unlockScroll
 } from "@tooark/core";
 import { autofocusTarget } from "./autofocus-target";
+import { CloseOnBack } from "./close-on-back";
 import { headingTag, retagHeading } from "./heading-level";
 import { cssLength, setHostSize } from "./host-size";
 import { HTMLElementBase } from "./html-element-base";
@@ -49,6 +50,8 @@ type ArkDialogState = "closed" | "open" | "closing";
  * página: o `trapFocus` de core cobre teclado e ponteiro; um leitor de tela
  * navegando por cursor virtual ainda alcança o conteúdo atrás. A página para
  * de rolar enquanto aberto (`lockScroll` de core), salvo com `no-scroll-lock`.
+ * Com `close-on-back`, o Voltar do Android fecha o diálogo em vez de sair da
+ * página.
  */
 export class ArkDialog extends HTMLElementBase {
   static readonly tagName = "ark-dialog";
@@ -79,6 +82,8 @@ export class ArkDialog extends HTMLElementBase {
   private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.headerEl] }));
   /** Altura do cabeçalho e do rodapé presos, para o campo que recebe o foco não parar atrás deles. */
   private readonly bands = new StickyBands(this);
+  /** O Voltar do aparelho, com `close-on-back`. */
+  private readonly back = new CloseOnBack(this, () => this.close("escape"));
 
   static get observedAttributes(): string[] {
     return [
@@ -90,6 +95,7 @@ export class ArkDialog extends HTMLElementBase {
       "heading-level",
       "no-close-button",
       "persistent",
+      "close-on-back",
       "theme",
       "lang",
       "locale-json",
@@ -177,6 +183,15 @@ export class ArkDialog extends HTMLElementBase {
     this.toggleAttribute("persistent", coerceBooleanAttr(value));
   }
 
+  /** O Voltar do Android fecha o diálogo em vez de sair da página (atributo `close-on-back`). `persistent` vence. */
+  get closeOnBack(): boolean {
+    return this.hasAttribute("close-on-back");
+  }
+
+  set closeOnBack(value: boolean | string | null | undefined) {
+    this.toggleAttribute("close-on-back", coerceBooleanAttr(value));
+  }
+
   /** A página continua rolando com o diálogo aberto (atributo `no-scroll-lock`). */
   get noScrollLock(): boolean {
     return this.hasAttribute("no-scroll-lock");
@@ -237,7 +252,8 @@ export class ArkDialog extends HTMLElementBase {
         returnTo: this.opener,
         onOutsidePointer: () => {
           if (!this.persistent) this.close("backdrop");
-        }
+        },
+        onActiveChange: (active) => this.back.setOnTop(active)
       });
       this.dispatchEvent(new CustomEvent("ark-open", { bubbles: true, composed: true }));
     });
@@ -319,7 +335,7 @@ export class ArkDialog extends HTMLElementBase {
     // Redefine o que o UA dá a [popover] (inset, margin, border, padding, overflow, color, background); o display
     // vem do components.css, para o host fechado ficar oculto mesmo com display do autor.
     const base =
-      "ark:fixed ark:inset-0 ark:m-auto ark:overflow-y-auto ark:overscroll-contain ark:bg-surface ark:text-fg ark:outline-none";
+      "ark:fixed ark:m-auto ark:overflow-y-auto ark:overscroll-contain ark:bg-surface ark:text-fg ark:outline-none";
     const widths: Record<Exclude<ArkDialogSize, "full">, string> = {
       sm: "ark:max-w-sm",
       md: "ark:max-w-md",
@@ -331,21 +347,30 @@ export class ArkDialog extends HTMLElementBase {
     const customWidth = this.hasAttribute("width");
     const customHeight = this.hasAttribute("height");
 
-    // Por eixo: medida própria > full > preset. Medidas próprias continuam limitadas à margem da viewport.
-    const presetWidth = size === "full" ? "ark:w-full ark:max-w-none" : `ark:w-[calc(100%-2rem)] ${widths[size]}`;
-    const width = customWidth ? "ark:w-(--ark-dialog-width) ark:max-w-[calc(100%-2rem)]" : presetWidth;
+    // Por eixo: medida própria > full > preset. Medidas próprias continuam limitadas à margem da viewport. Só o full
+    // encosta na borda da tela: nos outros, o painel e a margem ficam dentro da área segura do aparelho.
+    const presetWidth = size === "full" ? "ark:w-full ark:max-w-none" : `ark:w-(--ark-dialog-room-x) ${widths[size]}`;
+    const width = customWidth ? "ark:w-(--ark-dialog-width) ark:max-w-(--ark-dialog-room-x)" : presetWidth;
     const height = customHeight
-      ? "ark:h-(--ark-dialog-height) ark:max-h-[calc(100%-2rem)]"
+      ? "ark:h-(--ark-dialog-height) ark:max-h-(--ark-dialog-room-y)"
       : full
         ? "ark:h-full ark:max-h-none"
-        : "ark:h-fit ark:max-h-[calc(100%-2rem)]";
+        : "ark:h-fit ark:max-h-(--ark-dialog-room-y)";
+    const insetX =
+      full && !customWidth
+        ? "ark:inset-x-0"
+        : "ark:left-(--ark-safe-area-left,0px) ark:right-(--ark-safe-area-right,0px)";
+    const insetY =
+      full && !customHeight
+        ? "ark:inset-y-0"
+        : "ark:top-(--ark-safe-area-top,0px) ark:bottom-(--ark-safe-area-bottom,0px)";
     // Tela inteira não tem cantos, borda nem sombra: não sobra página ao redor.
     const frame =
       full && !customWidth && !customHeight
         ? "ark:rounded-none ark:border-0"
         : "ark:rounded-xl ark:border ark:border-border ark:shadow-xl";
 
-    return [base, width, height, frame].join(" ").split(/\s+/).filter(Boolean);
+    return [base, insetX, insetY, width, height, frame].join(" ").split(/\s+/).filter(Boolean);
   }
 
   // Cabeçalho: primeiro filho, sticky no topo do painel rolável; só existe com título ou botão de fechar.
@@ -365,7 +390,7 @@ export class ArkDialog extends HTMLElementBase {
       this.headerEl = header;
     }
     this.headerEl.className =
-      "ark:sticky ark:top-(--ark-panel-stick) ark:z-10 ark:-mx-6 ark:flex ark:items-start ark:gap-4 ark:bg-surface ark:px-6 ark:pt-6 ark:pb-4";
+      "ark:sticky ark:top-(--ark-panel-stick) ark:z-10 ark:-mx-6 ark:flex ark:items-start ark:gap-4 ark:bg-surface ark:px-6 ark:pt-(--ark-panel-top) ark:pb-4";
 
     if (label) {
       const tag = headingTag(this, 2);
@@ -444,6 +469,7 @@ export class ArkDialog extends HTMLElementBase {
     this.syncLabelledBy(label);
     this.syncDimensions();
     this.applyOwnClasses(this.computeClasses());
+    this.back.want(this.closeOnBack && !this.persistent);
 
     applyTestHooks(this, "dialog", this);
     if (this.headerEl) applyTestHooks(this, "dialog", this.headerEl, "header");

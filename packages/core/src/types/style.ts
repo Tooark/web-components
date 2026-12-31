@@ -974,7 +974,7 @@ export type ArkInputStyleOptions = {
 /** Largura máxima do painel do diálogo. */
 export type ArkDialogSize = "sm" | "md" | "lg" | "xl" | "full";
 
-/** Origem de um fechamento do diálogo, publicada em `ark-close`. */
+/** Origem de um fechamento do diálogo, publicada em `ark-close`. `escape` é também o Voltar, com `close-on-back`. */
 export type ArkDialogCloseReason = "escape" | "backdrop" | "close-button" | "api";
 
 /** Props de estilo do ark-dialog. */

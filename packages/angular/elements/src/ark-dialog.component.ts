@@ -14,6 +14,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.label]="label"
     [attr.no-close-button]="noCloseButton ? '' : null"
     [attr.persistent]="persistent ? '' : null"
+    [attr.close-on-back]="closeOnBack ? '' : null"
     [attr.no-scroll-lock]="noScrollLock ? '' : null"
     [attr.size]="size"
     [attr.width]="width"
@@ -50,6 +51,8 @@ export class ArkDialogComponent {
   @Input() noCloseButton = false;
   /** Esc e clique no scrim não fecham. */
   @Input() persistent = false;
+  /** O Voltar do Android fecha o diálogo em vez de sair da página. `persistent` vence. */
+  @Input() closeOnBack = false;
   /** A página continua rolando com o diálogo aberto. */
   @Input() noScrollLock = false;
   /** Largura máxima do painel; "full" ocupa a viewport inteira. Padrão: "md". */

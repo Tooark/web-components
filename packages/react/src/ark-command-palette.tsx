@@ -30,6 +30,8 @@ export type ArkCommandPaletteProps = PropsWithChildren<
       hint?: string;
       /** Busca assíncrona em andamento: sem opções a mensagem vira `searching`, e o listbox fica aria-busy. */
       busy?: boolean;
+      /** O Voltar do Android fecha a paleta em vez de sair da página. */
+      closeOnBack?: boolean;
       /** A página continua rolando com a paleta aberta. */
       noScrollLock?: boolean;
       "aria-label"?: string;
@@ -51,6 +53,7 @@ export const ArkCommandPalette = forwardRef<ArkCommandPaletteElement, ArkCommand
       filter,
       busy,
       queryDelay,
+      closeOnBack,
       noScrollLock,
       localeJson,
       onSelect,
@@ -78,6 +81,7 @@ export const ArkCommandPalette = forwardRef<ArkCommandPaletteElement, ArkCommand
       open: open ? "" : undefined,
       filter: filter ? "" : undefined,
       busy: busy ? "" : undefined,
+      "close-on-back": closeOnBack ? "" : undefined,
       "no-scroll-lock": noScrollLock ? "" : undefined,
       "query-delay": queryDelay === undefined ? undefined : String(queryDelay),
       "locale-json": localeJson

@@ -213,6 +213,44 @@
 }
 
 /*
+ * Área segura: quanto o aparelho ocupa de cada borda da tela (o recorte da câmera, a barra de gestos) quando a página
+ * pede a tela inteira com `viewport-fit=cover`. Vale 0 até o app dizer, uma vez só:
+ *
+ *   :root {
+ *     --ark-safe-area-top: env(safe-area-inset-top);
+ *     --ark-safe-area-right: env(safe-area-inset-right);
+ *     --ark-safe-area-bottom: env(safe-area-inset-bottom);
+ *     --ark-safe-area-left: env(safe-area-inset-left);
+ *   }
+ *
+ * Registradas como comprimento, chegam já em px a quem as lê por script (o posicionamento de um menu, por exemplo).
+ * Fora de camada, porque um @property não faz parte da cascata: ele só diz o tipo e o valor inicial.
+ */
+@property --ark-safe-area-top {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --ark-safe-area-right {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --ark-safe-area-bottom {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --ark-safe-area-left {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+/*
  * Acessibilidade: zera todas as durações quando o usuário reduz movimento.
  * Com !important para evitar que seja sobrescrita por um override do app. Fora
  * de camada: numa delas, o !important venceria também o do app, que é como ele

@@ -24,6 +24,7 @@ export const ArkDrawer = defineComponent({
     label: { type: String, default: undefined },
     noCloseButton: { type: Boolean, default: false },
     persistent: { type: Boolean, default: false },
+    closeOnBack: { type: Boolean, default: false },
     noScrollLock: { type: Boolean, default: false },
     theme: { type: String as PropType<ArkTheme>, default: "auto" },
     /** Nível do título próprio (h1 a h6). Padrão: 2. */
@@ -68,6 +69,7 @@ export const ArkDrawer = defineComponent({
           label: props.label,
           "no-close-button": props.noCloseButton ? "" : undefined,
           persistent: props.persistent ? "" : undefined,
+          "close-on-back": props.closeOnBack ? "" : undefined,
           "no-scroll-lock": props.noScrollLock ? "" : undefined,
           theme: props.theme,
           "heading-level": props.headingLevel,

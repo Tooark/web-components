@@ -25,6 +25,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.label]="label"
     [attr.no-close-button]="noCloseButton ? '' : null"
     [attr.persistent]="persistent ? '' : null"
+    [attr.close-on-back]="closeOnBack ? '' : null"
     [attr.no-scroll-lock]="noScrollLock ? '' : null"
     [attr.theme]="theme"
     [attr.heading-level]="headingLevel"
@@ -64,6 +65,8 @@ export class ArkDrawerComponent {
   @Input() noCloseButton = false;
   /** Esc e clique no scrim não fecham (só no overlay). */
   @Input() persistent = false;
+  /** O Voltar do Android fecha a gaveta em vez de sair da página (só no overlay). `persistent` vence. */
+  @Input() closeOnBack = false;
   /** A página continua rolando com a gaveta aberta em overlay. */
   @Input() noScrollLock = false;
   @Input() theme: ArkTheme = "auto";

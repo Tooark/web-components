@@ -483,7 +483,7 @@ export class ArkMenu extends HTMLElementBase {
     // text-start: o Chromium trata o atributo `align` de qualquer elemento HTML como dica de apresentação
     // (text-align), e align="end" alinhava à direita o rótulo dos grupos e o conteúdo livre do menu.
     this.applyOwnClasses(
-      "ark:fixed ark:inset-auto ark:m-0 ark:w-max ark:min-w-40 ark:max-w-[min(20rem,calc(100vw-1rem))] ark:max-h-[calc(100dvh-1rem)] ark:overflow-y-auto ark:overscroll-contain ark:rounded-lg ark:border ark:border-border ark:bg-surface ark:p-1 ark:text-start ark:text-fg ark:shadow-lg ark:outline-none".split(
+      "ark:fixed ark:inset-auto ark:m-0 ark:w-max ark:min-w-40 ark:max-w-[min(20rem,calc(100vw-1rem))] ark:max-h-[calc(100dvh-1rem-var(--ark-safe-area-top,0px)-var(--ark-safe-area-bottom,0px))] ark:overflow-y-auto ark:overscroll-contain ark:rounded-lg ark:border ark:border-border ark:bg-surface ark:p-1 ark:text-start ark:text-fg ark:shadow-lg ark:outline-none".split(
         " "
       )
     );

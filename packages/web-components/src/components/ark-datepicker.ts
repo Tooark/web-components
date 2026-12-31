@@ -550,7 +550,7 @@ export class ArkDatepicker extends HTMLElementBase {
     const popup = document.createElement("div");
     popup.id = this.popupId;
     popup.className =
-      "ark:fixed ark:inset-auto ark:-m-1 ark:max-h-[calc(100%-1rem)] ark:w-max ark:max-w-[calc(100%-1rem)] ark:overflow-y-auto ark:border-0 ark:bg-transparent ark:p-1 ark:text-inherit";
+      "ark:fixed ark:inset-auto ark:-m-1 ark:max-h-[calc(100%-1rem-var(--ark-safe-area-top,0px)-var(--ark-safe-area-bottom,0px))] ark:w-max ark:max-w-[calc(100%-1rem-var(--ark-safe-area-left,0px)-var(--ark-safe-area-right,0px))] ark:overflow-y-auto ark:border-0 ark:bg-transparent ark:p-1 ark:text-inherit";
     panel.classList.add("ark:*:*:pointer-events-auto");
     // O toque ao lado dos cartões, quando ele é do popup (ver syncScroll), só fecha. No click, e não no pointerdown,
     // para um arrasto que começa ali ainda rolar.

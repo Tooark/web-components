@@ -342,7 +342,10 @@ export class ArkNav extends HTMLElementBase {
       );
     }
     if (variant === "tabbar") {
-      return `${base} ark:flex-row ark:items-stretch ark:border-t`.split(" ");
+      // Presa à borda de baixo da tela: o fundo vai até ela, e os itens param na área segura do aparelho.
+      return `${base} ark:flex-row ark:items-stretch ark:border-t ark:pr-(--ark-safe-area-right,0px) ark:pb-(--ark-safe-area-bottom,0px) ark:pl-(--ark-safe-area-left,0px)`.split(
+        " "
+      );
     }
 
     // Sidebar: coluna rolável; a largura vem das custom properties (components.css), com transição pelos tokens.

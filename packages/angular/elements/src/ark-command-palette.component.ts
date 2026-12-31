@@ -16,6 +16,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.testid]="testid"
     [attr.placeholder]="placeholder"
     [attr.hotkey]="hotkey"
+    [attr.close-on-back]="closeOnBack ? '' : null"
     [attr.no-scroll-lock]="noScrollLock ? '' : null"
     [attr.filter]="filter ? '' : null"
     [attr.query-delay]="queryDelay"
@@ -53,6 +54,8 @@ export class ArkCommandPaletteComponent {
   @Input() placeholder: string | undefined;
   /** Atalho global: "/", "mod+k" (Ctrl ou Cmd), "ctrl+shift+p"... */
   @Input() hotkey: string | undefined;
+  /** O Voltar do Android fecha a paleta em vez de sair da página. */
+  @Input() closeOnBack = false;
   /** A página continua rolando com a paleta aberta. */
   @Input() noScrollLock = false;
   /** Filtra localmente pelo label dos itens. */

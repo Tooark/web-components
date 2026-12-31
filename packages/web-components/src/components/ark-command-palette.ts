@@ -13,6 +13,7 @@ import {
 import type { ArkElementClass } from "../register-elements";
 import { ArkCommandItem } from "./ark-command-item";
 import { ArkInput } from "./ark-input";
+import { CloseOnBack } from "./close-on-back";
 import { HTMLElementBase } from "./html-element-base";
 import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
@@ -56,6 +57,8 @@ function normalize(text: string): string {
  * Enter seleciona, Esc fecha; `hotkey` abre de qualquer lugar da página. Uma
  * pausa na digitação anuncia quantas opções sobraram, ou a mensagem que está
  * na tela. A página para de rolar enquanto aberta, salvo com `no-scroll-lock`.
+ * Com `close-on-back`, o Voltar do Android fecha a paleta em vez de sair da
+ * página.
  */
 export class ArkCommandPalette extends HTMLElementBase {
   static readonly tagName = "ark-command-palette";
@@ -76,6 +79,8 @@ export class ArkCommandPalette extends HTMLElementBase {
   private ownClasses: string[] = [];
   private syncingClass = false;
   private readonly ownAttrs = new WrittenAttrs(this);
+  /** O Voltar do aparelho, com `close-on-back`. */
+  private readonly back = new CloseOnBack(this, () => this.close());
   private state: ArkPaletteState = "closed";
   /** Abriu e o microtask do trap e do `ark-open` ainda não rodou. */
   private settling = false;
@@ -107,6 +112,7 @@ export class ArkCommandPalette extends HTMLElementBase {
       "aria-label",
       "hint",
       "busy",
+      "close-on-back",
       "theme",
       "lang",
       "locale-json",
@@ -196,6 +202,15 @@ export class ArkCommandPalette extends HTMLElementBase {
     } else {
       this.close();
     }
+  }
+
+  /** O Voltar do Android fecha a paleta em vez de sair da página (atributo `close-on-back`). */
+  get closeOnBack(): boolean {
+    return this.hasAttribute("close-on-back");
+  }
+
+  set closeOnBack(value: boolean | string | null | undefined) {
+    this.toggleAttribute("close-on-back", coerceBooleanAttr(value));
   }
 
   /** A página continua rolando com a paleta aberta (atributo `no-scroll-lock`). */
@@ -572,7 +587,8 @@ export class ArkCommandPalette extends HTMLElementBase {
       this.releaseTrap = trapFocus(this, {
         initial: chosen ?? this,
         returnTo: this.opener,
-        onOutsidePointer: () => this.close()
+        onOutsidePointer: () => this.close(),
+        onActiveChange: (active) => this.back.setOnTop(active)
       });
       if (chosen === field) field?.select();
       this.dispatchEvent(new CustomEvent("ark-open", { bubbles: true, composed: true }));
@@ -700,6 +716,7 @@ export class ArkCommandPalette extends HTMLElementBase {
       }
     }
     if (this.closeEl.textContent !== locale.close) this.closeEl.textContent = locale.close;
+    this.back.want(this.closeOnBack);
     this.syncEmpty(this.visibleItems().length);
 
     applyTestHooks(this, "command-palette", this);

@@ -19,6 +19,7 @@ import {
   unlockScroll
 } from "@tooark/core";
 import { autofocusTarget } from "./autofocus-target";
+import { CloseOnBack } from "./close-on-back";
 import { headingTag, retagHeading } from "./heading-level";
 import { cssLength, setHostSize } from "./host-size";
 import { HTMLElementBase } from "./html-element-base";
@@ -53,7 +54,8 @@ type ArkDrawerState = "closed" | "open" | "closing";
  * borda, a direção do slide (com o easing `sheet`) e a borda desenhada;
  * `size` é um preset ou um comprimento CSS no eixo da gaveta. `open` é a fonte
  * da verdade, como no ark-dialog, e em overlay a página para de rolar
- * enquanto aberta, salvo com `no-scroll-lock`.
+ * enquanto aberta, salvo com `no-scroll-lock`, e o Voltar do Android fecha a
+ * gaveta com `close-on-back`.
  */
 export class ArkDrawer extends HTMLElementBase {
   static readonly tagName = "ark-drawer";
@@ -89,6 +91,8 @@ export class ArkDrawer extends HTMLElementBase {
   private readonly ownNodes = new OwnNodes(this, () => ({ start: [this.headerEl] }));
   /** Altura do cabeçalho e do rodapé presos, para o campo que recebe o foco não parar atrás deles. */
   private readonly bands = new StickyBands(this);
+  /** O Voltar do aparelho, com `close-on-back`. */
+  private readonly back = new CloseOnBack(this, () => this.close("escape"));
 
   static get observedAttributes(): string[] {
     return [
@@ -100,6 +104,7 @@ export class ArkDrawer extends HTMLElementBase {
       "heading-level",
       "no-close-button",
       "persistent",
+      "close-on-back",
       "theme",
       "lang",
       "locale-json",
@@ -189,6 +194,18 @@ export class ArkDrawer extends HTMLElementBase {
 
   set persistent(value: boolean | string | null | undefined) {
     this.toggleAttribute("persistent", coerceBooleanAttr(value));
+  }
+
+  /**
+   * O Voltar do Android fecha a gaveta em vez de sair da página, só no overlay (atributo `close-on-back`). `persistent`
+   * vence.
+   */
+  get closeOnBack(): boolean {
+    return this.hasAttribute("close-on-back");
+  }
+
+  set closeOnBack(value: boolean | string | null | undefined) {
+    this.toggleAttribute("close-on-back", coerceBooleanAttr(value));
   }
 
   /** A página continua rolando com a gaveta aberta em overlay (atributo `no-scroll-lock`). */
@@ -289,7 +306,8 @@ export class ArkDrawer extends HTMLElementBase {
           returnTo: this.opener,
           onOutsidePointer: () => {
             if (!this.persistent) this.close("backdrop");
-          }
+          },
+          onActiveChange: (active) => this.back.setOnTop(active)
         });
       }
       this.dispatchEvent(new CustomEvent("ark-open", { bubbles: true, composed: true }));
@@ -396,11 +414,15 @@ export class ArkDrawer extends HTMLElementBase {
     const base = overlay
       ? "ark:fixed ark:m-0 ark:overflow-y-auto ark:overscroll-contain ark:border-border ark:bg-surface ark:text-fg ark:shadow-xl ark:outline-none"
       : "ark:relative ark:overflow-y-auto ark:border-border ark:bg-surface ark:text-fg ark:focus-visible:outline-2 ark:focus-visible:-outline-offset-2 ark:focus-visible:outline-primary-ring";
+    // Encosta em três bordas da tela, e o conteúdo se afasta da área que o aparelho ocupa nelas pelo recuo do painel
+    // (--ark-panel-*, no components.css). Na quarta, o tamanho máximo a deixa de fora.
     const overlaySides: Record<ArkDrawerSide, string> = {
-      left: "ark:inset-y-0 ark:left-0 ark:right-auto ark:h-full ark:max-w-full ark:border-r",
-      right: "ark:inset-y-0 ark:right-0 ark:left-auto ark:h-full ark:max-w-full ark:border-l",
-      top: "ark:inset-x-0 ark:top-0 ark:bottom-auto ark:w-full ark:max-h-full ark:border-b",
-      bottom: "ark:inset-x-0 ark:bottom-0 ark:top-auto ark:w-full ark:max-h-full ark:border-t"
+      left: "ark:inset-y-0 ark:left-0 ark:right-auto ark:h-full ark:max-w-[calc(100%-var(--ark-safe-area-right,0px))] ark:border-r",
+      right:
+        "ark:inset-y-0 ark:right-0 ark:left-auto ark:h-full ark:max-w-[calc(100%-var(--ark-safe-area-left,0px))] ark:border-l",
+      top: "ark:inset-x-0 ark:top-0 ark:bottom-auto ark:w-full ark:max-h-[calc(100%-var(--ark-safe-area-bottom,0px))] ark:border-b",
+      bottom:
+        "ark:inset-x-0 ark:bottom-0 ark:top-auto ark:w-full ark:max-h-[calc(100%-var(--ark-safe-area-top,0px))] ark:border-t"
     };
     const inlineSides: Record<ArkDrawerSide, string> = {
       left: "ark:max-w-full ark:border-r",
@@ -430,15 +452,15 @@ export class ArkDrawer extends HTMLElementBase {
       this.prepend(header);
       this.headerEl = header;
     }
-    // As ações vêm antes do cabeçalho (order) e ocupam 3rem até o fim da linha do título: ele sobe por cima desse
-    // espaço e guarda ao menos a altura dessa linha. A altura mínima tira a proteção do item flex, e um corpo que rola o
-    // encolhia até ela, com o título por cima dos primeiros campos: daí o shrink-0. O ::after guarda o lugar delas e o do
-    // fechar ao lado do título, e a linha quebra para cima: quando a palavra mais comprida do título não cabe ali, é ele
-    // que desce.
+    // As ações vêm antes do cabeçalho (order) e ocupam o recuo do topo mais 1.5rem até o fim da linha do título: ele
+    // sobe por cima desse espaço e guarda ao menos a altura dessa linha. A altura mínima tira a proteção do item flex,
+    // e um corpo que rola o encolhia até ela, com o título por cima dos primeiros campos: daí o shrink-0. O ::after
+    // guarda o lugar delas e o do fechar ao lado do título, e a linha quebra para cima: quando a palavra mais comprida
+    // do título não cabe ali, é ele que desce.
     this.headerEl.className = [
-      "ark:sticky ark:top-(--ark-panel-stick) ark:z-10 ark:-mx-6 ark:flex ark:gap-4 ark:bg-surface ark:px-6 ark:pt-6 ark:pb-4",
+      "ark:sticky ark:top-(--ark-panel-stick) ark:z-10 ark:-mx-6 ark:flex ark:gap-4 ark:bg-surface ark:px-6 ark:pt-(--ark-panel-top) ark:pb-4",
       withActions
-        ? "ark:-mt-12 ark:min-h-16 ark:shrink-0 ark:flex-wrap-reverse ark:items-end ark:gap-y-2 ark:after:h-6 ark:after:w-(--ark-drawer-actions-width)"
+        ? "ark:-mt-[calc(var(--ark-panel-top)+1.5rem)] ark:min-h-[calc(var(--ark-panel-top)+2.5rem)] ark:shrink-0 ark:flex-wrap-reverse ark:items-end ark:gap-y-2 ark:after:h-6 ark:after:w-(--ark-drawer-actions-width)"
         : "ark:items-start",
       withActions && showClose ? "ark:after:me-10" : ""
     ]
@@ -479,7 +501,7 @@ export class ArkDrawer extends HTMLElementBase {
       const text = this.getLocale().close;
       this.closeEl.className = [
         "ark:-my-1 ark:-mr-2 ark:ml-auto ark:inline-flex ark:h-8 ark:w-8 ark:shrink-0 ark:cursor-pointer ark:items-center ark:justify-center ark:rounded-md ark:text-fg-muted ark:transition ark:outline-none ark:hover:bg-surface-muted ark:hover:text-fg ark:focus-visible:ring-2 ark:focus-visible:ring-primary-ring",
-        withActions ? "ark:absolute ark:end-6 ark:top-6" : ""
+        withActions ? "ark:absolute ark:end-6 ark:top-(--ark-panel-top)" : ""
       ]
         .join(" ")
         .trim();
@@ -592,6 +614,7 @@ export class ArkDrawer extends HTMLElementBase {
     }
 
     this.applyOwnClasses(this.computeClasses());
+    this.back.want(this.closeOnBack && !this.persistent);
 
     applyTestHooks(this, "drawer", this);
     if (this.headerEl) applyTestHooks(this, "drawer", this.headerEl, "header");
