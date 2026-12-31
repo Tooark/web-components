@@ -1,17 +1,20 @@
 // Empacota cada pacote publicável (como o `pnpm publish` faria: workspace: resolvido, publishConfig.directory
 // respeitado) e confere o tarball com o publint (campos, exports, files) e o attw (tipos por condição, ESM/CJS).
-// Uso: node scripts/check-publish.mjs [nome-do-pacote ...]   (sem argumentos: todos)
+// Uso: node scripts/check-publish.mjs [--out <pasta>] [nome-do-pacote ...]   (sem nomes: todos)
+// Com `--out`, os tarballs conferidos ficam na pasta: são eles que o release envia ao npm (publish-tarballs.mjs).
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 import { gunzipSync } from "node:zlib";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const packagesDir = path.join(rootDir, "packages");
-const filter = process.argv.slice(2);
+const { values, positionals: filter } = parseArgs({ allowPositionals: true, options: { out: { type: "string" } } });
+const { version } = JSON.parse(readFileSync(path.join(rootDir, "package.json"), "utf8"));
 const isWindows = process.platform === "win32";
 
 const publishable = readdirSync(packagesDir).flatMap((name) => {
@@ -32,7 +35,8 @@ const packages = publishable
   .filter(({ aliases }) => filter.length === 0 || aliases.some((alias) => filter.includes(alias)))
   .map(({ name }) => name);
 
-const out = mkdtempSync(path.join(tmpdir(), "tooark-pack-"));
+const out = values.out ? path.resolve(values.out) : mkdtempSync(path.join(tmpdir(), "tooark-pack-"));
+mkdirSync(out, { recursive: true });
 let failed = false;
 
 // Lê um arquivo de dentro do .tgz sem depender do tar do sistema (o bsdtar do Windows lê "C:" como host remoto).
@@ -70,6 +74,12 @@ function run(command, args, options = {}) {
 for (const name of packages) {
   const pkg = JSON.parse(readFileSync(path.join(packagesDir, name, "package.json"), "utf8"));
   console.log(`\n== ${pkg.name}`);
+  // O release publica a versão da raiz: um pacote fora dela seria pulado, e a tag sairia sem ele no npm.
+  if (pkg.version !== version) {
+    failed = true;
+    console.log(`está na ${pkg.version}, e a raiz na ${version}: rode pnpm version:sync`);
+    continue;
+  }
   const packed = run("pnpm", ["--filter", pkg.name, "pack", "--pack-destination", out]);
   if (packed.code !== 0) {
     failed = true;
@@ -123,7 +133,7 @@ for (const name of packages) {
   if (attw.code !== 0) failed = true;
 }
 
-rmSync(out, { recursive: true, force: true });
+if (!values.out) rmSync(out, { recursive: true, force: true });
 if (failed) {
   console.error("\ncheck-publish: falhou");
   process.exit(1);

@@ -60,12 +60,13 @@ Shared, repo-wide files:
 - [`scripts/`](scripts/) — `rollup-externals.mjs` (what stays out of each Rollup bundle, read from the `package.json`; an
   undeclared import fails the build), `css-layers.mjs` and `check-css.mjs` (layers and smoke test of the published CSS),
   `check-treeshake.mjs` (an app that imports one export does not carry the rest), `check-publish.mjs` (publint + attw
-  on the tarballs, plus the `NOTICE` each one carries), `check-ssr.mjs` (imports every build without a DOM),
+  on the tarballs, plus the version and the `NOTICE` each one carries), `publish-tarballs.mjs` (sends those tarballs to
+  npm, only in the release), `check-ssr.mjs` (imports every build without a DOM),
   `check-consumer.mjs` (a small app built with Vite, compared in Chromium), `check-readme-tables.mjs` (the README
   tables against the manifests), `sync-versions.mjs` (lockstep versioning), `changelog-section.mjs` (release notes from
   `CHANGELOG.md`), `storybook-title.mjs` (the page title of the published Storybook)
 - [`.github/workflows/`](.github/workflows/) — `tests.yml` (lint, build, `check:publish`, `check:ssr`,
-  `check:consumer`, test suite), `release.yml` (publish on `main`), `docs.yml` (Storybook on GitHub Pages), `dco.yml` (sign-off check)
+  `check:consumer`, test suite), `release.yml` (publishes a new version merged into `main`), `docs.yml` (Storybook on GitHub Pages), `dco.yml` (sign-off check)
 
 ---
 
@@ -99,7 +100,8 @@ pinned version from `packageManager`).
 
 6. Update `README.md` **and** `README.pt-BR.md` if public behavior changed
    (components table, key attributes, E2E hooks).
-7. Push and open a Pull Request against `main`.
+7. Push and open a Pull Request against `main`. The checks of a PR that comes from a fork only start after a
+   maintainer looks at it and approves the run.
 
 > On Windows, see the "Windows notes" in `CLAUDE.md` (pnpm flags, the
 > `EBUSY` on `dist/styles.css`, the Storybook "Run tests" widget).
@@ -208,10 +210,11 @@ fails with the list of unsigned commits; fix them with
   `pnpm version:sync` (`scripts/sync-versions.mjs`) propagates it to `packages/*`.
 - Releases are cut by the maintainers: bump the root version (`X.Y.Z`, or `X.Y.Z-next.N`
   for a prerelease) and run `pnpm version:sync`, then a `chore(release): X.Y.Z` commit that
-  also adds the `## [X.Y.Z]` section to `CHANGELOG.md`, and a PR to `main`. The `release.yml` workflow sees a version
-  that is not on npm yet (or not tagged yet: a publish that stopped midway runs again), runs lint, build, `pnpm check:publish`, `pnpm check:ssr` and the test suite, publishes
-  every package (`latest`, or `next` for prereleases) with provenance, creates the `vX.Y.Z`
-  tag and a GitHub Release with that changelog section. Contributors do not bump versions in PRs, nor edit
+  also adds the `## [X.Y.Z]` section to `CHANGELOG.md`, and a PR to `main`. On every merge, the `release.yml` workflow
+  compares the version with npm and with the tags. When it is new, it waits for the tests and the code scan of that
+  commit, builds and checks the tarballs, publishes them (`latest`, or `next` for prereleases) with provenance, and
+  creates the `vX.Y.Z` tag and a GitHub Release with that changelog section. It only publishes from `main`, and nobody
+  has to approve it: merging the release PR is the decision. Contributors do not bump versions in PRs, nor edit
   `CHANGELOG.md`, where independent PRs would conflict: a `feat` or a `fix` brings its entry, in English, at the end of the PR description.
 - `pnpm check:publish` packs every package and runs publint + attw on the tarballs; run it
   when you touch a `package.json`, an `exports` map or a Rollup config.

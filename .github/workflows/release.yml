@@ -1,8 +1,15 @@
 name: Release
 
-# Publica todos os @tooark/* no npm quando a versao do package.json raiz ainda nao esta no registry (mesmo fluxo
-# dos outros repos Tooark): bump com `pnpm version`, merge em main, e o workflow lint + build + testes, publica em
-# ordem topologica, cria a tag vX.Y.Z e a GitHub Release com a secao correspondente do CHANGELOG.md.
+# Todo push na main passa por aqui, e so o commit que traz uma versao nova publica: o primeiro job compara a versao do
+# package.json raiz com o npm e com as tags, e a execucao para nele quando ela ja saiu. Com uma versao nova:
+#   checks   espera o Tests e o CodeQL deste mesmo commit: sem os dois verdes, nada e publicado
+#   build    constroi, confere e guarda os tarballs, sem credencial nenhuma
+#   publish  envia esses mesmos arquivos ao npm, sem instalar nada. E o unico job com a identidade que o npm aceita, no
+#            environment `npm`, que so a main alcanca
+#   release  cria a tag vX.Y.Z e a GitHub Release com a secao da versao no CHANGELOG.md
+# Para lancar: mude a versao da raiz, rode `pnpm version:sync`, escreva a secao no CHANGELOG e abra o PR
+# `chore(release): X.Y.Z`. O merge dele publica.
+# O disparo manual na main, sem versao nova, e um ensaio: faz tudo menos o envio. Em outra branch, nada roda.
 
 on:
   push:
@@ -13,112 +20,207 @@ concurrency:
   group: release
   cancel-in-progress: false
 
-permissions:
-  contents: write
-  # A identidade desta execucao: e por ela que o npm aceita o publish (trusted publishing) e que o pnpm assina a
-  # procedencia de cada pacote. Nao ha token do npm guardado.
-  id-token: write
+permissions: {}
+
+# Com o nome do shell, o GitHub liga o pipefail: um comando que falha no meio de um pipe derruba o passo.
+defaults:
+  run:
+    shell: bash
 
 jobs:
-  release:
+  version:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      # publish, rehearsal, ou vazio quando nao ha o que fazer.
+      mode: ${{ steps.compare.outputs.mode }}
+      tag: ${{ steps.compare.outputs.tag }}
+      version: ${{ steps.compare.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          persist-credentials: false
+
+      # A versao so conta como publicada com o @tooark/web-components no npm e a tag vX.Y.Z no repositorio: a tag vem
+      # depois de um envio completo, entao um que parou no meio continua. Prefira o "Re-run failed jobs" da mesma
+      # execucao, que envia os mesmos arquivos. Um pacote novo mesclado antes do release, com a versao ainda igual a
+      # publicada, nao publica nada: a tag dessa versao ja existe.
+      - name: Compare the version with npm and with the tags
+        id: compare
+        run: |
+          VERSION=$(jq -r .version package.json)
+          TAG=latest
+          if [[ "$VERSION" == *-* ]]; then TAG=next; fi
+          NPM=$(curl -sS --retry 3 -o /dev/null -w '%{http_code}' \
+            "https://registry.npmjs.org/@tooark%2fweb-components/$VERSION")
+          if [[ "$NPM" != 200 && "$NPM" != 404 ]]; then
+            echo "::error::npm answered $NPM about version $VERSION. Run this workflow again."
+            exit 1
+          fi
+          TAGGED=$(git ls-remote --tags origin "refs/tags/v$VERSION")
+          MODE=publish
+          if [[ "$NPM" == 200 && -n "$TAGGED" ]]; then
+            MODE=""
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then MODE=rehearsal; fi
+          elif ! grep -qF "## [$VERSION]" CHANGELOG.md; then
+            echo "::error file=CHANGELOG.md::There is no section for version $VERSION."
+            exit 1
+          fi
+          {
+            echo "mode=$MODE"
+            echo "tag=$TAG"
+            echo "version=$VERSION"
+          } >> "$GITHUB_OUTPUT"
+          echo "Version $VERSION: ${MODE:-already published}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  checks:
+    needs: version
+    if: needs.version.outputs.mode != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      security-events: read
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # Vale o resultado do workflow inteiro: no Tests, os tres motores. A execucao aparece segundos depois do push, e
+      # uma consulta que falha (rede) so espera a proxima volta.
+      - name: Wait for the tests and the code scan of this commit
+        run: |
+          for WORKFLOW in Tests CodeQL; do
+            RESULT=""
+            for _ in $(seq 150); do
+              RESULT=$(gh run list --workflow "$WORKFLOW" --commit "$GITHUB_SHA" --branch main --limit 1 \
+                --json status,conclusion --jq '.[] | select(.status == "completed") | .conclusion' || true)
+              if [[ -n "$RESULT" ]]; then break; fi
+              sleep 20
+            done
+            echo "$WORKFLOW: ${RESULT:-no result}"
+            if [[ "$RESULT" != success ]]; then
+              echo "::error::$WORKFLOW did not pass on $GITHUB_SHA. Run it again, and then the failed jobs of this run."
+              exit 1
+            fi
+          done
+
+      # O CodeQL termina verde tambem quando acha um problema: quem diz e a lista de alertas. O corte e o que o GitHub
+      # usa por padrao nos PRs: erro, ou gravidade alta e critica.
+      - name: No serious code scanning alert is open
+        run: |
+          gh api --paginate "repos/$GH_REPO/code-scanning/alerts?state=open&ref=$GITHUB_REF&per_page=100" --jq '
+            .[] | select(.rule.severity == "error" or (.rule.security_severity_level | IN("high", "critical")))
+            | "\(.rule.id) \(.html_url)"' | tee alerts.txt
+          if [[ -s alerts.txt ]]; then
+            echo "::error::Fix or dismiss the alerts above before the release."
+            exit 1
+          fi
+
+  build:
+    needs: version
+    if: needs.version.outputs.mode != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: pnpm/action-setup@v6
+
+      # Sem cache: o que vai para o npm sai do lockfile, e nao de um arquivo que outra execucao guardou.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: pnpm -r build
+
+      - name: Check and keep the tarballs (publint, attw)
+        run: node scripts/check-publish.mjs --out tarballs
+
+      - name: SSR smoke test
+        run: pnpm check:ssr
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tarballs
+          path: tarballs/*.tgz
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  publish:
+    needs: [version, checks, build]
+    if: github.ref == 'refs/heads/main' && needs.version.outputs.mode != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: npm
+    permissions:
+      contents: read
+      # A identidade desta execucao: e por ela que o npm aceita o envio (trusted publishing) e assina a procedencia de
+      # cada pacote. Nao ha token do npm guardado.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
-          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
 
-      - name: Read version
-        id: version
-        run: |
-          VERSION=$(node -p "require('./package.json').version")
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if [[ "$VERSION" == *-* ]]; then echo "tag=next" >> "$GITHUB_OUTPUT"; else echo "tag=latest" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/download-artifact@v8
+        with:
+          name: tarballs
+          path: tarballs
 
-      # A versao raiz e a fonte da verdade (scripts/sync-versions.mjs). A versao so conta como publicada com o
-      # @tooark/web-components no npm e a tag vX.Y.Z no repositorio: a tag e criada depois de um publish completo, entao
-      # um publish que parou no meio (um pacote sem cadastro no npm, uma falha de rede) roda de novo no re-run ou
-      # no proximo push, e o `pnpm -r publish` pula as versoes que o registro ja tem (o `--force` e que publicaria por
-      # cima). Um pacote novo mesclado antes do release, com a versao ainda igual a publicada, nao publica nada: a tag
-      # dessa versao ja existe.
-      - name: Check if already published
-        id: check
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          if npm view "@tooark/web-components@$VERSION" version >/dev/null 2>&1 &&
-            git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null 2>&1; then
-            echo "published=true" >> "$GITHUB_OUTPUT"
-            echo "Version $VERSION is already on npm and tagged"
-          else
-            echo "published=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Install dependencies
-        if: steps.check.outputs.published == 'false'
-        run: pnpm install --frozen-lockfile
-
-      - name: Lint (Biome)
-        if: steps.check.outputs.published == 'false'
-        run: pnpm exec biome ci .
-
-      - name: Type-check the stories
-        if: steps.check.outputs.published == 'false'
-        run: pnpm --filter storybook typecheck
-
-      - name: Build packages
-        if: steps.check.outputs.published == 'false'
-        run: pnpm -r build
-
-      - name: Check the tarballs (publint, attw)
-        if: steps.check.outputs.published == 'false'
-        run: pnpm check:publish
-
-      - name: SSR smoke test
-        if: steps.check.outputs.published == 'false'
-        run: pnpm check:ssr
-
-      - name: Install Playwright Chromium
-        if: steps.check.outputs.published == 'false'
-        run: pnpm exec playwright install chromium --with-deps
-
-      - name: Run Storybook component tests
-        if: steps.check.outputs.published == 'false'
-        run: pnpm --filter storybook exec vitest run --project storybook
-
-      # pnpm publica em ordem topologica, pula os privados (raiz, storybook), troca workspace:^ pela versao e
-      # respeita publishConfig.directory (Angular publica de dist/). Cada pacote precisa ter este arquivo cadastrado no
-      # npm como publicador (`npm trust`): sem o cadastro, o log traz "Skipped OIDC" e o npm recusa o envio.
+      # Cada pacote precisa ter este arquivo cadastrado no npm como publicador (`npm trust`). O script pergunta por todos
+      # antes do primeiro envio, e pula as versoes que o npm ja tem.
       - name: Publish to npm
-        if: steps.check.outputs.published == 'false'
-        run: pnpm -r publish --access public --tag ${{ steps.version.outputs.tag }} --no-git-checks
+        env:
+          MODE: ${{ needs.version.outputs.mode }}
+          NPM_CONFIG_PROVENANCE: "true"
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          if [[ "$MODE" == rehearsal ]]; then set -- --rehearsal; fi
+          node scripts/publish-tarballs.mjs tarballs "$TAG" "$@"
+
+  release:
+    needs: [version, publish]
+    if: needs.version.outputs.mode == 'publish'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v${{ needs.version.outputs.version }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
 
       - name: Tag and GitHub Release
-        if: steps.check.outputs.published == 'false'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          TAG="v$VERSION"
-          if ! git ls-remote --tags origin | grep -q "refs/tags/$TAG$"; then
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
+          if [[ -z "$(git ls-remote --tags origin "refs/tags/$TAG")" ]]; then
             git tag "$TAG"
             git push origin "$TAG"
+          fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists"
+            exit 0
           fi
           node scripts/changelog-section.mjs "$VERSION" > release-notes.md
           PRERELEASE=""
           if [[ "$VERSION" == *-* ]]; then PRERELEASE="--prerelease"; fi
-          gh release create "$TAG" --title "Release $TAG" --notes-file release-notes.md $PRERELEASE || \
-            echo "Release $TAG already exists"
-
-      - name: Skip
-        if: steps.check.outputs.published == 'true'
-        run: echo "Nothing to publish."
+          gh release create "$TAG" --title "Release $TAG" --notes-file release-notes.md $PRERELEASE
