@@ -366,6 +366,46 @@ export const FocusReturnsFromAnInlineDrawer = {
   }
 };
 
+// --- Reaberto ao fechar ---
+
+// O app que responde ao `ark-close` com `show()` (um formulário com mudanças por salvar) fica com o painel aberto. A
+// saída seguia depois do evento e escondia o painel já reaberto: ele ficava transparente, com o `open` nele. O diálogo,
+// a gaveta sobreposta e a paleta ainda seguravam o foco e os cliques da página.
+export const ReopenedInTheCloseEvent = {
+  render: () =>
+    mount(`
+      <ark-dialog label="Editar"><button type="button">Salvar</button></ark-dialog>
+      <ark-drawer label="Filtros"><button type="button">Aplicar</button></ark-drawer>
+      <ark-command-palette label="Comandos"></ark-command-palette>
+      <ark-drawer mode="inline" label="Console"><button type="button">Limpar</button></ark-drawer>`),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    for (const panel of Array.from(canvasElement.querySelectorAll<Panel>(PANELS.join(",")))) {
+      const name = panel.getAttribute("label")!;
+      const modal = panel.getAttribute("mode") !== "inline";
+      const events: string[] = [];
+      for (const type of ["ark-open", "ark-close"]) panel.addEventListener(type, () => events.push(type));
+      panel.addEventListener("ark-close", () => panel.show(), { once: true });
+
+      panel.show();
+      await waitFor(() => expect(events, name).toEqual(["ark-open"]));
+      panel.close();
+      await waitFor(() => expect(events, name).toEqual(["ark-open", "ark-close", "ark-open"]));
+      // Mais que a animação de saída: é no fim dela que o painel sumia, para não voltar mais.
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await waitFor(() => expect(getComputedStyle(panel).opacity, name).toBe("1"));
+      await expect(isShown(panel), name).toBe(true);
+      await expect(isOpen(panel), name).toBe(modal);
+      await expect(isScrollLocked(), name).toBe(modal);
+      if (modal) await hasFocus(panel);
+
+      panel.close();
+      await closed(panel);
+      await expect(events, name).toEqual(["ark-open", "ark-close", "ark-open", "ark-close"]);
+      await expect(isScrollLocked(), name).toBe(false);
+    }
+  }
+};
+
 // --- O foco à vista ---
 
 /** Parte de `el` atrás das faixas presas do painel: 0 é todo à vista, 1 é todo coberto. */
