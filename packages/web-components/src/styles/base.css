@@ -10,7 +10,9 @@
  * A lista de hosts aparece uma única vez: as regras ficam aninhadas nela
  * (CSS nesting, achatado pelo Tailwind na saída), então adicionar um
  * componente é acrescentar a tag à lista abaixo. Mantenha-a em sincronia com
- * register.ts.
+ * register.ts. Na folha publicada, o scripts/css-layers.mjs separa a lista por
+ * host nas regras que valem para qualquer elemento: junta, ela pesava em toda a
+ * página do app.
  */
 @layer base {
   :where(
