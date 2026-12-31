@@ -1,6 +1,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Input, inject, Output } from "@angular/core";
 import type {
   ArkComboboxChangeDetail,
+  ArkComboboxKnownOption,
   ArkComboboxMode,
   ArkComboboxOption,
   ArkComboboxQueryDetail,
@@ -24,6 +25,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.label]="label"
     [attr.placeholder]="placeholder"
     [attr.options]="optionsStr"
+    [attr.known-options]="knownOptionsStr"
     [attr.value]="value"
     [attr.name]="name"
     [attr.mode]="mode"
@@ -41,7 +43,8 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.lang]="lang"
     [attr.locale-json]="localeJson"
     (change)="changeHandler($event)"
-    (ark-query)="queryHandler($event)">
+    (ark-query)="queryHandler($event)"
+    (ark-resolve)="resolveHandler($event)">
     <ng-content></ng-content>
   </ark-combobox>`
 })
@@ -63,6 +66,8 @@ export class ArkComboboxComponent {
   @Input() label: string | undefined;
   @Input() placeholder: string | undefined;
   @Input() options: ArkComboboxOption[] | undefined;
+  /** Opções que o app conhece e a lista não traz: dão o rótulo do `value`, ou dizem, com `invalid`, que ele não vale mais. */
+  @Input() knownOptions: ArkComboboxKnownOption[] | undefined;
   /** Valor da opção escolhida. */
   @Input() value: string | undefined;
   @Input() name: string | undefined;
@@ -86,13 +91,23 @@ export class ArkComboboxComponent {
   @Input() localeJson: string | undefined;
   @Output() changed = new EventEmitter<CustomEvent<ArkComboboxChangeDetail>>();
   @Output() arkQuery = new EventEmitter<CustomEvent<ArkComboboxQueryDetail>>();
+  /** O `value` não tem opção conhecida: responda em `knownOptions`. */
+  @Output() arkResolve = new EventEmitter<CustomEvent<{ value: string }>>();
 
   get optionsStr(): string | null {
     return this.options ? JSON.stringify(this.options) : null;
   }
 
+  get knownOptionsStr(): string | null {
+    return this.knownOptions ? JSON.stringify(this.knownOptions) : null;
+  }
+
   protected changeHandler = (event: Event) => {
     this.changed.emit(event as CustomEvent<ArkComboboxChangeDetail>);
+  };
+
+  protected resolveHandler = (event: Event) => {
+    this.arkResolve.emit(event as CustomEvent<{ value: string }>);
   };
 
   // ark-query borbulha e sai do ark-combobox e do ark-command-palette: só o deste elemento chega ao app.

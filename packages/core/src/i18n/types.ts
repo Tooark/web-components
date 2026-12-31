@@ -138,6 +138,10 @@ export interface ArkLocale {
   search: string;
   /** Texto exibido enquanto uma busca assíncrona está em andamento. */
   searching: string;
+  /** Texto do campo do ark-combobox com uma escolha de que ele não sabe o rótulo. */
+  unnamedChoice: string;
+  /** Mensagem do ark-combobox quando o app diz que a escolha não vale mais. */
+  unavailableChoice: string;
   /** Rótulo do botão que abre o seletor de arquivos. */
   chooseFile: string;
   /** Dica da área de soltar arquivos. */

@@ -1,5 +1,6 @@
 import {
   type ArkAccordionToggleDetail,
+  type ArkComboboxKnownOption,
   type ArkDataViewColumn,
   type ArkDataViewQueryChangeDetail,
   type ArkDataViewRowClickDetail,
@@ -165,6 +166,7 @@ import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { CHART_CORE_OPTION, expectChartCoreWrapper } from "./chart-core-wrapper";
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { CODE_BLOCK_SOURCE, codeBlockHighlight, expectCodeBlockWrapper } from "./code-block-wrapper";
+import { COMBOBOX_ANSWER, expectComboboxAnswer } from "./combobox-resolve-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectDatepickerRefusedWrapper, REFUSED_PROPS } from "./datepicker-refused-wrapper";
 import { SAMPLE_SPEC, SAMPLE_STEPS } from "./diagram-sample";
@@ -3548,6 +3550,62 @@ export const VueCombobox = {
     await nextTick();
     await expect(problems).toEqual([]);
     await expectComboboxWrapper(host, log);
+    app.unmount();
+  }
+};
+
+// O `value` que o app conhece só pelo código: o wrapper entrega o ark-resolve do primeiro desenho, e a resposta em
+// `knownOptions` dá o rótulo (conferência em combobox-resolve-wrapper.ts).
+function CustomerField({ log }: { log: string[] }) {
+  const [known, setKnown] = useState<ArkComboboxKnownOption[]>([]);
+  return createElement(ReactArkCombobox, {
+    label: "Cliente",
+    mode: "server",
+    value: "42",
+    knownOptions: known,
+    onResolve: (event) => {
+      log.push(`resolve:${event.detail.value}`);
+      setKnown(COMBOBOX_ANSWER);
+    }
+  });
+}
+
+export const ReactComboboxAnswer = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const log: string[] = [];
+    const root = reactRoot(canvasElement, errors)([createElement(CustomerField, { key: "customer", log })]);
+    await expectComboboxAnswer(canvasElement.lastElementChild as HTMLElement, log);
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueComboboxAnswer = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const log: string[] = [];
+    const known = ref<ArkComboboxKnownOption[]>([]);
+    const app = createApp({
+      render: () =>
+        h(VueArkCombobox, {
+          label: "Cliente",
+          mode: "server",
+          value: "42",
+          knownOptions: known.value,
+          onArkResolve: (event: CustomEvent<{ value: string }>) => {
+            log.push(`resolve:${event.detail.value}`);
+            known.value = COMBOBOX_ANSWER;
+          }
+        })
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await expectComboboxAnswer(host, log);
+    await expect(problems).toEqual([]);
     app.unmount();
   }
 };

@@ -77,6 +77,7 @@ import { ArkCodeEditorComponent } from "@tooark/angular/code";
 import { ArkDiagramComponent } from "@tooark/angular/diagram";
 import { ArkWysiwygEditorComponent } from "@tooark/angular/wysiwyg";
 import type {
+  ArkComboboxKnownOption,
   ArkDataViewColumn,
   ArkDataViewLayout,
   ArkDataViewQueryChangeDetail,
@@ -92,6 +93,7 @@ import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { CHART_CORE_OPTION, expectChartCoreWrapper } from "./chart-core-wrapper";
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
 import { CODE_BLOCK_SOURCE, codeBlockHighlight, expectCodeBlockWrapper } from "./code-block-wrapper";
+import { COMBOBOX_ANSWER, expectComboboxAnswer } from "./combobox-resolve-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectDatepickerRefusedWrapper, REFUSED_PROPS, type RefusedLog } from "./datepicker-refused-wrapper";
 import { SAMPLE_SPEC, SAMPLE_STEPS } from "./diagram-sample";
@@ -1546,6 +1548,37 @@ export const Combobox = {
     const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectComboboxWrapper(canvasElement.lastElementChild as HTMLElement, host.log);
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class ComboboxAnswerHost {
+  known: ArkComboboxKnownOption[] = [];
+  log: string[] = [];
+  onResolve(event: CustomEvent<{ value: string }>): void {
+    this.log.push(`resolve:${event.detail.value}`);
+    this.known = COMBOBOX_ANSWER;
+  }
+}
+
+// O `value` que o app conhece só pelo código: o (arkResolve) do primeiro desenho chega, e a resposta em `knownOptions` dá
+// o rótulo (conferência em combobox-resolve-wrapper.ts).
+export const ComboboxAnswer = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkComboboxComponent],
+      template: `
+        <ark-combobox-wrapper label="Cliente" mode="server" value="42" [knownOptions]="known"
+          (arkResolve)="onResolve($event)"></ark-combobox-wrapper>`
+    })(ComboboxAnswerHost);
+
+    const { app, ref, host } = await mount(canvasElement, Host, errors);
+    await expectComboboxAnswer(canvasElement.lastElementChild as HTMLElement, host.log);
     await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();

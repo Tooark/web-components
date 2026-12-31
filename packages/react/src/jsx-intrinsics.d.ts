@@ -560,6 +560,7 @@ interface ArkIntrinsicElements {
     label?: string;
     placeholder?: string;
     options?: string;
+    "known-options"?: string;
     value?: string;
     name?: string;
     mode?: ArkComboboxMode;
