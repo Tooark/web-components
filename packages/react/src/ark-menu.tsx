@@ -34,6 +34,8 @@ export type ArkMenuProps = PropsWithChildren<
       onSelect?: (event: CustomEvent<{ value: string }>) => void;
       onOpen?: (event: CustomEvent) => void;
       onClose?: (event: CustomEvent) => void;
+      /** A animação de saída acabou: aqui o conteúdo pode sair sem que ninguém o veja sumir. */
+      onAfterClose?: (event: CustomEvent) => void;
     }
   >
 >;
@@ -42,14 +44,20 @@ export const ArkMenu = forwardRef<ArkMenuElement, ArkMenuProps>(
   function ArkMenu(props, forwardedRef): React.JSX.Element {
     const { children, className, htmlFor, open, onSelect, onOpen, onClose, ...rest } = props;
     const [, setRef] = useForwardedRef<ArkMenuElement>(forwardedRef);
-    const attach = useOwnEvents(setRef, { "ark-select": onSelect, "ark-open": onOpen, "ark-close": onClose });
+    const { onAfterClose, ...domProps } = rest;
+    const attach = useOwnEvents(setRef, {
+      "ark-select": onSelect,
+      "ark-open": onOpen,
+      "ark-close": onClose,
+      "ark-after-close": onAfterClose
+    });
 
     useEffect(() => {
       ensureTooarkElementsRegistered(ArkMenuElement);
     }, []);
 
     const attrs: Record<string, unknown> = {
-      ...domAttrs(rest),
+      ...domAttrs(domProps),
       ref: attach,
       class: className,
       for: htmlFor,

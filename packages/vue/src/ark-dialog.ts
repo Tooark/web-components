@@ -6,7 +6,7 @@ import { ensureTooarkElementsRegistered } from "./register-elements.js";
 export const ArkDialog = defineComponent({
   name: "ArkDialog",
   inheritAttrs: false,
-  emits: ["ark-open", "ark-close"],
+  emits: ["ark-open", "ark-close", "ark-after-close"],
   props: {
     /** Propagado como data-testid ao elemento principal e sufixado nas partes internas. */
     testid: { type: String, default: undefined },
@@ -15,6 +15,8 @@ export const ArkDialog = defineComponent({
     noCloseButton: { type: Boolean, default: false },
     persistent: { type: Boolean, default: false },
     noScrollLock: { type: Boolean, default: false },
+    /** Com o diálogo aberto, o resto da página fica `inert`, também para o leitor de tela. */
+    inertOutside: { type: Boolean, default: false },
     size: { type: String as PropType<ArkDialogSize>, default: "md" },
     width: { type: [String, Number], default: undefined },
     height: { type: [String, Number], default: undefined },
@@ -38,13 +40,19 @@ export const ArkDialog = defineComponent({
       if (event.target === event.currentTarget)
         emit("ark-close", event as CustomEvent<{ reason: ArkDialogCloseReason }>);
     };
+    const afterCloseHandler = (event: Event) => {
+      if (event.target === event.currentTarget)
+        emit("ark-after-close", event as CustomEvent<{ reason: ArkDialogCloseReason }>);
+    };
     onMounted(() => {
       elRef.value?.addEventListener("ark-open", openHandler);
       elRef.value?.addEventListener("ark-close", closeHandler);
+      elRef.value?.addEventListener("ark-after-close", afterCloseHandler);
     });
     onBeforeUnmount(() => {
       elRef.value?.removeEventListener("ark-open", openHandler);
       elRef.value?.removeEventListener("ark-close", closeHandler);
+      elRef.value?.removeEventListener("ark-after-close", afterCloseHandler);
     });
 
     return () =>
@@ -59,6 +67,7 @@ export const ArkDialog = defineComponent({
           "no-close-button": props.noCloseButton ? "" : undefined,
           persistent: props.persistent ? "" : undefined,
           "no-scroll-lock": props.noScrollLock ? "" : undefined,
+          "inert-outside": props.inertOutside ? "" : undefined,
           size: props.size,
           width: props.width,
           height: props.height,

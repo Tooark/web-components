@@ -106,6 +106,7 @@ import { moveCaret } from "./move-caret";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOtpWrapper } from "./otp-wrapper";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
+import { exitOf, expectOverlayExit } from "./overlay-exit-wrapper";
 import { expectOwnChildAttrs } from "./own-child-attrs";
 import { expectRadioGroupValue, type RadioGroupProps } from "./radio-group-value";
 import {
@@ -923,6 +924,53 @@ export const OverlayEventsAreItsOwn = {
     const { app, ref, host } = await mount(canvasElement, Host, errors);
     await expect(errors).toEqual([]);
     await expectOwnOverlayEvents(canvasElement.lastElementChild as HTMLElement, host.log);
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class OverlayExitHost {
+  log: string[] = [];
+  exitOf = exitOf;
+}
+
+// `inertOutside` e o fim da animação de saída (ver overlay-exit-wrapper.ts).
+export const OverlayExit = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [
+        ArkDialogComponent,
+        ArkDrawerComponent,
+        ArkCommandPaletteComponent,
+        ArkCommandItemComponent,
+        ArkMenuComponent,
+        ArkMenuItemComponent,
+        ArkPopoverComponent
+      ],
+      template: `
+        <ark-dialog-wrapper label="Editar" [inertOutside]="true"
+          (arkAfterClose)="log.push(exitOf('ark-dialog', $event))"><span data-child>Corpo</span></ark-dialog-wrapper>
+        <ark-drawer-wrapper label="Filtros" [inertOutside]="true"
+          (arkAfterClose)="log.push(exitOf('ark-drawer', $event))"><span data-child>Corpo</span></ark-drawer-wrapper>
+        <ark-command-palette-wrapper label="Comandos" [inertOutside]="true"
+          (arkAfterClose)="log.push(exitOf('ark-command-palette', $event))">
+          <ark-command-item-wrapper value="a"><span data-child>Alpha</span></ark-command-item-wrapper>
+        </ark-command-palette-wrapper>
+        <ark-menu-wrapper ariaLabel="Opções" (arkAfterClose)="log.push(exitOf('ark-menu', $event))">
+          <ark-menu-item-wrapper value="copy"><span data-child>Duplicar</span></ark-menu-item-wrapper>
+        </ark-menu-wrapper>
+        <ark-popover-wrapper label="Verbete" (arkAfterClose)="log.push(exitOf('ark-popover', $event))">
+          <span data-child>Verbete</span>
+        </ark-popover-wrapper>`
+    })(OverlayExitHost);
+
+    const { app, ref, host } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectOverlayExit(canvasElement.lastElementChild as HTMLElement, host.log);
     await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();

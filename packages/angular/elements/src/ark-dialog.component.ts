@@ -15,6 +15,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.no-close-button]="noCloseButton ? '' : null"
     [attr.persistent]="persistent ? '' : null"
     [attr.no-scroll-lock]="noScrollLock ? '' : null"
+    [attr.inert-outside]="inertOutside ? '' : null"
     [attr.size]="size"
     [attr.width]="width"
     [attr.height]="height"
@@ -25,7 +26,8 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.aria-label]="ariaLabel"
     [attr.open]="open ? '' : null"
     (ark-open)="openHandler($event)"
-    (ark-close)="closeHandler($event)">
+    (ark-close)="closeHandler($event)"
+    (ark-after-close)="afterCloseHandler($event)">
     <ng-content></ng-content>
   </ark-dialog>`
 })
@@ -52,6 +54,8 @@ export class ArkDialogComponent {
   @Input() persistent = false;
   /** A página continua rolando com o diálogo aberto. */
   @Input() noScrollLock = false;
+  /** Com o diálogo aberto, o resto da página fica `inert`, também para o leitor de tela. Padrão: false. */
+  @Input() inertOutside = false;
   /** Largura máxima do painel; "full" ocupa a viewport inteira. Padrão: "md". */
   @Input() size: ArkDialogSize = "md";
   /** Largura própria (comprimento CSS; número vira px), acima do preset e limitada à viewport. */
@@ -67,6 +71,8 @@ export class ArkDialogComponent {
   @Output() arkOpen = new EventEmitter<CustomEvent>();
   /** O fechamento começou; detail.reason diz por que (escape, backdrop, close-button, api). */
   @Output() arkClose = new EventEmitter<CustomEvent<{ reason: ArkDialogCloseReason }>>();
+  /** A animação de saída acabou: aqui o conteúdo pode sair sem que ninguém o veja sumir. */
+  @Output() arkAfterClose = new EventEmitter<CustomEvent<{ reason: ArkDialogCloseReason }>>();
 
   // Ligados no template, e não no ngAfterViewInit: o listener existe desde a criação da view, então o ark-open de um
   // overlay que já nasce aberto (o elemento o emite num microtask) não se perde, nem na hidratação de SSR.
@@ -78,5 +84,9 @@ export class ArkDialogComponent {
   protected closeHandler = (event: Event) => {
     if (event.target === event.currentTarget)
       this.arkClose.emit(event as CustomEvent<{ reason: ArkDialogCloseReason }>);
+  };
+  protected afterCloseHandler = (event: Event) => {
+    if (event.target === event.currentTarget)
+      this.arkAfterClose.emit(event as CustomEvent<{ reason: ArkDialogCloseReason }>);
   };
 }

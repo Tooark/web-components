@@ -2,8 +2,10 @@
 // `inert` ao resto da página: o trap cobre teclado e ponteiro no lugar dele.
 
 import { canHoldFocus, focusableElements, mayTakeFocus, tabRoute } from "./focusable";
+import { setInertPanels } from "./inert-outside";
 import { isOffScreen, watchScreen } from "./on-screen";
 import { isPopoverClosing, isPopoverOpen } from "./popover";
+import { isScrollLocked } from "./scroll-lock";
 
 /** Opções do focus trap. */
 export type ArkFocusTrapOptions = {
@@ -11,12 +13,18 @@ export type ArkFocusTrapOptions = {
   initial?: HTMLElement | null;
   /** Quem recebe o foco de volta ao liberar. Padrão: o elemento focado no momento da ativação. */
   returnTo?: HTMLElement | null;
+  /**
+   * Põe `inert` no resto da página enquanto o container está na tela: nem o leitor de tela o alcança. Ficam de fora os
+   * avisos do `announce()` e o que abrir por cima, como um popover ou o container de outro trap. Padrão: false.
+   */
+  inertOutside?: boolean;
   /** Chamado a cada pointerdown iniciado fora do container (o evento já foi cancelado); serve para fechar no scrim. */
   onOutsidePointer?: (event: PointerEvent) => void;
 };
 
 type Trap = {
   container: HTMLElement;
+  inertOutside: boolean;
   activate(): void;
   pause(): void;
   /** Traz o foco para dentro: o último elemento focado, senão `initial`, senão o container. */
@@ -43,6 +51,12 @@ const POINTER_EVENTS = [
   "dragover",
   "drop"
 ];
+
+/**
+ * A passagem do ponteiro, que abria por cima do painel a dica ou o popover `hover` de um botão de trás. Os eventos de
+ * saída seguem para a página: o que já estava aberto precisa deles para fechar.
+ */
+const HOVER_EVENTS = ["pointerenter", "pointerover", "mouseenter", "mouseover"];
 
 /**
  * Eventos que encerram um gesto iniciado fora: depois deles não vem mais nenhum click daquele pointerdown. No toque é o
@@ -124,6 +138,29 @@ function markModals(doc: Document): void {
   });
 }
 
+/** `el` está por cima do container de `trap`: abriu depois dele e não o contém. */
+function isAbove(trap: Trap, el: Element): boolean {
+  if (el.contains(trap.container) || below.get(trap.container)?.has(el)) return false;
+  const index = stack.findIndex((other) => other.container === el);
+  return index < 0 || index > stack.indexOf(trap);
+}
+
+/**
+ * Refaz o fundo inerte dos painéis que o pediram. `enter` leva o foco ao painel no meio do caminho: ele já saiu do
+ * fundo de outro, e o elemento que perde o foco ainda não entrou no dele.
+ */
+function coverPage(enter?: () => void): void {
+  const open = stack.filter((trap) => !isOffScreen(trap.container));
+  const cover = setInertPanels(
+    open
+      .filter((trap) => trap.inertOutside)
+      .map((trap) => ({ container: trap.container, isAbove: (el: Element) => isAbove(trap, el) })),
+    open.map((trap) => trap.container)
+  );
+  enter?.();
+  cover();
+}
+
 /** O elemento focado, também dentro de um shadow root aberto. */
 function deepActiveElement(doc: Document): Element | null {
   let active = doc.activeElement;
@@ -195,7 +232,9 @@ export function returnFocus(target: HTMLElement | null): boolean {
  * API não aplica `inert` ao resto da página, então o trap cobre o que `inert` cobriria: Tab e Shift+Tab ciclam
  * entre os focáveis do container, foco que escapa volta para onde estava (o último elemento focado no container; se
  * ele saiu, `initial`; se ele não aceita o foco agora, ou sem nenhum dos dois, o próprio container), e eventos de
- * ponteiro iniciados fora são cancelados na captura antes de chegar ao alvo (e reportados em `onOutsidePointer`).
+ * ponteiro iniciados fora são cancelados na captura antes de chegar ao alvo (e reportados em `onOutsidePointer`). A
+ * passagem do ponteiro também não chega ao que está fora e, com a página travada por `lockScroll`, nem a roda do mouse.
+ * O leitor de tela, que não passa por nenhum desses eventos, só deixa de alcançar a página com `inertOutside`.
  * Quem leva o foco de uma parada à outra é o navegador, que conhece as que não se veem daqui (um shadow root, uma área
  * que rola, um iframe); o trap só age na ponta do container, ou quando o Tab o tira de lá, e dá a volta. Um iframe da
  * página não recebe o ponteiro nem fica com o foco enquanto o container, aberto como popover, está por cima.
@@ -475,8 +514,21 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
     }
   }
 
+  // Passar o ponteiro por um botão de trás não abre nada por cima do painel.
+  const handleHover = (event: Event): void => {
+    if (!owns(event.target, true)) event.stopPropagation();
+  };
+
+  // Com a página travada, a roda também não rola a área de trás que tem rolagem própria. O Ctrl com a roda é o zoom.
+  const handleWheel = (event: WheelEvent): void => {
+    if (event.ctrlKey || owns(event.target, true)) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
   const trap: Trap = {
     container,
+    inertOutside: options.inertOutside === true,
     activate(): void {
       if (listening) return;
       listening = true;
@@ -485,6 +537,9 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
       doc.addEventListener("focusin", handleFocusIn, true);
       doc.addEventListener("focusout", handleFocusOut, true);
       doc.defaultView?.addEventListener("blur", handleFrame);
+      for (const type of HOVER_EVENTS) doc.addEventListener(type, handleHover, true);
+      // Só com a página travada: um listener que pode cancelar a roda faz o navegador esperar por ele para rolar.
+      if (isScrollLocked()) doc.addEventListener("wheel", handleWheel, { capture: true, passive: false });
       // O documento inteiro: um popover por cima fica fora do container. O container vai à parte porque pode estar num
       // shadow root, que o documento não observa.
       removals.observe(container, { childList: true, subtree: true });
@@ -498,6 +553,8 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
       doc.removeEventListener("focusin", handleFocusIn, true);
       doc.removeEventListener("focusout", handleFocusOut, true);
       doc.defaultView?.removeEventListener("blur", handleFrame);
+      for (const type of HOVER_EVENTS) doc.removeEventListener(type, handleHover, true);
+      doc.removeEventListener("wheel", handleWheel, true);
       removals.disconnect();
       aboveFocused = null;
       leaving = null;
@@ -515,12 +572,14 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
   stack.push(trap);
   const onScreen = arrange() === trap;
   markModals(doc);
-  if (onScreen) focusFirst();
+  coverPage(() => {
+    if (onScreen) focusFirst();
+  });
 
   const unwatch = watchScreen(container, () => {
     const top = arrange();
     markModals(doc);
-    top?.enter();
+    coverPage(() => top?.enter());
   });
 
   let released = false;
@@ -535,6 +594,8 @@ export function trapFocus(container: HTMLElement, options: ArkFocusTrapOptions =
     arrange();
     container.removeAttribute("data-ark-covered");
     markModals(doc);
+    // Já, e não no microtask: num elemento inerte o foco não entra.
+    coverPage();
 
     // Depois da atualização em curso do framework, e só se o foco não foi levado a outro lugar nesse meio tempo.
     queueMicrotask(() => {

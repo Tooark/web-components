@@ -32,12 +32,16 @@ export type ArkCommandPaletteProps = PropsWithChildren<
       busy?: boolean;
       /** A página continua rolando com a paleta aberta. */
       noScrollLock?: boolean;
+      /** Com a paleta aberta, o resto da página fica `inert`, também para o leitor de tela. Padrão: false. */
+      inertOutside?: boolean;
       "aria-label"?: string;
       className?: string;
       onSelect?: (event: CustomEvent<{ value: string }>) => void;
       onQuery?: (event: CustomEvent<{ query: string }>) => void;
       onOpen?: (event: CustomEvent) => void;
       onClose?: (event: CustomEvent) => void;
+      /** A animação de saída acabou: aqui o conteúdo pode sair sem que ninguém o veja sumir. */
+      onAfterClose?: (event: CustomEvent) => void;
     }
   >
 >;
@@ -52,11 +56,13 @@ export const ArkCommandPalette = forwardRef<ArkCommandPaletteElement, ArkCommand
       busy,
       queryDelay,
       noScrollLock,
+      inertOutside,
       localeJson,
       onSelect,
       onQuery,
       onOpen,
       onClose,
+      onAfterClose,
       ...rest
     } = props;
     const [, setRef] = useForwardedRef<ArkCommandPaletteElement>(forwardedRef);
@@ -64,7 +70,8 @@ export const ArkCommandPalette = forwardRef<ArkCommandPaletteElement, ArkCommand
       "ark-select": onSelect,
       "ark-query": onQuery,
       "ark-open": onOpen,
-      "ark-close": onClose
+      "ark-close": onClose,
+      "ark-after-close": onAfterClose
     });
 
     useEffect(() => {
@@ -79,6 +86,7 @@ export const ArkCommandPalette = forwardRef<ArkCommandPaletteElement, ArkCommand
       filter: filter ? "" : undefined,
       busy: busy ? "" : undefined,
       "no-scroll-lock": noScrollLock ? "" : undefined,
+      "inert-outside": inertOutside ? "" : undefined,
       "query-delay": queryDelay === undefined ? undefined : String(queryDelay),
       "locale-json": localeJson
     };

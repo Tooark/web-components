@@ -721,6 +721,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     height: { description: "Altura CSS; sem ela a do conteúdo.", type: "length" },
     label: "Título próprio e nome acessível; sem ele dê um `aria-label` ao host.",
     "no-close-button": "Sem o botão de fechar do cabeçalho.",
+    "inert-outside": "Com o diálogo aberto, o resto da página fica `inert`, também para o leitor de tela.",
     persistent: "Esc e o clique no fundo não fecham.",
     "no-scroll-lock": "A página continua rolando com o diálogo aberto."
   },
@@ -734,6 +735,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     size: { description: "Largura (ou altura) do painel.", type: "sm | md | lg | comprimento CSS", default: "md" },
     label: "Título do cabeçalho e nome acessível.",
     "no-close-button": "Sem o botão de fechar.",
+    "inert-outside": "Com a gaveta sobreposta aberta, o resto da página fica `inert`, também para o leitor de tela.",
     persistent: "Esc e o clique no fundo não fecham.",
     "no-scroll-lock": "A página continua rolando com o painel aberto."
   },
@@ -748,6 +750,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     "query-delay": { description: "Debounce de `ark-query` em ms.", type: "number", default: "150" },
     label: 'Nome do painel (`role="dialog"`): vira o `aria-label` e vence o que o app pôs nele.',
     hint: { description: "Mensagem com o campo vazio, no lugar de `noResults`.", type: "string" },
+    "inert-outside": "Com a paleta aberta, o resto da página fica `inert`, também para o leitor de tela.",
     busy: "Busca em andamento: mostra `searching` e `aria-busy`.",
     "no-scroll-lock": "A página continua rolando com a paleta aberta."
   },
@@ -1110,21 +1113,39 @@ export const EVENTS: Record<string, Record<string, Doc>> = {
   },
   "ark-nav-item": { "ark-navigate": "Clique simples, cancelável (`detail: { href, value }`)." },
   "ark-nav-group": { "ark-toggle": "Com `expandable` (`detail: { open }`)." },
-  "ark-menu": { "ark-select": "Item escolhido (`detail: { value }`).", "ark-open": "Abriu.", "ark-close": "Fechou." },
+  "ark-menu": {
+    "ark-select": "Item escolhido (`detail: { value }`).",
+    "ark-open": "Abriu.",
+    "ark-close": "Fechou.",
+    "ark-after-close": "A animação de saída acabou."
+  },
   "ark-menu-item": {
     "ark-select": "Este item foi escolhido (`detail: { value }`); o `ark-menu` consolida, publica o próprio e fecha."
   },
   "ark-command-item": {
     "ark-select": "Este item foi escolhido (`detail: { value }`); a paleta consolida, publica o próprio e fecha."
   },
-  "ark-popover": { "ark-open": "Abriu.", "ark-close": "Fechou." },
-  "ark-dialog": { "ark-open": "Abriu (um microtask depois de `open`).", "ark-close": "Fechou (`detail: { reason }`)." },
-  "ark-drawer": { "ark-open": "Abriu.", "ark-close": "Fechou (`detail: { reason }`)." },
+  "ark-popover": {
+    "ark-open": "Abriu.",
+    "ark-close": "Fechou.",
+    "ark-after-close": "A animação de saída acabou."
+  },
+  "ark-dialog": {
+    "ark-open": "Abriu (um microtask depois de `open`).",
+    "ark-close": "Fechou (`detail: { reason }`).",
+    "ark-after-close": "A animação de saída acabou (`detail: { reason }`)."
+  },
+  "ark-drawer": {
+    "ark-open": "Abriu.",
+    "ark-close": "Fechou (`detail: { reason }`).",
+    "ark-after-close": "A animação de saída acabou (`detail: { reason }`)."
+  },
   "ark-command-palette": {
     "ark-select": "Item escolhido (`detail: { value }`).",
     "ark-query": "Texto da busca, com debounce (`detail: { query }`).",
     "ark-open": "Abriu.",
-    "ark-close": "Fechou."
+    "ark-close": "Fechou.",
+    "ark-after-close": "A animação de saída acabou."
   },
   "ark-toaster": { "ark-toast-action": "Botão de ação de um toast (`detail: { id, actionId }`)." },
   "ark-data-view": {

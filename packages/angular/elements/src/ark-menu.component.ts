@@ -23,7 +23,8 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.aria-label]="ariaLabel"
     (ark-select)="selectHandler($event)"
     (ark-open)="openHandler($event)"
-    (ark-close)="closeHandler($event)">
+    (ark-close)="closeHandler($event)"
+    (ark-after-close)="afterCloseHandler($event)">
     <ng-content></ng-content>
   </ark-menu>`
 })
@@ -56,6 +57,8 @@ export class ArkMenuComponent {
   @Output() arkSelect = new EventEmitter<CustomEvent<{ value: string }>>();
   @Output() arkOpen = new EventEmitter<CustomEvent>();
   @Output() arkClose = new EventEmitter<CustomEvent>();
+  /** A animação de saída acabou: aqui o conteúdo pode sair sem que ninguém o veja sumir. */
+  @Output() arkAfterClose = new EventEmitter<CustomEvent>();
 
   // Ligados no template, e não no ngAfterViewInit: o listener existe desde a criação da view, então o ark-open de um
   // overlay que já nasce aberto (o elemento o emite num microtask) não se perde, nem na hidratação de SSR.
@@ -69,6 +72,9 @@ export class ArkMenuComponent {
   };
   protected closeHandler = (event: Event) => {
     if (event.target === event.currentTarget) this.arkClose.emit(event as CustomEvent);
+  };
+  protected afterCloseHandler = (event: Event) => {
+    if (event.target === event.currentTarget) this.arkAfterClose.emit(event as CustomEvent);
   };
 }
 

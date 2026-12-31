@@ -18,7 +18,8 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.theme]="theme"
     [attr.aria-label]="ariaLabel"
     (ark-open)="openHandler($event)"
-    (ark-close)="closeHandler($event)">
+    (ark-close)="closeHandler($event)"
+    (ark-after-close)="afterCloseHandler($event)">
     <ng-content></ng-content>
   </ark-popover>`
 })
@@ -48,6 +49,8 @@ export class ArkPopoverComponent {
   @Input() ariaLabel: string | undefined;
   @Output() arkOpen = new EventEmitter<CustomEvent>();
   @Output() arkClose = new EventEmitter<CustomEvent>();
+  /** A animação de saída acabou: aqui o conteúdo pode sair sem que ninguém o veja sumir. */
+  @Output() arkAfterClose = new EventEmitter<CustomEvent>();
 
   // ark-open e ark-close borbulham: só os deste elemento chegam ao app (um ark-menu dentro do painel tem os seus).
   protected openHandler = (event: Event) => {
@@ -55,5 +58,8 @@ export class ArkPopoverComponent {
   };
   protected closeHandler = (event: Event) => {
     if (event.target === event.currentTarget) this.arkClose.emit(event as CustomEvent);
+  };
+  protected afterCloseHandler = (event: Event) => {
+    if (event.target === event.currentTarget) this.arkAfterClose.emit(event as CustomEvent);
   };
 }

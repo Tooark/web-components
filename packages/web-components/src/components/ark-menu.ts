@@ -1,5 +1,6 @@
 import { type ArkAnchorRect, coerceBooleanAttr, positionAnchored } from "@tooark/core";
 import type { ArkElementClass } from "../register-elements";
+import { AfterClose } from "./after-close";
 import { ArkMenuGroup } from "./ark-menu-group";
 import { ArkMenuItem } from "./ark-menu-item";
 import { forTarget, isForTarget, nameByTrigger, watchForTarget } from "./for-target";
@@ -28,6 +29,7 @@ let menuSeq = 0;
  * `getBoundingClientRect()` do gatilho, com flip quando não cabe. A entrada e
  * a saída são transições CSS em components.css, porque o light dismiss de um
  * popover auto não pode ser interceptado por JS para animar antes de esconder.
+ * O `ark-close` sai quando a saída começa, e o `ark-after-close`, quando acaba.
  */
 export class ArkMenu extends HTMLElementBase {
   static readonly tagName = "ark-menu";
@@ -44,6 +46,7 @@ export class ArkMenu extends HTMLElementBase {
   /** Estado real do popover; `open` é refletido a partir dele. */
   private isOpen = false;
   private syncingOpen = false;
+  private readonly afterClose = new AfterClose(this);
   private disposePosition: (() => void) | null = null;
   /** Ponto de `openAt`, usado como âncora no lugar do gatilho enquanto aberto. */
   private pointAnchor: ArkAnchorRect | null = null;
@@ -91,6 +94,7 @@ export class ArkMenu extends HTMLElementBase {
     document.removeEventListener("pointerdown", this.handleOutsidePointer, true);
     this.pointAnchor = null;
     this.returnFocus = null;
+    this.afterClose.cancel();
     if (!wasOpen) return;
     // Quem só mudou de lugar já voltou no microtask, e segue aberto. Quem saiu da página (a tela que um roteador guarda)
     // fecha: com o `open` nele, reabriria sozinho na volta e tomaria o foco.
@@ -229,6 +233,7 @@ export class ArkMenu extends HTMLElementBase {
     this.toggleAttribute("open", open);
     this.syncingOpen = false;
     this.trigger?.setAttribute("aria-expanded", open ? "true" : "false");
+    this.afterClose.cancel();
 
     if (open) {
       noteReturn(this, this.trigger);
@@ -250,6 +255,8 @@ export class ArkMenu extends HTMLElementBase {
     const opener = this.trigger?.isConnected ? this.trigger : this.returnFocus;
     this.returnFocus = null;
     if (!active || active === document.body || this.contains(active)) opener?.focus();
+    // Antes do evento: o app que reabre o menu ao ouvi-lo cancela o aviso do fim da saída.
+    this.afterClose.wait();
     this.dispatchEvent(new CustomEvent("ark-close", { bubbles: true, composed: true }));
   }
 

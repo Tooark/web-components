@@ -286,6 +286,7 @@ interface ArkIntrinsicElements {
     hotkey?: string;
     filter?: boolean;
     "no-scroll-lock"?: boolean;
+    "inert-outside"?: boolean;
     "query-delay"?: number | string;
     label?: string;
     hint?: string;
@@ -365,6 +366,7 @@ interface ArkIntrinsicElements {
     "no-close-button"?: boolean;
     persistent?: boolean;
     "no-scroll-lock"?: boolean;
+    "inert-outside"?: boolean;
     theme?: ArkTheme;
     lang?: ArkLang;
     "locale-json"?: string;
@@ -617,6 +619,7 @@ interface ArkIntrinsicElements {
     "no-close-button"?: boolean;
     persistent?: boolean;
     "no-scroll-lock"?: boolean;
+    "inert-outside"?: boolean;
     theme?: ArkTheme;
     lang?: ArkLang;
     "locale-json"?: string;
