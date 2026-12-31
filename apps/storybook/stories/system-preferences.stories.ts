@@ -1,6 +1,7 @@
 import type { ArkCodeEditor } from "@tooark/code";
 import type { ArkCommandPalette, ArkDataView } from "@tooark/web-components";
 import { expect, userEvent, waitFor } from "storybook/test";
+import { withMedia } from "./media-rules";
 
 const meta = {
   title: "Core/SystemPreferences",
@@ -125,34 +126,6 @@ function board(): HTMLElement {
   const wrap = el("div", {}, ...samples());
   wrap.className = "flex flex-col items-start gap-4";
   return wrap;
-}
-
-/** As `@media` cujo texto tem `query`, também as de dentro de uma layer ou de uma regra de estilo. */
-function mediaRules(query: string): CSSMediaRule[] {
-  const found: CSSMediaRule[] = [];
-  const visit = (rules: CSSRuleList | undefined): void => {
-    for (const rule of Array.from(rules ?? [])) {
-      if (rule instanceof CSSMediaRule && rule.media.mediaText.replaceAll(" ", "").includes(query)) found.push(rule);
-      visit((rule as CSSGroupingRule).cssRules);
-    }
-  };
-  for (const sheet of Array.from(document.styleSheets)) visit(sheet.cssRules);
-  return found;
-}
-
-/** Roda `run` com essas `@media` casando sempre: a suíte não tem as preferências ligadas. */
-async function withMedia(query: string, run: () => Promise<void>): Promise<void> {
-  const rules = mediaRules(query);
-  await expect(rules.length).toBeGreaterThan(0);
-  const before = rules.map((rule) => rule.media.mediaText);
-  try {
-    for (const rule of rules) rule.media.mediaText = "all";
-    await run();
-  } finally {
-    rules.forEach((rule, index) => {
-      rule.media.mediaText = before[index];
-    });
-  }
 }
 
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex="0"]';

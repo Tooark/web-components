@@ -16,6 +16,8 @@ export const ArkToggle = defineComponent({
     /** `chip` desenha uma pílula que ganha a cor do intent quando pressionada. Padrão: "default". */
     variant: { type: String as PropType<ArkToggleVariant>, default: undefined },
     intent: { type: String as PropType<ArkIntent>, default: "primary" },
+    /** Contorna o pressionado, para o estado não depender só da cor do fundo. Padrão: o do grupo. */
+    indicator: { type: Boolean, default: false },
     theme: { type: String as PropType<ArkTheme>, default: "auto" },
     size: { type: String as PropType<ArkSize>, default: "md" },
     value: { type: String, default: undefined }
@@ -31,6 +33,7 @@ export const ArkToggle = defineComponent({
           // Só quando o app passa: dentro de um grupo chip, é o grupo quem grava a variante no item.
           ...(props.variant ? { variant: props.variant } : {}),
           intent: props.intent,
+          indicator: props.indicator ? "" : undefined,
           theme: props.theme,
           size: props.size,
           ...valueProp(props.value),
@@ -65,6 +68,8 @@ export const ArkToggleGroup = defineComponent({
     variant: { type: String as PropType<ArkToggleVariant>, default: undefined },
     disabled: { type: Boolean, default: false },
     intent: { type: String as PropType<ArkIntent>, default: undefined },
+    /** Contorna o item pressionado, para o estado não depender só da cor do fundo; gravado nos itens. */
+    indicator: { type: Boolean, default: false },
     theme: { type: String as PropType<ArkTheme>, default: undefined },
     size: { type: String as PropType<ArkSize>, default: undefined }
   },
@@ -81,6 +86,7 @@ export const ArkToggleGroup = defineComponent({
           // Só quando o app passa: o Vue gravaria `undefined` como um padrão explícito.
           ...(props.defaultValue !== undefined ? { defaultValue: props.defaultValue } : {}),
           intent: props.intent,
+          indicator: props.indicator ? "" : undefined,
           theme: props.theme,
           size: props.size,
           multiple: props.multiple ? "" : undefined,

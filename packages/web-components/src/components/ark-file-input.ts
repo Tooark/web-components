@@ -877,7 +877,7 @@ export class ArkFileInput extends HTMLElementBase {
         ? palette.dragover
         : error
           ? "ark:border-danger ark:bg-surface"
-          : "ark:border-border-strong ark:bg-surface",
+          : "ark:border-control-border ark:bg-surface",
       disabled ? "ark:cursor-not-allowed ark:opacity-50" : ""
     ]
       .join(" ")

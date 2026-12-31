@@ -478,7 +478,7 @@ export class ArkInput extends HTMLElementBase {
     };
     const focusRing = error ? focusRings.danger : focusRings[intent];
 
-    const surface = "ark:border-border-strong ark:bg-surface ark:text-fg ark:placeholder:text-fg-placeholder";
+    const surface = "ark:border-control-border ark:bg-surface ark:text-fg ark:placeholder:text-fg-placeholder";
     const border = error ? "ark:border-danger" : "";
 
     this.inputEl.className = [

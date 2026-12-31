@@ -15,6 +15,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.disabled]="disabled ? '' : null"
     [attr.variant]="variant"
     [attr.intent]="intent"
+    [attr.indicator]="indicator ? '' : null"
     [attr.theme]="theme"
     [attr.size]="size"
     [attr.value]="value"
@@ -42,6 +43,8 @@ export class ArkToggleComponent {
   /** `chip` desenha uma pílula que ganha a cor do intent quando pressionada. Padrão: "default". */
   @Input() variant: ArkToggleVariant | undefined;
   @Input() intent: ArkIntent = "primary";
+  /** Contorna o pressionado, para o estado não depender só da cor do fundo. Padrão: o do grupo. */
+  @Input() indicator = false;
   @Input() theme: ArkTheme = "auto";
   @Input() size: ArkSize = "md";
   @Input() value: string | undefined;
@@ -69,6 +72,7 @@ export class ArkToggleComponent {
     [attr.orientation]="orientation"
     [attr.variant]="variant"
     [attr.intent]="intent"
+    [attr.indicator]="indicator ? '' : null"
     [attr.theme]="theme"
     [attr.size]="size"
     (change)="onChange($event)">
@@ -100,6 +104,8 @@ export class ArkToggleGroupComponent {
   @Input() variant: ArkToggleVariant | undefined;
   @Input() disabled = false;
   @Input() intent: ArkIntent | undefined;
+  /** Contorna o item pressionado, para o estado não depender só da cor do fundo; gravado nos itens. */
+  @Input() indicator = false;
   @Input() theme: ArkTheme | undefined;
   @Input() size: ArkSize | undefined;
   @Output() changed = new EventEmitter<CustomEvent<{ value?: string; values?: string[] }>>();

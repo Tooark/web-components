@@ -747,7 +747,7 @@ export class ArkCombobox extends HTMLElementBase {
       rounded,
       size.field,
       this.clearable ? size.clearable : "",
-      error ? "ark:border-danger" : "ark:border-border-strong",
+      error ? "ark:border-danger" : "ark:border-control-border",
       "ark:text-fg",
       error ? FOCUS_RINGS.danger : FOCUS_RINGS[intent]
     ]

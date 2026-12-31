@@ -31,7 +31,8 @@ const SHAPE_LABEL: Record<ArkMarkShape, keyof ArkLocale> = {
  * real) e nomeada pelo nome localizado da forma. Sem `shapes` são as dez
  * formas do ark-mark, na ordem de `ARK_MARK_SHAPES`; `shapes` escolhe quais e
  * em que ordem. Mesmo teclado do ark-color-swatches. `change` só quando a
- * seleção muda pelo usuário.
+ * seleção muda pelo usuário. `indicator` contorna a escolhida, para a seleção
+ * não depender só do fundo.
  */
 export class ArkShapePicker extends HTMLElementBase {
   static readonly tagName = "ark-shape-picker";
@@ -64,6 +65,7 @@ export class ArkShapePicker extends HTMLElementBase {
       "aria-label",
       "disabled",
       "size",
+      "indicator",
       "lang",
       "locale-json",
       "theme",
@@ -171,6 +173,15 @@ export class ArkShapePicker extends HTMLElementBase {
     this.toggleAttribute("disabled", coerceBooleanAttr(value));
   }
 
+  /** Contorna a forma escolhida, para a seleção não depender só da cor do fundo. Padrão: desligado. */
+  get indicator(): boolean {
+    return this.hasAttribute("indicator");
+  }
+
+  set indicator(value: boolean | string | null | undefined) {
+    this.toggleAttribute("indicator", coerceBooleanAttr(value));
+  }
+
   /** Seleciona uma forma oferecida como o usuário faria: muda `value`, foca a opção e emite `change`. */
   select(value: ArkMarkShape): void {
     const shape = normalizeMarkShape(value);
@@ -267,6 +278,11 @@ export class ArkShapePicker extends HTMLElementBase {
     const disabled = this.disabled;
     const sizing = this.getSizing();
     const color = this.getAttribute("color")?.trim() || "";
+    // Contorno de 2 px na cor do texto, como o anel da amostra escolhida no ark-color-swatches: a borda mais um fio por
+    // dentro, que não muda o tamanho da opção. Nas cores forçadas o fio vai na cor do texto da seleção.
+    const outline = this.indicator
+      ? "ark:border-fg ark:inset-ring-1 ark:inset-ring-fg ark:forced-colors:inset-ring-[HighlightText]"
+      : "ark:border-control-border";
 
     this.syncOptions();
     this.setAttribute("role", "radiogroup");
@@ -297,7 +313,7 @@ export class ArkShapePicker extends HTMLElementBase {
         sizing.option,
         // Nas cores forçadas a forma escolhida larga a cor de `color`, que podia sumir no fundo de destaque.
         selected
-          ? "ark:border-border-strong ark:bg-surface-muted ark:forced-selected ark:forced-colors:*:text-inherit!"
+          ? `${outline} ark:bg-surface-muted ark:forced-selected ark:forced-colors:*:text-inherit!`
           : "ark:border-transparent ark:hover:bg-surface-muted"
       ].join(" ");
       const mark = option.firstElementChild as ArkMark | null;

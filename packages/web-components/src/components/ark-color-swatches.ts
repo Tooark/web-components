@@ -257,7 +257,7 @@ export class ArkColorSwatches extends HTMLElementBase {
       swatch.disabled = disabled;
       swatch.style.backgroundColor = color.value;
       swatch.className = [
-        "ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:rounded-full ark:border ark:border-border-strong ark:outline-none ark:transition-transform ark:duration-(--ark-duration-quick) ark:ease-(--ark-ease-out) ark:ring-offset-surface ark:focus-visible:ring-2 ark:focus-visible:ring-offset-2 ark:focus-visible:ring-ring ark:disabled:cursor-not-allowed",
+        "ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:rounded-full ark:border ark:border-control-border ark:outline-none ark:transition-transform ark:duration-(--ark-duration-quick) ark:ease-(--ark-ease-out) ark:ring-offset-surface ark:focus-visible:ring-2 ark:focus-visible:ring-offset-2 ark:focus-visible:ring-ring ark:disabled:cursor-not-allowed",
         sizeClass,
         // A amostra existe para mostrar a cor: nas cores forçadas ela fica, com a borda e o anel nas cores do sistema.
         "ark:forced-color-adjust-none ark:forced-colors:border-[CanvasText]",

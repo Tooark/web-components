@@ -1,6 +1,7 @@
 import type { ArkIntent, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { colorContrast } from "./contrast";
 
 const meta = {
   title: "Core/ArkToggle",
@@ -8,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Botão de estado (`aria-pressed`): o PRÓPRIO host é o controle e os filhos ficam onde estão. `pressed`, `value`, `disabled` (também dentro de um `<fieldset disabled>`), `size`, `intent`, `theme`. Emite `change` com `{ pressed, value }`. Dentro de um `ark-toggle-group` vira item de um controle segmentado, exclusivo ou `multiple`, em linha ou `orientation="vertical"`.'
+          'Botão de estado (`aria-pressed`): o PRÓPRIO host é o controle e os filhos ficam onde estão. `pressed`, `value`, `disabled` (também dentro de um `<fieldset disabled>`), `size`, `intent`, `theme`; `indicator` contorna o pressionado. Emite `change` com `{ pressed, value }`. Dentro de um `ark-toggle-group` vira item de um controle segmentado, exclusivo ou `multiple`, em linha ou `orientation="vertical"`.'
       }
     }
   },
@@ -681,6 +682,101 @@ export const Chips = {
     await expect(group).toHaveClass("ark:bg-surface-muted");
     group.setAttribute("variant", "chip");
     await waitFor(() => expect(chips[0]).toHaveAttribute("variant", "chip"));
+  }
+};
+
+// indicator, opt-in: o pressionado ganha um contorno de 2 px na cor do texto, que tem 3:1 contra o fundo dele e contra o
+// que está em volta, em todo intent e nos dois temas. Nada muda de tamanho nem de lugar ao pressionar. O grupo grava o
+// atributo nos itens, e o devolve quando o perde.
+export const Indicator = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Sem `indicator`, o que distingue o item pressionado é a cor do fundo, que no tema claro quase não muda. Com ele, o pressionado ganha um contorno de 2 px na cor do texto, sem mudar de tamanho. No `ark-toggle-group` o atributo vale para todos os itens."
+      }
+    }
+  },
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-4";
+    for (const theme of ["light", "dark"]) {
+      const panel = document.createElement("div");
+      panel.className = "grid justify-items-start gap-3 rounded-lg p-4";
+      panel.style.colorScheme = theme;
+      panel.style.background = "var(--ark-color-surface)";
+      const group = document.createElement("ark-toggle-group");
+      group.setAttribute("aria-label", "Período");
+      group.setAttribute("value", "semana");
+      group.setAttribute("indicator", "");
+      group.append(
+        createToggle("Dia", { value: "dia" }),
+        createToggle("Semana", { value: "semana" }),
+        createToggle("Mês", { value: "mes" })
+      );
+      panel.append(group);
+      for (const variant of ["default", "chip"]) {
+        const row = document.createElement("div");
+        row.className = "flex flex-wrap gap-2";
+        for (const intent of ["primary", "secondary", "success", "warning", "danger", "info", "neutral"]) {
+          const toggle = createToggle(intent, { intent, pressed: true, size: "sm" });
+          toggle.setAttribute("variant", variant);
+          toggle.setAttribute("indicator", "");
+          row.append(toggle);
+        }
+        panel.append(row);
+      }
+      wrap.append(panel);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    type ToggleEl = HTMLElement & { indicator: boolean };
+    const toggles = Array.from(canvasElement.querySelectorAll<ToggleEl>("ark-toggle"));
+    const group = canvasElement.querySelector<ToggleEl>("ark-toggle-group")!;
+    const items = Array.from(group.querySelectorAll<ToggleEl>("ark-toggle"));
+    const outlined = (toggle: HTMLElement): boolean =>
+      / 0px 0px 0px 1px inset/.test(getComputedStyle(toggle).boxShadow);
+    const names = (list: HTMLElement[]): (string | null)[] => list.map((toggle) => toggle.textContent);
+
+    // O contorno só existe no pressionado: a borda na cor do texto mais o fio por dentro, com 3:1 dos dois lados.
+    await waitFor(() => expect(names(items.filter(outlined))).toEqual(["Semana"]));
+    const wrong: string[] = [];
+    for (const toggle of toggles.filter((el) => el.hasAttribute("pressed"))) {
+      const { borderTopColor, borderTopWidth, color } = getComputedStyle(toggle);
+      const name = `${toggle.closest<HTMLElement>("[style]")!.style.colorScheme} ${toggle.getAttribute("variant")} ${toggle.textContent}`;
+      if (!outlined(toggle) || borderTopWidth !== "1px" || borderTopColor !== color)
+        wrong.push(`${name}: sem contorno`);
+      for (const [side, el] of Object.entries({ dentro: toggle, fora: toggle.parentElement! })) {
+        const ratio = colorContrast(borderTopColor, el);
+        if (ratio < 3) wrong.push(`${name}, ${side}: ${ratio.toFixed(2)}`);
+      }
+    }
+    await expect(wrong).toEqual([]);
+
+    // Pressionar outro item, ou ligar e desligar o contorno, não muda a caixa de nenhum.
+    const boxes = (): number[][] =>
+      items.map((item) => {
+        const { x, y, width, height } = item.getBoundingClientRect();
+        return [x, y, width, height];
+      });
+    const before = boxes();
+    await userEvent.click(items[2]);
+    await waitFor(() => expect(names(items.filter(outlined))).toEqual(["Mês"]));
+    await expect(boxes()).toEqual(before);
+
+    // O grupo tira dos itens o que gravou neles; o que o item já tinha fica.
+    group.indicator = false;
+    await waitFor(() => expect(items.filter((item) => item.indicator)).toEqual([]));
+    await waitFor(() => expect(items.filter(outlined)).toEqual([]));
+    await expect(boxes()).toEqual(before);
+    items[2].indicator = true;
+    group.indicator = true;
+    await waitFor(() => expect(items.every((item) => item.indicator)).toBe(true));
+    group.indicator = false;
+    await waitFor(() => expect(names(items.filter((item) => item.indicator))).toEqual(["Mês"]));
+    items[2].indicator = false;
+    group.indicator = true;
   }
 };
 

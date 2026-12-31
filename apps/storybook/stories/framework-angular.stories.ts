@@ -91,6 +91,7 @@ import { expectAccordionAnimatedWrapper } from "./accordion-animated-wrapper";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { CHART_CORE_OPTION, expectChartCoreWrapper } from "./chart-core-wrapper";
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
+import { expectChoiceIndicatorWrapper } from "./choice-indicator-wrapper";
 import { CODE_BLOCK_SOURCE, codeBlockHighlight, expectCodeBlockWrapper } from "./code-block-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectDatepickerRefusedWrapper, REFUSED_PROPS, type RefusedLog } from "./datepicker-refused-wrapper";
@@ -1749,6 +1750,39 @@ export const ChipGroup = {
     await expect(errors).toEqual([]);
     await expectChipGroupWrapper(canvasElement.lastElementChild as HTMLElement, () => {
       host.count = 2;
+      detect();
+    });
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+class ChoiceIndicatorHost {
+  on = true;
+}
+
+// indicator pelo wrapper: `true` vira o atributo, `false` o tira, e o grupo o grava nos itens
+// (choice-indicator-wrapper.ts).
+export const ChoiceIndicator = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkToggleGroupComponent, ArkToggleComponent, ArkShapePickerComponent],
+      template: `
+        <ark-toggle-group-wrapper [indicator]="on" value="a">
+          <ark-toggle-wrapper value="a">Um</ark-toggle-wrapper>
+          <ark-toggle-wrapper value="b">Dois</ark-toggle-wrapper>
+        </ark-toggle-group-wrapper>
+        <ark-toggle-wrapper [indicator]="on" [pressed]="true">Solto</ark-toggle-wrapper>
+        <ark-shape-picker-wrapper [indicator]="on" label="Forma" value="star"></ark-shape-picker-wrapper>`
+    })(ChoiceIndicatorHost);
+
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    await expectChoiceIndicatorWrapper(canvasElement.lastElementChild as HTMLElement, (on) => {
+      host.on = on;
       detect();
     });
     await expect(errors).toEqual([]);

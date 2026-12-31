@@ -1,6 +1,7 @@
 import type { ArkMarkShape, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
+import { colorContrast } from "./contrast";
 
 const meta = {
   title: "Core/ArkShapePicker",
@@ -8,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Seletor de forma: o host é o `role="radiogroup"` (nomeado por `label`, que vence, ou pelo seu `aria-label`) com uma opção `role="radio"` por forma do `ark-mark`, desenhada em `color`; `shapes` escolhe quais e em que ordem. Mesmo teclado do `ark-color-swatches` (uma parada de Tab, setas, Home/End, Espaço ou Enter). Emite `change` com `{ value }`.'
+          'Seletor de forma: o host é o `role="radiogroup"` (nomeado por `label`, que vence, ou pelo seu `aria-label`) com uma opção `role="radio"` por forma do `ark-mark`, desenhada em `color`; `shapes` escolhe quais e em que ordem. Mesmo teclado do `ark-color-swatches` (uma parada de Tab, setas, Home/End, Espaço ou Enter). `indicator` contorna a escolhida. Emite `change` com `{ value }`.'
       }
     }
   },
@@ -260,6 +261,65 @@ export const CustomShapes = {
     await expect(names(subset)).toHaveLength(10);
     subset.removeAttribute("shapes");
     await expect(names(subset)).toEqual(names(all));
+  }
+};
+
+// indicator, opt-in: a forma escolhida ganha um contorno de 2 px na cor do texto, com 3:1 contra o fundo dela e contra o
+// da página, nos dois temas, sem mudar o tamanho de nenhuma opção.
+export const Indicator = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Sem `indicator`, a forma escolhida se distingue por um fundo e um fio claros. Com ele, por um contorno de 2 px na cor do texto, sem mudar de tamanho."
+      }
+    }
+  },
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid gap-4";
+    for (const theme of ["light", "dark"]) {
+      const panel = document.createElement("div");
+      panel.className = "justify-self-start rounded-lg p-4";
+      panel.style.colorScheme = theme;
+      panel.style.background = "var(--ark-color-surface)";
+      const picker = createPicker({ value: "star", color: theme === "light" ? "#2563eb" : "#60a5fa", lang: "pt" });
+      picker.setAttribute("indicator", "");
+      panel.append(picker);
+      wrap.append(panel);
+    }
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const outlined = (option: HTMLElement): boolean =>
+      / 0px 0px 0px 1px inset/.test(getComputedStyle(option).boxShadow);
+    for (const picker of canvasElement.querySelectorAll<PickerEl & { indicator: boolean }>("ark-shape-picker")) {
+      const options = within(picker).getAllByRole("radio");
+      const names = (): (string | undefined)[] => options.filter(outlined).map((option) => option.dataset.value);
+      const boxes = (): number[][] =>
+        options.map((option) => {
+          const { x, y, width, height } = option.getBoundingClientRect();
+          return [x, y, width, height];
+        });
+      const before = boxes();
+      await waitFor(() => expect(names()).toEqual(["star"]));
+      const star = options[4];
+      // A cor da borda chega numa transição.
+      await waitFor(() => {
+        const { borderTopColor } = getComputedStyle(star);
+        expect(colorContrast(borderTopColor, star)).toBeGreaterThan(3);
+        expect(colorContrast(borderTopColor, picker)).toBeGreaterThan(3);
+      });
+
+      picker.select("moon");
+      await waitFor(() => expect(names()).toEqual(["moon"]));
+      await expect(boxes()).toEqual(before);
+      picker.indicator = false;
+      await waitFor(() => expect(names()).toEqual([]));
+      await expect(boxes()).toEqual(before);
+      picker.indicator = true;
+      await waitFor(() => expect(names()).toEqual(["moon"]));
+    }
   }
 };
 

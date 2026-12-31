@@ -244,7 +244,7 @@ export class ArkOtpInput extends HTMLElementBase {
         // Quem tem o foco é o campo invisível por cima: nas cores forçadas o contorno vai na caixa, como o anel.
         isActive
           ? `${ACTIVE[intent]} ark:forced-colors:outline-2 ark:forced-colors:outline-offset-2 ark:forced-colors:outline-[color:Highlight]`
-          : "ark:border-border-strong"
+          : "ark:border-control-border"
       ].join(" ");
     });
   }

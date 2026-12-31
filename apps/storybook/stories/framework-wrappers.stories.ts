@@ -164,6 +164,7 @@ import { expectAccordionAnimatedWrapper } from "./accordion-animated-wrapper";
 import { expectBreadcrumbWrapper } from "./breadcrumb-wrapper";
 import { CHART_CORE_OPTION, expectChartCoreWrapper } from "./chart-core-wrapper";
 import { expectChipGroupWrapper } from "./chip-group-wrapper";
+import { expectChoiceIndicatorWrapper } from "./choice-indicator-wrapper";
 import { CODE_BLOCK_SOURCE, codeBlockHighlight, expectCodeBlockWrapper } from "./code-block-wrapper";
 import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectDatepickerRefusedWrapper, REFUSED_PROPS } from "./datepicker-refused-wrapper";
@@ -3982,6 +3983,65 @@ export const VueChipGroup = {
     await nextTick();
     await expectChipGroupWrapper(host, async () => {
       count.value = 2;
+      await nextTick();
+    });
+    await expect(problems).toEqual([]);
+    app.unmount();
+  }
+};
+
+// indicator pelos wrappers: `true` vira o atributo, `false` o tira, e o grupo o grava nos itens
+// (choice-indicator-wrapper.ts).
+export const ReactChoiceIndicator = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const scene = (indicator: boolean): ReactNode =>
+      createElement(
+        "div",
+        null,
+        createElement(
+          ReactArkToggleGroup,
+          { indicator, value: "a" },
+          createElement(ReactArkToggle, { value: "a" }, "Um"),
+          createElement(ReactArkToggle, { value: "b" }, "Dois")
+        ),
+        createElement(ReactArkToggle, { indicator, pressed: true }, "Solto"),
+        createElement(ReactArkShapePicker, { indicator, label: "Forma", value: "star" })
+      );
+    const root = render(scene(true));
+    await expectChoiceIndicatorWrapper(canvasElement.lastElementChild as HTMLElement, (on) => {
+      render(scene(on));
+    });
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueChoiceIndicator = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const on = ref(true);
+    const app = createApp({
+      render: () => {
+        const indicator = on.value;
+        return h("div", null, [
+          h(VueArkToggleGroup, { indicator, value: "a" }, () => [
+            h(VueArkToggle, { value: "a" }, () => "Um"),
+            h(VueArkToggle, { value: "b" }, () => "Dois")
+          ]),
+          h(VueArkToggle, { indicator, pressed: true }, () => "Solto"),
+          h(VueArkShapePicker, { indicator, label: "Forma", value: "star" })
+        ]);
+      }
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await expectChoiceIndicatorWrapper(host, async (next) => {
+      on.value = next;
       await nextTick();
     });
     await expect(problems).toEqual([]);
