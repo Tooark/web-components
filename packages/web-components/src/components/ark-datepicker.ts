@@ -14,6 +14,7 @@ import { ArkCalendar } from "./ark-calendar";
 import { ArkClock } from "./ark-clock";
 import { ArkInput } from "./ark-input";
 import { formatISODate, parseLocalDate, parseLocalDateTime } from "./date-utils";
+import { FIELD_STATE_ATTRS, queueError } from "./field-state";
 import { HTMLElementBase } from "./html-element-base";
 import { isComposingKey } from "./key-press";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
@@ -49,7 +50,8 @@ const FIELD_ATTRS = [
   "size",
   "rounded",
   "autocomplete",
-  "aria-label"
+  "aria-label",
+  ...FIELD_STATE_ATTRS
 ];
 
 // Desenhos do Feather (MIT), com a licença no NOTICE.
@@ -823,7 +825,9 @@ export class ArkDatepicker extends HTMLElementBase {
     } else {
       this.updateInputDisplay();
     }
-    announce(detail.message);
+    // Com `announce-error` o campo já fala o erro que mostra: pela mesma fila ele sai uma vez só, com o nome do campo.
+    if (this.inputComp?.hasAttribute("announce-error")) queueError(this.inputComp, detail.message);
+    else announce(detail.message);
     this.dispatchEvent(new CustomEvent("ark-invalid", { detail, bubbles: true, composed: true }));
     return false;
   }

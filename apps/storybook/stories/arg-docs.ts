@@ -48,6 +48,8 @@ const BOOLEAN = new Set([
   "open",
   "loading",
   "required",
+  "required-mark",
+  "announce-error",
   "readonly",
   "selected",
   "pressed",

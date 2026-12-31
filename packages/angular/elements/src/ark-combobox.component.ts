@@ -21,6 +21,8 @@ import { ensureTooarkElementsRegistered } from "./register";
   <ark-combobox
     [attr.testid]="testid"
     [attr.aria-label]="ariaLabel"
+    [attr.aria-labelledby]="ariaLabelledby"
+    [attr.aria-describedby]="ariaDescribedby"
     [attr.label]="label"
     [attr.placeholder]="placeholder"
     [attr.options]="optionsStr"
@@ -36,8 +38,10 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.helper]="helper"
     [attr.error]="error ? '' : null"
     [attr.error-message]="errorMessage"
+    [attr.announce-error]="announceError ? '' : null"
     [attr.disabled]="disabled ? '' : null"
     [attr.required]="required ? '' : null"
+    [attr.required-mark]="requiredMark ? '' : null"
     [attr.lang]="lang"
     [attr.locale-json]="localeJson"
     (change)="changeHandler($event)"
@@ -60,6 +64,10 @@ export class ArkComboboxComponent {
   @Input() testid: string | undefined;
   /** Nome acessível, repassado ao elemento (o aria-label no wrapper ficaria no host errado). */
   @Input() ariaLabel: string | undefined;
+  /** Ids dos textos da página que dão o nome ao controle, no lugar do rótulo próprio. */
+  @Input() ariaLabelledby: string | undefined;
+  /** Ids dos textos da página que descrevem o controle, além da dica ou do erro. */
+  @Input() ariaDescribedby: string | undefined;
   @Input() label: string | undefined;
   @Input() placeholder: string | undefined;
   @Input() options: ArkComboboxOption[] | undefined;
@@ -79,8 +87,12 @@ export class ArkComboboxComponent {
   @Input() helper: string | undefined;
   @Input() error = false;
   @Input() errorMessage: string | undefined;
+  /** Fala ao leitor de tela a mensagem de erro que aparece ou muda. */
+  @Input() announceError = false;
   @Input() disabled = false;
   @Input() required = false;
+  /** Com `required`, desenha um asterisco no rótulo. */
+  @Input() requiredMark = false;
   @Input() lang: ArkLang | undefined;
   /** JSON com textos do app, trocados chave a chave por cima de qualquer idioma (`custom` parte do inglês). */
   @Input() localeJson: string | undefined;

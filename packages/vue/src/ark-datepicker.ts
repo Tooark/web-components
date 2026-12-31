@@ -43,7 +43,11 @@ export const ArkDatepicker = defineComponent({
     helper: { type: String, default: undefined },
     error: { type: Boolean, default: false },
     errorMessage: { type: String, default: undefined },
+    /** Fala ao leitor de tela a mensagem de erro que aparece ou muda. */
+    announceError: { type: Boolean, default: false },
     required: { type: Boolean, default: false },
+    /** Com `required`, desenha um asterisco no rótulo. */
+    requiredMark: { type: Boolean, default: false },
     readonly: { type: Boolean, default: false },
     size: { type: String as PropType<ArkSize>, default: undefined },
     rounded: { type: String as PropType<ArkRounded>, default: undefined },
@@ -107,7 +111,9 @@ export const ArkDatepicker = defineComponent({
         helper: props.helper,
         error: props.error ? "" : undefined,
         "error-message": props.errorMessage,
+        "announce-error": props.announceError ? "" : undefined,
         required: props.required ? "" : undefined,
+        "required-mark": props.requiredMark ? "" : undefined,
         readonly: props.readonly ? "" : undefined,
         size: props.size,
         rounded: props.rounded,

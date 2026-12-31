@@ -11,6 +11,8 @@ import { ensureTooarkElementsRegistered } from "./register";
   <ark-select
     [attr.testid]="testid"
     [attr.aria-label]="ariaLabel"
+    [attr.aria-labelledby]="ariaLabelledby"
+    [attr.aria-describedby]="ariaDescribedby"
     [attr.label]="label"
     [attr.placeholder]="placeholder"
     [attr.options]="optionsStr"
@@ -23,8 +25,10 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.helper]="helper"
     [attr.error]="error ? '' : null"
     [attr.error-message]="errorMessage"
+    [attr.announce-error]="announceError ? '' : null"
     [attr.disabled]="disabled ? '' : null"
     [attr.required]="required ? '' : null"
+    [attr.required-mark]="requiredMark ? '' : null"
     (change)="onChange($event)">
     <ng-content></ng-content>
   </ark-select>`
@@ -44,6 +48,10 @@ export class ArkSelectComponent {
   @Input() testid: string | undefined;
   /** Nome acessível, repassado ao elemento (o aria-label no wrapper ficaria no host errado). */
   @Input() ariaLabel: string | undefined;
+  /** Ids dos textos da página que dão o nome ao controle, no lugar do rótulo próprio. */
+  @Input() ariaLabelledby: string | undefined;
+  /** Ids dos textos da página que descrevem o controle, além da dica ou do erro. */
+  @Input() ariaDescribedby: string | undefined;
   @Input() label: string | undefined;
   @Input() placeholder: string | undefined;
   @Input() options: ArkSelectOption[] | undefined;
@@ -56,8 +64,12 @@ export class ArkSelectComponent {
   @Input() helper: string | undefined;
   @Input() error = false;
   @Input() errorMessage: string | undefined;
+  /** Fala ao leitor de tela a mensagem de erro que aparece ou muda. */
+  @Input() announceError = false;
   @Input() disabled = false;
   @Input() required = false;
+  /** Com `required`, desenha um asterisco no rótulo. */
+  @Input() requiredMark = false;
   @Output() changed = new EventEmitter<CustomEvent<{ value: string }>>();
 
   get optionsStr(): string | undefined {

@@ -28,7 +28,20 @@ export type ArkSelectProps = PropsWithChildren<
 
 export const ArkSelect = forwardRef<ArkSelectElement, ArkSelectProps>(
   function ArkSelect(props, forwardedRef): React.JSX.Element {
-    const { children, className, options, errorMessage, error, disabled, required, onInput, onChange, ...rest } = props;
+    const {
+      children,
+      className,
+      options,
+      errorMessage,
+      announceError,
+      error,
+      disabled,
+      required,
+      requiredMark,
+      onInput,
+      onChange,
+      ...rest
+    } = props;
     const [ref, setRef] = useForwardedRef<ArkSelectElement>(forwardedRef);
 
     useEffect(() => {
@@ -55,9 +68,11 @@ export const ArkSelect = forwardRef<ArkSelectElement, ArkSelectProps>(
       class: className,
       options: options ? JSON.stringify(options) : undefined,
       "error-message": errorMessage,
+      "announce-error": announceError ? "" : undefined,
       error: error ? "" : undefined,
       disabled: disabled ? "" : undefined,
-      required: required ? "" : undefined
+      required: required ? "" : undefined,
+      "required-mark": requiredMark ? "" : undefined
     };
 
     return useArkHost("ark-select", attrs, children);

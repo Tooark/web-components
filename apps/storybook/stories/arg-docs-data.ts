@@ -50,7 +50,7 @@ export const SHARED: Record<string, Doc> = {
   helper: { description: "Dica abaixo do campo, ligada a ele por `aria-describedby`.", type: "string" },
   error: "Estado de erro (`aria-invalid`), sem mensagem.",
   "error-message": {
-    description: "Mensagem de erro abaixo do campo: marca `aria-invalid` e passa a ser o `aria-describedby`.",
+    description: "Mensagem de erro abaixo do campo, no lugar do `helper`: marca `aria-invalid` e descreve o campo.",
     type: "string"
   },
   required: "Campo obrigatório (validação nativa do formulário).",
@@ -101,6 +101,30 @@ export const SHARED: Record<string, Doc> = {
   position: { description: "Posição na tela.", type: "string" },
   collapsed: "Recolhido.",
   description: { description: "Descrição própria do componente.", type: "string" }
+};
+
+/** O nome e a descrição que o app aponta no host de um campo, e que chegam ao controle. */
+const FIELD_NAMES: Record<string, Doc> = {
+  "aria-labelledby": {
+    description: "Ids dos textos da página que dão o nome ao controle, no lugar do `label`.",
+    type: "string"
+  },
+  "aria-describedby": {
+    description: "Ids dos textos da página que descrevem o controle, somados à dica ou à mensagem de erro.",
+    type: "string"
+  }
+};
+
+/** O que todo campo com mensagem tem em comum. */
+const FIELD_STATE: Record<string, Doc> = {
+  ...FIELD_NAMES,
+  "announce-error":
+    "Fala ao leitor de tela, com o nome do campo, a mensagem de erro que aparece ou muda; as de uma mesma validação saem juntas."
+};
+
+const REQUIRED_MARK: Record<string, Doc> = {
+  "required-mark":
+    "Com `required`, um asterisco depois do `label`, fora do nome acessível. A legenda que o explica é do app."
 };
 
 /** Atributos do ark-button, que o ark-copy-button herda. */
@@ -267,6 +291,8 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
       default: "text"
     },
     label: "Rótulo: vira um `<label for>` próprio.",
+    ...FIELD_STATE,
+    ...REQUIRED_MARK,
     reveal:
       'Em `type="password"`, botão de mostrar/ocultar a senha. O envio ou o `reset` do formulário a esconde de novo.',
     autocomplete: { description: "Espelhado no `<input>`.", type: "string" },
@@ -282,6 +308,8 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     step: { description: "Espelhado no `<input>`.", type: "string" }
   },
   "ark-textarea": {
+    ...FIELD_STATE,
+    ...REQUIRED_MARK,
     rows: { description: "Linhas visíveis; com `autosize`, a altura mínima.", type: "number", default: "3" },
     "max-rows": { description: "Com `autosize`, o máximo de linhas antes de rolar.", type: "number" },
     autosize: "Cresce com o conteúdo (`field-sizing: content`, ou medido por JS).",
@@ -295,6 +323,8 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     wrap: { description: "Espelhado no `<textarea>`.", type: "string" }
   },
   "ark-select": {
+    ...FIELD_STATE,
+    ...REQUIRED_MARK,
     options: {
       description: "Opções como JSON (ou a propriedade JS `options`): `{ value, label, disabled?, group?, lang? }[]`.",
       type: "JSON"
@@ -309,6 +339,9 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     value: { description: "Valor enviado quando marcado.", type: "string", default: "on" },
     label: "Rótulo próprio (`<label for>`); sem ele, `aria-label` ou os filhos nomeiam a caixa.",
     helper: "Dica abaixo do rótulo, que descreve a caixa.",
+    required: "Desmarcada, o envio do formulário para nela, com o foco e a mensagem do navegador embaixo.",
+    ...FIELD_STATE,
+    ...REQUIRED_MARK,
     variant: {
       description: "`card` transforma o host num cartão clicável com borda.",
       type: "default | card",
@@ -322,6 +355,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     name: "Agrupa os rádios no mesmo formulário (ou raiz); dentro de um `ark-radio-group` o grupo é o host.",
     label: "Rótulo próprio; sem ele, `aria-label` ou os filhos nomeiam a opção.",
     helper: "Dica abaixo do rótulo, que descreve a opção.",
+    ...FIELD_NAMES,
     variant: {
       description: "`card` transforma o host num cartão clicável.",
       type: "default | card",
@@ -335,6 +369,8 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     helper: "Mensagem abaixo dos rádios.",
     orientation: { description: "Coluna ou linha que quebra.", type: "vertical | horizontal", default: "vertical" },
     required: "`aria-required`; a validação é do app.",
+    ...FIELD_STATE,
+    ...REQUIRED_MARK,
     variant: { description: "Gravado em cada rádio (`card` faz cartões).", type: "default | card" }
   },
   "ark-switch": {
@@ -346,6 +382,8 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     label: "Nome acessível (`aria-label` do trilho); os filhos são o rótulo visível.",
     "label-position": { description: "Texto antes ou depois do trilho.", type: "start | end", default: "end" },
     helper: "Dica abaixo do rótulo; o host vira uma grade de duas colunas.",
+    required: "Desligado, o envio do formulário para nele, com o foco e a mensagem do navegador embaixo.",
+    ...FIELD_STATE,
     value: { description: "Valor enviado quando ligado.", type: "string", default: "on" },
     color: "Cor CSS do trilho ligado no lugar do intent."
   },
@@ -381,7 +419,10 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
         "Código digitado, gravado aqui a cada tecla: numa ferramenta que grava a sessão, mascare o elemento.",
       type: "string"
     },
-    label: "Nome do campo único (leitor de tela).",
+    label: "Rótulo acima das caixas, que nomeia o campo único.",
+    helper: "Dica abaixo das caixas, que descreve o campo.",
+    ...FIELD_STATE,
+    ...REQUIRED_MARK,
     size: { description: "Tamanho da caixa pelo token `--ark-size-*`.", type: SIZES, default: "md" },
     intent: { description: "Cor da caixa ativa.", type: INTENTS, default: "primary" }
   },
@@ -396,9 +437,13 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     multiple: "Vários arquivos.",
     directory: "Seleção de uma pasta inteira.",
     required: "Sem arquivo, o envio para no campo, com a mensagem do navegador embaixo da zona e o foco no botão.",
+    ...FIELD_STATE,
+    ...REQUIRED_MARK,
     rounded: { description: "Cantos da zona.", type: ROUNDED, default: "lg" }
   },
   "ark-combobox": {
+    ...FIELD_STATE,
+    ...REQUIRED_MARK,
     options: {
       description:
         "Opções como JSON (ou a propriedade JS `options`): `{ value, label, description?, disabled?, lang? }[]`.",
@@ -441,6 +486,8 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     },
     name: "Nome do input oculto com o valor ISO.",
     autocomplete: { description: "Com `input`, espelhado no campo de texto.", type: "string" },
+    ...FIELD_STATE,
+    ...REQUIRED_MARK,
     placeholder: "Texto do campo vazio; padrão o formato em minúsculas."
   },
   "ark-calendar": {

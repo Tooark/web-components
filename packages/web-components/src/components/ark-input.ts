@@ -6,6 +6,7 @@ import {
   type ArkSize,
   resolveLocale
 } from "@tooark/core";
+import { FIELD_STATE_ATTRS, noteError, syncRefs, writeLabel } from "./field-state";
 import { HTMLElementBase } from "./html-element-base";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { OwnNodes } from "./own-nodes";
@@ -119,7 +120,8 @@ export class ArkInput extends HTMLElementBase {
       "lang",
       "locale-json",
       "testid",
-      ...PASS_THROUGH_ATTRS
+      ...PASS_THROUGH_ATTRS,
+      ...FIELD_STATE_ATTRS
     ];
   }
 
@@ -483,6 +485,7 @@ export class ArkInput extends HTMLElementBase {
 
     this.inputEl.className = [
       "ark:w-full ark:min-w-0 ark:border ark:transition ark:focus:outline-none ark:focus:ring-2 ark:disabled:cursor-not-allowed ark:disabled:opacity-50",
+      error ? "ark:forced-colors:border-2" : "",
       rounded,
       size.input,
       prefixEl ? "ark:pl-(--ark-input-pad-left)" : "",
@@ -503,7 +506,7 @@ export class ArkInput extends HTMLElementBase {
     } else {
       this.labelEl.removeAttribute("for");
     }
-    this.labelEl.textContent = labelText;
+    writeLabel(this, "input", this.labelEl, labelText);
     this.labelEl.hidden = !labelText;
     this.labelEl.className = [
       "ark:mb-1 ark:block ark:font-medium ark:break-words",
@@ -521,13 +524,10 @@ export class ArkInput extends HTMLElementBase {
       errorMessage ? "ark:text-danger-soft-fg" : "ark:text-fg-muted"
     ].join(" ");
 
-    if (message) {
-      this.messageEl.id = this.messageEl.id || `${this.inputEl.id}-message`;
-      this.inputEl.setAttribute("aria-describedby", this.messageEl.id);
-    } else {
-      this.inputEl.removeAttribute("aria-describedby");
-    }
+    if (message && !this.messageEl.id) this.messageEl.id = `${this.inputEl.id}-message`;
+    syncRefs(this, this.inputEl, message ? [this.messageEl.id] : []);
     this.inputEl.setAttribute("aria-invalid", error ? "true" : "false");
+    noteError(this, errorMessage);
 
     applyTestHooks(this, "input", this.inputEl);
     applyTestHooks(this, "input", this.labelEl, "label");

@@ -97,6 +97,7 @@ import { expectDatepickerRefusedWrapper, REFUSED_PROPS, type RefusedLog } from "
 import { SAMPLE_SPEC, SAMPLE_STEPS } from "./diagram-sample";
 import { expectDiagramWrapper } from "./diagram-wrapper";
 import { expectOwnFieldEvents } from "./field-events";
+import { expectFieldStateWrapper, FIELD_STATE_MESSAGE } from "./field-state-wrapper";
 import { expectFieldValueWrapper } from "./field-value-wrapper";
 import { expectFormDefaultsWrapper } from "./form-default-wrapper";
 import { expectFormNameWrapper } from "./form-name-wrapper";
@@ -1515,6 +1516,87 @@ export const OtpInput = {
     await expect(errors).toEqual([]);
     await expectOtpWrapper(canvasElement.lastElementChild as HTMLElement, host.log);
     ref.destroy();
+    app.destroy();
+  }
+};
+
+class FieldStateHost {
+  options = COMBOBOX_OPTIONS;
+  message: string | undefined = FIELD_STATE_MESSAGE;
+}
+
+/** Os atributos do estado no template; o interruptor não tem a marca de obrigatório. */
+const fieldState = (label: string): string => `
+  label="${label}"
+  [required]="!!message"
+  ${label === "ark-switch" ? "" : '[requiredMark]="!!message"'}
+  [error]="!!message"
+  [errorMessage]="message"
+  [announceError]="!!message"
+  [ariaDescribedby]="message ? 'estado-nota' : undefined"
+  [ariaLabelledby]="message ? undefined : 'estado-nota'"`;
+
+// O estado dos campos pelos wrappers: obrigatório com a marca, erro com a mensagem, anúncio, e o nome e a descrição que
+// o app aponta, em cada campo (field-state-wrapper.ts).
+export const FieldState = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [
+        ArkInputComponent,
+        ArkTextareaComponent,
+        ArkSelectComponent,
+        ArkComboboxComponent,
+        ArkDatepickerComponent,
+        ArkFileInputComponent,
+        ArkOtpInputComponent,
+        ArkCheckboxComponent,
+        ArkSwitchComponent,
+        ArkRadioGroupComponent,
+        ArkRadioComponent
+      ],
+      template: `
+        <form>
+          <p id="estado-nota">Nota da página.</p>
+          <ark-input-wrapper ${fieldState("ark-input")}></ark-input-wrapper>
+          <ark-textarea-wrapper ${fieldState("ark-textarea")}></ark-textarea-wrapper>
+          <ark-select-wrapper ${fieldState("ark-select")} [options]="options"></ark-select-wrapper>
+          <ark-combobox-wrapper ${fieldState("ark-combobox")} [options]="options"></ark-combobox-wrapper>
+          <ark-datepicker-wrapper ${fieldState("ark-datepicker")} mode="date" [input]="true"></ark-datepicker-wrapper>
+          <ark-file-input-wrapper ${fieldState("ark-file-input")}></ark-file-input-wrapper>
+          <ark-otp-input-wrapper ${fieldState("ark-otp-input")}></ark-otp-input-wrapper>
+          <ark-checkbox-wrapper ${fieldState("ark-checkbox")}></ark-checkbox-wrapper>
+          <ark-switch-wrapper ${fieldState("ark-switch")}></ark-switch-wrapper>
+          <ark-radio-group-wrapper ${fieldState("ark-radio-group")}>
+            <ark-radio-wrapper label="Alfa"></ark-radio-wrapper>
+          </ark-radio-group-wrapper>
+        </form>`
+    })(FieldStateHost);
+
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    await expect(errors).toEqual([]);
+    await expectFieldStateWrapper(canvasElement.lastElementChild as HTMLElement, (message) => {
+      host.message = message;
+      detect();
+    });
+    ref.destroy();
+
+    // Num componente de rota os atributos só chegam na detecção de mudanças seguinte, em outra tarefa: o erro que veio
+    // com o campo também não é dito, porque o wrapper grava o `announce-error` depois da mensagem.
+    const hostElement = document.createElement("div");
+    canvasElement.append(hostElement);
+    const routed = createComponent(Host, { environmentInjector: app.injector, hostElement });
+    app.attachView(routed.hostView);
+    await Promise.resolve();
+    await expect(hostElement.querySelector("ark-input")?.hasAttribute("error-message")).toBe(false);
+    await expectFieldStateWrapper(hostElement, (message) => {
+      routed.instance.message = message;
+      routed.changeDetectorRef.detectChanges();
+    });
+    await expect(errors).toEqual([]);
+    routed.destroy();
     app.destroy();
   }
 };

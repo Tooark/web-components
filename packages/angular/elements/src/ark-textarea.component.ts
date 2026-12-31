@@ -27,8 +27,10 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.helper]="helper"
     [attr.error]="error ? '' : null"
     [attr.error-message]="errorMessage"
+    [attr.announce-error]="announceError ? '' : null"
     [attr.disabled]="disabled ? '' : null"
     [attr.required]="required ? '' : null"
+    [attr.required-mark]="requiredMark ? '' : null"
     [attr.readonly]="readonly ? '' : null"
     [attr.autocomplete]="autocomplete"
     [attr.autofocus]="autofocus ? '' : null"
@@ -36,7 +38,9 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.minlength]="minlength"
     [attr.spellcheck]="spellcheckAttr"
     [attr.wrap]="wrap"
-    [attr.aria-label]="ariaLabel">
+    [attr.aria-label]="ariaLabel"
+    [attr.aria-labelledby]="ariaLabelledby"
+    [attr.aria-describedby]="ariaDescribedby">
     <ng-content></ng-content>
   </ark-textarea>`
 })
@@ -73,8 +77,12 @@ export class ArkTextareaComponent {
   @Input() helper: string | undefined;
   @Input() error = false;
   @Input() errorMessage: string | undefined;
+  /** Fala ao leitor de tela a mensagem de erro que aparece ou muda. */
+  @Input() announceError = false;
   @Input() disabled = false;
   @Input() required = false;
+  /** Com `required`, desenha um asterisco no rótulo. */
+  @Input() requiredMark = false;
   @Input() readonly = false;
   @Input() autocomplete: string | undefined;
   @Input() autofocus = false;
@@ -84,6 +92,10 @@ export class ArkTextareaComponent {
   /** Quebra de linha do valor enviado (soft/hard) ou sem quebra visual (off), como no <textarea>. */
   @Input() wrap: "soft" | "hard" | "off" | undefined;
   @Input() ariaLabel: string | undefined;
+  /** Ids dos textos da página que dão o nome ao controle, no lugar do rótulo próprio. */
+  @Input() ariaLabelledby: string | undefined;
+  /** Ids dos textos da página que descrevem o controle, além da dica ou do erro. */
+  @Input() ariaDescribedby: string | undefined;
 
   get spellcheckAttr(): string | null {
     return this.spellcheck === undefined ? null : String(this.spellcheck);

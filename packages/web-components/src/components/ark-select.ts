@@ -1,5 +1,6 @@
 import type { ArkIntent, ArkRounded, ArkSelectOption, ArkSize } from "@tooark/core";
 import { objectItems } from "./data-items";
+import { FIELD_STATE_ATTRS, noteError, syncRefs, writeLabel } from "./field-state";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { reflectAttr } from "./reflect-attr";
@@ -55,7 +56,8 @@ export class ArkSelect extends HTMLElementBase {
       "disabled",
       "required",
       "aria-label",
-      "testid"
+      "testid",
+      ...FIELD_STATE_ATTRS
     ];
   }
 
@@ -340,7 +342,7 @@ export class ArkSelect extends HTMLElementBase {
       size.field,
       "ark:border-border-strong ark:bg-surface",
       showingPlaceholder ? "ark:text-fg-placeholder" : "ark:text-fg",
-      error ? "ark:border-danger" : "",
+      error ? "ark:border-danger ark:forced-colors:border-2" : "",
       focusRing
     ]
       .join(" ")
@@ -351,7 +353,7 @@ export class ArkSelect extends HTMLElementBase {
 
     // Label
     const labelText = this.getAttribute("label") || "";
-    this.labelEl.textContent = labelText;
+    writeLabel(this, "select", this.labelEl, labelText);
     this.labelEl.hidden = !labelText;
     this.labelEl.className = [
       "ark:mb-1 ark:block ark:font-medium ark:break-words",
@@ -370,13 +372,10 @@ export class ArkSelect extends HTMLElementBase {
       errorMessage ? "ark:text-danger-soft-fg" : "ark:text-fg-muted"
     ].join(" ");
 
-    if (message) {
-      this.messageEl.id = this.messageEl.id || `${this.selectEl.id}-message`;
-      this.selectEl.setAttribute("aria-describedby", this.messageEl.id);
-    } else {
-      this.selectEl.removeAttribute("aria-describedby");
-    }
+    if (message && !this.messageEl.id) this.messageEl.id = `${this.selectEl.id}-message`;
+    syncRefs(this, this.selectEl, message ? [this.messageEl.id] : []);
     this.selectEl.setAttribute("aria-invalid", error ? "true" : "false");
+    noteError(this, errorMessage);
 
     applyTestHooks(this, "select", this.selectEl);
     applyTestHooks(this, "select", this.labelEl, "label");

@@ -123,6 +123,11 @@ interface ArkIntrinsicElements {
     value?: string;
     label?: string;
     helper?: string;
+    required?: boolean;
+    "required-mark"?: boolean;
+    error?: boolean;
+    "error-message"?: string;
+    "announce-error"?: boolean;
   };
   "ark-progress": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
@@ -161,8 +166,10 @@ interface ArkIntrinsicElements {
     helper?: string;
     error?: boolean;
     "error-message"?: string;
+    "announce-error"?: boolean;
     orientation?: ArkOrientation;
     required?: boolean;
+    "required-mark"?: boolean;
     disabled?: boolean;
     intent?: ArkIntent;
     size?: ArkSize;
@@ -222,6 +229,10 @@ interface ArkIntrinsicElements {
     label?: string;
     "label-position"?: "start" | "end";
     helper?: string;
+    required?: boolean;
+    error?: boolean;
+    "error-message"?: string;
+    "announce-error"?: boolean;
   };
   "ark-toggle": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
@@ -346,7 +357,9 @@ interface ArkIntrinsicElements {
     helper?: string;
     error?: boolean;
     "error-message"?: string;
+    "announce-error"?: boolean;
     required?: boolean;
+    "required-mark"?: boolean;
     readonly?: boolean;
     size?: ArkSize;
     rounded?: ArkRounded;
@@ -572,8 +585,10 @@ interface ArkIntrinsicElements {
     helper?: string;
     error?: boolean;
     "error-message"?: string;
+    "announce-error"?: boolean;
     disabled?: boolean;
     required?: boolean;
+    "required-mark"?: boolean;
     lang?: ArkLang;
     "locale-json"?: string;
   };
@@ -680,8 +695,10 @@ interface ArkIntrinsicElements {
     helper?: string;
     error?: boolean;
     "error-message"?: string;
+    "announce-error"?: boolean;
     disabled?: boolean;
     required?: boolean;
+    "required-mark"?: boolean;
   };
   "ark-file-input": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
     testid?: string;
@@ -691,9 +708,11 @@ interface ArkIntrinsicElements {
     label?: string;
     helper?: string;
     "error-message"?: string;
+    "announce-error"?: boolean;
     error?: boolean;
     disabled?: boolean;
     required?: boolean;
+    "required-mark"?: boolean;
     name?: string;
     intent?: ArkIntent;
     size?: ArkSize;
@@ -719,8 +738,10 @@ interface ArkIntrinsicElements {
     helper?: string;
     error?: boolean;
     "error-message"?: string;
+    "announce-error"?: boolean;
     disabled?: boolean;
     required?: boolean;
+    "required-mark"?: boolean;
     readonly?: boolean;
     reveal?: boolean;
     lang?: ArkLang;
@@ -765,6 +786,12 @@ interface ArkIntrinsicElements {
     rows?: number | string;
     type?: ArkOtpType;
     label?: string;
+    helper?: string;
+    required?: boolean;
+    "required-mark"?: boolean;
+    error?: boolean;
+    "error-message"?: string;
+    "announce-error"?: boolean;
     name?: string;
     disabled?: boolean;
     size?: ArkSize;
@@ -868,9 +895,11 @@ interface ArkIntrinsicElements {
     helper?: string;
     error?: boolean;
     "error-message"?: string;
+    "announce-error"?: boolean;
     wrap?: "soft" | "hard" | "off";
     disabled?: boolean;
     required?: boolean;
+    "required-mark"?: boolean;
     readonly?: boolean;
     autocomplete?: string;
     autofocus?: boolean;

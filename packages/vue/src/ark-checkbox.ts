@@ -24,7 +24,16 @@ export const ArkCheckbox = defineComponent({
     defaultChecked: { type: Boolean, default: undefined },
     value: { type: String, default: undefined },
     label: { type: String, default: undefined },
-    helper: { type: String, default: undefined }
+    helper: { type: String, default: undefined },
+    /** O envio do formulário para na caixa desmarcada. */
+    required: { type: Boolean, default: false },
+    /** Com `required`, desenha um asterisco no rótulo. */
+    requiredMark: { type: Boolean, default: false },
+    error: { type: Boolean, default: false },
+    /** Mensagem de erro, no lugar do `helper`. */
+    errorMessage: { type: String, default: undefined },
+    /** Fala ao leitor de tela a mensagem de erro que aparece ou muda. */
+    announceError: { type: Boolean, default: false }
   },
   setup(props, { attrs, slots, emit }) {
     ensureTooarkElementsRegistered(ArkCheckboxElement);
@@ -44,6 +53,11 @@ export const ArkCheckbox = defineComponent({
           ...valueProp(props.value),
           label: props.label,
           helper: props.helper,
+          required: props.required ? "" : undefined,
+          "required-mark": props.requiredMark ? "" : undefined,
+          error: props.error ? "" : undefined,
+          "error-message": props.errorMessage,
+          "announce-error": props.announceError ? "" : undefined,
           checked: props.checked ? "" : undefined,
           indeterminate: props.indeterminate ? "" : undefined,
           disabled: props.disabled ? "" : undefined,

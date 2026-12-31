@@ -9,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Caixa de seleção desenhada: um `<button role="checkbox">` e um `<input type="checkbox">` oculto que leva `name`/`value` ao formulário (um `<fieldset disabled>` desabilita os dois). `checked`, `indeterminate`, `label` (ou `aria-label`, ou os filhos como rótulo clicável), `helper`, `variant="card"`, `size`, `intent`. Emite `change` com `{ checked }`; com `name`, um `reset` do formulário volta ao `checked` do HTML.'
+          'Caixa de seleção desenhada: um `<button role="checkbox">` e um `<input type="checkbox">` oculto que leva `name`/`value` ao formulário (um `<fieldset disabled>` desabilita os dois). `checked`, `indeterminate`, `label` (ou `aria-label`, ou os filhos como rótulo clicável), `helper`, `required`, `error`/`error-message`, `variant="card"`, `size`, `intent`. Emite `change` com `{ checked }`; com `name`, um `reset` do formulário volta ao `checked` do HTML.'
       }
     }
   },
@@ -19,6 +19,9 @@ const meta = {
     checked: { control: "boolean" },
     indeterminate: { control: "boolean" },
     disabled: { control: "boolean" },
+    required: { control: "boolean" },
+    error: { control: "boolean" },
+    errorMessage: { control: "text" },
     intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] },
     theme: { control: "select", options: ["auto", "light", "dark"] },
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
@@ -32,6 +35,9 @@ const meta = {
     checked: false,
     indeterminate: false,
     disabled: false,
+    required: false,
+    error: false,
+    errorMessage: "",
     intent: "primary",
     theme: "auto",
     size: "md",
@@ -49,6 +55,9 @@ type StoryArgs = {
   checked: boolean;
   indeterminate: boolean;
   disabled: boolean;
+  required: boolean;
+  error: boolean;
+  errorMessage: string;
   intent: ArkIntent;
   theme: ArkTheme;
   size: ArkSize;
@@ -74,6 +83,9 @@ function createCheckbox(args: Partial<StoryArgs> & { ariaLabel?: string; html?: 
   if (args.checked) el.setAttribute("checked", "");
   if (args.indeterminate) el.setAttribute("indeterminate", "");
   if (args.disabled) el.setAttribute("disabled", "");
+  if (args.required) el.setAttribute("required", "");
+  if (args.error) el.setAttribute("error", "");
+  if (args.errorMessage) el.setAttribute("error-message", args.errorMessage);
   return el;
 }
 
@@ -322,6 +334,76 @@ export const WithHelper = {
   }
 };
 
+// `required` para o envio na caixa desmarcada, com a mensagem do navegador embaixo dela (as duas escolhas, a volta e o
+// `reset` estão em field-state.stories.ts); `error-message` é a do app, no lugar da dica, também no cartão.
+export const RequiredAndError = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Com `required`, um envio com a caixa desmarcada para nela: ela recebe o foco e a mensagem do navegador aparece embaixo, até ser marcada. `error-message` é a mensagem do app, no lugar do `helper`; `error` sozinho marca o estado sem mensagem."
+      }
+    }
+  },
+  render: () => {
+    const form = document.createElement("form");
+    form.className = "flex flex-col items-start gap-4";
+    form.addEventListener("submit", (event) => event.preventDefault());
+    const terms = createCheckbox({
+      label: "Aceito os termos de uso",
+      helper: "Valem para toda a equipe.",
+      name: "termos",
+      required: true
+    });
+    terms.setAttribute("required-mark", "");
+    const send = document.createElement("ark-button");
+    send.setAttribute("type", "submit");
+    send.textContent = "Criar conta";
+    const card = createCheckbox({ html: "Seguro da entrega", helper: "R$ 4,90", errorMessage: "Fora da sua região." });
+    card.setAttribute("variant", "card");
+    form.append(
+      terms,
+      send,
+      createCheckbox({ label: "Li o aviso", helper: "Leva um minuto.", errorMessage: "Leia o aviso antes." }),
+      card,
+      createCheckbox({ label: "Em erro, sem mensagem", error: true })
+    );
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const terms = canvas.getByRole("checkbox", { name: "Aceito os termos de uso" });
+    await userEvent.click(canvas.getByRole("button", { name: "Criar conta" }));
+    await waitFor(() => expect(terms).toHaveFocus());
+    await expect(terms).toHaveAttribute("aria-invalid", "true");
+    const message = canvasElement.querySelector('[data-ark="checkbox-error"]') as HTMLElement;
+    await expect(message).toBeVisible();
+    await expect(terms).toHaveAccessibleDescription(message.textContent as string);
+
+    // A mensagem fica no lugar da dica, embaixo do rótulo; com o rótulo nos filhos, fora do nome.
+    const read = canvas.getByRole("checkbox", { name: "Li o aviso" });
+    await expect(read).toHaveAccessibleDescription("Leia o aviso antes.");
+    const readHost = read.closest("ark-checkbox") as CheckboxEl;
+    await expect(readHost.querySelector('[data-ark="checkbox-helper"]')).toBeNull();
+    const card = canvas.getByRole("checkbox", { name: "Seguro da entrega" });
+    await expect(card).toHaveAccessibleDescription("Fora da sua região.");
+
+    // A caixa e o cartão têm a borda de erro; sem o erro voltam a dica, a cor e nenhum aria-invalid.
+    const cardHost = card.closest("ark-checkbox") as CheckboxEl;
+    const alone = canvas.getByRole("checkbox", { name: "Em erro, sem mensagem" });
+    const danger = getComputedStyle(alone).borderTopColor;
+    await expect(getComputedStyle(read).borderTopColor).toBe(danger);
+    await expect(getComputedStyle(cardHost).borderTopColor).toBe(danger);
+    for (const host of [readHost, cardHost]) host.removeAttribute("error-message");
+    await expect(read).toHaveAccessibleDescription("Leva um minuto.");
+    await expect(read).not.toHaveAttribute("aria-invalid");
+    await waitFor(() => expect(getComputedStyle(read).borderTopColor).not.toBe(danger));
+    await waitFor(() => expect(getComputedStyle(cardHost).borderTopColor).not.toBe(danger));
+    readHost.setAttribute("error-message", "Leia o aviso antes.");
+    cardHost.setAttribute("error-message", "Fora da sua região.");
+  }
+};
+
 // Indeterminado: aria-checked="mixed" e o traço; o clique limpa e marca. Pelo JS, a propriedade espelha.
 export const Indeterminate = {
   render: () => createCheckbox({ label: "Selecionar tudo", indeterminate: true }),
@@ -450,7 +532,7 @@ export const Card = {
 };
 
 // No cartão marcado o fundo é o tom suave do intent, e a dica (o `helper`) é a descrição da opção escolhida: ela troca
-// para uma cor de texto que se lê nos sete tons, aqui e no ark-radio.
+// para uma cor de texto que se lê nos sete tons, aqui e no ark-radio. A mensagem de erro também se lê.
 export const CardHelperContrast = {
   render: () => {
     const wrap = document.createElement("div");
@@ -481,13 +563,19 @@ export const CardHelperContrast = {
           box.append(card);
         }
       }
+      // A mensagem de erro, no cartão marcado e no desmarcado.
+      for (const checked of [true, false]) {
+        const card = createCheckbox({ html: "em erro", errorMessage: "Chega depois da data.", checked, theme });
+        card.setAttribute("variant", "card");
+        box.append(card);
+      }
       wrap.append(box);
     }
     return wrap;
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const helpers = Array.from(canvasElement.querySelectorAll('[data-ark-chrome="helper"]'));
-    await expect(helpers.length).toBe(42);
+    await expect(helpers.length).toBe(46);
     const low = helpers
       .map((helper) => [helper.parentElement!, textContrast(helper)] as const)
       .filter(([, ratio]) => ratio < 4.5)

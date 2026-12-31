@@ -29,7 +29,14 @@ export const ArkSwitch = defineComponent({
     /** Lado do rótulo visível (o slot) em relação ao trilho: "start" põe o texto antes. Padrão: "end". */
     labelPosition: { type: String as PropType<"start" | "end">, default: undefined },
     /** Dica abaixo do rótulo, que descreve o trilho por aria-describedby. */
-    helper: { type: String, default: undefined }
+    helper: { type: String, default: undefined },
+    /** O envio do formulário para no interruptor desligado. */
+    required: { type: Boolean, default: false },
+    error: { type: Boolean, default: false },
+    /** Mensagem de erro, no lugar do `helper`. */
+    errorMessage: { type: String, default: undefined },
+    /** Fala ao leitor de tela a mensagem de erro que aparece ou muda. */
+    announceError: { type: Boolean, default: false }
   },
   setup(props, { attrs, emit, slots }) {
     ensureTooarkElementsRegistered(ArkSwitchElement);
@@ -52,6 +59,10 @@ export const ArkSwitch = defineComponent({
           "label-off": props.labelOff,
           "label-position": props.labelPosition,
           helper: props.helper,
+          required: props.required ? "" : undefined,
+          error: props.error ? "" : undefined,
+          "error-message": props.errorMessage,
+          "announce-error": props.announceError ? "" : undefined,
           checked: props.checked ? "" : undefined,
           disabled: props.disabled ? "" : undefined,
           labels: props.labels ? "" : undefined,

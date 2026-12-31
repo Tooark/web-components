@@ -60,9 +60,11 @@ export const ArkTextarea = forwardRef<ArkTextareaElement, ArkTextareaProps>(
       autosize,
       monospace,
       errorMessage,
+      announceError,
       error,
       disabled,
       required,
+      requiredMark,
       readonly,
       autofocus,
       maxlength,
@@ -103,9 +105,11 @@ export const ArkTextarea = forwardRef<ArkTextareaElement, ArkTextareaProps>(
       autosize: autosize ? "" : undefined,
       monospace: monospace ? "" : undefined,
       "error-message": errorMessage,
+      "announce-error": announceError ? "" : undefined,
       error: error ? "" : undefined,
       disabled: disabled ? "" : undefined,
       required: required ? "" : undefined,
+      "required-mark": requiredMark ? "" : undefined,
       readonly: readonly ? "" : undefined,
       // Booleanos, não strings: o React 19 grava nas propriedades nativas autofocus/spellcheck do host (onde "" seria
       // false e "false" seria true), e o React 18 os serializa no atributo.

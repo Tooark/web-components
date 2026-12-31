@@ -9,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Interruptor (`role="switch"`): o trilho é um botão desenhado e um `<input type="checkbox">` oculto leva `name`/`value` ao formulário. `checked`, `disabled`, `size`, `intent`, `color`, `labels` (ON/OFF no trilho, `label-on`/`label-off`), `icons`; `label` é o nome acessível e os filhos viram um rótulo visível clicável (`label-position` o põe antes do trilho); `helper` acrescenta uma dica. Emite `change` com `{ checked }`; com `name`, um `reset` volta ao `checked` do HTML.'
+          'Interruptor (`role="switch"`): o trilho é um botão desenhado e um `<input type="checkbox">` oculto leva `name`/`value` ao formulário. `checked`, `disabled`, `size`, `intent`, `color`, `labels` (ON/OFF no trilho, `label-on`/`label-off`), `icons`; `label` é o nome acessível e os filhos viram um rótulo visível clicável (`label-position` o põe antes do trilho); `helper` acrescenta uma dica, e `error-message` entra no lugar dela; `required` barra o envio enquanto desligado. Emite `change` com `{ checked }`; com `name`, um `reset` volta ao `checked` do HTML.'
       }
     }
   },
@@ -23,7 +23,10 @@ const meta = {
     labelOn: { control: "text" },
     labelOff: { control: "text" },
     icons: { control: "boolean" },
-    color: { control: "color" }
+    color: { control: "color" },
+    required: { control: "boolean" },
+    error: { control: "boolean" },
+    errorMessage: { control: "text" }
   }),
   args: {
     checked: false,
@@ -35,7 +38,10 @@ const meta = {
     labelOn: "",
     labelOff: "",
     icons: false,
-    color: ""
+    color: "",
+    required: false,
+    error: false,
+    errorMessage: ""
   }
 };
 
@@ -52,6 +58,9 @@ type StoryArgs = {
   labelOff: string;
   icons: boolean;
   color: string;
+  required: boolean;
+  error: boolean;
+  errorMessage: string;
 };
 
 function createSwitch(args: Partial<StoryArgs> & { label?: string }): HTMLElement {
@@ -67,6 +76,9 @@ function createSwitch(args: Partial<StoryArgs> & { label?: string }): HTMLElemen
   if (args.labelOn) el.setAttribute("label-on", args.labelOn);
   if (args.labelOff) el.setAttribute("label-off", args.labelOff);
   if (args.color) el.setAttribute("color", args.color);
+  if (args.required) el.setAttribute("required", "");
+  if (args.error) el.setAttribute("error", "");
+  if (args.errorMessage) el.setAttribute("error-message", args.errorMessage);
   return el;
 }
 
@@ -408,6 +420,73 @@ export const LabelPositionAndHelper = {
       ["ark:cursor-pointer", "ark:gap-2", "ark:inline-flex", "ark:items-center", "ark:select-none"].sort()
     );
     await expect(getComputedStyle(host("plain")).display).toMatch(/flex$/);
+  }
+};
+
+// `required` para o envio no interruptor desligado e `error-message` entra no lugar da dica, como no ark-checkbox (o
+// envio, a volta e o `reset` estão em field-state.stories.ts).
+export const RequiredAndError = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Com `required`, um envio com o interruptor desligado para nele: ele recebe o foco e a mensagem do navegador aparece embaixo, até ser ligado. `error-message` é a mensagem do app, no lugar do `helper`; `error` sozinho marca o estado sem mensagem."
+      }
+    }
+  },
+  render: () => {
+    const form = document.createElement("form");
+    form.className = "flex w-80 flex-col items-start gap-4";
+    form.addEventListener("submit", (event) => event.preventDefault());
+    const make = (text: string, attrs: Record<string, string>): HTMLElement => {
+      const el = document.createElement("ark-switch");
+      for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+      el.textContent = text;
+      return el;
+    };
+    const send = document.createElement("ark-button");
+    send.setAttribute("type", "submit");
+    send.textContent = "Salvar";
+    form.append(
+      make("Autorizo o débito", { name: "debito", required: "", helper: "No dia 5 de cada mês." }),
+      send,
+      make("Backup diário", { helper: "Às 3h.", "error-message": "Falta espaço no disco." }),
+      make("Sincronizar", { checked: "", "error-message": "Sem conexão desde ontem.", "label-position": "start" }),
+      make("Em erro, sem mensagem", { error: "" })
+    );
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const debit = canvas.getByRole("switch", { name: "Autorizo o débito" });
+    await userEvent.click(canvas.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(debit).toHaveFocus());
+    await expect(debit).toHaveAttribute("aria-invalid", "true");
+    const message = canvasElement.querySelector('[data-ark="switch-error"]') as HTMLElement;
+    await expect(message).toBeVisible();
+    await expect(debit).toHaveAccessibleDescription(message.textContent as string);
+
+    const backup = canvas.getByRole("switch", { name: "Backup diário" });
+    const sync = canvas.getByRole("switch", { name: "Sincronizar" });
+    const alone = canvas.getByRole("switch", { name: "Em erro, sem mensagem" });
+    await expect(backup).toHaveAccessibleDescription("Falta espaço no disco.");
+    await expect(sync).toHaveAccessibleDescription("Sem conexão desde ontem.");
+
+    // O trilho em erro tem a borda, ligado ou não, e a medida de sempre; sem o erro ela é transparente e a dica volta.
+    const danger = getComputedStyle(alone).borderTopColor;
+    await expect(getComputedStyle(backup).borderTopColor).toBe(danger);
+    await expect(getComputedStyle(sync).borderTopColor).toBe(danger);
+    const { width, height } = backup.getBoundingClientRect();
+    const host = backup.closest("ark-switch") as HTMLElement;
+    host.removeAttribute("error-message");
+    await expect(backup).toHaveAccessibleDescription("Às 3h.");
+    await expect(backup).not.toHaveAttribute("aria-invalid");
+    await waitFor(() => expect(getComputedStyle(backup).borderTopColor).toBe("rgba(0, 0, 0, 0)"));
+    await expect([backup.getBoundingClientRect().width, backup.getBoundingClientRect().height]).toEqual([
+      width,
+      height
+    ]);
+    host.setAttribute("error-message", "Falta espaço no disco.");
   }
 };
 

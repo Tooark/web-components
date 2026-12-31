@@ -169,6 +169,7 @@ import { COMBOBOX_OPTIONS, expectComboboxWrapper } from "./combobox-wrapper";
 import { expectDatepickerRefusedWrapper, REFUSED_PROPS } from "./datepicker-refused-wrapper";
 import { SAMPLE_SPEC, SAMPLE_STEPS } from "./diagram-sample";
 import { expectDiagramWrapper } from "./diagram-wrapper";
+import { expectFieldStateWrapper, FIELD_STATE_MESSAGE } from "./field-state-wrapper";
 import { expectFieldValueWrapper } from "./field-value-wrapper";
 import { expectFormDefaultsWrapper } from "./form-default-wrapper";
 import { expectFormNameWrapper } from "./form-name-wrapper";
@@ -3497,6 +3498,101 @@ export const VueOtpInput = {
     await nextTick();
     await expect(problems).toEqual([]);
     await expectOtpWrapper(host, log);
+    app.unmount();
+  }
+};
+
+// O estado dos campos pelos wrappers: obrigatório com a marca, erro com a mensagem, anúncio, e o nome e a descrição que
+// o app aponta, em cada campo (field-state-wrapper.ts).
+export const ReactFieldState = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const scene = (message?: string): ReactNode => {
+      const on = message !== undefined;
+      const field = (label: string) => ({
+        label,
+        required: on,
+        requiredMark: on,
+        error: on,
+        errorMessage: message,
+        announceError: on,
+        "aria-describedby": on ? "estado-nota" : undefined,
+        "aria-labelledby": on ? undefined : "estado-nota"
+      });
+      const { requiredMark, ...choice } = field("ark-switch");
+      return createElement(
+        "form",
+        null,
+        createElement("p", { id: "estado-nota" }, "Nota da página."),
+        createElement(ReactArkInput, field("ark-input")),
+        createElement(ReactArkTextarea, field("ark-textarea")),
+        createElement(ReactArkSelect, { ...field("ark-select"), options: COMBOBOX_OPTIONS }),
+        createElement(ReactArkCombobox, { ...field("ark-combobox"), options: COMBOBOX_OPTIONS }),
+        createElement(ReactArkDatepicker, { ...field("ark-datepicker"), input: true, mode: "date" }),
+        createElement(ReactArkFileInput, field("ark-file-input")),
+        createElement(ReactArkOtpInput, field("ark-otp-input")),
+        createElement(ReactArkCheckbox, field("ark-checkbox")),
+        createElement(ReactArkSwitch, choice),
+        createElement(ReactArkRadioGroup, field("ark-radio-group"), createElement(ReactArkRadio, { label: "Alfa" }))
+      );
+    };
+    const root = render(scene(FIELD_STATE_MESSAGE));
+    await expect(errors).toEqual([]);
+    await expectFieldStateWrapper(canvasElement.lastElementChild as HTMLElement, (message) => {
+      render(scene(message));
+    });
+    root.unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueFieldState = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const message = ref<string | undefined>(FIELD_STATE_MESSAGE);
+    const field = (label: string) => {
+      const on = message.value !== undefined;
+      return {
+        label,
+        required: on,
+        requiredMark: on,
+        error: on,
+        errorMessage: message.value,
+        announceError: on,
+        "aria-describedby": on ? "estado-nota" : undefined,
+        "aria-labelledby": on ? undefined : "estado-nota"
+      };
+    };
+    const app = createApp({
+      render: () => {
+        const { requiredMark, ...choice } = field("ark-switch");
+        return h("form", [
+          h("p", { id: "estado-nota" }, "Nota da página."),
+          h(VueArkInput, field("ark-input")),
+          h(VueArkTextarea, field("ark-textarea")),
+          h(VueArkSelect, { ...field("ark-select"), options: COMBOBOX_OPTIONS }),
+          h(VueArkCombobox, { ...field("ark-combobox"), options: COMBOBOX_OPTIONS }),
+          h(VueArkDatepicker, { ...field("ark-datepicker"), input: true, mode: "date" }),
+          h(VueArkFileInput, field("ark-file-input")),
+          h(VueArkOtpInput, field("ark-otp-input")),
+          h(VueArkCheckbox, field("ark-checkbox")),
+          h(VueArkSwitch, choice),
+          h(VueArkRadioGroup, field("ark-radio-group"), () => h(VueArkRadio, { label: "Alfa" }))
+        ]);
+      }
+    });
+    app.config.warnHandler = (text) => problems.push(text);
+    const host = mountPoint(canvasElement);
+    app.mount(host);
+    await nextTick();
+    await expectFieldStateWrapper(host, async (next) => {
+      message.value = next;
+      await nextTick();
+    });
+    await expect(problems).toEqual([]);
     app.unmount();
   }
 };

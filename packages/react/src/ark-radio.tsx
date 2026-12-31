@@ -95,7 +95,18 @@ export type ArkRadioGroupProps = PropsWithChildren<
 
 export const ArkRadioGroup = forwardRef<ArkRadioGroupElement, ArkRadioGroupProps>(
   function ArkRadioGroup(props, forwardedRef): React.JSX.Element {
-    const { children, className, error, errorMessage, required, disabled, onChange, ...rest } = props;
+    const {
+      children,
+      className,
+      error,
+      errorMessage,
+      announceError,
+      required,
+      requiredMark,
+      disabled,
+      onChange,
+      ...rest
+    } = props;
 
     useEffect(() => {
       ensureTooarkElementsRegistered(ArkRadioGroupElement);
@@ -129,7 +140,9 @@ export const ArkRadioGroup = forwardRef<ArkRadioGroupElement, ArkRadioGroupProps
       class: className,
       error: error ? "" : undefined,
       "error-message": errorMessage || undefined,
+      "announce-error": announceError ? "" : undefined,
       required: required ? "" : undefined,
+      "required-mark": requiredMark ? "" : undefined,
       disabled: disabled ? "" : undefined
     };
 

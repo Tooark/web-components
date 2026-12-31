@@ -53,14 +53,18 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.helper]="helper"
     [attr.error]="error ? '' : null"
     [attr.error-message]="errorMessage"
+    [attr.announce-error]="announceError ? '' : null"
     [attr.required]="required ? '' : null"
+    [attr.required-mark]="requiredMark ? '' : null"
     [attr.readonly]="readonly ? '' : null"
     [attr.size]="size"
     [attr.rounded]="rounded"
     [attr.autocomplete]="autocomplete"
     [attr.full-width]="fullWidth ? '' : null"
     [attr.keep-invalid]="keepInvalid ? '' : null"
-    [attr.aria-label]="ariaLabel">
+    [attr.aria-label]="ariaLabel"
+    [attr.aria-labelledby]="ariaLabelledby"
+    [attr.aria-describedby]="ariaDescribedby">
   </ark-datepicker>`
 })
 export class ArkDatepickerComponent implements AfterViewInit, OnDestroy {
@@ -101,7 +105,11 @@ export class ArkDatepickerComponent implements AfterViewInit, OnDestroy {
   @Input() helper: string | undefined;
   @Input() error = false;
   @Input() errorMessage: string | undefined;
+  /** Fala ao leitor de tela a mensagem de erro que aparece ou muda. */
+  @Input() announceError = false;
   @Input() required = false;
+  /** Com `required`, desenha um asterisco no rótulo. */
+  @Input() requiredMark = false;
   @Input() readonly = false;
   @Input() size: ArkSize | undefined;
   @Input() rounded: ArkRounded | undefined;
@@ -111,6 +119,10 @@ export class ArkDatepickerComponent implements AfterViewInit, OnDestroy {
   @Input() keepInvalid = false;
   /** Nome acessível do campo sem rótulo visível, repassado ao elemento (no wrapper ficaria no host errado). */
   @Input() ariaLabel: string | undefined;
+  /** Ids dos textos da página que dão o nome ao controle, no lugar do rótulo próprio. */
+  @Input() ariaLabelledby: string | undefined;
+  /** Ids dos textos da página que descrevem o controle, além da dica ou do erro. */
+  @Input() ariaDescribedby: string | undefined;
 
   @Output() arkChange = new EventEmitter<{ value: string | null; date: Date | null }>();
   /** Um texto digitado não virou valor: não é uma data no formato do campo, ou passa de `min` ou `max`. */

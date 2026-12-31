@@ -23,8 +23,10 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.helper]="helper"
     [attr.error]="error ? '' : null"
     [attr.error-message]="errorMessage"
+    [attr.announce-error]="announceError ? '' : null"
     [attr.disabled]="disabled ? '' : null"
     [attr.required]="required ? '' : null"
+    [attr.required-mark]="requiredMark ? '' : null"
     [attr.readonly]="readonly ? '' : null"
     [attr.reveal]="reveal ? '' : null"
     [attr.lang]="lang"
@@ -40,7 +42,9 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.max]="max"
     [attr.step]="step"
     [attr.spellcheck]="spellcheckAttr"
-    [attr.aria-label]="ariaLabel">
+    [attr.aria-label]="ariaLabel"
+    [attr.aria-labelledby]="ariaLabelledby"
+    [attr.aria-describedby]="ariaDescribedby">
     <ng-content></ng-content>
   </ark-input>`
 })
@@ -70,8 +74,12 @@ export class ArkInputComponent {
   @Input() helper: string | undefined;
   @Input() error = false;
   @Input() errorMessage: string | undefined;
+  /** Fala ao leitor de tela a mensagem de erro que aparece ou muda. */
+  @Input() announceError = false;
   @Input() disabled = false;
   @Input() required = false;
+  /** Com `required`, desenha um asterisco no rótulo. */
+  @Input() requiredMark = false;
   @Input() readonly = false;
   /** Com type="password", botão de mostrar/ocultar na ponta direita. */
   @Input() reveal = false;
@@ -90,6 +98,10 @@ export class ArkInputComponent {
   @Input() step: string | number | undefined;
   @Input() spellcheck: boolean | undefined;
   @Input() ariaLabel: string | undefined;
+  /** Ids dos textos da página que dão o nome ao controle, no lugar do rótulo próprio. */
+  @Input() ariaLabelledby: string | undefined;
+  /** Ids dos textos da página que descrevem o controle, além da dica ou do erro. */
+  @Input() ariaDescribedby: string | undefined;
 
   get spellcheckAttr(): string | null {
     return this.spellcheck === undefined ? null : String(this.spellcheck);

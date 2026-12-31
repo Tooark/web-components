@@ -1,6 +1,7 @@
 import { type ArkChoiceVariant, type ArkIntent, type ArkSize, coerceBooleanAttr } from "@tooark/core";
 import { choiceCardClasses, choiceVariant } from "./choice-card";
 import { clickOnInnerControl, labelContent, observeLabel, phraseClasses } from "./choice-label";
+import { idsOf, writeIds } from "./field-state";
 import { HTMLElementBase } from "./html-element-base";
 import { OwnNodes } from "./own-nodes";
 import { reflectAttr } from "./reflect-attr";
@@ -72,6 +73,8 @@ export class ArkRadio extends HTMLElementBase {
       "helper",
       "variant",
       "aria-label",
+      "aria-labelledby",
+      "aria-describedby",
       "size",
       "intent",
       "theme",
@@ -464,11 +467,12 @@ export class ArkRadio extends HTMLElementBase {
   // Com ela o host vira grid (updateAppearance): a opção na primeira coluna, rótulo e dica empilhados na segunda.
   private syncHelper(sizing: ArkRadioSizing, phrase: boolean, onSoft: boolean): void {
     if (!this.boxEl) return;
+    const described = idsOf(this, "aria-describedby");
     const text = this.getAttribute("helper");
     if (!text) {
       this.helperEl?.remove();
       this.helperEl = null;
-      this.boxEl.removeAttribute("aria-describedby");
+      writeIds(this.boxEl, "aria-describedby", described);
       return;
     }
     if (!this.helperEl) {
@@ -491,11 +495,14 @@ export class ArkRadio extends HTMLElementBase {
     ]
       .filter(Boolean)
       .join(" ");
-    this.boxEl.setAttribute("aria-describedby", this.helperEl.id);
+    writeIds(this.boxEl, "aria-describedby", [this.helperEl.id, ...described]);
   }
 
+  // Nome acessível da opção, na ordem do ark-checkbox: o aria-labelledby do host, o rótulo próprio, aria-label, os
+  // filhos.
   private syncName(): void {
     if (!this.boxEl) return;
+    const pointed = idsOf(this, "aria-labelledby");
     const ariaLabel = this.getAttribute("aria-label");
     const hasChildren = Array.from(this.childNodes).some(
       (node) =>
@@ -503,25 +510,16 @@ export class ArkRadio extends HTMLElementBase {
         (node.nodeType === Node.ELEMENT_NODE && !(node as Element).hasAttribute("data-ark-chrome"))
     );
 
-    if (this.labelEl) {
-      this.boxEl.removeAttribute("aria-label");
-      this.boxEl.removeAttribute("aria-labelledby");
-    } else if (ariaLabel) {
-      this.boxEl.setAttribute("aria-label", ariaLabel);
-      this.boxEl.removeAttribute("aria-labelledby");
-    } else if (hasChildren) {
-      if (!this.id) this.id = `ark-radio-${++nextId}-host`;
-      this.boxEl.removeAttribute("aria-label");
-      this.boxEl.setAttribute("aria-labelledby", this.id);
-    } else {
-      this.boxEl.removeAttribute("aria-label");
-      this.boxEl.removeAttribute("aria-labelledby");
-    }
+    const unnamed = pointed.length === 0 && !this.labelEl;
+    const byChildren = unnamed && !ariaLabel && hasChildren;
+    if (byChildren && !this.id) this.id = `ark-radio-${++nextId}-host`;
+    reflectAttr(this.boxEl, "aria-label", unnamed && ariaLabel ? ariaLabel : null);
+    writeIds(this.boxEl, "aria-labelledby", byChildren ? [this.id] : pointed);
 
     // Nomeada pelo host, a dica entraria no nome: sai da árvore e segue como descrição (aria-describedby alcança
     // nós ocultos).
     if (this.helperEl) {
-      if (this.boxEl.getAttribute("aria-labelledby") === this.id) {
+      if (idsOf(this.boxEl, "aria-labelledby").includes(this.id)) {
         this.helperEl.setAttribute("aria-hidden", "true");
       } else {
         this.helperEl.removeAttribute("aria-hidden");

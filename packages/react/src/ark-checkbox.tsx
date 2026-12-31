@@ -26,7 +26,20 @@ export type ArkCheckboxProps = PropsWithChildren<
 
 export const ArkCheckbox = forwardRef<ArkCheckboxElement, ArkCheckboxProps>(
   function ArkCheckbox(props, forwardedRef): React.JSX.Element {
-    const { children, className, checked, indeterminate, disabled, onChange, ...rest } = props;
+    const {
+      children,
+      className,
+      checked,
+      indeterminate,
+      disabled,
+      required,
+      requiredMark,
+      error,
+      errorMessage,
+      announceError,
+      onChange,
+      ...rest
+    } = props;
     const [ref, setRef] = useForwardedRef<ArkCheckboxElement>(forwardedRef);
 
     // Pela propriedade (o React 18 gravaria um atributo que o elemento não lê); sem a prop, o padrão volta ao do primeiro
@@ -59,7 +72,12 @@ export const ArkCheckbox = forwardRef<ArkCheckboxElement, ArkCheckboxProps>(
       class: className,
       checked: checked ? "" : undefined,
       indeterminate: indeterminate ? "" : undefined,
-      disabled: disabled ? "" : undefined
+      disabled: disabled ? "" : undefined,
+      required: required ? "" : undefined,
+      error: error ? "" : undefined,
+      "error-message": errorMessage,
+      "announce-error": announceError ? "" : undefined,
+      "required-mark": requiredMark ? "" : undefined
     };
 
     return useArkHost("ark-checkbox", attrs, children);

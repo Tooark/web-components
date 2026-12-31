@@ -9,6 +9,10 @@ const meta = {
     type: { control: "inline-radio", options: ["numeric", "alphanumeric"] },
     value: { control: "text" },
     label: { control: "text" },
+    helper: { control: "text" },
+    errorMessage: { control: "text" },
+    error: { control: "boolean" },
+    required: { control: "boolean" },
     disabled: { control: "boolean" },
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
     intent: { control: "select", options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"] }
@@ -18,6 +22,10 @@ const meta = {
     type: "numeric",
     value: "",
     label: "Código de verificação",
+    helper: "",
+    errorMessage: "",
+    error: false,
+    required: false,
     disabled: false,
     size: "md",
     intent: "primary"
@@ -26,7 +34,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Código de uso único: um só `<input autocomplete="one-time-code">` por cima de `length` caixas visuais (padrão 6). Colar distribui o código, o teclado do celular sugere o código do SMS e o leitor de tela lê um campo só, nomeado por `label`. `type` (`numeric` ou `alphanumeric`) filtra o que entra; `name` vai ao formulário. Emite `ark-complete` com `{ value }` quando o código fica completo.'
+          'Código de uso único: um só `<input autocomplete="one-time-code">` por cima de `length` caixas visuais (padrão 6). Colar distribui o código, o teclado do celular sugere o código do SMS e o leitor de tela lê um campo só, nomeado por `label`. `type` (`numeric` ou `alphanumeric`) filtra o que entra; `name` vai ao formulário; `helper`, `error-message` e `required` são os dos outros campos. Emite `ark-complete` com `{ value }` quando o código fica completo.'
       }
     }
   }
@@ -49,6 +57,10 @@ type StoryArgs = {
   type: string;
   value: string;
   label: string;
+  helper: string;
+  errorMessage: string;
+  error: boolean;
+  required: boolean;
   disabled: boolean;
   size: string;
   intent: string;
@@ -64,6 +76,10 @@ export const Playground = {
       intent: args.intent
     };
     if (args.value) attrs.value = args.value;
+    if (args.helper) attrs.helper = args.helper;
+    if (args.errorMessage) attrs["error-message"] = args.errorMessage;
+    if (args.error) attrs.error = "";
+    if (args.required) attrs.required = "";
     if (args.disabled) attrs.disabled = "";
     return createOtp(attrs);
   }
@@ -139,6 +155,56 @@ export const FormParticipation = {
     await expect(new FormData(form).get("codigo")).toBe("9");
     form.reset();
     await waitFor(() => expect(boxes(otp).join("")).toBe(otp.value));
+  }
+};
+
+// `helper` e `error-message` ficam embaixo das caixas e descrevem o campo único, como nos outros campos. O texto quebra
+// na largura das caixas em vez de a aumentar: um erro que aparece não empurra o que está ao lado.
+export const HelperAndError = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "grid justify-items-start gap-6";
+    wrap.append(
+      createOtp({ helper: "Enviamos por SMS. Vale por dez minutos.", required: "", "required-mark": "" }),
+      createOtp({
+        label: "Código do aplicativo",
+        value: "123456",
+        helper: "O código muda a cada 30 segundos.",
+        "error-message": "Código incorreto. Abra o aplicativo de autenticação e digite o código que está na tela agora."
+      })
+    );
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const [otp, wrong] = Array.from(canvasElement.querySelectorAll<ArkOtpInput>("ark-otp-input"));
+    const input = canvas.getByLabelText("Código de verificação");
+    await expect(input).toHaveAccessibleDescription("Enviamos por SMS. Vale por dez minutos.");
+    await expect(input).toBeRequired();
+    await expect(input).not.toHaveAttribute("aria-invalid");
+    await expect(otp.querySelector('[data-ark="otp-input-helper"]')).toBeVisible();
+
+    const failed = canvas.getByLabelText("Código do aplicativo");
+    const message = wrong.querySelector('[data-ark="otp-input-error"]') as HTMLElement;
+    await expect(failed).toHaveAttribute("aria-invalid", "true");
+    await expect(failed).toHaveAccessibleDescription(message.textContent as string);
+    const width = (el: Element): number => Math.round(el.getBoundingClientRect().width);
+    const box = (host: HTMLElement): Element => host.querySelector('[data-ark="otp-input-boxes"]') as HTMLElement;
+    await expect(width(wrong)).toBe(width(box(wrong)));
+    await expect(message.getBoundingClientRect().height).toBeGreaterThan(20);
+
+    // A borda de erro nas caixas; sem o erro a dica volta, e sem texto o nó sai.
+    const color = (host: HTMLElement): string => getComputedStyle(box(host).lastElementChild as Element).borderTopColor;
+    await expect(color(wrong)).not.toBe(color(otp));
+    wrong.removeAttribute("error-message");
+    await expect(failed).toHaveAccessibleDescription("O código muda a cada 30 segundos.");
+    await waitFor(() => expect(color(wrong)).toBe(color(otp)));
+    wrong.removeAttribute("helper");
+    await expect(wrong.querySelector("p")).toBeNull();
+    await expect(failed).not.toHaveAttribute("aria-describedby");
+    wrong.setAttribute("error", "");
+    await expect(failed).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(color(wrong)).not.toBe(color(otp)));
   }
 };
 

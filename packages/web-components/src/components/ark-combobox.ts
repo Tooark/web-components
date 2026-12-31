@@ -12,6 +12,7 @@ import {
   resolveLocale
 } from "@tooark/core";
 import { objectItems } from "./data-items";
+import { FIELD_STATE_ATTRS, idsOf, noteError, syncRefs, writeIds, writeLabel } from "./field-state";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
 import { isComposingKey } from "./key-press";
@@ -177,7 +178,8 @@ export class ArkCombobox extends HTMLElementBase {
       "aria-label",
       "lang",
       "locale-json",
-      "testid"
+      "testid",
+      ...FIELD_STATE_ATTRS
     ];
   }
 
@@ -734,6 +736,7 @@ export class ArkCombobox extends HTMLElementBase {
     } else {
       this.listEl.removeAttribute("aria-label");
     }
+    writeIds(this.listEl, "aria-labelledby", idsOf(this, "aria-labelledby"));
     // Um rótulo ligado e vazio vale como nome para o Chromium, que para nele e não chega ao `placeholder`.
     if (labelText) {
       this.labelEl.htmlFor = input.id;
@@ -744,6 +747,7 @@ export class ArkCombobox extends HTMLElementBase {
     input.className = [
       "ark:w-full ark:min-w-0 ark:border ark:bg-surface ark:transition ark:focus:outline-none ark:focus:ring-2",
       "ark:placeholder:text-fg-placeholder ark:disabled:cursor-not-allowed ark:disabled:opacity-50",
+      error ? "ark:forced-colors:border-2" : "",
       rounded,
       size.field,
       this.clearable ? size.clearable : "",
@@ -772,7 +776,7 @@ export class ArkCombobox extends HTMLElementBase {
     // popup tem a altura do conteúdo.
     this.listEl.className = "ark:max-h-[min(16rem,100dvh-1rem-2px)] ark:overflow-y-auto ark:py-1";
 
-    this.labelEl.textContent = labelText;
+    writeLabel(this, "combobox", this.labelEl, labelText);
     this.labelEl.hidden = !labelText;
     this.labelEl.className = ["ark:mb-1 ark:block ark:font-medium ark:break-words ark:text-fg-soft", size.label].join(
       " "
@@ -786,13 +790,10 @@ export class ArkCombobox extends HTMLElementBase {
       "ark:mt-1 ark:text-xs ark:break-words",
       errorMessage ? "ark:text-danger-soft-fg" : "ark:text-fg-muted"
     ].join(" ");
-    if (message) {
-      this.messageEl.id = `${this.baseId}-message`;
-      input.setAttribute("aria-describedby", this.messageEl.id);
-    } else {
-      input.removeAttribute("aria-describedby");
-    }
+    if (message) this.messageEl.id = `${this.baseId}-message`;
+    syncRefs(this, input, message ? [this.messageEl.id] : []);
     input.setAttribute("aria-invalid", error ? "true" : "false");
+    noteError(this, errorMessage);
     this.syncText();
 
     applyTestHooks(this, "combobox", input);

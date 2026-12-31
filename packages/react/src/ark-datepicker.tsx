@@ -49,7 +49,9 @@ export const ArkDatepicker = forwardRef<ArkDatepickerElement, ArkDatepickerProps
       hoursFormat,
       error,
       errorMessage,
+      announceError,
       required,
+      requiredMark,
       readonly,
       fullWidth,
       keepInvalid,
@@ -113,7 +115,9 @@ export const ArkDatepicker = forwardRef<ArkDatepickerElement, ArkDatepickerProps
       // label, helper, size, rounded e autocomplete seguem no rest com o mesmo nome do atributo.
       error: error ? "" : undefined,
       "error-message": errorMessage,
+      "announce-error": announceError ? "" : undefined,
       required: required ? "" : undefined,
+      "required-mark": requiredMark ? "" : undefined,
       readonly: readonly ? "" : undefined,
       "full-width": fullWidth ? "" : undefined,
       "keep-invalid": keepInvalid ? "" : undefined

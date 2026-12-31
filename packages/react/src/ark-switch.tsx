@@ -32,6 +32,10 @@ export const ArkSwitch = forwardRef<ArkSwitchElement, ArkSwitchProps>(
       labelPosition,
       icons,
       disabled,
+      required,
+      error,
+      errorMessage,
+      announceError,
       onChange,
       ...rest
     } = props;
@@ -68,6 +72,10 @@ export const ArkSwitch = forwardRef<ArkSwitchElement, ArkSwitchProps>(
       class: className,
       checked: checked ? "" : undefined,
       disabled: disabled ? "" : undefined,
+      required: required ? "" : undefined,
+      error: error ? "" : undefined,
+      "error-message": errorMessage,
+      "announce-error": announceError ? "" : undefined,
       labels: labels ? "" : undefined,
       icons: icons ? "" : undefined,
       "label-on": labelOn,

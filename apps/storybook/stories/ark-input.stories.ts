@@ -1,5 +1,6 @@
 import type { ArkIntent, ArkRounded, ArkSize, ArkTheme } from "@tooark/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { hearAnnouncements } from "./announcements";
 import { withDocs } from "./arg-docs";
 
 const meta = {
@@ -196,6 +197,76 @@ export const States = {
     wrap.appendChild(disabled);
 
     return wrap;
+  }
+};
+
+// O envio grava as mensagens e leva o foco ao primeiro campo em erro, que o leitor de tela lê com a mensagem. O erro
+// que chega depois, sem o foco no campo (a resposta do servidor), sai no anúncio, com o nome dele.
+export const ErrorsInAForm = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`required-mark` põe um asterisco no rótulo, fora do nome do campo; a legenda que o explica é do app. No envio, o app grava as mensagens e leva o foco ao primeiro campo em erro. O que chega sem o foco, como a recusa do servidor, é falado com `announce-error`."
+      }
+    }
+  },
+  render: () => {
+    const form = document.createElement("form");
+    form.className = "grid w-80 gap-4";
+    form.noValidate = true;
+    const legend = document.createElement("p");
+    legend.className = "text-sm";
+    legend.textContent = "* Campo obrigatório";
+    const name = createInput({ label: "Nome", required: true });
+    const email = createInput({ label: "E-mail", type: "email", helper: "Só para avisos do pedido.", required: true });
+    const phone = createInput({ label: "Telefone", type: "tel" });
+    const hosts = [name, email, phone];
+    for (const host of hosts) {
+      host.setAttribute("required-mark", "");
+      host.setAttribute("announce-error", "");
+    }
+    const send = document.createElement("ark-button");
+    send.setAttribute("type", "submit");
+    send.textContent = "Criar conta";
+    form.append(legend, ...hosts, send);
+
+    const messages = new Map([
+      [name, "Informe o seu nome."],
+      [email, "Informe um e-mail como ana@exemplo.com."]
+    ]);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const wrong = hosts.filter((host) => !field(host).validity.valid);
+      for (const host of hosts) host.setAttribute("error-message", wrong.includes(host) ? messages.get(host)! : "");
+      if (wrong.length > 0) wrong[0].focus();
+      // Aqui o servidor responderia; o foco continua no botão.
+      else email.setAttribute("error-message", "Este e-mail já tem uma conta.");
+    });
+    return form;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const { said, stop } = hearAnnouncements();
+    const canvas = within(canvasElement);
+    const name = canvas.getByRole("textbox", { name: "Nome" });
+    const email = canvas.getByRole("textbox", { name: "E-mail" });
+    const send = canvas.getByRole("button", { name: "Criar conta" });
+    const marks = Array.from(canvasElement.querySelectorAll<HTMLElement>('[data-ark="input-required-mark"]'));
+    await expect(marks.map((mark) => mark.closest("ark-input")?.getAttribute("label"))).toEqual(["Nome", "E-mail"]);
+
+    await userEvent.click(send);
+    await expect(name).toHaveFocus();
+    await expect(name).toHaveAccessibleDescription("Informe o seu nome.");
+    await expect(email).toHaveAccessibleDescription("Informe um e-mail como ana@exemplo.com.");
+
+    await userEvent.type(name, "Ana");
+    await userEvent.type(email, "ana@exemplo.com");
+    await userEvent.click(send);
+    await expect(name).not.toHaveAttribute("aria-invalid", "true");
+    await expect(email).toHaveAccessibleDescription("Este e-mail já tem uma conta.");
+    // Só a recusa: quando as duas primeiras mensagens apareceram, o foco foi a um dos campos.
+    await waitFor(() => expect(said).toEqual(["E-mail: Este e-mail já tem uma conta."]));
+    stop();
   }
 };
 

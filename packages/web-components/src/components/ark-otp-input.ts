@@ -1,6 +1,8 @@
 import { type ArkIntent, type ArkOtpType, type ArkSize, coerceBooleanAttr } from "@tooark/core";
+import { FIELD_STATE_ATTRS, noteError, syncRefs, writeLabel } from "./field-state";
 import { HTMLElementBase } from "./html-element-base";
 import { normalizeIntent } from "./intent-colors";
+import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeSize } from "./valid-values";
@@ -33,7 +35,8 @@ const ACTIVE: Record<ArkIntent, string> = {
  * de tela lê um campo só, com o rótulo de `label`. `type` (`numeric`, padrão, ou `alphanumeric`) filtra o que é
  * digitado; `name` vai ao formulário pelo próprio campo. Emite `ark-complete` com `{ value }` quando o código fica
  * completo; `input` e `change` são os nativos do campo. `rows` (padrão 1) distribui as caixas em até esse número de linhas, para
- * um código longo caber numa tela estreita: o campo continua um só, por cima de todas.
+ * um código longo caber numa tela estreita: o campo continua um só, por cima de todas. `helper` e `error-message` são a
+ * mensagem embaixo das caixas, como nos outros campos, e `required` o do próprio campo.
  */
 export class ArkOtpInput extends HTMLElementBase {
   static readonly tagName = "ark-otp-input";
@@ -45,6 +48,8 @@ export class ArkOtpInput extends HTMLElementBase {
   private fieldEl: HTMLDivElement | null = null;
   private inputEl: HTMLInputElement | null = null;
   private boxesEl: HTMLDivElement | null = null;
+  /** Dica ou erro embaixo das caixas; só existe com texto. */
+  private messageEl: HTMLParagraphElement | null = null;
   private focused = false;
   private resetForm: HTMLFormElement | null = null;
 
@@ -56,8 +61,13 @@ export class ArkOtpInput extends HTMLElementBase {
       "type",
       "name",
       "label",
+      "helper",
+      "error",
+      "error-message",
+      "required",
       "disabled",
       "aria-label",
+      ...FIELD_STATE_ATTRS,
       "size",
       "intent",
       "theme",
@@ -144,6 +154,11 @@ export class ArkOtpInput extends HTMLElementBase {
     this.inputEl?.focus(options);
   }
 
+  /** Se o campo está em erro, com mensagem ou sem. */
+  private isInvalid(): boolean {
+    return this.hasAttribute("error") || Boolean(this.getAttribute("error-message"));
+  }
+
   private clean(text: string): string {
     const allowed = this.type === "alphanumeric" ? /[^0-9A-Za-z]/g : /\D/g;
     return text.replace(allowed, "").slice(0, this.length);
@@ -228,7 +243,8 @@ export class ArkOtpInput extends HTMLElementBase {
     const input = this.inputEl;
     if (!boxes || !input) return;
     const size = normalizeSize(this.getAttribute("size"));
-    const intent = normalizeIntent(this.getAttribute("intent"), "primary");
+    const error = this.isInvalid();
+    const intent = error ? "danger" : normalizeIntent(this.getAttribute("intent"), "primary");
     const value = this.value;
     const length = this.length;
     while (boxes.children.length < length) boxes.appendChild(document.createElement("span"));
@@ -241,12 +257,45 @@ export class ArkOtpInput extends HTMLElementBase {
       box.className = [
         "ark:inline-flex ark:items-center ark:justify-center ark:rounded-md ark:border ark:bg-surface ark:font-semibold ark:tabular-nums ark:text-fg ark:transition-colors",
         BOX[size],
+        ...(error ? ["ark:forced-colors:border-2"] : []),
+        // Com a de `border-strong` ao lado, a borda de `danger` vence: ela vem depois no CSS.
+        ...(error && !isActive ? ["ark:border-danger"] : []),
         // Quem tem o foco é o campo invisível por cima: nas cores forçadas o contorno vai na caixa, como o anel.
         isActive
           ? `${ACTIVE[intent]} ark:forced-colors:outline-2 ark:forced-colors:outline-offset-2 ark:forced-colors:outline-[color:Highlight]`
           : "ark:border-border-strong"
       ].join(" ");
     });
+  }
+
+  // Dica, ou o erro no lugar dela, embaixo das caixas. O host tem a largura delas: o texto quebra nessa largura em vez
+  // de a aumentar, senão um erro que aparece empurraria o que está ao lado.
+  private syncMessage(): void {
+    const { inputEl } = this;
+    if (!inputEl) return;
+    const errorMessage = this.getAttribute("error-message") || "";
+    const text = errorMessage || this.getAttribute("helper");
+    if (!text) {
+      this.messageEl?.remove();
+      this.messageEl = null;
+    } else {
+      if (!this.messageEl) {
+        const message = document.createElement("p");
+        message.setAttribute("data-ark-chrome", "message");
+        message.id = `${inputEl.id}-message`;
+        this.append(message);
+        this.messageEl = message;
+      }
+      this.messageEl.textContent = text;
+      this.messageEl.className = [
+        "ark:w-0 ark:min-w-full ark:text-xs ark:break-words",
+        errorMessage ? "ark:text-danger-soft-fg" : "ark:text-fg-muted"
+      ].join(" ");
+      applyTestHooks(this, "otp-input", this.messageEl, errorMessage ? "error" : "helper");
+    }
+    syncRefs(this, inputEl, this.messageEl ? [this.messageEl.id] : []);
+    reflectAttr(inputEl, "aria-invalid", this.isInvalid() ? "true" : null);
+    noteError(this, errorMessage);
   }
 
   private applyOwnClasses(next: string[]): void {
@@ -274,6 +323,7 @@ export class ArkOtpInput extends HTMLElementBase {
     inputEl.inputMode = numeric ? "numeric" : "text";
     inputEl.pattern = numeric ? `\\d{${length}}` : `[0-9A-Za-z]{${length}}`;
     inputEl.disabled = disabled;
+    inputEl.required = this.hasAttribute("required");
     const name = this.getAttribute("name");
     if (name) inputEl.name = name;
     else inputEl.removeAttribute("name");
@@ -282,7 +332,7 @@ export class ArkOtpInput extends HTMLElementBase {
     else inputEl.removeAttribute("aria-label");
 
     const label = this.getAttribute("label") || "";
-    labelEl.textContent = label;
+    writeLabel(this, "otp-input", labelEl, label);
     labelEl.className = label ? "ark:text-sm ark:font-medium ark:text-fg" : "ark:hidden";
 
     this.applyOwnClasses([
@@ -302,6 +352,7 @@ export class ArkOtpInput extends HTMLElementBase {
     inputEl.className =
       "ark:absolute ark:inset-0 ark:h-full ark:w-full ark:cursor-text ark:opacity-0 ark:text-base ark:outline-none";
     this.renderBoxes();
+    this.syncMessage();
 
     applyTestHooks(this, "otp-input", this);
     applyTestHooks(this, "otp-input", labelEl, "label");

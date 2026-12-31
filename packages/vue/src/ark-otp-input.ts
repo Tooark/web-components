@@ -21,6 +21,16 @@ export const ArkOtpInput = defineComponent({
     type: { type: String as PropType<ArkOtpType>, default: undefined },
     /** Rótulo visível do campo. */
     label: { type: String, default: undefined },
+    /** Texto de ajuda abaixo das caixas. */
+    helper: { type: String, default: undefined },
+    required: { type: Boolean, default: false },
+    /** Com `required`, desenha um asterisco no rótulo. */
+    requiredMark: { type: Boolean, default: false },
+    error: { type: Boolean, default: false },
+    /** Mensagem de erro, no lugar do `helper`. */
+    errorMessage: { type: String, default: undefined },
+    /** Fala ao leitor de tela a mensagem de erro que aparece ou muda. */
+    announceError: { type: Boolean, default: false },
     name: { type: String, default: undefined },
     disabled: { type: Boolean, default: false },
     size: { type: String as PropType<ArkSize>, default: undefined },
@@ -46,6 +56,12 @@ export const ArkOtpInput = defineComponent({
         rows: props.rows,
         type: props.type,
         label: props.label,
+        helper: props.helper,
+        required: props.required ? "" : undefined,
+        "required-mark": props.requiredMark ? "" : undefined,
+        error: props.error ? "" : undefined,
+        "error-message": props.errorMessage,
+        "announce-error": props.announceError ? "" : undefined,
         name: props.name,
         disabled: props.disabled ? "" : undefined,
         size: props.size,

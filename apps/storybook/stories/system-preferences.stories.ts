@@ -368,6 +368,17 @@ const border =
     (!name || style.getPropertyValue(`border-${side}-color`) === systemColor(name));
 const outline = (style: CSSStyleDeclaration): boolean => style.outlineStyle === "solid" && style.outlineWidth === "1px";
 
+/** Campos que mostram o erro numa borda, que no modo tem a cor de todas as outras: ela dobra de largura. */
+const ERROR_BORDER = [
+  ["ark-input", "input"],
+  ["ark-textarea", "textarea"],
+  ["ark-select", "select"],
+  ["ark-combobox", "input"],
+  ["ark-file-input", '[data-ark="file-input-zone"]'],
+  ["ark-otp-input", '[data-ark="otp-input-boxes"] > span'],
+  ["ark-checkbox", '[role="checkbox"]']
+];
+
 // O que era só um fundo ou uma sombra: ganha uma cor do sistema, uma borda ou um fio.
 const MARKS: Mark[] = [
   ["a marca do radio", '[data-ark="radio-dot"]', paints("ButtonText")],
@@ -392,7 +403,10 @@ const MARKS: Mark[] = [
   ["a faixa do destaque na lista", "tr[data-ark-intent] > :first-child", border("left", 3)],
   ["a linha escolhida da lista", "tr[data-ark-selected]", outline],
   ["o evento do dia", 'ark-scheduler[view="day"] [data-ark="scheduler-event"]', border("top", 1)],
-  ["o evento do mês", 'ark-scheduler[view="month"] [data-ark="scheduler-event"]', border("top", 1)]
+  ["o evento do mês", 'ark-scheduler[view="month"] [data-ark="scheduler-event"]', border("top", 1)],
+  ...ERROR_BORDER.map(([tag, part]): Mark => [`o erro do ${tag}`, `${tag}[error] ${part}`, border("top", 2)]),
+  // O trilho já tem uma borda, transparente fora do modo: tracejada, ela diz o erro sem mudar a medida.
+  ["o erro do ark-switch", 'ark-switch[error] [role="switch"]', (style) => style.borderTopStyle === "dashed"]
 ];
 
 // O que existe para mostrar uma cor: fica com ela.
@@ -447,7 +461,9 @@ export const MarksInForcedColors = {
       el("ark-status-dot", { label: "No ar", intent: "success" }),
       el("ark-color-swatches", { label: "Cor", colors: COLORS, value: "#dc2626" }),
       view,
-      ...["day", "month", "agenda"].map((name) => el("ark-scheduler", { view: name, date: "2026-06-15", events }))
+      ...["day", "month", "agenda"].map((name) => el("ark-scheduler", { view: name, date: "2026-06-15", events })),
+      ...ERROR_BORDER.map(([tag]) => el(tag, { label: "Em erro", error: "" })),
+      el("ark-switch", { label: "Em erro", error: "" })
     );
     wrap.className = "flex flex-col items-start gap-4";
     return wrap;
