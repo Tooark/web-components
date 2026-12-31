@@ -1972,7 +1972,7 @@ O que os componentes fazem com uma preferência do sistema ou do navegador, no p
 
 ### Links que vêm dos seus usuários
 
-O `ark-button`, o `ark-copy-button`, o `ark-card`, o `ark-nav-item` e o `ark-breadcrumb-item` repassam o `href` a um `<a>` de verdade sem olhar o que há nele, como o `<a>` do HTML: com `href="javascript:..."`, um clique ou o Enter executa aquele script na sua página. O React 19 e o Angular recusam um endereço desses num `<a>`, mas não nestes elementos nem nos wrappers deles, então trocar um pelo outro perde essa proteção. Confira um endereço escrito por uma pessoa ou por outro sistema (o site de um perfil, um link de um CMS) antes de repassá-lo:
+O `ark-button`, o `ark-copy-button`, o `ark-card`, o `ark-nav-item` e o `ark-breadcrumb-item`, e os wrappers deles, recusam um `href` que rodaria um script na sua página (`javascript:...`, em qualquer grafia que o navegador aceite). O componente é desenhado como se não tivesse `href` (um botão, ou conteúdo comum), o `ark-navigate` nunca leva esse endereço, e um aviso no console mostra qual foi o elemento. Qualquer outro endereço chega ao `<a>` como foi escrito, seja lá o que ele abra. Quando ele vem de uma pessoa ou de outro sistema (o site de um perfil, um link de um CMS) e você quer aceitar só os tipos que conhece, confira-o antes de repassar:
 
 ```js
 const ACEITOS = ["http:", "https:", "mailto:", "tel:"];
@@ -1987,7 +1987,7 @@ function hrefSeguro(endereco) {
 }
 ```
 
-Sem `href`, o componente é desenhado como botão ou como conteúdo comum, sem link. Endereços escritos no seu próprio código não precisam disso. Uma política de segurança de conteúdo cujo `script-src` não libera `'unsafe-inline'` também recusa o script.
+Com `undefined` também não há link. Endereços escritos no seu próprio código não precisam disso. Uma ação que não é um link vai num ouvinte de `click`, e não no `href`.
 
 ### Política de segurança de conteúdo (CSP)
 

@@ -1,7 +1,7 @@
 import type { ArkCardPadding, ArkRounded } from "@tooark/core";
 import { headingTag, retagHeading } from "./heading-level";
 import { HTMLElementBase } from "./html-element-base";
-import { isRoutableClick, syncLinkTarget } from "./link-rule";
+import { isRoutableClick, linkHref, syncLinkTarget } from "./link-rule";
 import { OwnNodes } from "./own-nodes";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -70,7 +70,7 @@ export class ArkCard extends HTMLElementBase {
     this.updateAppearance();
   }
 
-  /** Endereço do link esticado; sem ele o cartão não é um link. */
+  /** Endereço do link esticado, como o app o escreveu; sem ele, ou com um `javascript:`, o cartão não é um link. */
   get href(): string {
     return this.getAttribute("href") ?? "";
   }
@@ -113,7 +113,7 @@ export class ArkCard extends HTMLElementBase {
   // `slot="header"`, senão do conteúdo todo do cartão (dê um título a ele). As ações, o cabeçalho e o rodapé ficam
   // acima do link (components.css), então um botão neles continua clicável.
   private syncAnchor(): void {
-    const href = this.getAttribute("href");
+    const href = linkHref(this);
     if (href === null) {
       this.anchorEl?.remove();
       this.anchorEl = null;
@@ -142,9 +142,10 @@ export class ArkCard extends HTMLElementBase {
   private readonly handleLinkClick = (event: MouseEvent): void => {
     const anchor = this.anchorEl;
     if (!anchor || !isRoutableClick(event, anchor)) return;
+    const href = linkHref(this) ?? "";
     const proceed = this.dispatchEvent(
       new CustomEvent("ark-navigate", {
-        detail: { href: this.href, value: this.href },
+        detail: { href, value: href },
         bubbles: true,
         composed: true,
         cancelable: true
@@ -191,9 +192,10 @@ export class ArkCard extends HTMLElementBase {
 
     // display, padding e gap ficam em components.css (dependem do atributo padding e alcançam os filhos). Com `href`
     // o host é o contexto do link esticado e responde ao ponteiro.
-    const linked = this.hasAttribute("href")
-      ? ["ark:relative", "ark:transition-colors", "ark:hover:border-border-strong", "ark:hover:bg-surface-muted"]
-      : [];
+    const linked =
+      linkHref(this) !== null
+        ? ["ark:relative", "ark:transition-colors", "ark:hover:border-border-strong", "ark:hover:bg-surface-muted"]
+        : [];
     this.applyOwnClasses(["ark:border", "ark:border-border", "ark:bg-surface", "ark:text-fg", rounded, ...linked]);
     this.setAttribute("data-ark-padding", this.getPadding());
 

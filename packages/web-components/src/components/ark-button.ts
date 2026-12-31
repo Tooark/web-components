@@ -10,7 +10,7 @@ import {
 } from "@tooark/core";
 import { HTMLElementBase } from "./html-element-base";
 import { clickOnKeys, isComposingKey } from "./key-press";
-import { isRoutableClick, syncLinkTarget } from "./link-rule";
+import { isRoutableClick, linkHref, syncLinkTarget } from "./link-rule";
 import { nativeFormElements, resetNativeForm, submitNativeForm } from "./native-form";
 import { OwnNodes } from "./own-nodes";
 import { OwnStyle } from "./own-style";
@@ -347,8 +347,9 @@ export class ArkButton extends HTMLElementBase {
       return;
     }
 
-    // Se o botão é do tipo "button", não faz nada.
-    if (this.type === "button") {
+    // Se o botão é do tipo "button", não faz nada. Com `href` ele nunca envia nem limpa o formulário, também quando o
+    // endereço foi recusado (linkHref) e não há link: trocar o endereço não pode transformar o link num envio.
+    if (this.type === "button" || this.hasAttribute("href")) {
       return;
     }
 
@@ -433,9 +434,10 @@ export class ArkButton extends HTMLElementBase {
   private handleLinkClick(event: MouseEvent): void {
     const anchor = this.anchorEl;
     if (!anchor || !isRoutableClick(event, anchor)) return;
+    const href = linkHref(this) ?? "";
     const proceed = this.dispatchEvent(
       new CustomEvent("ark-navigate", {
-        detail: { href: this.getAttribute("href") ?? "", value: this.getAttribute("href") ?? "" },
+        detail: { href, value: href },
         bubbles: true,
         composed: true,
         cancelable: true
@@ -779,7 +781,8 @@ export class ArkButton extends HTMLElementBase {
 
   /** Modo link: cria/remove o <a> esticado conforme `href` entra/sai. */
   private syncAnchor(): void {
-    const wantsAnchor = this.getAttribute("href") !== null;
+    const href = linkHref(this);
+    const wantsAnchor = href !== null;
 
     if (wantsAnchor && !this.anchorEl) {
       const anchor = document.createElement("a");
@@ -817,7 +820,7 @@ export class ArkButton extends HTMLElementBase {
       anchor.setAttribute("tabindex", this.isSoftDisabled() ? "0" : "-1");
       anchor.setAttribute("role", "link");
     } else {
-      anchor.setAttribute("href", this.getAttribute("href") || "");
+      anchor.setAttribute("href", href ?? "");
       anchor.removeAttribute("aria-disabled");
       anchor.removeAttribute("tabindex");
       anchor.removeAttribute("role");
