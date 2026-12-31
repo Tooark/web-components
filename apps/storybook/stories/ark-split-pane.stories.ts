@@ -418,5 +418,18 @@ export const HiddenPanels = {
     canvasElement.classList.remove("sem-lateral");
     await waitFor(() => expect(panelSizes(pane)).toEqual([200, 580, 220]));
     await expect(handles()).toHaveLength(2);
+
+    // O app esconde o painel no meio do arrasto (uma lateral que some ao passar de um ponto), e a alça sai da página
+    // antes de ser solta: o arrasto termina, e os painéis voltam a responder ao ponteiro.
+    const handle = handles()[1];
+    const box = handle.getBoundingClientRect();
+    handle.dispatchEvent(
+      new PointerEvent("pointerdown", { pointerId: 1, clientX: box.left, clientY: box.top, button: 0, bubbles: true })
+    );
+    await expect(getComputedStyle(b).pointerEvents).toBe("none");
+    c.hidden = true;
+    await waitFor(() => expect(handles()).toHaveLength(1));
+    await expect(getComputedStyle(b).pointerEvents).toBe("auto");
+    await expect(handles()[0]).not.toHaveAttribute("data-ark-active");
   }
 };
