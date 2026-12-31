@@ -1190,6 +1190,79 @@ export const ArrowsReachEveryItem = {
   }
 };
 
+// Quatro serviços nos cantos e a fila no meio deles.
+const HUB_SPEC: ArkDiagramSpec = {
+  width: 468,
+  height: 316,
+  nodes: [
+    { id: "site", label: "Site", x: 20, y: 20 },
+    { id: "app", label: "Aplicativo", x: 320, y: 20 },
+    { id: "stock", label: "Estoque", x: 20, y: 240 },
+    { id: "billing", label: "Cobrança", x: 320, y: 240 },
+    { id: "queue", label: "Fila", x: 170, y: 130 }
+  ],
+  edges: [
+    { id: "site-queue", from: "site", to: "queue" },
+    { id: "app-queue", from: "app", to: "queue" },
+    { id: "queue-stock", from: "queue", to: "stock" },
+    { id: "queue-billing", from: "queue", to: "billing" }
+  ]
+};
+
+// De cada canto, o outro canto está mais perto que o nó do meio, e nenhuma seta chega a ele. Page Down e Page Up passam
+// por todos, um a um, na ordem do Home e do End. Nas pontas a tecla segue adiante, e a página rola.
+export const PageKeysReachEveryItem = {
+  tags: ["!autodocs"],
+  render: () => {
+    const wrap = frame(468);
+    wrap.append(createDiagramElement({ label: "Fila", interactive: true, lang: "pt", theme: "light", spec: HUB_SPEC }));
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement.querySelector("ark-diagram") as ArkDiagram;
+    const focused = (): string | null | undefined => document.activeElement?.getAttribute("data-id");
+    const press = async (key: string, times: number): Promise<Array<string | null | undefined>> => {
+      const visited = [];
+      for (let n = 0; n < times; n++) {
+        await userEvent.keyboard(`{${key}}`);
+        visited.push(focused());
+      }
+      return visited;
+    };
+    let kept: boolean | null = null;
+    canvasElement.addEventListener("keydown", (event) => {
+      kept = event.defaultPrevented;
+    });
+
+    const byArrows = new Set<string | null | undefined>();
+    for (const id of ["site", "app", "stock", "billing"]) {
+      for (const key of ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"]) {
+        el.focusNode(id);
+        byArrows.add((await press(key, 1))[0]);
+      }
+    }
+    await expect(byArrows.has("queue")).toBe(false);
+
+    el.focusNode("site");
+    await expect(await press("PageDown", 4)).toEqual(["app", "stock", "billing", "queue"]);
+    await expect(kept).toBe(true);
+    await expect(await press("PageDown", 1)).toEqual(["queue"]);
+    await expect(kept).toBe(false);
+    await expect(await press("PageUp", 4)).toEqual(["billing", "stock", "app", "site"]);
+    await expect(kept).toBe(true);
+    await expect(await press("PageUp", 1)).toEqual(["site"]);
+    await expect(kept).toBe(false);
+
+    // Com as arestas clicáveis, elas vêm depois dos nós. Com Ctrl, a tecla é do navegador (troca de aba).
+    el.selectableEdges = true;
+    el.focusNode("queue");
+    await expect(await press("PageDown", 2)).toEqual(["site-queue", "app-queue"]);
+    await userEvent.keyboard("{Control>}{PageDown}{/Control}");
+    await expect(focused()).toBe("app-queue");
+    await expect(kept).toBe(false);
+  }
+};
+
 // Sem `interactive`, nada é clicável; a aresta de `selected-edge` aparece marcada e entra na descrição.
 export const SelectedEdgeWithoutInteractive = {
   tags: ["!autodocs"],

@@ -926,7 +926,7 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     },
     interactive: {
       description:
-        'Nós focáveis (uma parada de Tab, setas, Home e End) e selecionáveis; o host vira `role="group"` e cada nó um botão com `aria-pressed`.',
+        'Nós focáveis (uma parada de Tab, setas, Home, End, Page Up e Page Down) e selecionáveis; o host vira `role="group"` e cada nó um botão com `aria-pressed`.',
       type: "boolean",
       default: "false"
     },

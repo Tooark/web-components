@@ -700,7 +700,7 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
     describe({ activeNodes, activeEdges, activeZones, failedNodes, failedEdges });
   }
 
-  /** Os itens que recebem foco, na ordem de Home e End: os nós, depois as arestas clicáveis. */
+  /** Os itens que recebem foco, na ordem de Home, End, Page Up e Page Down: os nós, depois as arestas clicáveis. */
   function focusables(): ItemRef[] {
     if (!model || !interactive) return [];
     return [
@@ -998,6 +998,16 @@ export function createDiagram(container: HTMLElement, options: ArkDiagramOptions
         event.preventDefault();
         moveFocus(items[items.length - 1] ?? null);
         return;
+      case "PageDown":
+      case "PageUp": {
+        // Um a um, na ordem do Home e do End: nenhuma seta chega a um nó que tem sempre outro mais perto, como pode
+        // acontecer com o do meio de quatro. Do último em diante, a tecla volta a ser da página, que rola.
+        const next = items[index + (event.key === "PageDown" ? 1 : -1)];
+        if (!next) return;
+        event.preventDefault();
+        moveFocus(next);
+        return;
+      }
       case "Enter":
       case " ":
         event.preventDefault();
