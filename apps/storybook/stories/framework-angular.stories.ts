@@ -100,6 +100,7 @@ import { expectOwnFieldEvents } from "./field-events";
 import { expectFieldValueWrapper } from "./field-value-wrapper";
 import { expectFormDefaultsWrapper } from "./form-default-wrapper";
 import { expectFormNameWrapper } from "./form-name-wrapper";
+import { expectHasNextWrapper, type HasNext } from "./has-next-wrapper";
 import { flowProblems } from "./label-flow";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { moveCaret } from "./move-caret";
@@ -305,6 +306,35 @@ export const DataViewTemplatesAndPagination = {
     (pagination.querySelector('button[data-ark-page="3"]') as HTMLElement).click();
     await expect(host.pages).toEqual([{ page: 3, pageSize: 10, pageCount: 4 }]);
 
+    ref.destroy();
+    app.destroy();
+    await expect(errors).toEqual([]);
+  }
+};
+
+class HasNextHost {
+  rows = PEOPLE;
+  columns = COLUMNS;
+  hasNext: HasNext;
+}
+
+// `hasNext` numa lista sem `total`, nos dois wrappers que a têm.
+export const HasNextInput = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkDataViewComponent, ArkPaginationComponent],
+      template: `
+        <ark-data-view-wrapper mode="server" [rows]="rows" [columns]="columns" [pageSize]="3" [hasNext]="hasNext" />
+        <ark-pagination-wrapper [hasNext]="hasNext" ariaLabel="Avulsa" />`
+    })(HasNextHost);
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    await expectHasNextWrapper(canvasElement, (value) => {
+      host.hasNext = value;
+      detect();
+    });
     ref.destroy();
     app.destroy();
     await expect(errors).toEqual([]);

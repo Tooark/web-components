@@ -1,5 +1,5 @@
 import type { ArkIntent, ArkPageChangeDetail, ArkSize, ArkTheme } from "@tooark/core";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { withDocs } from "./arg-docs";
 import { colorContrast } from "./contrast";
 
@@ -10,7 +10,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Paginação: resumo do intervalo, seletor opcional de itens por página (`page-sizes`) e a faixa de páginas com anterior e próxima. O host é a `role="navigation"`. `page`, `page-size` e `total` são a fonte da verdade: um clique reescreve `page`, emite `ark-page-change` com `{ page, pageSize, pageCount }` e anuncia a página. Quem pagina os dados é o app; o componente só conta páginas. Trocar os itens por página mantém à vista o primeiro item que estava na tela.'
+          'Paginação: resumo do intervalo, seletor opcional de itens por página (`page-sizes`) e a faixa de páginas com anterior e próxima. O host é a `role="navigation"`. `page`, `page-size` e `total` são a fonte da verdade: um clique reescreve `page`, emite `ark-page-change` com `{ page, pageSize, pageCount }` e anuncia a página. Quem pagina os dados é o app; o componente só conta páginas. Trocar os itens por página mantém à vista o primeiro item que estava na tela. Sem `total` (uma API por cursor), `has-next` diz se há página seguinte e ficam só anterior e próxima.'
       }
     }
   },
@@ -63,6 +63,7 @@ type PaginationEl = HTMLElement & {
   page: number;
   pageSize: number;
   total: number;
+  hasNext: boolean | null;
   pageSizes: number[];
   pageCount: number;
   siblings: number;
@@ -274,6 +275,78 @@ export const PageSize = {
     el.total = 0;
     await expect(canvasElement.querySelector('[data-ark="pagination-summary"]')).not.toBeVisible();
     await expect(el.pageCount).toBe(1);
+  }
+};
+
+// Uma API por cursor não conta os registros: `has-next` diz só se há página seguinte. No começo e no fim a seta não
+// responde e continua focável, porque não há um número para onde levar o foco. Outro tamanho de página recomeça a
+// lista: os cursores que o app guardou valem para o tamanho com que foram pedidos.
+export const WithoutTotal = {
+  render: () => {
+    const el = createPagination({ page: 1, pageSize: 10, pageSizes: "10,25", lang: "pt" });
+    el.setAttribute("has-next", "");
+    return el;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const el = canvasElement.querySelector("ark-pagination") as PaginationEl;
+    const events: ArkPageChangeDetail[] = [];
+    el.addEventListener("ark-page-change", (event) => events.push((event as CustomEvent<ArkPageChangeDetail>).detail));
+    const previous = () => canvas.getByRole("button", { name: "Página anterior" });
+    const next = () => canvas.getByRole("button", { name: "Próxima página" });
+
+    await expect(strip(el)).toEqual(["<", ">"]);
+    await expect(canvasElement.querySelector('[data-ark="pagination-summary"]')).not.toBeVisible();
+    await expect(el.pageCount).toBe(2);
+    await expect(previous()).toHaveAttribute("aria-disabled", "true");
+    await expect(next()).not.toHaveAttribute("aria-disabled");
+    previous().focus();
+    await expect(previous()).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(events).toEqual([]);
+
+    await userEvent.click(next());
+    await expect(events).toEqual([{ page: 2, pageSize: 10, pageCount: 2 }]);
+    await expect(next()).toHaveFocus();
+    await waitFor(() =>
+      expect(document.querySelector('[data-ark="announcer-polite"]')).toHaveTextContent(/^Página 2$/)
+    );
+
+    // A resposta diz que essa era a última: a seta segura o foco e para de responder.
+    el.hasNext = false;
+    await expect(el).toHaveAttribute("has-next", "false");
+    await expect(el.pageCount).toBe(2);
+    await expect(next()).toHaveFocus();
+    await expect(next()).toHaveAttribute("aria-disabled", "true");
+    await userEvent.keyboard("{Enter}");
+    await expect(events).toHaveLength(1);
+
+    // De volta à primeira, a segunda já é conhecida.
+    await userEvent.click(previous());
+    await expect(events.at(-1)).toEqual({ page: 1, pageSize: 10, pageCount: 2 });
+    await expect(previous()).toHaveFocus();
+
+    // Sem o total nenhuma página é limitada, e outro tamanho volta à primeira.
+    el.hasNext = true;
+    el.page = 40;
+    await expect(el.page).toBe(40);
+    await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Por página" }), "25");
+    await expect(events.at(-1)).toEqual({ page: 1, pageSize: 25, pageCount: 1 });
+    await expect(el).toHaveAttribute("page", "1");
+
+    // `disabled` bloqueia as duas de verdade.
+    el.disabled = true;
+    for (const button of [previous(), next()]) await expect(button).toBeDisabled();
+    el.disabled = false;
+
+    // Com `total`, ele é quem conta. Sem nenhum dos dois, a faixa é a de uma lista vazia.
+    el.total = 60;
+    await expect(strip(el)).toEqual(["<", "1", "2", "3", ">"]);
+    await expect(previous()).toBeDisabled();
+    el.removeAttribute("total");
+    el.hasNext = null;
+    await expect(el).not.toHaveAttribute("has-next");
+    await expect(strip(el)).toEqual(["<", "1", ">"]);
   }
 };
 

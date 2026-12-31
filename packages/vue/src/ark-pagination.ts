@@ -14,6 +14,8 @@ export const ArkPagination = defineComponent({
     page: { type: Number, default: undefined },
     pageSize: { type: Number, default: undefined },
     total: { type: Number, default: undefined },
+    /** Há página seguinte, para uma lista sem `total` (uma API por cursor): deixa só anterior e próxima. */
+    hasNext: { type: Boolean as PropType<boolean | null>, default: undefined },
     /** Opções do seletor de itens por página; sem elas o seletor não aparece. */
     pageSizes: { type: Array as PropType<number[]>, default: undefined },
     siblings: { type: Number, default: undefined },
@@ -41,6 +43,7 @@ export const ArkPagination = defineComponent({
         page: props.page !== undefined ? String(props.page) : undefined,
         "page-size": props.pageSize !== undefined ? String(props.pageSize) : undefined,
         total: props.total !== undefined ? String(props.total) : undefined,
+        "has-next": props.hasNext == null ? undefined : props.hasNext ? "" : "false",
         "page-sizes": props.pageSizes && props.pageSizes.length > 0 ? props.pageSizes.join(",") : undefined,
         siblings: props.siblings !== undefined ? String(props.siblings) : undefined,
         disabled: props.disabled ? "" : undefined,

@@ -26,6 +26,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.page]="page"
     [attr.page-size]="pageSize"
     [attr.total]="total"
+    [attr.has-next]="hasNextAttr"
     [attr.page-sizes]="pageSizesAttr"
     [attr.siblings]="siblings"
     [attr.disabled]="disabled ? '' : null"
@@ -57,6 +58,11 @@ export class ArkPaginationComponent implements AfterViewInit, OnDestroy {
   @Input() pageSize: number | undefined;
   /** Total de itens. */
   @Input() total: number | undefined;
+  /**
+   * Há página seguinte, para uma lista sem `total` (uma API por cursor): `true` ou `false` deixam só anterior e
+   * próxima. Sem o input, as páginas são contadas por `total`.
+   */
+  @Input() hasNext: boolean | null | undefined;
   /** Opções do seletor de itens por página; sem elas o seletor não aparece. */
   @Input() pageSizes: number[] | undefined;
   /** Páginas vizinhas da atual, de cada lado, até 5. Padrão: 1. */
@@ -74,6 +80,11 @@ export class ArkPaginationComponent implements AfterViewInit, OnDestroy {
 
   get pageSizesAttr(): string | null {
     return this.pageSizes && this.pageSizes.length > 0 ? this.pageSizes.join(",") : null;
+  }
+
+  get hasNextAttr(): string | null {
+    if (this.hasNext == null) return null;
+    return this.hasNext ? "" : "false";
   }
 
   private pageHandler = (event: Event) => this.arkPageChange.emit(event as CustomEvent<ArkPageChangeDetail>);

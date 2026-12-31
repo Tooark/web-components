@@ -528,6 +528,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     page: { description: "Página atual, a partir de 1.", type: "number", default: "1" },
     "page-size": { description: "Itens por página.", type: "number", default: "10" },
     total: { description: "Total de itens.", type: "number", default: "0" },
+    "has-next": {
+      description:
+        "Há página seguinte, numa lista sem `total` (uma API por cursor): presente ou `false`, ficam só anterior e próxima.",
+      type: "boolean | false"
+    },
     "page-sizes": { description: "Opções do seletor de itens por página, separadas por vírgula.", type: "string" },
     siblings: { description: "Páginas de cada lado da atual, até 5.", type: "number", default: "1" }
   },
@@ -789,6 +794,11 @@ export const ATTRS: Record<string, Record<string, Doc>> = {
     rows: { description: "Registros como JSON; a propriedade JS mantém os objetos por referência.", type: "JSON" },
     "row-key": { description: "Campo que identifica o registro.", type: "string", default: "id" },
     total: { description: 'Em `mode="server"`, o total de registros para contar as páginas.', type: "number" },
+    "has-next": {
+      description:
+        'Em `mode="server"` e sem `total`, há página seguinte: presente ou `false`, o rodapé fica só com anterior e próxima.',
+      type: "boolean | false"
+    },
     view: { description: "Tabela, cartões ou automático pela largura.", type: "auto | table | cards", default: "auto" },
     "no-view-selector": "Esconde o seletor de vista (a `view` continua decidindo).",
     breakpoint: {

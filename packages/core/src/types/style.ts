@@ -372,7 +372,7 @@ export type ArkPageChangeDetail = {
   page: number;
   /** Itens por página. */
   pageSize: number;
-  /** Total de páginas. */
+  /** Total de páginas; com `has-next` e sem `total`, as conhecidas até ali. */
   pageCount: number;
 };
 
@@ -454,14 +454,23 @@ export type ArkDataViewColumn<Row extends object = ArkDataViewRow> = {
   align?: "left" | "center" | "right";
   /** Largura da coluna na tabela (comprimento CSS). Padrão: automática. */
   width?: string;
+  /**
+   * A coluna fica presa no início da tabela enquanto as outras rolam para o lado: a que diz de quem é a linha. Só a
+   * primeira marcada vale, com a largura de `width` (8,5rem sem ela), e o texto quebra em mais linhas. Presa só
+   * enquanto ocupa até metade da largura à vista. Padrão: false.
+   */
+  sticky?: boolean;
   /** A célula da tabela é o cabeçalho da linha (`<th scope="row">`), o campo que identifica o registro. Padrão: false. */
   rowHeader?: boolean;
   /** Onde o campo aparece. Padrão: "both". */
   show?: "both" | ArkDataViewLayout;
   /** Colunas da grade do card que o campo ocupa, limitado a `card-columns`. Padrão: 1. */
   cardSpan?: number;
-  /** "title" leva o campo ao cabeçalho do card, sem rótulo. Padrão: "field". */
-  cardRole?: "title" | "field";
+  /**
+   * "title" leva o campo ao cabeçalho do card, sem rótulo; "actions" põe a célula (o botão de menu do registro) no fim
+   * do cabeçalho, ao lado do título, com o rótulo só para o leitor de tela. Padrão: "field".
+   */
+  cardRole?: "title" | "field" | "actions";
   /** Rótulo visível acima do valor no card; `false` deixa só para o leitor de tela. Padrão: true. */
   cardLabel?: boolean;
   /**

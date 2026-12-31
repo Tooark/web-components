@@ -92,6 +92,8 @@ export const ArkDataView = defineComponent({
     pageSize: { type: Number, default: undefined },
     pageSizes: { type: Array as PropType<number[]>, default: undefined },
     total: { type: Number, default: undefined },
+    /** Há página seguinte, no mode "server" e sem `total`: deixa no rodapé só anterior e próxima. */
+    hasNext: { type: Boolean as PropType<boolean | null>, default: undefined },
     /** Ordenação atual: { key, direction } ou "chave:asc". */
     sort: { type: [Object, String] as PropType<ArkDataViewSort | string | null>, default: undefined },
     search: { type: String, default: undefined },
@@ -315,6 +317,7 @@ export const ArkDataView = defineComponent({
           "page-size": props.pageSize !== undefined ? String(props.pageSize) : undefined,
           "page-sizes": props.pageSizes && props.pageSizes.length > 0 ? props.pageSizes.join(",") : undefined,
           total: props.total !== undefined ? String(props.total) : undefined,
+          "has-next": props.hasNext == null ? undefined : props.hasNext ? "" : "false",
           sort: sort && typeof sort === "object" ? `${sort.key}:${sort.direction}` : sort || undefined,
           search: props.search || undefined,
           searchable: props.searchable ? "" : undefined,

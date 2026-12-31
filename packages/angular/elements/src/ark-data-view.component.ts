@@ -123,6 +123,7 @@ function ownEvents(handlers: Array<[string, EventListener]>): Array<[string, Eve
     [attr.page-size]="pageSize"
     [attr.page-sizes]="pageSizesAttr"
     [attr.total]="total"
+    [attr.has-next]="hasNextAttr"
     [attr.sort]="sortAttr"
     [attr.search]="search || null"
     [attr.searchable]="searchable ? '' : null"
@@ -177,6 +178,11 @@ export class ArkDataViewComponent
   @Input() pageSizes: number[] | undefined;
   /** Total de registros no servidor (mode "server"). */
   @Input() total: number | undefined;
+  /**
+   * Há página seguinte, no mode "server" e sem `total` (uma API por cursor): `true` ou `false` deixam no rodapé só
+   * anterior e próxima. Sem o input, as páginas são contadas por `total`.
+   */
+  @Input() hasNext: boolean | null | undefined;
   /** Ordenação atual: { key, direction } ou "chave:asc". */
   @Input() sort: ArkDataViewSort | string | null | undefined;
   @Input() search: string | undefined;
@@ -236,6 +242,11 @@ export class ArkDataViewComponent
   get sortAttr(): string | null {
     const sort = this.sort;
     return sort && typeof sort === "object" ? `${sort.key}:${sort.direction}` : sort || null;
+  }
+
+  get hasNextAttr(): string | null {
+    if (this.hasNext == null) return null;
+    return this.hasNext ? "" : "false";
   }
 
   private readonly handlers: Array<[string, EventListener]> = ownEvents([

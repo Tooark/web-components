@@ -168,8 +168,11 @@ type Entry = { row: ArkDataViewRow; key: ArkDataViewKey; id: string; index: numb
 /** Registros que passaram na busca, em ordem, e o que decidiu isso: enquanto nada muda, o resultado vale de novo. */
 type Matched = { inputs: unknown[]; entries: Entry[] };
 
-/** Resultado da consulta: os registros da página, o total filtrado e a página efetiva. */
-type Computed = { entries: Entry[]; total: number; page: number; pageSize: number };
+/**
+ * Resultado da consulta: os registros da página, o total filtrado e a página efetiva. `uncounted` é a lista que o
+ * servidor não contou (`has-next`): `total` são só os registros à vista.
+ */
+type Computed = { entries: Entry[]; total: number; page: number; pageSize: number; uncounted: boolean };
 
 /** Arrasto de uma alça: posições entre os registros visíveis, o último ponto do ponteiro e quem rola a lista. */
 type Drag = {
@@ -217,6 +220,27 @@ type PendingResult = { timer: number | null; answered: boolean; saidLoading: boo
 // forçadas, que apagam a sombra, a faixa é uma borda.
 const INTENT_STRIPE =
   "ark:shadow-[inset_3px_0_0_var(--ark-data-view-intent)] ark:rtl:shadow-[inset_-3px_0_0_var(--ark-data-view-intent)] ark:forced-colors:border-s-[3px]";
+// Coluna presa (`sticky`): a célula para no início da área de rolagem e as outras passam por baixo dela. A largura é
+// fixa, a de `width` ou 8,5 letras da raiz (`--ark-data-view-sticky`, na tabela). O recuo de `start` é zero enquanto
+// ela ocupa até metade da área; daí para cima vira um número negativo enorme, que a rolagem não alcança: num celular
+// com a letra a 200% a coluna presa cobriria os botões das outras. O recorte deixa à vista o contorno do foco e o fio
+// das cores forçadas, que são da linha e ficam atrás, com 1px a mais em cima e embaixo pela borda entre as linhas.
+const STICKY_CELL =
+  "ark:sticky ark:start-[min(0px,(100%-2*var(--ark-data-view-sticky))*999)] ark:z-1 ark:max-w-(--ark-data-view-sticky) ark:min-w-(--ark-data-view-sticky) ark:break-words ark:[tr:focus-visible>&]:[clip-path:inset(3px_2px)] ark:forced-colors:[tr[data-ark-selected]>&]:[clip-path:inset(5px_4px)]";
+// Um fio na borda dela enquanto há o que rolar: a área de rolagem só tem `tabindex` nesse caso (`syncOverflow`).
+const STICKY_EDGE =
+  "ark:after:absolute ark:after:inset-y-0 ark:after:end-0 ark:after:w-px ark:in-[[data-ark-chrome=content][tabindex]]:after:bg-border";
+// Fundo opaco com a cor da linha por cima: os `-soft` do tema escuro são translúcidos, e o que passa por baixo apareceria.
+// Até a borda de dentro, para não cobrir o fio entre as linhas.
+const STICKY_BACKGROUND =
+  "ark:bg-surface ark:bg-[linear-gradient(var(--ark-data-view-row),var(--ark-data-view-row))] ark:bg-clip-padding ark:forced-colors:bg-none";
+// A cor que a linha mostra em cada estado, na mesma ordem em que os fundos dela valem.
+const STICKY_ROW = "ark:data-[ark-selected]:[--ark-data-view-row:var(--ark-color-primary-soft)]";
+const STICKY_ROW_PLAIN = "ark:[--ark-data-view-row:transparent]";
+const STICKY_ROW_INTENT = "ark:[--ark-data-view-row:var(--ark-data-view-intent-soft)]";
+const STICKY_ROW_CLICKABLE =
+  "ark:hover:[--ark-data-view-row:var(--ark-color-surface-muted)] ark:focus-visible:[--ark-data-view-row:var(--ark-color-surface-muted)]";
+
 // O escolhido nas cores forçadas, em que o fundo some: um fio recuado, que dá lugar ao contorno do foco.
 const FORCED_ROW =
   "ark:forced-colors:not-focus-visible:data-[ark-selected]:outline ark:forced-colors:not-focus-visible:data-[ark-selected]:-outline-offset-4";
@@ -366,7 +390,8 @@ function parseList(raw: string | null): ArkDataViewRow[] {
  * do canto reescreve `view`; `no-view-selector` esconde o seletor e `view`
  * continua valendo. No `mode="client"` o componente
  * busca, ordena e pagina `rows`; no `mode="server"` ele só publica a consulta
- * em `ark-query-change` e o app devolve `rows`, `total` e `loading`. O
+ * em `ark-query-change` e o app devolve `rows`, `total` (ou `has-next`, quando
+ * o servidor não conta os registros) e `loading`. O
  * conteúdo de uma célula é o texto do campo ou o que `render` da coluna
  * devolver (um nó ou um texto, nunca HTML). Opt-in: `searchable`,
  * `page-size` (paginação), `selectable` (caixas de seleção), `reorderable`
@@ -476,6 +501,7 @@ export class ArkDataView extends HTMLElementBase {
       "page-size",
       "page-sizes",
       "total",
+      "has-next",
       "sort",
       "search",
       "searchable",
@@ -558,7 +584,7 @@ export class ArkDataView extends HTMLElementBase {
     // Atributos JSON: só o valor inicial; a propriedade é a fonte a partir daí.
     if (name === "rows") this.setRows(parseList(newValue));
     if (name === "columns") this.setColumns(parseList(newValue));
-    if (name === "total" || name === "loading") this.noteAnswer();
+    if (name === "total" || name === "has-next" || name === "loading") this.noteAnswer();
     if (!this.contentEl || !this.isConnected || this.suspended) return;
     this.updateAppearance();
   }
@@ -716,7 +742,7 @@ export class ArkDataView extends HTMLElementBase {
     reflectAttr(this, "mode", value);
   }
 
-  /** Página pedida, a partir de 1; a exibida é limitada ao total de páginas (ver `query`). Padrão: 1. */
+  /** Página pedida, a partir de 1; a exibida é limitada ao total de páginas, quando há um (ver `query`). Padrão: 1. */
   get page(): number {
     return intAttr(this, "page", 1, 1);
   }
@@ -755,6 +781,20 @@ export class ArkDataView extends HTMLElementBase {
 
   set total(value: number | string | null | undefined) {
     reflectAttr(this, "total", value);
+  }
+
+  /**
+   * Há página seguinte (atributo `has-next`), no modo "server" e sem `total`: `true` ou `false` põem no rodapé só
+   * anterior e próxima, para uma API por cursor. `null`, o padrão, conta as páginas por `total`.
+   */
+  get hasNext(): boolean | null {
+    const value = this.getAttribute("has-next");
+    return value === null ? null : value !== "false";
+  }
+
+  set hasNext(value: boolean | string | null | undefined) {
+    if (value === null || value === undefined) this.removeAttribute("has-next");
+    else this.setAttribute("has-next", coerceBooleanAttr(value) ? "" : "false");
   }
 
   /** Ordenação atual, ou `null`; o atributo `sort` é "chave:asc" ou "chave:desc". */
@@ -880,15 +920,17 @@ export class ArkDataView extends HTMLElementBase {
   }
 
   // Registros da página: no modo "server" são os que o app entregou; no "client" passam por busca, ordenação e
-  // corte. A página é limitada ao total de páginas, sem reescrever o atributo.
+  // corte. A página é limitada ao total de páginas, sem reescrever o atributo; sem o total, vale a pedida.
   private compute(): Computed {
     const server = this.mode === "server";
     let entries = this.matchEntries();
     const total = (server ? this.total : null) ?? entries.length;
     const pageSize = this.pageSize;
-    const page = pageSize > 0 ? Math.min(this.page, Math.max(1, Math.ceil(total / pageSize))) : 1;
+    const uncounted = server && pageSize > 0 && this.total === null && this.hasNext !== null;
+    const last = uncounted ? this.page : Math.max(1, Math.ceil(total / pageSize));
+    const page = pageSize > 0 ? Math.min(this.page, last) : 1;
     if (!server && pageSize > 0) entries = entries.slice((page - 1) * pageSize, page * pageSize);
-    return { entries, total, page, pageSize };
+    return { entries, total, page, pageSize, uncounted };
   }
 
   // Os registros com a chave de cada um e, no modo "client", já buscados e ordenados. Um registro alterado no lugar só
@@ -973,8 +1015,11 @@ export class ArkDataView extends HTMLElementBase {
         pending.saidLoading = true;
       } else if (pending.answered) {
         this.pendingResult = null;
-        const total = this.computed?.total ?? 0;
-        announce(total === 0 ? locale.noResults : locale.resultCount.replace("{count}", String(total)));
+        const { total, page, uncounted } = this.computed ?? this.compute();
+        const count = locale.resultCount.replace("{count}", String(total));
+        // Sem o total e com mais páginas, a conta é a da página à vista, e a fala diz isso.
+        const partial = uncounted && this.hasNext ? `${locale.pageNumber.replace("{page}", String(page))}, ` : "";
+        announce(total === 0 ? locale.noResults : `${partial}${count}`);
       }
     }, RESULT_PAUSE);
   }
@@ -1707,6 +1752,9 @@ export class ArkDataView extends HTMLElementBase {
     const table = document.createElement("table");
     table.className = "ark:w-full ark:border-collapse ark:text-left";
     if (ctx.label) table.setAttribute("aria-label", ctx.label);
+    // Uma coluna só: duas parariam no mesmo lugar, uma por cima da outra.
+    const sticky = ctx.columns.find((column) => column.sticky);
+    if (sticky) table.style.setProperty("--ark-data-view-sticky", sticky.width || "8.5rem");
 
     const headRow = document.createElement("tr");
     const headBase = "ark:border-b ark:border-border ark:bg-surface-muted ark:font-semibold ark:text-fg-soft";
@@ -1738,7 +1786,8 @@ export class ArkDataView extends HTMLElementBase {
     for (const column of ctx.columns) {
       const th = document.createElement("th");
       th.scope = "col";
-      th.className = [headBase, "ark:whitespace-nowrap", size.cell, ALIGNMENTS[column.align ?? "left"] ?? ""].join(" ");
+      const wrapping = column === sticky ? `${STICKY_CELL} ${STICKY_EDGE}` : "ark:whitespace-nowrap";
+      th.className = [headBase, wrapping, size.cell, ALIGNMENTS[column.align ?? "left"] ?? ""].join(" ");
       if (column.width) th.style.width = column.width;
       const label = column.label ?? column.key;
       if (column.sortable) {
@@ -1784,7 +1833,9 @@ export class ArkDataView extends HTMLElementBase {
         intent ? "ark:bg-(--ark-data-view-intent-soft)" : "",
         ctx.clickable
           ? "ark:cursor-pointer ark:hover:bg-surface-muted ark:focus-visible:bg-surface-muted ark:focus-visible:outline-2 ark:focus-visible:-outline-offset-2 ark:focus-visible:outline-primary-ring"
-          : ""
+          : "",
+        sticky ? `${STICKY_ROW} ${intent ? STICKY_ROW_INTENT : STICKY_ROW_PLAIN}` : "",
+        sticky && ctx.clickable ? STICKY_ROW_CLICKABLE : ""
       ]
         .join(" ")
         .trim();
@@ -1814,7 +1865,8 @@ export class ArkDataView extends HTMLElementBase {
           size.cell,
           "ark:align-middle",
           column.rowHeader ? "ark:font-normal" : "",
-          ALIGNMENTS[column.align ?? "left"] ?? ""
+          ALIGNMENTS[column.align ?? "left"] ?? "",
+          column === sticky ? `${STICKY_CELL} ${STICKY_EDGE} ${STICKY_BACKGROUND}` : ""
         ]
           .filter(Boolean)
           .join(" ");
@@ -1841,8 +1893,9 @@ export class ArkDataView extends HTMLElementBase {
   private buildCards(ctx: RenderContext): HTMLUListElement {
     const { size } = ctx;
     const cardColumns = this.cardColumns;
+    const actions = ctx.columns.filter((column) => column.cardRole === "actions");
     const titles = ctx.columns.filter((column) => column.cardRole === "title");
-    const fields = ctx.columns.filter((column) => column.cardRole !== "title");
+    const fields = ctx.columns.filter((column) => column.cardRole !== "title" && column.cardRole !== "actions");
 
     const list = document.createElement("ul");
     // list-style none tira a semântica de lista em alguns leitores de tela; o role a devolve.
@@ -1868,7 +1921,7 @@ export class ArkDataView extends HTMLElementBase {
         .join(" ")
         .trim();
 
-      if (ctx.reorderable || ctx.selectable || titles.length > 0) {
+      if (ctx.reorderable || ctx.selectable || titles.length > 0 || actions.length > 0) {
         const head = document.createElement("div");
         head.className = "ark:flex ark:items-center ark:gap-2";
         if (ctx.reorderable) head.appendChild(this.createHandle(entry, ctx));
@@ -1882,6 +1935,16 @@ export class ArkDataView extends HTMLElementBase {
           title.appendChild(line);
         }
         head.appendChild(title);
+        // Ao lado do título, e não dentro dele: os itens de um menu herdariam o negrito.
+        for (const column of actions) {
+          const name = document.createElement("span");
+          name.className = "ark:sr-only";
+          name.textContent = column.label ?? column.key;
+          const cell = document.createElement("div");
+          cell.className = "ark:shrink-0";
+          this.fillCell(cell, entry, column, "cards");
+          head.append(name, cell);
+        }
         card.appendChild(head);
       }
 
@@ -2272,11 +2335,13 @@ export class ArkDataView extends HTMLElementBase {
     syncAttr(this.clearEl, "size", size.control === "xl" ? "md" : size.control === "lg" ? "sm" : "xs");
     this.syncSelection(locale);
 
-    // Paginação: só com `page-size`, e enquanto há o que paginar.
-    this.footerEl.hidden = computed.pageSize === 0 || computed.total === 0;
+    // Paginação: só com `page-size`, e enquanto há o que paginar. Sem o total, uma página vazia ainda tem para onde ir.
+    const elsewhere = computed.uncounted && (computed.page > 1 || this.hasNext === true);
+    this.footerEl.hidden = computed.pageSize === 0 || (computed.total === 0 && !elsewhere);
     if (computed.pageSize > 0) {
       const sizes = this.pageSizes;
-      syncAttr(this.paginationEl, "total", String(computed.total));
+      syncAttr(this.paginationEl, "total", computed.uncounted ? null : String(computed.total));
+      syncAttr(this.paginationEl, "has-next", computed.uncounted ? String(this.hasNext) : null);
       syncAttr(this.paginationEl, "page-size", String(computed.pageSize));
       syncAttr(this.paginationEl, "page", String(computed.page));
       syncAttr(this.paginationEl, "page-sizes", sizes.length > 0 ? sizes.join(",") : null);
