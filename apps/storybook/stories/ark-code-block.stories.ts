@@ -233,6 +233,54 @@ export const CodeFont = {
   }
 };
 
+const BLANK_LINES = `// Um grupo.
+const a = 1;
+
+function b() {
+
+\treturn a;
+}
+
+
+b();`;
+
+// Quem seleciona o código e copia leva o texto inteiro, com as linhas em branco e sem os números: a linha em branco
+// ocupava o lugar dela na tela e sumia do texto colado. O Ctrl+C e o Ctrl+V são os de verdade, pelo Playwright, porque
+// o que um script lê da seleção nem sempre é o que o navegador copia. Esse teclado só existe na suíte.
+export const CopiedSelection = {
+  tags: ["!autodocs"],
+  render: () => {
+    const page = document.createElement("div");
+    page.className = "grid gap-4";
+    page.append(
+      createBlock({ language: "javascript" }, BLANK_LINES),
+      createBlock({ language: "javascript", "line-numbers": "", "highlight-lines": "2-3" }, BLANK_LINES),
+      createBlock({ wrap: "" }, BLANK_LINES, null)
+    );
+    const field = document.createElement("textarea");
+    field.setAttribute("aria-label", "Texto colado");
+    field.rows = 10;
+    page.append(field);
+    return page;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const { userEvent: keyboard } = await import("vitest/browser");
+    const field = canvasElement.querySelector("textarea") as HTMLTextAreaElement;
+    // A story corre num iframe, e o teclado de verdade vai para a janela que tem o foco.
+    window.focus();
+    for (const el of canvasElement.querySelectorAll<ArkCodeBlock>("ark-code-block")) {
+      await waitFor(() => expect(lines(el)).toHaveLength(10));
+      field.value = "";
+      field.blur();
+      getSelection()?.selectAllChildren(part(el, "code"));
+      await keyboard.copy();
+      field.focus();
+      await keyboard.paste();
+      await waitFor(() => expect(field.value).toBe(BLANK_LINES));
+    }
+  }
+};
+
 /** As caixas de uma letra no texto de uma linha sem realce, uma por ocorrência. */
 function letterBoxes(line: HTMLElement, letter: string): DOMRect[] {
   const text = line.lastChild as Text;

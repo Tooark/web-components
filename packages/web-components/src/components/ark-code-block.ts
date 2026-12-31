@@ -362,6 +362,8 @@ export class ArkCodeBlock extends HTMLElementBase {
       }
       next = current;
       if (pos < end) line.append(code.slice(pos, end));
+      // Um bloco vazio não conta na cópia: sem o <br>, a linha em branco some do texto que a pessoa seleciona e copia.
+      if (!text) line.append(document.createElement("br"));
       applyTestHooks(this, "code-block", line, "line");
       fragment.appendChild(line);
       offset = end + 1;
