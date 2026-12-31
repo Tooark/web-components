@@ -341,6 +341,11 @@ export const ReducedMotionLoaders = {
     animated.className = "ark-skeleton ark-skeleton-animated h-3 w-24";
     row.appendChild(animated);
 
+    const element = document.createElement("ark-skeleton");
+    element.setAttribute("animated", "");
+    element.className = "h-3 w-24";
+    row.appendChild(element);
+
     section.grid.appendChild(row);
     container.appendChild(section.section);
     return container;
@@ -357,6 +362,12 @@ export const ReducedMotionLoaders = {
     expect(name(".ark-animate-shake")).toBe("ark-shake");
     expect(name(".ark-skeleton:not(.ark-skeleton-animated)")).toBe("none");
     expect(name(".ark-skeleton-animated")).toBe("ark-shimmer");
+    // No ark-skeleton a faixa é um pseudo-elemento, que nem existe com o movimento reduzido.
+    const sweep = (): string => {
+      const { content, animationName } = getComputedStyle(canvasElement.querySelector("ark-skeleton")!, "::before");
+      return content === "none" ? "sem faixa" : animationName;
+    };
+    expect(sweep()).toBe("ark-sweep");
 
     const originalMedia = rules.map((rule) => rule.media.mediaText);
     try {
@@ -364,6 +375,7 @@ export const ReducedMotionLoaders = {
       expect(name(".ark-animate-spin")).toBe("ark-spin");
       expect(name(".ark-animate-shake")).toBe("none");
       expect(name(".ark-skeleton-animated")).toBe("none");
+      expect(sweep()).toBe("sem faixa");
     } finally {
       rules.forEach((rule, index) => {
         rule.media.mediaText = originalMedia[index];

@@ -28,10 +28,10 @@ const MAX_ROWS = 50;
  * altura; `ratio` dá a altura pela largura, para imagem e avatar; `color`
  * troca o tint base). `rows` acima de 1 troca o bloco por N barras próprias
  * em coluna, a última mais curta. `animated` liga o brilho que varre
- * (`.ark-skeleton-animated`), com fase sorteada por elemento e escalonada
- * entre as barras, opt-in e parado sob movimento reduzido; o conteúdo que
- * substitui o skeleton
- * entra com `.ark-animate-fade-in`, sem elemento próprio para isso.
+ * (`.ark-skeleton-animated`, com `.ark-skeleton-sweep` para não repintar a cada
+ * quadro), com fase sorteada por elemento e escalonada entre as barras, opt-in e
+ * parado sob movimento reduzido; o conteúdo que substitui o skeleton entra com
+ * `.ark-animate-fade-in`, sem elemento próprio para isso.
  */
 export class ArkSkeleton extends HTMLElementBase {
   static readonly tagName = "ark-skeleton";
@@ -103,7 +103,7 @@ export class ArkSkeleton extends HTMLElementBase {
   }
 
   private skeletonClasses(): string[] {
-    return this.animated ? ["ark-skeleton", "ark-skeleton-animated"] : ["ark-skeleton"];
+    return this.animated ? ["ark-skeleton", "ark-skeleton-animated", "ark-skeleton-sweep"] : ["ark-skeleton"];
   }
 
   /** Atraso negativo que desloca a fase do brilho; as barras seguem a razão áurea a partir da fase do host. */
