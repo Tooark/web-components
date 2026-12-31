@@ -298,6 +298,46 @@
 }
 
 /*
+ * O mesmo brilho sem repintar: mover o background-image pinta cada bloco a
+ * cada quadro, e dezenas deles tomam a thread principal justo enquanto a tela
+ * carrega. Aqui a faixa é um pseudo-elemento movido por transform, que o
+ * navegador anima fora dela. Vai junto de .ark-skeleton-animated e só numa
+ * caixa de bloco: um <span> não recorta o que há dentro, e uma <img> não tem
+ * pseudo-elemento. É o que o ark-skeleton usa. O desenho, a duração, o atraso
+ * e a pausa vêm do bloco, então o que o app trocou na outra classe continua
+ * valendo; a faixa fica atrás do conteúdo.
+ */
+@keyframes ark-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.ark-skeleton-animated.ark-skeleton-sweep {
+  /* Recorta a faixa e a prende ao bloco, sem mexer no position do app. */
+  contain: paint;
+  /* Com tamanho zero o bloco não pinta o gradiente, que o pseudo-elemento herda. */
+  background-size: 0 0;
+  animation-name: none;
+}
+
+.ark-skeleton-sweep::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: 200%;
+  background-image: inherit;
+  /* Se o app desliga a animação do bloco, a faixa fica fora dele. */
+  transform: translateX(-100%);
+  animation: inherit;
+  animation-name: ark-sweep;
+}
+
+/*
  * Movimento reduzido: loops de atenção param e enter/exit pulam ao estado
  * final. O spinner (.ark-animate-spin) fica de fora por design: movimento
  * reduzido existe para evitar desconforto vestibular, que uma rotação de 1em
@@ -312,6 +352,10 @@
   .ark-skeleton-animated {
     animation: none;
     background-image: none;
+  }
+
+  .ark-skeleton-sweep::before {
+    content: none;
   }
 
   .ark-animate-pulse {

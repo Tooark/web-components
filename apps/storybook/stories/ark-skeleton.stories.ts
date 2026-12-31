@@ -192,7 +192,17 @@ export const AnimatedAndRounded = {
 
     skeleton.animated = true;
     expect(skeleton.classList.contains("ark-skeleton-animated")).toBe(true);
-    expect(getComputedStyle(skeleton).animationName).toBe("ark-shimmer");
+    // A faixa é um pseudo-elemento movido por transform, na duração e no atraso do bloco: mover o background do próprio
+    // bloco repintava cada um a cada quadro.
+    const sweep = getComputedStyle(skeleton, "::before");
+    expect(sweep.animationName).toBe("ark-sweep");
+    expect(sweep.animationDuration).toBe("1.6s");
+    expect(sweep.animationDelay).toBe(getComputedStyle(skeleton).animationDelay);
+    expect(getComputedStyle(skeleton).animationName).toBe("none");
+    // O desenho é o do bloco, então o que o app trocar na classe pública continua valendo; o bloco mesmo não o pinta.
+    expect(sweep.backgroundImage).toBe(getComputedStyle(skeleton).backgroundImage);
+    expect(sweep.backgroundImage).toContain("linear-gradient");
+    expect(getComputedStyle(skeleton).backgroundSize).toMatch(/^0(px)? 0(px)?$/);
     expect(skeleton.style.animationDelay).toMatch(/^calc\(var\(--ark-skeleton-duration, 1\.6s\) \* -0\.\d+\)$/);
 
     skeleton.setAttribute("rows", "2");
@@ -201,7 +211,7 @@ export const AnimatedAndRounded = {
     for (const row of rows) {
       expect(row.classList.contains("ark-skeleton-animated")).toBe(true);
       expect(getComputedStyle(row).borderTopLeftRadius).toBe("4px");
-      expect(getComputedStyle(row).animationName).toBe("ark-shimmer");
+      expect(getComputedStyle(row, "::before").animationName).toBe("ark-sweep");
     }
     // Fases escalonadas: as barras não varrem juntas.
     expect(rows[0].style.animationDelay).not.toBe(rows[1].style.animationDelay);
