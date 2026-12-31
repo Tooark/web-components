@@ -263,6 +263,7 @@ export class ArkChartElement extends HTMLElementBase {
 
     const container = document.createElement("div");
     container.setAttribute("part", "canvas");
+    container.setAttribute("data-ark-chrome", "canvas");
     container.style.width = "100%";
     // O desenho tem a largura em px e, sem isto, segura aberto o item de flex ou de grade em que está: o gráfico cresce
     // com a coluna e não encolhe mais. Os 100px são os que o ECharts usa num contêiner sem largura.
@@ -365,6 +366,7 @@ export class ArkChartElement extends HTMLElementBase {
       const table = this.buildTable(model, mode, number, percent);
       if (!this.tableBox) {
         this.tableBox = document.createElement("div");
+        this.tableBox.setAttribute("data-ark-chrome", "table");
         this.container?.after(this.tableBox);
       }
       this.tableBox.style.cssText = mode === "visible" ? BOX_VISIBLE : SR_ONLY;
@@ -477,6 +479,7 @@ export class ArkChartElement extends HTMLElementBase {
         span.hidden = true;
         span.id = `ark-chart-${++nextId}-description`;
         span.setAttribute("data-ark", "chart-description");
+        span.setAttribute("data-ark-chrome", "description");
         this.appendChild(span);
         this.descriptionEl = span;
         this.applyHooks();

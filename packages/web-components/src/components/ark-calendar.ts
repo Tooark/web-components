@@ -549,6 +549,7 @@ export class ArkCalendar extends HTMLElementBase {
   // Troca a tela pela nova só depois de montada e devolve o foco: vale para os dias, os meses e os anos.
   private mount(container: HTMLDivElement, focused: string | null): void {
     this.root?.remove();
+    container.setAttribute("data-ark-chrome", "root");
     this.appendChild(container);
     this.root = container;
     if (focused) this.focusControl(focused);

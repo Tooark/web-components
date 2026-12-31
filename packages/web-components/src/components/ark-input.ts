@@ -232,12 +232,15 @@ export class ArkInput extends HTMLElementBase {
     const id = this.getAttribute("id") ? `${this.getAttribute("id")}-input` : `ark-input-${++arkInputIdCounter}`;
 
     const label = document.createElement("label");
+    label.setAttribute("data-ark-chrome", "label");
     const input = document.createElement("input");
+    input.setAttribute("data-ark-chrome", "input");
     input.id = id;
     input.defaultValue = this.getAttribute("value") ?? "";
     input.value = input.defaultValue;
 
     const message = document.createElement("p");
+    message.setAttribute("data-ark-chrome", "message");
 
     // Ordem visual (label, campo, mensagem) vem das grid-areas em components.css;
     // por isso podem ir no fim, depois dos filhos do usuário, sem movê-los.
@@ -261,6 +264,7 @@ export class ArkInput extends HTMLElementBase {
 
     if (!this.revealEl) {
       const button = document.createElement("button");
+      button.setAttribute("data-ark-chrome", "reveal");
       button.type = "button";
       button.addEventListener("click", () => {
         this.revealed = !this.revealed;

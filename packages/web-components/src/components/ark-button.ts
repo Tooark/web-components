@@ -264,7 +264,7 @@ export class ArkButton extends HTMLElementBase {
    */
   formDisabledCallback(disabled: boolean): void {
     this.formDisabled = disabled;
-    this.updateAppearance();
+    if (this.isConnected) this.updateAppearance();
   }
 
   /**
@@ -733,6 +733,7 @@ export class ArkButton extends HTMLElementBase {
 
     if (loading && !this.spinnerEl) {
       const spinner = document.createElement("span");
+      spinner.setAttribute("data-ark-chrome", "spinner");
       spinner.setAttribute("aria-hidden", "true");
       spinner.className = "ark:inline-flex ark:items-center";
       spinner.innerHTML = SPINNER_SVG;
@@ -764,6 +765,7 @@ export class ArkButton extends HTMLElementBase {
     this.statusEl?.remove();
 
     const icon = document.createElement("span");
+    icon.setAttribute("data-ark-chrome", "status");
     icon.setAttribute("aria-hidden", "true");
     icon.setAttribute("data-ark-status", status);
     icon.className = "ark:inline-flex ark:items-center";
@@ -783,6 +785,7 @@ export class ArkButton extends HTMLElementBase {
 
     if (wantsAnchor && !this.anchorEl) {
       const anchor = document.createElement("a");
+      anchor.setAttribute("data-ark-chrome", "link");
       // O anel é o do host (focus-within): o `ring-0` não deixa uma regra de foco do app, na layer base, pôr outro aqui.
       anchor.className = "ark:absolute ark:inset-0 ark:rounded-[inherit] ark:outline-none ark:focus-visible:ring-0";
       this.appendChild(anchor);

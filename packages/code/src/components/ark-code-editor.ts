@@ -510,6 +510,7 @@ export class ArkCodeEditor extends HTMLElementBase {
     const dom = this.instance?.view.dom;
     if (!dom) return;
     dom.setAttribute("data-ark", "code-editor");
+    dom.setAttribute("data-ark-chrome", "editor");
     const testid = this.getAttribute("testid");
     if (testid) {
       dom.setAttribute("data-testid", testid);

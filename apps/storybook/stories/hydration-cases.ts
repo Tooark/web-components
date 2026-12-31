@@ -256,6 +256,25 @@ export function wrappersIn(node: HydrationNode): string[] {
   return [...(name.startsWith("Ark") ? [name] : []), ...children.flatMap(wrappersIn)];
 }
 
+/**
+ * Monta um caso sem framework: cada wrapper vira a tag dele, e cada prop, um atributo (uma lista vai em JSON). Os nós
+ * criados aqui, que num app seriam dele, entram em `app`; o resto quem cria é a biblioteca.
+ */
+export function mountCase(node: HydrationNode, app = new Set<Node>()): Node {
+  if (typeof node === "string") return document.createTextNode(node);
+  const [name, props = {}, children = []] = node;
+  const kebab = (text: string): string => text.replace(/(?!^)[A-Z]/g, "-$&").toLowerCase();
+  const el = document.createElement(kebab(name));
+  app.add(el);
+  for (const [prop, value] of Object.entries(props)) {
+    if (value === false) continue;
+    const text = typeof value === "object" ? JSON.stringify(value) : String(value);
+    el.setAttribute(kebab(prop), value === true ? "" : text);
+  }
+  el.append(...children.map((child) => mountCase(child, app)));
+  return el;
+}
+
 // Tags, papéis e textos, na ordem: o que se compara entre a página hidratada e a montada só no cliente. Atributos ficam
 // de fora (ids gerados mudam a cada montagem) e um <svg> conta como uma coisa só.
 function structureOf(node: Node): string {

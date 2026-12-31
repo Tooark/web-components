@@ -115,13 +115,16 @@ export class ArkTextarea extends HTMLElementBase {
       : `ark-textarea-${++arkTextareaIdCounter}`;
 
     const label = document.createElement("label");
+    label.setAttribute("data-ark-chrome", "label");
     const textarea = document.createElement("textarea");
+    textarea.setAttribute("data-ark-chrome", "textarea");
     textarea.id = id;
     textarea.defaultValue = this.getAttribute("value") ?? "";
     textarea.value = textarea.defaultValue;
     textarea.addEventListener("input", () => this.fitHeight());
 
     const message = document.createElement("p");
+    message.setAttribute("data-ark-chrome", "message");
 
     // Ordem visual (label, campo, mensagem) vem das grid-areas em components.css.
     this.appendChild(label);

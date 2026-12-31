@@ -479,9 +479,11 @@ export class ArkDatepicker extends HTMLElementBase {
     // O valor vai ao formulário por um input oculto nos dois modos (inline também participa de <form>).
     const hidden = document.createElement("input");
     hidden.type = "hidden";
+    hidden.setAttribute("data-ark-chrome", "value");
     this.hiddenInputEl = hidden;
 
     if (!this.isInputMode()) {
+      panel.setAttribute("data-ark-chrome", "panel");
       this.appendChild(panel);
       this.appendChild(hidden);
       this.applyHooks();
@@ -489,6 +491,7 @@ export class ArkDatepicker extends HTMLElementBase {
     }
 
     const wrapper = document.createElement("div");
+    wrapper.setAttribute("data-ark-chrome", "field");
     wrapper.addEventListener("keydown", this.handleKeydown);
     wrapper.addEventListener("focusout", this.handleFocusOut);
 

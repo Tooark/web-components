@@ -239,6 +239,7 @@ export class ArkShapePicker extends HTMLElementBase {
       const button = document.createElement("button");
       button.type = "button";
       button.setAttribute("role", "radio");
+      button.setAttribute("data-ark-chrome", "option");
       button.dataset.value = shape;
       const mark = document.createElement("ark-mark") as ArkMark;
       mark.setAttribute("shape", shape);

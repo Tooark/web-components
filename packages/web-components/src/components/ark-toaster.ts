@@ -453,6 +453,7 @@ export class ArkToaster extends HTMLElementBase {
     if (!this.root) {
       this.root = document.createElement("div");
       this.root.setAttribute("part", "stack");
+      this.root.setAttribute("data-ark-chrome", "root");
       this.root.setAttribute("popover", "manual");
       this.root.addEventListener("mousedown", this.handleMouseDown);
       this.root.addEventListener("focusin", this.handleFocusIn);

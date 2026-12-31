@@ -20,6 +20,7 @@ export function tabHint(visible: boolean): Extension {
     const dom = document.createElement("div");
     dom.id = `ark-code-tab-hint-${++hintSeq}`;
     dom.setAttribute("data-ark", "code-editor-tab-hint");
+    dom.setAttribute("data-ark-chrome", "tab-hint");
     // Pelo CSSOM, que uma política de segurança (CSP) sem estilo embutido aceita.
     dom.style.cssText = visible ? VISIBLE_STYLE : "display: none";
     const write = (): void => {

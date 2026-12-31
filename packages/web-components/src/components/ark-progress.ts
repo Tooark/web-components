@@ -221,10 +221,12 @@ export class ArkProgress extends HTMLElementBase {
 
   private render(): void {
     const track = document.createElement("div");
+    track.setAttribute("data-ark-chrome", "track");
     track.setAttribute("aria-hidden", "true");
     const bar = document.createElement("div");
     track.appendChild(bar);
     const value = document.createElement("span");
+    value.setAttribute("data-ark-chrome", "value");
     value.setAttribute("aria-hidden", "true");
     this.append(track, value);
     this.trackEl = track;
@@ -249,6 +251,7 @@ export class ArkProgress extends HTMLElementBase {
       holder.innerHTML = RING_SVG;
       const svg = holder.firstElementChild as SVGSVGElement;
       if (this.valueEl?.parentNode === this) this.insertBefore(svg, this.valueEl);
+      svg.setAttribute("data-ark-chrome", "ring");
       this.ringEl = svg;
     }
     return this.ringEl;

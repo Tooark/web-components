@@ -322,11 +322,13 @@ export class ArkCombobox extends HTMLElementBase {
   private render(): void {
     const label = document.createElement("label");
     label.htmlFor = `${this.baseId}-input`;
+    label.setAttribute("data-ark-chrome", "label");
 
     const input = document.createElement("input");
     input.type = "text";
     input.id = `${this.baseId}-input`;
     input.autocomplete = "off";
+    input.setAttribute("data-ark-chrome", "input");
     input.spellcheck = false;
     input.setAttribute("role", "combobox");
     input.setAttribute("aria-autocomplete", "list");
@@ -337,6 +339,7 @@ export class ArkCombobox extends HTMLElementBase {
     input.addEventListener("change", this.handleNativeChange);
 
     const buttons = document.createElement("span");
+    buttons.setAttribute("data-ark-chrome", "buttons");
     const clear = document.createElement("button");
     clear.type = "button";
     clear.tabIndex = -1;
@@ -376,13 +379,16 @@ export class ArkCombobox extends HTMLElementBase {
     // só um rótulo mais longo que isso quebra a linha.
     const popup = document.createElement("div");
     popup.setAttribute("popover", "manual");
+    popup.setAttribute("data-ark-chrome", "popup");
     popup.className =
       "ark:fixed ark:inset-auto ark:m-0 ark:w-max ark:max-w-[calc(100%-1rem)] ark:overflow-hidden ark:rounded-lg ark:border ark:border-border ark:bg-surface ark:p-0 ark:text-fg ark:shadow-lg";
     popup.append(list, empty);
 
     const message = document.createElement("p");
+    message.setAttribute("data-ark-chrome", "message");
     const hidden = document.createElement("input");
     hidden.type = "hidden";
+    hidden.setAttribute("data-ark-chrome", "value");
 
     this.append(label, input, buttons, popup, message, hidden);
     this.labelEl = label;

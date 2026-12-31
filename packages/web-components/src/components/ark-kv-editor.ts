@@ -469,10 +469,13 @@ export class ArkKvEditor extends HTMLElementBase {
 
     const list = document.createElement("div");
     list.setAttribute("role", "group");
+    list.setAttribute("data-ark-chrome", "list");
     const empty = document.createElement("p");
+    empty.setAttribute("data-ark-chrome", "empty");
     empty.hidden = true;
 
     const bulk = document.createElement("ark-textarea") as ArkTextarea;
+    bulk.setAttribute("data-ark-chrome", "bulk");
     bulk.setAttribute("monospace", "");
     bulk.setAttribute("autosize", "");
     bulk.setAttribute("rows", "4");

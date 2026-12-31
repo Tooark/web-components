@@ -670,6 +670,7 @@ export class ArkFileInput extends HTMLElementBase {
 
     const label = document.createElement("label");
     label.id = `${id}-label`;
+    label.setAttribute("data-ark-chrome", "label");
     label.htmlFor = id;
 
     // Input nativo oculto: leva name/accept/multiple/required ao formulário e recebe o seletor e o drop.
@@ -679,6 +680,7 @@ export class ArkFileInput extends HTMLElementBase {
     input.hidden = true;
     input.tabIndex = -1;
     input.setAttribute("aria-hidden", "true");
+    input.setAttribute("data-ark-chrome", "input");
     input.addEventListener("change", this.handleChange);
     input.addEventListener("invalid", this.handleInvalid);
     input.addEventListener("focus", this.handleInputFocus);
@@ -706,6 +708,7 @@ export class ArkFileInput extends HTMLElementBase {
 
     const message = document.createElement("p");
     message.id = `${id}-message`;
+    message.setAttribute("data-ark-chrome", "message");
 
     // Ordem visual (label, zona, mensagem) vem das grid-areas em components.css.
     this.append(label, input, zone, message);

@@ -378,6 +378,7 @@ export class ArkSwitch extends HTMLElementBase {
     const track = document.createElement("button");
     track.type = "button";
     track.setAttribute("part", "switch");
+    track.setAttribute("data-ark-chrome", "track");
     track.setAttribute("role", "switch");
     track.addEventListener("click", () => this.toggle());
 
@@ -398,6 +399,7 @@ export class ArkSwitch extends HTMLElementBase {
     input.type = "checkbox";
     input.hidden = true;
     input.tabIndex = -1;
+    input.setAttribute("data-ark-chrome", "input");
     input.setAttribute("aria-hidden", "true");
 
     track.appendChild(labelOn);

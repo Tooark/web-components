@@ -361,6 +361,7 @@ export class ArkTab extends HTMLElementBase {
 
     if (!this.closeEl) {
       const close = document.createElement("span");
+      close.setAttribute("data-ark-chrome", "close");
       close.setAttribute("aria-hidden", "true");
       close.innerHTML = CLOSE_SVG;
       this.appendChild(close);
@@ -407,6 +408,7 @@ export class ArkTab extends HTMLElementBase {
 
     if (!this.dirtyEl) {
       const dot = document.createElement("span");
+      dot.setAttribute("data-ark-chrome", "dirty");
       // Antes do "x" de fechar, quando ele existir.
       this.insertBefore(dot, this.closeEl);
       this.dirtyEl = dot;

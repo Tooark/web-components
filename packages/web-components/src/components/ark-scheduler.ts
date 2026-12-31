@@ -1039,6 +1039,7 @@ export class ArkScheduler extends HTMLElementBase {
 
     const container = document.createElement("div");
     container.className = palette.container;
+    container.setAttribute("data-ark-chrome", "root");
     applyTestHooks(this, "scheduler", container);
 
     container.appendChild(this.buildHeader(palette, loc));

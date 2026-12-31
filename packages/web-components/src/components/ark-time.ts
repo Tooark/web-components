@@ -76,6 +76,7 @@ export class ArkTime extends HTMLElementBase {
     followArkLocale(this);
     if (!this.timeEl) {
       const time = document.createElement("time");
+      time.setAttribute("data-ark-chrome", "time");
       this.appendChild(time);
       this.timeEl = time;
     }
