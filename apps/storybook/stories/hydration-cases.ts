@@ -162,6 +162,22 @@ export const WITH_CONTENT: Record<string, HydrationNode> = {
       ]
     ]
   ],
+  navWithOptions: [
+    "div",
+    {},
+    [
+      [
+        "ArkNav",
+        { label: "Seções", variant: "navbar", overflow: "arrows" },
+        [["ArkNavItem", { href: "#a", label: "Pedidos" }]]
+      ],
+      [
+        "ArkNav",
+        { label: "Recolhida", collapsed: true, collapsible: true, railLabels: true },
+        [["ArkNavItem", { href: "#a", label: "Pedidos" }]]
+      ]
+    ]
+  ],
   popover: ["ArkPopover", { label: "Detalhes" }, [["p", {}, ["corpo"]]]],
   radioGroup: [
     "ArkRadioGroup",
@@ -202,6 +218,15 @@ export const WITH_CONTENT: Record<string, HydrationNode> = {
       ],
       ["ArkTabPanel", { value: "a" }, ["painel a"]],
       ["ArkTabPanel", { value: "b" }, ["painel b"]]
+    ]
+  ],
+  tabsWithOptions: [
+    "ArkTabs",
+    { value: "a", label: "Requisições", activation: "manual", overflow: "arrows", separateActions: true },
+    [
+      ["ArkTab", { value: "a" }, ["GET /users"]],
+      ["ArkTab", { value: "b" }, ["POST /login"]],
+      ["button", { type: "button", slot: "actions" }, ["Nova"]]
     ]
   ],
   timeline: [

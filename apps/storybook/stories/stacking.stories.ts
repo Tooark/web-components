@@ -21,6 +21,14 @@ const COMPONENTS = `
     <ark-nav-item value="a" label="Início"></ark-nav-item>
     <ark-nav-item value="b" label="Relatórios"></ark-nav-item>
   </ark-nav>
+  <ark-nav aria-label="Seções" variant="navbar" overflow="arrows" style="width: 160px">
+    <ark-nav-item value="a" label="Início"></ark-nav-item>
+    <ark-nav-item value="b" label="Relatórios"></ark-nav-item>
+  </ark-nav>
+  <ark-tabs label="Arquivos" overflow="arrows" style="width: 100px">
+    <ark-tab value="a">Primeiro</ark-tab>
+    <ark-tab value="b">Segundo</ark-tab>
+  </ark-tabs>
   <ark-carousel label="Fotos">
     <div style="height: 120px">Um</div>
     <div style="height: 120px">Dois</div>

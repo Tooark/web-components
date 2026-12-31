@@ -27,7 +27,7 @@ export type ArkTabsProps = PropsWithChildren<
 
 export const ArkTabs = forwardRef<ArkTabsElement, ArkTabsProps>(
   function ArkTabs(props, forwardedRef): React.JSX.Element {
-    const { children, className, localeJson, onChange, onClose, ...rest } = props;
+    const { children, className, localeJson, onChange, onClose, separateActions, ...rest } = props;
     const [ref, setRef] = useForwardedRef<ArkTabsElement>(forwardedRef);
 
     useEffect(() => {
@@ -59,6 +59,7 @@ export const ArkTabs = forwardRef<ArkTabsElement, ArkTabsProps>(
       ...domAttrs(rest),
       ref: setRef,
       class: className,
+      "separate-actions": separateActions ? "" : undefined,
       "locale-json": localeJson
     };
 

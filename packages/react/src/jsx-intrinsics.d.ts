@@ -32,6 +32,7 @@ import type {
   ArkNavVariant,
   ArkOrientation,
   ArkOtpType,
+  ArkOverflow,
   ArkPopoverSide,
   ArkPopoverTrigger,
   ArkProgressVariant,
@@ -39,6 +40,7 @@ import type {
   ArkSize,
   ArkStepperVariant,
   ArkStepStatus,
+  ArkTabsActivation,
   ArkTabsFill,
   ArkTabsVariant,
   ArkTextareaResize,
@@ -477,6 +479,8 @@ interface ArkIntrinsicElements {
     value?: string;
     collapsed?: boolean;
     collapsible?: boolean | ArkNavCollapsible;
+    "rail-labels"?: boolean;
+    overflow?: ArkOverflow;
     label?: string;
     size?: ArkSize;
     intent?: ArkIntent;
@@ -745,6 +749,9 @@ interface ArkIntrinsicElements {
     intent?: ArkIntent;
     rounded?: ArkRounded;
     fill?: ArkTabsFill;
+    activation?: ArkTabsActivation;
+    overflow?: ArkOverflow;
+    "separate-actions"?: boolean;
     theme?: ArkTheme;
     label?: string;
     lang?: ArkLang;

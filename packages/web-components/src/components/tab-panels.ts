@@ -23,6 +23,12 @@ const FOCUSABLE = [
   '[contenteditable]:not([contenteditable="false"])'
 ].join(", ");
 
+/** O id da aba, para um atributo aria-* apontar para ela; gerado quando o app não deu um. */
+export function tabId(tab: HTMLElement): string {
+  if (!tab.id) tab.id = `ark-tab-${++nextId}`;
+  return tab.id;
+}
+
 /**
  * O `ark-tabs` de um painel: o do `for` (id da faixa), senão o último `ark-tabs` antes do painel no contêiner mais
  * próximo que tem um, no mesmo nível de painéis (as abas de dentro de outro painel não contam).
@@ -68,8 +74,8 @@ export function syncTabPanels(tabs: HTMLElement): void {
     if (!panel.id) panel.id = `ark-tab-panel-${++nextId}`;
     if (panel.getAttribute("role") !== "tabpanel") panel.setAttribute("role", "tabpanel");
     if (tab && !linked.has(tab)) {
-      if (!tab.id) tab.id = `ark-tab-${++nextId}`;
-      if (panel.getAttribute("aria-labelledby") !== tab.id) panel.setAttribute("aria-labelledby", tab.id);
+      const id = tabId(tab);
+      if (panel.getAttribute("aria-labelledby") !== id) panel.setAttribute("aria-labelledby", id);
       stampGroupAttr(tab, "controls", panel.id);
       linked.add(tab);
     }
