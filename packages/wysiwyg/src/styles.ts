@@ -197,6 +197,49 @@ ark-wysiwyg-viewer:where(:not([hidden]), [hidden="until-found"]) {
 }
 .ark-wysiwyg[data-ark-theme="dark"] .ark-wysiwyg__error { color: #f87171; }
 
+/* ---------- Base do ProseMirror ---------- */
+/* O que o editor espera de qualquer pagina: espacos e quebras como foram digitados, e o cursor entre dois blocos sem
+   texto. Sao as regras do ProseMirror que o Tiptap injetaria num <style> dele (MIT, com a licenca no NOTICE), com o
+   mesmo peso e o mesmo alcance. */
+.ProseMirror {
+  position: relative;
+  overflow-wrap: break-word;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0;
+}
+.ProseMirror [contenteditable="false"] { white-space: normal; }
+.ProseMirror [contenteditable="false"] [contenteditable="true"] { white-space: pre-wrap; }
+.ProseMirror pre { white-space: pre-wrap; }
+img.ProseMirror-separator {
+  display: inline !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+}
+.ProseMirror-gapcursor {
+  display: none;
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+.ProseMirror-gapcursor::after {
+  content: "";
+  display: block;
+  position: absolute;
+  top: -2px;
+  width: 20px;
+  border-top: 1px solid currentColor;
+  animation: ark-wysiwyg-cursor-blink 1.1s steps(2, start) infinite;
+}
+@keyframes ark-wysiwyg-cursor-blink {
+  to { visibility: hidden; }
+}
+.ProseMirror-focused .ProseMirror-gapcursor { display: block; }
+.ProseMirror-hideselection *::selection { background: transparent; }
+.ProseMirror-hideselection * { caret-color: transparent; }
+
 /* ---------- Conteudo ---------- */
 .ark-wysiwyg__content {
   border: 1px solid #e2e8f0;
@@ -319,4 +362,11 @@ export function ensureWysiwygStyles(): void {
   style.id = WYSIWYG_STYLE_ID;
   style.textContent = wysiwygCss;
   document.head.appendChild(style);
+
+  // Uma política de segurança (CSP) sem estilo embutido recusa o `<style>`, e só então o CSS entra como folha adotada:
+  // ela vale depois de todas as da página, e passaria à frente das regras do app.
+  if (style.sheet || !document.adoptedStyleSheets) return;
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(wysiwygCss);
+  document.adoptedStyleSheets.push(sheet);
 }

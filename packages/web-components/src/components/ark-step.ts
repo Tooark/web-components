@@ -5,6 +5,7 @@ import { OwnNodes } from "./own-nodes";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeSize } from "./valid-values";
+import { setIcon } from "./vector-icon";
 
 const CHECK_SVG = `<svg class="ark:size-[60%]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"></path></svg>`;
 
@@ -158,7 +159,7 @@ export class ArkStep extends HTMLElementBase {
     const glyph = dots ? "" : status === "complete" ? "check" : status === "error" ? "!" : String(index + 1);
     if (indicator.getAttribute("data-ark-glyph") !== glyph) {
       indicator.setAttribute("data-ark-glyph", glyph);
-      if (glyph === "check") indicator.innerHTML = CHECK_SVG;
+      if (glyph === "check") setIcon(indicator, CHECK_SVG);
       else indicator.textContent = glyph;
     }
     const tone =

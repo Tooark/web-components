@@ -11,6 +11,7 @@ import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
 import { timerDelay } from "./timer-delay";
 import { upgradeProperties } from "./upgrade-properties";
+import { setIcon } from "./vector-icon";
 
 type ArkToastItem = ArkToastOptions & {
   id: string;
@@ -543,7 +544,7 @@ export class ArkToaster extends HTMLElementBase {
     icon.className = `ark:mt-0.5 ark:inline-flex ark:h-5 ark:w-5 ark:shrink-0 ${tone}`;
     // O spinner já é um anel e dispensa o contorno.
     if (toast.type !== "loading") icon.classList.add("ark:rounded-full", "ark:border", "ark:border-current/20");
-    icon.innerHTML = svg;
+    setIcon(icon, svg);
 
     // O tipo em palavras, para quem volta ao toast pelo leitor de tela. Fora do título, que segue só com o texto do app.
     const typeText = document.createElement("span");

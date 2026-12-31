@@ -18,6 +18,7 @@ import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeRounded, normalizeSize } from "./valid-values";
+import { setIcon } from "./vector-icon";
 
 /**
  * Paleta de cores do botão Ark.
@@ -735,7 +736,7 @@ export class ArkButton extends HTMLElementBase {
       const spinner = document.createElement("span");
       spinner.setAttribute("aria-hidden", "true");
       spinner.className = "ark:inline-flex ark:items-center";
-      spinner.innerHTML = SPINNER_SVG;
+      setIcon(spinner, SPINNER_SVG);
       // Vai na frente do conteúdo do usuário, sem tocar nele.
       this.prepend(spinner);
       this.spinnerEl = spinner;
@@ -767,7 +768,7 @@ export class ArkButton extends HTMLElementBase {
     icon.setAttribute("aria-hidden", "true");
     icon.setAttribute("data-ark-status", status);
     icon.className = "ark:inline-flex ark:items-center";
-    icon.innerHTML = STATUS_SVG[status];
+    setIcon(icon, STATUS_SVG[status]);
     this.prepend(icon);
     this.statusEl = icon;
   }

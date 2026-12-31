@@ -21,6 +21,7 @@ import { reflectAttr } from "./reflect-attr";
 import { noteAttributeWrite, notePropertyWrite, trackInitialState, writtenSince } from "./reset-state";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { setIcon } from "./vector-icon";
 
 /** Atributos repassados aos componentes internos. */
 const CALENDAR_ATTRS = [
@@ -501,7 +502,7 @@ export class ArkDatepicker extends HTMLElementBase {
     toggle.tabIndex = -1;
     toggle.setAttribute("aria-haspopup", "dialog");
     toggle.setAttribute("aria-controls", this.popupId);
-    toggle.innerHTML = this.getMode() === "time" ? CLOCK_ICON_SVG : CALENDAR_ICON_SVG;
+    setIcon(toggle, this.getMode() === "time" ? CLOCK_ICON_SVG : CALENDAR_ICON_SVG);
     toggle.addEventListener("click", () => {
       if (this.popupOpen) {
         this.closePopup(true);

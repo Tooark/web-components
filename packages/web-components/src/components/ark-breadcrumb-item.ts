@@ -6,6 +6,7 @@ import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeSize } from "./valid-values";
+import { setIcon } from "./vector-icon";
 
 /** Separador antes de cada item menos o primeiro (chrome próprio, fora da leitura). */
 const SEPARATOR_SVG = `<svg class="ark:h-3.5 ark:w-3.5" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 5l5 5-5 5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
@@ -183,7 +184,7 @@ export class ArkBreadcrumbItem extends HTMLElementBase {
     const kind = this.getSeparator();
     if (this.separatorEl.getAttribute("data-ark-separator") !== kind) {
       this.separatorEl.setAttribute("data-ark-separator", kind);
-      if (kind === "chevron") this.separatorEl.innerHTML = SEPARATOR_SVG;
+      if (kind === "chevron") setIcon(this.separatorEl, SEPARATOR_SVG);
       else this.separatorEl.textContent = kind === "slash" ? "/" : "·";
     }
     applyTestHooks(this, "breadcrumb-item", this.separatorEl, "separator");

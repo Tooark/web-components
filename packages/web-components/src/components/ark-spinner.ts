@@ -4,6 +4,7 @@ import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeSize } from "./valid-values";
+import { setIcon } from "./vector-icon";
 import { WrittenAttrs } from "./written-attrs";
 
 /** Mesmo SVG do ark-button: gira pelo preset `.ark-animate-spin` do core, isento de movimento reduzido. */
@@ -90,7 +91,7 @@ export class ArkSpinner extends HTMLElementBase {
   private render(): void {
     const icon = document.createElement("span");
     icon.setAttribute("aria-hidden", "true");
-    icon.innerHTML = SPINNER_SVG;
+    setIcon(icon, SPINNER_SVG);
     const label = document.createElement("span");
     this.append(icon, label);
     this.iconEl = icon;

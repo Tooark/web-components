@@ -5,6 +5,7 @@ import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeSize } from "./valid-values";
+import { svgIcon } from "./vector-icon";
 
 /** Chevron do cabeçalho expansível (chrome próprio do componente); gira 180° quando o grupo está aberto. */
 const CHEVRON_SVG = `
@@ -135,7 +136,7 @@ export class ArkNavGroup extends HTMLElementBase {
     // Texto num span próprio para o chevron do botão ficar ao lado sem reescrever o nó inteiro a cada mudança.
     if (!heading.firstElementChild) {
       heading.replaceChildren(document.createElement("span"));
-      if (expandable) heading.insertAdjacentHTML("beforeend", CHEVRON_SVG);
+      if (expandable) heading.append(svgIcon(CHEVRON_SVG));
     }
     (heading.firstElementChild as HTMLElement).textContent = label;
 

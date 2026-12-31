@@ -52,9 +52,9 @@ Always update to the latest version before reporting a bug or vulnerability.
 In scope:
 
 - Cross-site scripting or HTML injection through component attributes,
-  properties, slots or `locale-json` (the components write their own markup
-  with `innerHTML` only from constants; anything user-provided must go through
-  `textContent`)
+  properties, slots or `locale-json` (the components never write HTML text:
+  their icons are built node by node from constants, and anything user-provided
+  must go through `textContent`)
 - Unsafe handling of user content in `@tooark/wysiwyg` (Tiptap document JSON)
   and `@tooark/code` (editor content, variable completions)
 - Focus-trap or overlay escapes that let a modal dialog be bypassed in a way

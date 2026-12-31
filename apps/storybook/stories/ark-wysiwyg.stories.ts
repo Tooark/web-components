@@ -1056,6 +1056,23 @@ export const TypingAfterMediaKeepsIt = {
   }
 };
 
+// Antes de uma imagem não há onde escrever: ali o cursor é um traço, na cor do texto. Preto, sumia no tema escuro.
+export const CursorBetweenBlocks = {
+  args: { toolbar: "none", theme: "dark" },
+  render: (args: StoryArgs): HTMLElement => makeEditor(args, { type: "doc", content: [PHOTO, paragraph("Texto")] }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const editor = canvasElement.querySelector("ark-wysiwyg-editor") as ArkWysiwygEditor;
+    const content = contentOf(editor);
+    editor.editor?.chain().focus().setNodeSelection(0).run();
+    // O `focus()` do Tiptap só chega no quadro seguinte.
+    await waitFor(() => expect(content).toHaveFocus());
+    await userEvent.keyboard("{ArrowLeft}");
+    const cursor = content.querySelector(".ProseMirror-gapcursor") as Element;
+    await expect(cursor).toBeVisible();
+    await expect(getComputedStyle(cursor, "::after").borderTopColor).toBe(getComputedStyle(content).color);
+  }
+};
+
 // O envio termina quando a pessoa já seguiu: a mídia entra no lugar dela, sem levar o cursor nem o foco.
 export const UploadLeavesWritingAlone = {
   args: { toolbar: "media" },

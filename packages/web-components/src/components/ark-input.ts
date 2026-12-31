@@ -13,6 +13,7 @@ import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeRounded, normalizeSize } from "./valid-values";
+import { setIcon } from "./vector-icon";
 
 const INPUT_TYPES: ArkInputType[] = [
   "text",
@@ -281,7 +282,7 @@ export class ArkInput extends HTMLElementBase {
     // O nome já diz a ação: um `aria-pressed` junto dele se lê como "Ocultar senha, pressionado", o contrário.
     this.revealEl.setAttribute("aria-label", label);
     this.revealEl.title = label;
-    this.revealEl.innerHTML = this.revealed ? EYE_OFF_SVG : EYE_SVG;
+    setIcon(this.revealEl, this.revealed ? EYE_OFF_SVG : EYE_SVG);
   }
 
   private readonly hidePassword = (): void => {

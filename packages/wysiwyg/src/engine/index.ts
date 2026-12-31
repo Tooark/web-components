@@ -12,6 +12,7 @@ import type { EditorView } from "@tiptap/pm/view";
 import { StarterKit } from "@tiptap/starter-kit";
 import { type ArkThemeSelected, resolveColorScheme } from "@tooark/tokens";
 import { isSafeLanguage, isSafeUrl, looksLikeHostname, sanitizeNodes } from "../security";
+import { WYSIWYG_STYLE_ID } from "../styles";
 import type {
   ArkWysiwygEditorOptions,
   ArkWysiwygTheme,
@@ -458,7 +459,9 @@ function createInstance(element: HTMLElement, options: InternalOptions): ArkWysi
       readOnlyContent(options.field)
     ],
     content: EMPTY_DOC,
-    editorProps: editorProps()
+    editorProps: editorProps(),
+    // A folha do pacote já traz a base do ProseMirror. Quem usa o engine sem ela continua com o `<style>` do Tiptap.
+    injectCSS: !document.getElementById(WYSIWYG_STYLE_ID)
   });
 
   // Fora do histórico: Ctrl+Z depois de o app trocar o conteúdo não pode voltar ao documento anterior.

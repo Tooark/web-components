@@ -5,6 +5,7 @@ import { OwnStyle } from "./own-style";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeSize } from "./valid-values";
+import { setIcon } from "./vector-icon";
 
 /** Glifo de pessoa para o avatar sem nome e sem imagem (chrome próprio). */
 const PERSON_SVG = `
@@ -206,7 +207,7 @@ export class ArkAvatar extends HTMLElementBase {
       if (initials) {
         this.initialsEl.textContent = initials;
       } else if (!this.initialsEl.querySelector("svg")) {
-        this.initialsEl.innerHTML = PERSON_SVG;
+        setIcon(this.initialsEl, PERSON_SVG);
       }
       if (initials && this.initialsEl.querySelector("svg")) this.initialsEl.textContent = initials;
     }

@@ -13,6 +13,7 @@ import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeSize } from "./valid-values";
+import { svgIcon } from "./vector-icon";
 
 /** Chevron do cabeçalho (chrome próprio); gira 180° com o painel aberto. */
 const CHEVRON_SVG = `
@@ -256,8 +257,7 @@ export class ArkAccordionItem extends HTMLElementBase {
     const label = document.createElement("span");
     label.className = "ark:min-w-0 ark:flex-1 ark:break-words";
     trigger.append(label);
-    // Sem os espaços do template entre as tags: o texto do título (textContent) fica só o rótulo.
-    trigger.insertAdjacentHTML("beforeend", CHEVRON_SVG.trim().replace(/>\s+</g, "><"));
+    trigger.append(svgIcon(CHEVRON_SVG));
     header.append(trigger);
     this.headerEl = header;
     this.triggerEl = trigger;

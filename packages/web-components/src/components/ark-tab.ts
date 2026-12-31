@@ -18,6 +18,7 @@ import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeRounded, normalizeSize } from "./valid-values";
+import { setIcon } from "./vector-icon";
 
 /** Ícone do "x" de fechar (chrome próprio do componente). */
 const CLOSE_SVG = `
@@ -362,7 +363,7 @@ export class ArkTab extends HTMLElementBase {
     if (!this.closeEl) {
       const close = document.createElement("span");
       close.setAttribute("aria-hidden", "true");
-      close.innerHTML = CLOSE_SVG;
+      setIcon(close, CLOSE_SVG);
       this.appendChild(close);
       this.closeEl = close;
     }

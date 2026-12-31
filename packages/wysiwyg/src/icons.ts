@@ -1,5 +1,5 @@
-// Ícones da toolbar, constantes: o único HTML que o pacote injeta por innerHTML. São desenhos de 24x24 do Lucide (ISC) e
-// do Feather (MIT), com as licenças no NOTICE: um ícone novo de outro conjunto pede o aviso dele lá.
+// Ícones da toolbar, constantes que o `svgIcon` monta. São desenhos de 24x24 do Lucide (ISC) e do Feather (MIT), com as
+// licenças no NOTICE: um ícone novo de outro conjunto pede o aviso dele lá.
 
 const svg = (body: string): string =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;

@@ -16,6 +16,7 @@ import {
   type ArkWysiwygUploadError,
   type ArkWysiwygUploader
 } from "../types";
+import { setIcon } from "../vector-icon";
 import { HTMLElementBase } from "./html-element-base";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
@@ -603,7 +604,7 @@ export class ArkWysiwygEditor extends HTMLElementBase {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "ark-wysiwyg__btn";
-    button.innerHTML = ICONS[icon];
+    setIcon(button, ICONS[icon]);
     button.title = label;
     button.setAttribute("aria-label", label);
     button.tabIndex = -1;
@@ -709,7 +710,7 @@ export class ArkWysiwygEditor extends HTMLElementBase {
     const none = document.createElement("button");
     none.type = "button";
     none.className = "ark-wysiwyg__swatch ark-wysiwyg__swatch--none";
-    none.innerHTML = ICONS.none;
+    setIcon(none, ICONS.none);
     none.title = this.labels.noColor;
     none.setAttribute("aria-label", this.labels.noColor);
     none.addEventListener("click", () => apply(null));

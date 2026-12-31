@@ -72,6 +72,7 @@ import type {
   ArkCodeTheme,
   ArkCodeVariable
 } from "../types";
+import { adoptRefusedStyles } from "./refused-styles";
 import { tabHint } from "./tab-hint";
 
 export type ArkCodeEditorInstance = {
@@ -993,6 +994,8 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
       lineMode.of(lineModeExtension()),
       EditorView.updateListener.of((update) => {
         if (update.docChanged && !applying) options.onChange?.(toValue(update.state.doc));
+        const { styleModule } = EditorView;
+        if (update.startState.facet(styleModule) !== update.state.facet(styleModule)) adoptRefusedStyles(update.view);
       }),
       // As do app vêm por último: na mesma precedência, keymaps, calhas e linguagem da lib vêm antes, e quem precisa
       // passar à frente usa `Prec`.
@@ -1001,6 +1004,7 @@ export function createCodeEditor(parent: HTMLElement, options: ArkCodeEditorOpti
   });
 
   const view = new EditorView({ state, parent });
+  adoptRefusedStyles(view);
   // O `change` nativo dos campos do painel de busca não sobe: o elemento usa o mesmo nome para avisar que o texto mudou.
   view.dom.addEventListener("change", (event) => event.stopPropagation());
   view.dom.style.setProperty("--ark-code-min-height", options.minHeight ?? "8rem");

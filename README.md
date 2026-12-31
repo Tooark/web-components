@@ -1990,36 +1990,17 @@ Without `href` the component is drawn as a button or as plain content, with no l
 
 ### Content Security Policy
 
-The components, `@tooark/core` and the wrappers work under `default-src 'self'`, with neither `'unsafe-inline'` nor `'unsafe-eval'`: the stylesheet is a file, no text runs as code, and a style set at run time goes through `element.style`, which the policy lets through. The side packages bring CSS of their own, and each has a way past a strict `style-src`:
+The components, `@tooark/core` and the wrappers work under `default-src 'self'`, with neither `'unsafe-inline'` nor `'unsafe-eval'`: the stylesheet is a file, no text runs as code, and a style set at run time goes through `element.style`, which the policy lets through. The side packages do too. In `ark-chart`, set `tooltip: { renderMode: "richText" }` in the `option`: the HTML tooltip loses the color marker of each series, which is a `style` attribute.
 
-| Package           | What to do                                                                                                                                                                                                                                                          |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@tooark/chart`   | `tooltip: { renderMode: "richText" }` in the `option`. The HTML tooltip loses the color marker of each series, which is a `style` attribute                                                                                                                         |
-| `@tooark/code`    | `EditorView.cspNonce.of(nonce)` in `extensions`, with the nonce of your `style-src`                                                                                                                                                                                 |
-| `@tooark/diagram` | The CSS in a file of yours, linked with `id="ark-diagram-styles"` ([how](packages/diagram/README.md#️-configuration))                                                                                                                                               |
-| `@tooark/wysiwyg` | Its two stylesheets already in the page when the first editor mounts, each in a `<style nonce="…">`: the exported `wysiwygCss` with `id="ark-wysiwyg-styles"`, and the base CSS of Tiptap (`src/style.ts` of `@tiptap/core`) with the attribute `data-tiptap-style` |
+`ark-code-editor`, `ark-diagram` and the wysiwyg elements bring their CSS in a `<style>`, which a strict `style-src` refuses. They notice it and apply the same CSS as a constructed stylesheet, which counts after every stylesheet of the page: a rule of yours with the same weight loses to it. The browser still reports each refusal, in the console and to the address in your policy. To avoid the report, serve that CSS in a way the policy accepts:
 
-**Trusted Types.** Under `require-trusted-types-for 'script'` the browser refuses plain text in `innerHTML`, which is how the components draw their icons: without a policy many of them do not mount, the chart stays empty and the wysiwyg editor has no toolbar. Create this `default` one before the first component. It lets through text without markup and an `<svg>` made only of the shapes and attributes of those icons, and the browser goes on refusing the rest, the HTML of your app included:
+| Package           | What to do                                                                                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@tooark/code`    | `EditorView.cspNonce.of(nonce)` in `extensions`, with the nonce of your `style-src`                                                                        |
+| `@tooark/diagram` | The exported `diagramCss` in a file of yours, linked with `id="ark-diagram-styles"` ([how](packages/diagram/README.md#️-configuration))                    |
+| `@tooark/wysiwyg` | The exported `wysiwygCss` in a file of yours or in a `<style nonce="…">`, with `id="ark-wysiwyg-styles"`, already in the page when the first editor mounts |
 
-```js
-const S = "[ \\t\\r\\n]";
-const NAMES =
-  "aria-hidden|class|c[xy]|d|fill|fill-opacity|height|opacity|pathLength|points|r[xy]?|stroke|stroke-linecap|" +
-  "stroke-linejoin|stroke-width|viewBox|width|xmlns|[xy][12]?";
-const ATTRIBUTES = `(?:${S}+(?:${NAMES})="[^"<>]*")*${S}*`;
-const SHAPE = `${S}*</?(?:circle|line|path|polyline|rect)${ATTRIBUTES}/?>`;
-const ICON = new RegExp(`^${S}*<svg${ATTRIBUTES}>(?:${SHAPE})*${S}*</svg>${S}*(?:<span></span>)?${S}*$`);
-
-window.trustedTypes?.createPolicy("default", {
-  createHTML(text, _type, sink) {
-    // Without a sink the call comes from ProseMirror and not from the browser: the error sends it to its own policy.
-    if (sink === undefined) throw new TypeError("The default policy only answers the browser.");
-    return !text.includes("<") || ICON.test(text) ? text : null; // null: the browser refuses it
-  }
-});
-```
-
-Do not trade it for a policy that returns whatever it receives, which turns the protection off for the whole page. If your CSP also lists the names allowed, add these two to the ones of your app: `trusted-types default ProseMirrorClipboard`, the second for the wysiwyg editor. Two things stay refused: the HTML tooltip of `ark-chart` (`renderMode: "richText"` again) and HTML in text passed to the Tiptap API (pass the JSON).
+**Trusted Types.** Components and side packages also work under `require-trusted-types-for 'script'`, with no policy of yours: the icons are built node by node, without any HTML text. If your CSP lists the names allowed, add `ProseMirrorClipboard` to them, the policy the wysiwyg editor uses to read what is pasted. When your app has a `default` policy, the pasted HTML goes through it first: if it returns `null` nothing is pasted, and if it throws the paste goes on with `ProseMirrorClipboard`. Two things stay refused: the HTML tooltip of `ark-chart` (`renderMode: "richText"` again) and HTML in text passed to the Tiptap API (pass the JSON). The `default` policy this section asked for up to 1.14 can go.
 
 ---
 

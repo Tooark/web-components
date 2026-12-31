@@ -5,6 +5,7 @@ import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeSize } from "./valid-values";
+import { setIcon } from "./vector-icon";
 
 /** Chevron do nó (chrome próprio, decorativo: o estado vai em aria-expanded). */
 const CHEVRON_SVG = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ark:h-full ark:w-full"><path d="M8 5l5 5-5 5"></path></svg>`;
@@ -64,7 +65,7 @@ export class ArkTreeItem extends HTMLElementBase {
   private readonly ownNodes = new OwnNodes(this, () => ({
     start: [this.rowEl, this.toggleEl, this.checkEl, this.iconEl, this.labelEl]
   }));
-  /** Ícones em uso no chevron e na caixa: trocar o innerHTML sem mudança geraria mutações sem fim no observer da árvore. */
+  /** Ícones em uso no chevron e na caixa: trocar o ícone sem mudança geraria mutações sem fim no observer da árvore. */
   private toggleIcon = "";
   private checkIcon = "";
   private ownIcon = "";
@@ -309,7 +310,7 @@ export class ArkTreeItem extends HTMLElementBase {
       this.ownIcon = "";
     }
     if (this.ownIcon !== kind) {
-      this.iconEl.innerHTML = ICON_SVGS[kind];
+      setIcon(this.iconEl, ICON_SVGS[kind]);
       this.iconEl.setAttribute("data-ark-icon", kind);
       this.ownIcon = kind;
     }
@@ -364,7 +365,7 @@ export class ArkTreeItem extends HTMLElementBase {
     );
     const toggleIcon = this.loading ? SPINNER_SVG : branch ? CHEVRON_SVG : "";
     if (this.toggleIcon !== toggleIcon) {
-      this.toggleEl.innerHTML = toggleIcon;
+      setIcon(this.toggleEl, toggleIcon);
       this.toggleIcon = toggleIcon;
     }
 
@@ -383,7 +384,7 @@ export class ArkTreeItem extends HTMLElementBase {
     );
     const checkIcon = checked === "true" ? CHECK_SVG : checked === "mixed" ? DASH_SVG : "";
     if (this.checkIcon !== checkIcon) {
-      this.checkEl.innerHTML = checkIcon;
+      setIcon(this.checkEl, checkIcon);
       this.checkIcon = checkIcon;
     }
 
