@@ -38,6 +38,15 @@ const FIELD_SELECTOR = 'input, textarea, select, [contenteditable]:not([contente
  */
 export class ArkCarousel extends HTMLElementBase {
   static readonly tagName = "ark-carousel";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkCarousel & string)[] = ["autoplay", "dragFree", "loop"];
+
+  /** Avança sozinho; pausa com hover ou foco e desliga sob movimento reduzido. */
+  declare autoplay: boolean;
+  /** Arraste livre, sem encaixar. */
+  declare dragFree: boolean;
+  /** Volta ao início depois do último. */
+  declare loop: boolean;
 
   private overlayEl: HTMLDivElement | null = null;
   /** As setas e os pontos voltam ao início quando o app troca os slides de uma vez. */

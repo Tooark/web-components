@@ -1,3 +1,4 @@
+import { defineBooleanProps } from "./boolean-props";
 import type { ArkElementClass } from "./register-elements";
 
 // `defer-hydration`: com esse atributo no host, o elemento não cria nada e espera. Quem o põe é o servidor, num trecho
@@ -61,6 +62,7 @@ export function defineElement(element: ArkElementClass): void {
   if (customElements.get(element.tagName)) return;
   const prototype = element.prototype as Lifecycle;
   const { observedAttributes = [] } = element as { observedAttributes?: string[] };
+  defineBooleanProps(element);
   // O navegador lê os callbacks e a lista de atributos uma vez só, no `define`. A classe volta em seguida ao que era: a
   // lista continua só com os atributos dela, e uma subclasse que chama `super` não passa pela espera.
   const restore = [

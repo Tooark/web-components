@@ -86,6 +86,21 @@ function reflectDefaultOn(el: Element, name: string, value: unknown): void {
 export class ArkCodeEditor extends HTMLElementBase {
   static readonly tagName = "ark-code-editor";
 
+  // O outro nome por que um template procura a propriedade: o do atributo no Vue (sem ele, `false` vira o texto "false",
+  // que liga) e `readOnly` no Angular, que troca `[readonly]` por ele. `line-numbers` e `tab-indent` ficam de fora: são
+  // ligados por padrão, e numa propriedade booleana o Vue troca a prop ausente por `false`.
+  static {
+    for (const [alias, name] of [
+      ["mark-unknown-variables", "markUnknownVariables"],
+      ["readOnly", "readonly"],
+      ["single-line", "singleLine"],
+      ["tab-hint", "tabHint"]
+    ]) {
+      const accessor = Object.getOwnPropertyDescriptor(ArkCodeEditor.prototype, name);
+      if (accessor) Object.defineProperty(ArkCodeEditor.prototype, alias, accessor);
+    }
+  }
+
   private instance: ArkCodeEditorInstance | null = null;
   /** Texto antes de montar, ou o último conhecido depois de desmontar. */
   private pendingValue = "";

@@ -59,8 +59,13 @@ function normalize(text: string): string {
  */
 export class ArkCommandPalette extends HTMLElementBase {
   static readonly tagName = "ark-command-palette";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkCommandPalette & string)[] = ["filter", "noScrollLock"];
   /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
   static readonly dependencies: readonly ArkElementClass[] = [ArkInput, ArkCommandItem];
+
+  /** Filtra os itens aqui, pelo `label`; sem ela só emite `ark-query`. */
+  declare filter: boolean;
 
   private inputEl: ArkInput | null = null;
   private closeEl: HTMLButtonElement | null = null;

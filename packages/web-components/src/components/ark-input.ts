@@ -76,6 +76,25 @@ let arkInputIdCounter = 0;
  */
 export class ArkInput extends HTMLElementBase {
   static readonly tagName = "ark-input";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkInput & string)[] = [
+    "disabled",
+    "error",
+    "readonly",
+    "required",
+    "reveal"
+  ];
+
+  /** Desabilita o controle e o tira do envio do formulário. */
+  declare disabled: boolean;
+  /** Estado de erro, sem mensagem. */
+  declare error: boolean;
+  /** Somente leitura: o valor não muda, mas o campo continua focável. */
+  declare readonly: boolean;
+  /** Campo obrigatório. */
+  declare required: boolean;
+  /** Botão de mostrar a senha, num campo de senha. */
+  declare reveal: boolean;
 
   private inputEl: HTMLInputElement | null = null;
   /** O valor que a propriedade pôs no atributo, porque o <input> ainda não existia. */

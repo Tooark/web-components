@@ -91,6 +91,22 @@ type ArkFileInputPalette = {
  */
 export class ArkFileInput extends HTMLElementBase {
   static readonly tagName = "ark-file-input";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkFileInput & string)[] = [
+    "error",
+    "required",
+    "strictAccept",
+    "transient"
+  ];
+
+  /** Estado de erro, sem mensagem. */
+  declare error: boolean;
+  /** Sem arquivo, o envio do formulário para no campo. */
+  declare required: boolean;
+  /** Aplica `accept` também aos arquivos soltos na zona; os recusados saem em `ark-reject`. */
+  declare strictAccept: boolean;
+  /** Entrega os arquivos em `change` e esvazia, sem lista própria. */
+  declare transient: boolean;
 
   private inputEl: HTMLInputElement | null = null;
   private labelEl: HTMLLabelElement | null = null;

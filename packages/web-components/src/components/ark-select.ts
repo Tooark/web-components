@@ -25,6 +25,15 @@ let arkSelectIdCounter = 0;
  */
 export class ArkSelect extends HTMLElementBase {
   static readonly tagName = "ark-select";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkSelect & string)[] = ["disabled", "error", "required"];
+
+  /** Desabilita o controle e o tira do envio do formulário. */
+  declare disabled: boolean;
+  /** Estado de erro, sem mensagem. */
+  declare error: boolean;
+  /** Campo obrigatório. */
+  declare required: boolean;
 
   private selectEl: HTMLSelectElement | null = null;
   private labelEl: HTMLLabelElement | null = null;

@@ -23,6 +23,11 @@ type ArkClockPalette = {
  */
 export class ArkClock extends HTMLElementBase {
   static readonly tagName = "ark-clock";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkClock & string)[] = ["seconds"];
+
+  /** Coluna de segundos. */
+  declare seconds: boolean;
 
   private root: HTMLDivElement | null = null;
   private columnEls = new Map<ArkClockColumn, HTMLDivElement>();

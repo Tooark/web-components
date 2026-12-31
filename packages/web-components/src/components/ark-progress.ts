@@ -43,6 +43,8 @@ const SEGMENT_GAP = "2px";
  */
 export class ArkProgress extends HTMLElementBase {
   static readonly tagName = "ark-progress";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkProgress & string)[] = ["showValue"];
 
   private ownClasses: string[] = [];
   private syncingClass = false;

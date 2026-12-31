@@ -59,6 +59,17 @@ function parseObject<T>(value: unknown): T | null {
 export class ArkDiagram extends HTMLElementBase {
   static readonly tagName = "ark-diagram";
 
+  // O template do Vue procura a propriedade pelo nome do atributo: sem ela, `false` vira o texto "false", que liga.
+  static {
+    for (const [attr, name] of [
+      ["no-flow", "noFlow"],
+      ["selectable-edges", "selectableEdges"]
+    ]) {
+      const accessor = Object.getOwnPropertyDescriptor(ArkDiagram.prototype, name);
+      if (accessor) Object.defineProperty(ArkDiagram.prototype, attr, accessor);
+    }
+  }
+
   private instance: ArkDiagramInstance | null = null;
   private pendingSpec: ArkDiagramSpec | null = null;
   private pendingHighlight: ArkDiagramHighlight | null = null;

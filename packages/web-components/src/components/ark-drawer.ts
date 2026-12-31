@@ -57,6 +57,11 @@ type ArkDrawerState = "closed" | "open" | "closing";
  */
 export class ArkDrawer extends HTMLElementBase {
   static readonly tagName = "ark-drawer";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkDrawer & string)[] = ["noCloseButton", "noScrollLock"];
+
+  /** Sem o botão de fechar. */
+  declare noCloseButton: boolean;
 
   private headerEl: HTMLDivElement | null = null;
   private titleEl: HTMLHeadingElement | null = null;

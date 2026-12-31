@@ -20,8 +20,15 @@ const PROPAGATED_ATTRS = ["size", "intent", "theme"];
  */
 export class ArkToggleGroup extends HTMLElementBase {
   static readonly tagName = "ark-toggle-group";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkToggleGroup & string)[] = ["disabled", "multiple"];
   /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
   static readonly dependencies: readonly ArkElementClass[] = [ArkToggle];
+
+  /** Desabilita os itens do grupo. */
+  declare disabled: boolean;
+  /** Vários itens pressionados ao mesmo tempo. */
+  declare multiple: boolean;
 
   private observer: MutationObserver | null = null;
   private syncingValue = false;
