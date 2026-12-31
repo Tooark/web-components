@@ -80,8 +80,34 @@ let arkDatepickerSeq = 0;
  */
 export class ArkDatepicker extends HTMLElementBase {
   static readonly tagName = "ark-datepicker";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkDatepicker & string)[] = [
+    "disabled",
+    "error",
+    "fullWidth",
+    "input",
+    "keepInvalid",
+    "readonly",
+    "required",
+    "seconds"
+  ];
   /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
   static readonly dependencies: readonly ArkElementClass[] = [ArkInput, ArkCalendar, ArkClock];
+
+  /** Desabilita o controle e o tira do envio do formulário. */
+  declare disabled: boolean;
+  /** Estado de erro, sem mensagem. */
+  declare error: boolean;
+  /** Com `input`, o campo ocupa a largura do contêiner. */
+  declare fullWidth: boolean;
+  /** Campo com popup em vez dos painéis inline. */
+  declare input: boolean;
+  /** Somente leitura: o valor não muda, mas o campo continua focável. */
+  declare readonly: boolean;
+  /** Campo obrigatório. */
+  declare required: boolean;
+  /** Coluna de segundos no relógio e no formato padrão. */
+  declare seconds: boolean;
 
   private calendarEl: ArkCalendar | null = null;
   private clockEl: ArkClock | null = null;

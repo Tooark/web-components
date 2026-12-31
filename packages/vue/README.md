@@ -104,7 +104,7 @@ createApp(App).mount("#app");
 
 The `.prop` modifier works in any order: `:options.prop="states"`, `:open.prop="open"`. Use it on a server-rendered page (Nuxt), where the registration waits for the hydration.
 
-**Raw `ark-*` tags: turn a boolean off with `null`.** Not every boolean attribute has a JS property of the same name, and without one Vue writes `false` as the text `"false"`. The element only looks whether the attribute is there, so `<ark-input :disabled="false">` comes out disabled. Write `:disabled="locked || null"`: `null` takes the attribute out, also when it goes back from `true`. The wrappers take `false` as it is.
+**Raw `ark-*` tags: booleans.** On a registered element `:disabled="locked"` and `:full-width="wide"` follow the value, `false` included. A tag mounted before the registration, or rendered on the server, has no property for Vue to set, and Vue writes `false` as the text `"false"`, which turns the attribute on: `<ark-input :disabled="false">` comes out disabled. Register first, as above, or write `:disabled.prop="locked"` or `:disabled="locked || null"`, which work in any order. The wrappers take `false` as it is.
 
 **Server-side rendering (Nuxt).** The server sends the `ark-*` tags with your content, and each element builds its inner parts in the browser. On a page that Vue hydrates, the wrappers register the elements only when the app is mounted: registered earlier, they would add nodes that Vue does not expect and removes. Two cases need something from you:
 

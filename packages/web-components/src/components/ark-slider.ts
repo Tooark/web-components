@@ -65,6 +65,8 @@ type SliderDrag = {
  */
 export class ArkSlider extends HTMLElementBase {
   static readonly tagName = "ark-slider";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkSlider & string)[] = ["showValue"];
 
   private ownClasses: string[] = [];
   private syncingClass = false;

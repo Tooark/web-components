@@ -85,6 +85,8 @@ function report(error: unknown): void {
  */
 export class ArkCodeBlock extends HTMLElementBase {
   static readonly tagName = "ark-code-block";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkCodeBlock & string)[] = ["lineNumbers"];
   /** O botão de copiar do cabeçalho. */
   static readonly dependencies: readonly ArkElementClass[] = [ArkCopyButton];
 

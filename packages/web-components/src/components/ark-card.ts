@@ -27,6 +27,11 @@ let cardSeq = 0;
  */
 export class ArkCard extends HTMLElementBase {
   static readonly tagName = "ark-card";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkCard & string)[] = ["wrapActions"];
+
+  /** As ações que não cabem ao lado do título quebram em linhas. */
+  declare wrapActions: boolean;
 
   private ownClasses: string[] = [];
   private syncingClass = false;

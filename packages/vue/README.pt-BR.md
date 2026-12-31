@@ -104,7 +104,7 @@ createApp(App).mount("#app");
 
 O modificador `.prop` vale em qualquer ordem: `:options.prop="estados"`, `:open.prop="aberto"`. Use-o numa página renderizada no servidor (Nuxt), onde o registro espera a hidratação.
 
-**Tags `ark-*` cruas: desligue um booleano com `null`.** Nem todo atributo booleano tem uma propriedade JS de mesmo nome, e sem ela o Vue grava `false` como o texto `"false"`. O elemento só olha se o atributo existe, então `<ark-input :disabled="false">` fica desabilitado. Escreva `:disabled="travado || null"`: o `null` tira o atributo, também na volta de `true`. Os wrappers aceitam `false` direto.
+**Tags `ark-*` cruas: booleanos.** Num elemento registrado, `:disabled="travado"` e `:full-width="largo"` acompanham o valor, também o `false`. Uma tag montada antes do registro, ou renderizada no servidor, não tem propriedade para o Vue gravar, e ele escreve `false` como o texto `"false"`, que liga o atributo: `<ark-input :disabled="false">` fica desabilitado. Registre antes, como acima, ou escreva `:disabled.prop="travado"` ou `:disabled="travado || null"`, que valem em qualquer ordem. Os wrappers aceitam `false` direto.
 
 **Renderização no servidor (Nuxt).** O servidor envia as tags `ark-*` com o seu conteúdo, e cada elemento monta as partes internas no navegador. Numa página que o Vue hidrata, os wrappers só registram os elementos quando o app está montado: registrados antes, eles acrescentariam nós que o Vue não espera e remove. Dois casos dependem de você:
 

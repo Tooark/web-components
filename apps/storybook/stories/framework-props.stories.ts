@@ -52,6 +52,36 @@ const FALLBACK = "1";
 
 type Mismatch = { tag: string; attr: string; problem: string };
 
+// Um booleano liga com `true` e com o "" do wrapper, e desliga com `false`. Vale para os dois nomes: o template do Vue
+// procura o do atributo (`full-width`), e sem ele escreve o texto "false", que liga. O que nasce ligado não tem esse
+// segundo nome (framework-raw-tags.stories.ts diz por quê).
+function probeBoolean(tag: string, attr: string, prop: string): Mismatch[] {
+  const mismatches: Mismatch[] = [];
+  const create = (text?: string) => {
+    const el = document.createElement(tag) as HTMLElement & Record<string, unknown>;
+    if (text !== undefined) el.setAttribute(attr, text);
+    return el;
+  };
+  // Uns poucos leem o texto "false" (o `fold` do editor de código, o `checked` do item de menu): neles o atributo pode
+  // estar lá com o booleano desligado, e quem responde é o getter.
+  const readsText = create("false")[prop] !== create("")[prop];
+  for (const name of create()[prop] ? [prop] : new Set([prop, attr])) {
+    const el = create();
+    for (const [value, on] of [
+      [true, true],
+      [false, false],
+      ["", true],
+      ["false", false]
+    ]) {
+      el[name] = value;
+      if ((readsText ? el[prop] : el.hasAttribute(attr)) !== on) {
+        mismatches.push({ tag, attr: name, problem: `${JSON.stringify(value)} não ${on ? "liga" : "desliga"}` });
+      }
+    }
+  }
+  return mismatches;
+}
+
 function probe(tag: string): Mismatch[] {
   const ctor = customElements.get(tag) as (CustomElementConstructor & { observedAttributes?: string[] }) | undefined;
   if (!ctor) return [{ tag, attr: "-", problem: "não registrado" }];
@@ -65,6 +95,7 @@ function probe(tag: string): Mismatch[] {
     const el = document.createElement(tag) as HTMLElement & Record<string, unknown>;
     // Um método interno de mesmo nome (o `maxSize()` do ark-file-input) não é propriedade do elemento.
     if (!(prop in el) || typeof el[prop] === "function") continue;
+    if (typeof el[prop] === "boolean") mismatches.push(...probeBoolean(tag, attr, prop));
 
     // Booleanos: o wrapper entrega "" para presente, e o setter (coerceBooleanAttr) precisa ligar o atributo.
     const sample = typeof el[prop] === "boolean" ? "" : (SAMPLES[attr] ?? FALLBACK);
@@ -260,12 +291,15 @@ const PRE_REGISTRATION_SAMPLES: Record<string, unknown> = {
 };
 
 // Os setters da classe (e das que ela estende), até o HTMLElement. As propriedades globais do HTML que a classe base
-// refaz (`title`, `lang`, `id`...) são do navegador: a story GlobalPropsTakeAnAbsentValue as confere.
+// refaz (`title`, `lang`, `id`...) são do navegador: a story GlobalPropsTakeAnAbsentValue as confere. Só entra o setter
+// escrito na classe com esse nome (`set disabled`): os que o registro cria para os booleanos são todos a mesma função, e
+// quem os confere é framework-raw-tags.stories.ts.
 function setterNames(ctor: CustomElementConstructor): string[] {
   const names: string[] = [];
   for (let proto = ctor.prototype; proto && proto !== HTMLElement.prototype; proto = Object.getPrototypeOf(proto)) {
     for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {
-      if (descriptor.set && !(name in HTMLElement.prototype) && !names.includes(name)) names.push(name);
+      if (descriptor.set?.name !== `set ${name}`) continue;
+      if (!(name in HTMLElement.prototype) && !names.includes(name)) names.push(name);
     }
   }
   return names;

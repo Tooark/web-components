@@ -28,6 +28,13 @@ type ArkMenuItemKind = "item" | "divider" | "static";
  */
 export class ArkMenuItem extends HTMLElementBase {
   static readonly tagName = "ark-menu-item";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkMenuItem & string)[] = ["divider", "static"];
+
+  /** Vira um separador. */
+  declare divider: boolean;
+  /** Conteúdo não interativo, como o nome e o e-mail do usuário. */
+  declare static: boolean;
 
   private ownClasses: string[] = [];
   private syncingClass = false;

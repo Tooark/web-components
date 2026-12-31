@@ -22,6 +22,28 @@ let arkTextareaIdCounter = 0;
  */
 export class ArkTextarea extends HTMLElementBase {
   static readonly tagName = "ark-textarea";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkTextarea & string)[] = [
+    "autosize",
+    "disabled",
+    "error",
+    "monospace",
+    "readonly",
+    "required"
+  ];
+
+  /** Cresce com o conteúdo. */
+  declare autosize: boolean;
+  /** Desabilita o controle e o tira do envio do formulário. */
+  declare disabled: boolean;
+  /** Estado de erro, sem mensagem. */
+  declare error: boolean;
+  /** Fonte monoespaçada. */
+  declare monospace: boolean;
+  /** Somente leitura: o valor não muda, mas o campo continua focável. */
+  declare readonly: boolean;
+  /** Campo obrigatório. */
+  declare required: boolean;
 
   private textareaEl: HTMLTextAreaElement | null = null;
   private labelEl: HTMLLabelElement | null = null;

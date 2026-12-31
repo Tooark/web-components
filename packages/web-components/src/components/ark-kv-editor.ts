@@ -118,6 +118,8 @@ type RowParts = {
  */
 export class ArkKvEditor extends HTMLElementBase {
   static readonly tagName = "ark-kv-editor";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkKvEditor & string)[] = ["readonly"];
   /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
   static readonly dependencies: readonly ArkElementClass[] = [ArkButton, ArkCheckbox, ArkInput, ArkSelect, ArkTextarea];
 

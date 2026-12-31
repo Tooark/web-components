@@ -382,6 +382,8 @@ function parseList(raw: string | null): ArkDataViewRow[] {
  */
 export class ArkDataView extends HTMLElementBase {
   static readonly tagName = "ark-data-view";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkDataView & string)[] = ["noViewSelector"];
   /** Elementos que este componente cria por dentro ou coordena, definidos antes dele por registerTooarkElements. */
   static readonly dependencies: readonly ArkElementClass[] = [
     ArkButton,

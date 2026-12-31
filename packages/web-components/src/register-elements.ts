@@ -11,6 +11,8 @@ export type ArkElementClass = CustomElementConstructor & {
   readonly tagName: string;
   /** Elementos que esta classe cria por dentro ou coordena, definidos antes dela. */
   readonly dependencies?: readonly ArkElementClass[];
+  /** Propriedades booleanas que o registro cria no elemento, ou completa com o nome do atributo (`soft-disabled`). */
+  readonly booleanProps?: readonly string[];
 };
 
 /**

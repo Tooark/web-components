@@ -69,6 +69,11 @@ const TYPE_ICONS: Record<ArkToastType, ArkToastIcon> = {
  */
 export class ArkToaster extends HTMLElementBase {
   static readonly tagName = "ark-toaster";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkToaster & string)[] = ["richColors"];
+
+  /** Borda e fundo na cor do tipo do toast; sem ela, só o ícone tem a cor. */
+  declare richColors: boolean;
 
   private root: HTMLDivElement | null = null;
   private toasts: ArkToastItem[] = [];

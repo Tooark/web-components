@@ -85,7 +85,14 @@ const IMPLICIT_SUBMIT_TYPES = new Set([
 export class ArkButton extends HTMLElementBase {
   // `string`, e não o literal, para subclasses (ark-copy-button) redeclararem o próprio tag.
   static readonly tagName: string = "ark-button";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkButton & string)[] = ["fullWidth", "iconOnly", "softDisabled"];
   static readonly formAssociated = true;
+
+  /** Ocupa a largura toda do contêiner. */
+  declare fullWidth: boolean;
+  /** Botão quadrado, para só um ícone; dê um `aria-label`. */
+  declare iconOnly: boolean;
 
   private readonly internals: ElementInternals | null;
   private spinnerEl: HTMLSpanElement | null = null;

@@ -52,6 +52,11 @@ type ArkDialogState = "closed" | "open" | "closing";
  */
 export class ArkDialog extends HTMLElementBase {
   static readonly tagName = "ark-dialog";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkDialog & string)[] = ["noCloseButton", "noScrollLock"];
+
+  /** Sem o botão de fechar do cabeçalho. */
+  declare noCloseButton: boolean;
 
   private headerEl: HTMLDivElement | null = null;
   private titleEl: HTMLHeadingElement | null = null;

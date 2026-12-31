@@ -50,6 +50,15 @@ let nextId = 0;
  */
 export class ArkSwitch extends HTMLElementBase {
   static readonly tagName = "ark-switch";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkSwitch & string)[] = ["disabled", "icons", "labels"];
+
+  /** Desabilita o controle e o tira do envio do formulário. */
+  declare disabled: boolean;
+  /** Ícones ✓ e ✕ no botão do trilho. */
+  declare icons: boolean;
+  /** Mostra ON e OFF dentro do trilho. */
+  declare labels: boolean;
 
   private trackEl: HTMLButtonElement | null = null;
   private thumbEl: HTMLSpanElement | null = null;

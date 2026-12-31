@@ -125,6 +125,11 @@ function fold(text: string): string {
  */
 export class ArkCombobox extends HTMLElementBase {
   static readonly tagName = "ark-combobox";
+  /** Propriedades booleanas que o registro cria ou completa (boolean-props.ts). */
+  static readonly booleanProps: readonly (keyof ArkCombobox & string)[] = ["error"];
+
+  /** Estado de erro, sem mensagem. */
+  declare error: boolean;
 
   private inputEl: HTMLInputElement | null = null;
   private hiddenEl: HTMLInputElement | null = null;
