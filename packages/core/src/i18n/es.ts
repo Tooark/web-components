@@ -151,6 +151,7 @@ export const es: ArkLocale = {
   moveDown: "Mover abajo",
   moveToStart: "Mover al inicio",
   moveToEnd: "Mover al final",
+  activateHint: "Pulsa Enter para activar",
   collapse: "Contraer",
   expand: "Expandir"
 };

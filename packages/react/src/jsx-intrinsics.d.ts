@@ -430,6 +430,8 @@ interface ArkIntrinsicElements {
     selectable?: boolean;
     reorderable?: boolean;
     clickable?: boolean;
+    /** Com `clickable`, um botão nativo recebe o foco no lugar da linha. */
+    "row-button"?: boolean;
     loading?: boolean;
     "card-columns"?: number | string;
     label?: string;

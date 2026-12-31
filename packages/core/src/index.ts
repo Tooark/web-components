@@ -88,6 +88,7 @@ export type {
   ArkDataViewQueryChangeDetail,
   ArkDataViewReorderDetail,
   ArkDataViewRow,
+  ArkDataViewRowClass,
   ArkDataViewRowClickDetail,
   ArkDataViewRowIntent,
   ArkDataViewRowIntentLabel,

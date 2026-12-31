@@ -31,6 +31,7 @@ import type {
   ArkDataViewQueryChangeDetail,
   ArkDataViewReorderDetail,
   ArkDataViewRow,
+  ArkDataViewRowClass,
   ArkDataViewRowClickDetail,
   ArkDataViewRowIntent,
   ArkDataViewRowIntentLabel,
@@ -131,6 +132,7 @@ function ownEvents(handlers: Array<[string, EventListener]>): Array<[string, Eve
     [attr.selectable]="selectable ? '' : null"
     [attr.reorderable]="reorderable ? '' : null"
     [attr.clickable]="clickable ? '' : null"
+    [attr.row-button]="rowButton ? '' : null"
     [attr.loading]="loading ? '' : null"
     [attr.card-columns]="cardColumns"
     [attr.label]="label"
@@ -189,6 +191,8 @@ export class ArkDataViewComponent
   @Input() selected: ArkDataViewKey[] | undefined;
   @Input() reorderable = false;
   @Input() clickable = false;
+  /** Com `clickable`, um botão nativo no texto que identifica o registro recebe o foco no lugar da linha. */
+  @Input() rowButton = false;
   @Input() loading = false;
   /** Colunas da grade de campos de cada card, de 1 a 4. Padrão: 2. */
   @Input() cardColumns: number | undefined;
@@ -198,6 +202,8 @@ export class ArkDataViewComponent
   @Input() rowIntent: ArkDataViewRowIntent | undefined;
   /** Texto do destaque para o leitor de tela, lido antes do cabeçalho da linha. */
   @Input() rowIntentLabel: ArkDataViewRowIntentLabel | undefined;
+  /** Classes do app na linha ou no card de cada registro. */
+  @Input() rowClass: ArkDataViewRowClass | undefined;
   /** Nome acessível da tabela e da lista de cards. */
   @Input() label: string | undefined;
   @Input() size: ArkSize = "md";
@@ -263,20 +269,21 @@ export class ArkDataViewComponent
 
   ngAfterViewInit(): void {
     for (const [name, handler] of this.handlers) this.viewRef?.nativeElement?.addEventListener(name, handler);
+    // Os registros por último: sem eles não há linha para refazer a cada gravação, e a primeira tabela já sai inteira.
     this.syncColumns();
+    this.syncCardRender();
+    this.syncRowLook();
     this.syncRows();
     this.syncSelected();
-    this.syncCardRender();
-    this.syncRowIntent();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     // Só o que mudou é regravado: `rows` novo não pode ser efeito colateral de outro input mudando.
     if (changes.columns) this.syncColumns();
+    if (changes.cardRender) this.syncCardRender();
+    if (changes.rowIntent || changes.rowIntentLabel || changes.rowClass) this.syncRowLook();
     if (changes.rows) this.syncRows();
     if (changes.selected) this.syncSelected();
-    if (changes.cardRender) this.syncCardRender();
-    if (changes.rowIntent || changes.rowIntentLabel) this.syncRowIntent();
   }
 
   ngOnDestroy(): void {
@@ -354,13 +361,15 @@ export class ArkDataViewComponent
   // Função, então propriedade; só é gravada quando o app dá uma (ou o template de card), para a view sem ela não
   // refazer os cards.
   // Funções, então propriedades, gravadas só quando a referência muda (cada gravação refaz o conteúdo).
-  private syncRowIntent(): void {
+  private syncRowLook(): void {
     const el = this.viewRef?.nativeElement;
     if (!el) return;
     const intent = this.rowIntent ?? null;
     const label = this.rowIntentLabel ?? null;
+    const names = this.rowClass ?? null;
     if (el.rowIntent !== intent) el.rowIntent = intent;
     if (el.rowIntentLabel !== label) el.rowIntentLabel = label;
+    if (el.rowClass !== names) el.rowClass = names;
   }
 
   private syncCardRender(): void {

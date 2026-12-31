@@ -6,6 +6,7 @@ import type {
   ArkDataViewKey,
   ArkDataViewMode,
   ArkDataViewRow,
+  ArkDataViewRowClass,
   ArkDataViewRowIntent,
   ArkDataViewRowIntentLabel,
   ArkDataViewSort,
@@ -54,6 +55,7 @@ type DataViewElement = HTMLElement & {
   cardRender: ArkDataViewCardRender | null;
   rowIntent: ArkDataViewRowIntent | null;
   rowIntentLabel: ArkDataViewRowIntentLabel | null;
+  rowClass: ArkDataViewRowClass | null;
 };
 
 /** O que desenhar numa célula (ou no corpo de um card): a coluna e o contexto que o elemento deu ao pedir. */
@@ -103,6 +105,8 @@ export const ArkDataView = defineComponent({
     selected: { type: Array as PropType<ArkDataViewKey[]>, default: undefined },
     reorderable: { type: Boolean, default: false },
     clickable: { type: Boolean, default: false },
+    /** Com `clickable`, um botão nativo no texto que identifica o registro recebe o foco no lugar da linha. */
+    rowButton: { type: Boolean, default: false },
     loading: { type: Boolean, default: false },
     cardColumns: { type: Number, default: undefined },
     /** Desenha o corpo de cada card no lugar da grade de campos; o slot `card` vale sobre ela. */
@@ -111,6 +115,8 @@ export const ArkDataView = defineComponent({
     rowIntent: { type: Function as PropType<ArkDataViewRowIntent>, default: undefined },
     /** Texto do destaque para o leitor de tela, lido antes do cabeçalho da linha. */
     rowIntentLabel: { type: Function as PropType<ArkDataViewRowIntentLabel>, default: undefined },
+    /** Classes do app na linha ou no card de cada registro. */
+    rowClass: { type: Function as PropType<ArkDataViewRowClass>, default: undefined },
     label: { type: String, default: undefined },
     size: { type: String as PropType<ArkSize>, default: "md" },
     theme: { type: String as PropType<ArkTheme>, default: "auto" },
@@ -211,15 +217,17 @@ export const ArkDataView = defineComponent({
     watch(() => props.selected, syncSelected);
     watch(() => props.cardRender, syncCardRender);
     // Funções, então propriedades, gravadas só quando a referência muda (cada gravação refaz o conteúdo).
-    const syncRowIntent = () => {
+    const syncRowLook = () => {
       const el = elRef.value;
       if (!el) return;
       const intent = props.rowIntent ?? null;
       const label = props.rowIntentLabel ?? null;
+      const names = props.rowClass ?? null;
       if (el.rowIntent !== intent) el.rowIntent = intent;
       if (el.rowIntentLabel !== label) el.rowIntentLabel = label;
+      if (el.rowClass !== names) el.rowClass = names;
     };
-    watch(() => [props.rowIntent, props.rowIntentLabel], syncRowIntent);
+    watch(() => [props.rowIntent, props.rowIntentLabel, props.rowClass], syncRowLook);
 
     // A cada redesenho do conteúdo os nós das linhas que saíram ficam fora do DOM e são descartados, e o render deste
     // componente redesenha os outros com o contexto novo.
@@ -245,11 +253,12 @@ export const ArkDataView = defineComponent({
     );
     onMounted(() => {
       elRef.value?.addEventListener("ark-render", renderHandler);
+      // Os registros por último: sem eles não há linha para refazer a cada gravação, e a primeira tabela já sai inteira.
       syncColumns();
+      syncCardRender();
+      syncRowLook();
       syncRows();
       syncSelected();
-      syncCardRender();
-      syncRowIntent();
       for (const [name, handler] of handlers) elRef.value?.addEventListener(name, handler);
     });
     // Um slot de célula ou de card que aparece ou some depois (v-if no template) muda o que o elemento desenha.
@@ -323,6 +332,7 @@ export const ArkDataView = defineComponent({
           selectable: props.selectable ? "" : undefined,
           reorderable: props.reorderable ? "" : undefined,
           clickable: props.clickable ? "" : undefined,
+          "row-button": props.rowButton ? "" : undefined,
           loading: props.loading ? "" : undefined,
           "card-columns": props.cardColumns !== undefined ? String(props.cardColumns) : undefined,
           label: props.label,
