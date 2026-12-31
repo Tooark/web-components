@@ -47,6 +47,8 @@ O `@tooark/angular` já traz `@tooark/web-components`, `@tooark/core` e `@tooark
 
 Peer dependencies: `@angular/core` e `@angular/common` ≥ 21.2.19 (o piso de segurança do workspace).
 
+O pacote é só ESM. Atualize-o junto com o `@tooark/web-components`: duas versões na página misturam os elementos de uma com a folha de estilo da outra ([como ver e corrigir](https://github.com/Tooark/web-components/blob/main/README.pt-BR.md#instalação)).
+
 ---
 
 ## ⚙️ Configuração

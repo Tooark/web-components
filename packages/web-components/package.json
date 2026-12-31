@@ -73,7 +73,7 @@
   },
   "scripts": {
     "build": "rollup -c && node ../../scripts/check-treeshake.mjs dist/index.js --export ArkBadge --max-ratio 0.05 && pnpm run build:css",
-    "build:css": "tailwindcss -i src/styles/index.css -o dist/styles.css --minify && node ../../scripts/css-layers.mjs dist/styles.css \"properties, theme, base, components, utilities\" && node ../../scripts/check-css.mjs dist/styles.css --min-bytes 20000 --layers \"properties, theme, base, components, utilities\" --expect --ark-duration-default --ark-syntax-keyword: --ark-color-primary: --ark-text-2xs: \"light-dark(\" \"--lightningcss-light:\" ark-fade-in --classes-from src/components --forbid \"var(--lightningcss-light\" \"@property --tw-gradient\" \"@layer base{\"",
+    "build:css": "tailwindcss -i src/styles/index.css -o dist/styles.css --minify && node ../../scripts/css-layers.mjs dist/styles.css \"properties, theme, base, components, utilities\" && node ../../scripts/css-version.mjs dist/styles.css && node ../../scripts/check-css.mjs dist/styles.css --min-bytes 20000 --layers \"properties, theme, base, components, utilities\" --expect --ark-duration-default --ark-syntax-keyword: --ark-color-primary: --ark-text-2xs: \"light-dark(\" \"--lightningcss-light:\" ark-fade-in --classes-from src/components --forbid \"var(--lightningcss-light\" \"@property --tw-gradient\" \"@layer base{\"",
     "dev": "rollup -c -w",
     "dev:css": "tailwindcss -i src/styles/index.css -o dist/styles.css --watch",
     "clean": "rimraf dist"

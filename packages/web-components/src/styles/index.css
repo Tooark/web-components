@@ -28,6 +28,14 @@
 
 @source "../components/**/*.ts";
 
+/* A versão desta folha. O número entra no build (scripts/css-version.mjs). */
+@layer theme {
+  :root,
+  :host {
+    --ark-version: "0.0.0-dev";
+  }
+}
+
 /*
  * As transições sem duração própria (`ark:transition`, `ark:transition-colors`...) duram o que o token diz, e o
  * movimento reduzido zera o token. `inline` põe a variável em cada classe, então um --ark-duration-quick redefinido num

@@ -56,6 +56,24 @@ const editorExtensions = (wysiwyg) => wysiwyg.createWysiwygExtensions({ editable
 await check("wysiwyg, extensões do editor (ESM)", async () => editorExtensions(await import(distUrl("wysiwyg"))));
 await check("wysiwyg, extensões do editor (CJS)", () => editorExtensions(requireFrom("wysiwyg")("./dist/index.cjs")));
 
+// Duas cópias numa página (a ESM de um import e a CJS de um require) dividem o idioma, que fica em globalThis.
+await check("tokens, um idioma só para a ESM e a CJS", async () => {
+  const esm = await import(distUrl("tokens"));
+  const cjs = requireFrom("tokens")("./dist/index.cjs");
+  if (esm.setArkLocale === cjs.setArkLocale) throw new Error("as duas são a mesma cópia");
+  esm.setArkLocale("pt");
+  const { lang } = cjs.getArkLocale();
+  esm.setArkLocale(null);
+  if (lang !== "pt") throw new Error(`a ESM gravou "pt" e a CJS leu "${lang}"`);
+});
+// A versão que o build põe no código, que o aviso de duas versões na página cita.
+await check("web-components, versão do pacote", async () => {
+  const pkg = requireFrom("web-components");
+  const { version } = pkg("./package.json");
+  const found = [(await import(distUrl("web-components", "version.js"))).VERSION, pkg("./dist/version.cjs").VERSION];
+  if (found.some((value) => value !== version)) throw new Error(`esperada ${version}, saiu ${found.join(" e ")}`);
+});
+
 // No servidor não há customElements: registrar é no-op, sem ReferenceError.
 await check("registerTooark*() no servidor", async () => {
   (await import(distUrl("web-components"))).registerTooarkComponents();

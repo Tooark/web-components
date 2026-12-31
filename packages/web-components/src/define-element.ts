@@ -1,4 +1,5 @@
 import type { ArkElementClass } from "./register-elements";
+import { VERSION } from "./version";
 
 // `defer-hydration`: com esse atributo no host, o elemento não cria nada e espera. Quem o põe é o servidor, num trecho
 // da página que o framework só vai conferir depois de os elementos estarem registrados (um <Suspense>, um componente
@@ -56,9 +57,35 @@ function waitFirst(own: Lifecycle, observed: string[]): Lifecycle & ThisType<HTM
   };
 }
 
+/** Chave, em cada classe registrada, da versão do pacote que a registrou. */
+const VERSION_KEY = Symbol.for("tooark.version");
+
+let warned = false;
+
+/**
+ * A tag já é de `owner`. Sendo de outra versão do pacote, avisa no console, uma vez: o elemento é o dela, sem o que
+ * esta traz de novo, e a folha de estilo pode ser a de uma das duas. Duas cópias da mesma versão (a ESM e a CJS)
+ * convivem, e uma subclasse do app é escolha dele.
+ */
+function checkOwner(element: ArkElementClass, owner: CustomElementConstructor): void {
+  if (warned || owner === element || owner.prototype instanceof element) return;
+  const version = (owner as { [VERSION_KEY]?: string })[VERSION_KEY];
+  if (version === VERSION) return;
+  warned = true;
+  const other = version ? `version ${version}` : "a version before 1.15.0, or a class of your app,";
+  console.warn(
+    `[${element.tagName}] the page also has @tooark/web-components ${VERSION}, but ${other} defined this tag first. ` +
+      "Keep a single version of the @tooark packages."
+  );
+}
+
 /** Define a tag da classe, se ela ainda não existe, com o suporte a `defer-hydration`. */
 export function defineElement(element: ArkElementClass): void {
-  if (customElements.get(element.tagName)) return;
+  const owner = customElements.get(element.tagName);
+  if (owner) {
+    checkOwner(element, owner);
+    return;
+  }
   const prototype = element.prototype as Lifecycle;
   const { observedAttributes = [] } = element as { observedAttributes?: string[] };
   // O navegador lê os callbacks e a lista de atributos uma vez só, no `define`. A classe volta em seguida ao que era: a
@@ -69,6 +96,7 @@ export function defineElement(element: ArkElementClass): void {
   ];
   try {
     customElements.define(element.tagName, element);
+    Object.defineProperty(element, VERSION_KEY, { configurable: true, value: VERSION });
   } finally {
     for (const undo of restore) undo();
   }

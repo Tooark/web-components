@@ -47,6 +47,8 @@ pnpm add @tooark/angular @tooark/web-components
 
 Peer dependencies: `@angular/core` and `@angular/common` ≥ 21.2.19 (the workspace's security floor).
 
+The package is ESM only. Update it together with `@tooark/web-components`: two versions on the page mix the elements of one with the stylesheet of the other ([how to see and fix it](https://github.com/Tooark/web-components#installation)).
+
 ---
 
 ## ⚙️ Configuration

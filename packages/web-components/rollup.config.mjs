@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import commonjs from "@rollup/plugin-commonjs";
 import resolve from "@rollup/plugin-node-resolve";
 import typescript from "@rollup/plugin-typescript";
@@ -7,6 +8,19 @@ import { external, ownCodeOnly } from "../../scripts/rollup-externals.mjs";
 // Só JavaScript/tipos passam por aqui. O CSS (dist/styles.css) é gerado pelo
 // Tailwind CLI a partir de src/styles/index.css — ver o script "build".
 const input = "src/index.ts";
+
+const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+
+// A versão do package.json no lugar da do código-fonte, que não tem número (src/version.ts).
+const ownVersion = {
+  name: "own-version",
+  transform(code, id) {
+    if (!/[\\/]src[\\/]version\.ts$/.test(id)) return null;
+    const next = code.replace('"0.0.0-dev"', JSON.stringify(version));
+    if (next === code) this.error("a versão do código-fonte não foi encontrada");
+    return { code: next, map: null };
+  }
+};
 
 export default [
   {
@@ -45,6 +59,7 @@ export default [
         // Erro de tipo derruba o build: por padrão o plugin só avisa e o rollup segue.
         noEmitOnError: true
       }),
+      ownVersion,
       ownCodeOnly()
     ],
     external
