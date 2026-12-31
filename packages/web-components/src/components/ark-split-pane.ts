@@ -116,6 +116,7 @@ export class ArkSplitPane extends HTMLElementBase {
 
   disconnectedCallback(): void {
     unfollowArkLocale(this);
+    this.endDrag();
     this.observer?.disconnect();
     this.observer = null;
     this.resize?.disconnect();
@@ -330,14 +331,18 @@ export class ArkSplitPane extends HTMLElementBase {
   };
 
   private readonly handlePointerUp = (event: PointerEvent): void => {
-    const drag = this.drag;
-    if (!drag || event.pointerId !== drag.pointerId) return;
+    if (event.pointerId === this.drag?.pointerId) this.endDrag();
+  };
+
+  private endDrag(): void {
+    if (!this.drag) return;
+    const { handle: index, pointerId } = this.drag;
     this.drag = null;
     this.removeAttribute("data-ark-dragging");
-    const handle = event.currentTarget as HTMLDivElement;
-    handle.removeAttribute("data-ark-active");
-    if (handle.hasPointerCapture?.(event.pointerId)) handle.releasePointerCapture(event.pointerId);
-  };
+    const handle = this.handles[index];
+    handle?.removeAttribute("data-ark-active");
+    if (handle?.hasPointerCapture?.(pointerId)) handle.releasePointerCapture(pointerId);
+  }
 
   // Setas no eixo redimensionam (Shift acelera); Home/End levam o painel anterior ao mínimo/máximo.
   private readonly handleKeydown = (event: KeyboardEvent): void => {
@@ -427,6 +432,8 @@ export class ArkSplitPane extends HTMLElementBase {
     }
 
     const count = panels.filter((panel) => this.isShown(panel)).length;
+    // Quem arrasta uma alça até o app esconder o painel dela não chega a soltá-la: ela sai da página antes.
+    if (this.drag && this.drag.handle >= count - 1) this.endDrag();
     this.syncHandles(Math.max(0, count - 1));
     this.setAttribute("data-ark-direction", this.direction);
     this.applyOwnClasses(["ark:min-h-0", "ark:min-w-0"]);
