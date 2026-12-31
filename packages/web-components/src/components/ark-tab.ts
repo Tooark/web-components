@@ -31,6 +31,8 @@ type ArkTabPalette = {
   solidRing: string;
   underline: string;
   editorTop: string;
+  /** Contorno interno de 1 px da aba em chip com `indicator`, no tom do texto suave: passa de 4,5:1 nos dois temas. */
+  outline: string;
   soft: string;
   solid: string;
 };
@@ -66,6 +68,7 @@ export class ArkTab extends HTMLElementBase {
       "variant",
       "size",
       "intent",
+      "indicator",
       "rounded",
       "fill",
       "theme",
@@ -142,6 +145,15 @@ export class ArkTab extends HTMLElementBase {
     this.toggleAttribute("dirty", coerceBooleanAttr(value));
   }
 
+  /** Marca a aba selecionada também pela forma, e não só pela cor. Padrão: desligado, ou o do ark-tabs. */
+  get indicator(): boolean {
+    return this.hasAttribute("indicator");
+  }
+
+  set indicator(value: boolean | string | null | undefined) {
+    this.toggleAttribute("indicator", coerceBooleanAttr(value));
+  }
+
   /** Fechável só na variante `editor`; nas outras o atributo é ignorado. */
   get closable(): boolean {
     return this.hasAttribute("closable") && this.getVariant() === "editor";
@@ -203,13 +215,14 @@ export class ArkTab extends HTMLElementBase {
     return resolveLocale(lang, customJson);
   }
 
-  private getPalette(intent: ArkIntent): ArkTabPalette {
+  private getPalette(intent: ArkIntent, indicator: boolean): ArkTabPalette {
     const palettes: Record<ArkIntent, ArkTabPalette> = {
       primary: {
         ring: "ark:ring-primary-ring",
         solidRing: "ark:ring-primary-fg",
         underline: "ark:border-primary",
         editorTop: "ark:border-t-primary",
+        outline: "ark:shadow-[inset_0_0_0_1px_var(--ark-color-primary-soft-fg)]",
         soft: "ark:bg-primary-soft ark:text-primary-soft-fg",
         solid: "ark:bg-primary ark:text-primary-fg"
       },
@@ -218,6 +231,7 @@ export class ArkTab extends HTMLElementBase {
         solidRing: "ark:ring-secondary-fg",
         underline: "ark:border-secondary",
         editorTop: "ark:border-t-secondary",
+        outline: "ark:shadow-[inset_0_0_0_1px_var(--ark-color-secondary-soft-fg)]",
         soft: "ark:bg-secondary-soft ark:text-secondary-soft-fg",
         solid: "ark:bg-secondary ark:text-secondary-fg"
       },
@@ -226,14 +240,17 @@ export class ArkTab extends HTMLElementBase {
         solidRing: "ark:ring-success-fg",
         underline: "ark:border-success",
         editorTop: "ark:border-t-success",
+        outline: "ark:shadow-[inset_0_0_0_1px_var(--ark-color-success-soft-fg)]",
         soft: "ark:bg-success-soft ark:text-success-soft-fg",
         solid: "ark:bg-success ark:text-success-fg"
       },
       warning: {
         ring: "ark:ring-warning-ring",
         solidRing: "ark:ring-warning-fg",
-        underline: "ark:border-warning",
-        editorTop: "ark:border-t-warning",
+        // O amarelo da linha tem 1,9:1 no tema claro: com `indicator` ela fica no tom do texto, com mais de 4,5:1.
+        underline: indicator ? "ark:border-warning-soft-fg" : "ark:border-warning",
+        editorTop: indicator ? "ark:border-t-warning-soft-fg" : "ark:border-t-warning",
+        outline: "ark:shadow-[inset_0_0_0_1px_var(--ark-color-warning-soft-fg)]",
         soft: "ark:bg-warning-soft ark:text-warning-soft-fg",
         solid: "ark:bg-warning ark:text-warning-fg"
       },
@@ -242,6 +259,7 @@ export class ArkTab extends HTMLElementBase {
         solidRing: "ark:ring-danger-fg",
         underline: "ark:border-danger",
         editorTop: "ark:border-t-danger",
+        outline: "ark:shadow-[inset_0_0_0_1px_var(--ark-color-danger-soft-fg)]",
         soft: "ark:bg-danger-soft ark:text-danger-soft-fg",
         solid: "ark:bg-danger ark:text-danger-fg"
       },
@@ -250,6 +268,7 @@ export class ArkTab extends HTMLElementBase {
         solidRing: "ark:ring-info-fg",
         underline: "ark:border-info",
         editorTop: "ark:border-t-info",
+        outline: "ark:shadow-[inset_0_0_0_1px_var(--ark-color-info-soft-fg)]",
         soft: "ark:bg-info-soft ark:text-info-soft-fg",
         solid: "ark:bg-info ark:text-info-fg"
       },
@@ -258,6 +277,7 @@ export class ArkTab extends HTMLElementBase {
         solidRing: "ark:ring-neutral-fg",
         underline: "ark:border-neutral",
         editorTop: "ark:border-t-neutral",
+        outline: "ark:shadow-[inset_0_0_0_1px_var(--ark-color-neutral-soft-fg)]",
         soft: "ark:bg-neutral-soft ark:text-neutral-soft-fg",
         solid: "ark:bg-neutral ark:text-neutral-fg"
       }
@@ -280,8 +300,8 @@ export class ArkTab extends HTMLElementBase {
     };
     const size = sizes[normalizeSize(this.getAttribute("size"))];
 
-    const palette = this.getPalette(normalizeIntent(this.getAttribute("intent"), "primary"));
-    const selected = this.selected;
+    const { indicator, selected } = this;
+    const palette = this.getPalette(normalizeIntent(this.getAttribute("intent"), "primary"), indicator);
 
     // Cantos: chips são pílulas por padrão; editor arredonda só o topo, porque a aba senta na linha de base.
     const roundedMap: Record<ArkRounded, string> = {
@@ -312,6 +332,12 @@ export class ArkTab extends HTMLElementBase {
     const fill = this.getFill(variant);
     const fillClasses = fill === "solid" ? palette.solid : fill === "soft" ? palette.soft : "";
 
+    // Contorno do chip com `indicator`: sombra interna, que não muda o tamanho e deixa o anel de foco por cima. Nas cores
+    // forçadas ele fica 2 px para dentro do fundo: na beirada sumiria na página e faria par com o contorno do foco.
+    const outline = indicator
+      ? `${palette.outline} ark:forced-colors:shadow-[inset_0_0_0_2px_Highlight,inset_0_0_0_3px_HighlightText]`
+      : "";
+
     // Sem transição de seleção: trocar de aba é interação de alta frequência. A linha de base da faixa é um
     // box-shadow interno do ark-tabs, então a borda inferior (underline) ou o fundo (editor) da aba ativa a cobre.
     // A borda transparente fica só na aba inativa: ao lado da cor do intent, quem venceria seria a ordem das classes no
@@ -329,7 +355,7 @@ export class ArkTab extends HTMLElementBase {
       chips: [
         rounded("chips"),
         selected
-          ? `${fillClasses || "ark:bg-surface-muted ark:text-fg"} ark:forced-selected`
+          ? `${fillClasses || "ark:bg-surface-muted ark:text-fg"} ark:forced-selected ${outline}`
           : "ark:text-fg-muted ark:hover:bg-surface-muted ark:hover:text-fg"
       ].join(" "),
       editor: [

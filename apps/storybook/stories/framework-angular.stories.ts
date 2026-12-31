@@ -103,6 +103,7 @@ import { expectFormNameWrapper } from "./form-name-wrapper";
 import { flowProblems } from "./label-flow";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { moveCaret } from "./move-caret";
+import { expectIndicatorWrapper } from "./nav-indicator-wrapper";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOtpWrapper } from "./otp-wrapper";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
@@ -1057,6 +1058,38 @@ export const OwnChildAttributes = {
 
     const { app, ref } = await mount(canvasElement, Host, errors);
     await expectOwnChildAttrs(canvasElement);
+    await expect(errors).toEqual([]);
+    ref.destroy();
+    app.destroy();
+  }
+};
+
+// `indicator` no wrapper do nav e no da faixa, ligado e desligado pelo app (ver nav-indicator-wrapper.ts).
+export const Indicator = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const Host = Component({
+      standalone: true,
+      imports: [ArkNavComponent, ArkNavItemComponent, ArkTabComponent, ArkTabsComponent],
+      template: `
+        <ark-nav-wrapper label="Principal" value="a" [indicator]="indicator">
+          <ark-nav-item-wrapper value="a" label="Início"></ark-nav-item-wrapper>
+        </ark-nav-wrapper>
+        <ark-tabs-wrapper label="Período" value="a" [indicator]="indicator">
+          <ark-tab-wrapper value="a">Mensal</ark-tab-wrapper>
+        </ark-tabs-wrapper>`
+    })(
+      class {
+        indicator = false;
+      }
+    );
+
+    const { app, ref, host, detect } = await mount(canvasElement, Host, errors);
+    await expectIndicatorWrapper(canvasElement, (on) => {
+      host.indicator = on;
+      detect();
+    });
     await expect(errors).toEqual([]);
     ref.destroy();
     app.destroy();

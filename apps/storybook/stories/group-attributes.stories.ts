@@ -19,10 +19,11 @@ const size: Values = ["lg", "sm"];
 const intent: Values = ["danger", "success"];
 const theme: Values = ["dark", "light"];
 const rounded: Values = ["lg", "sm"];
+const indicator: Values = ["own", "group"];
 
 /** Contêiner, filho e os atributos que um repassa ao outro. */
 const CASES: Array<[host: string, child: string, attrs: Record<string, Values>]> = [
-  ["ark-nav", "ark-nav-item", { variant: ["navbar", "tabbar"], size, intent, theme }],
+  ["ark-nav", "ark-nav-item", { variant: ["navbar", "tabbar"], size, intent, indicator, theme }],
   ["ark-nav", "ark-nav-group", { variant: ["navbar", "tabbar"], size, theme }],
   ["ark-menu", "ark-menu-item", { size, theme }],
   ["ark-menu", "ark-menu-group", { size, theme }],
@@ -33,6 +34,7 @@ const CASES: Array<[host: string, child: string, attrs: Record<string, Values>]>
       variant: ["chips", "editor"],
       size,
       intent,
+      indicator,
       rounded,
       fill: ["soft", "solid"],
       theme,

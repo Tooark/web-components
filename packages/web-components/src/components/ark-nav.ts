@@ -25,7 +25,7 @@ import { normalizeSize } from "./valid-values";
 import { WrittenAttrs } from "./written-attrs";
 
 /** Atributos do nav propagados a cada item e grupo. */
-const PROPAGATED_ATTRS = ["variant", "size", "intent", "theme"];
+const PROPAGATED_ATTRS = ["variant", "size", "intent", "indicator", "theme"];
 
 /** Chevron do botão de recolher (chrome próprio do componente), apontando para a borda em que a sidebar encosta. */
 const CHEVRON_SVG = `
@@ -79,6 +79,7 @@ export class ArkNav extends HTMLElementBase {
       "aria-label",
       "size",
       "intent",
+      "indicator",
       "theme",
       "lang",
       "locale-json",
@@ -200,6 +201,15 @@ export class ArkNav extends HTMLElementBase {
 
   set label(value: string | null | undefined) {
     reflectAttr(this, "label", value);
+  }
+
+  /** Marca o item atual também pela forma, com uma barra, e não só pela cor. Padrão: desligado. */
+  get indicator(): boolean {
+    return this.hasAttribute("indicator");
+  }
+
+  set indicator(value: boolean | string | null | undefined) {
+    this.toggleAttribute("indicator", coerceBooleanAttr(value));
   }
 
   /** Recolhe ou expande a sidebar e emite `ark-collapse` com `detail: { collapsed }`, como o botão faz. */

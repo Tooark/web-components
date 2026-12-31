@@ -480,6 +480,7 @@ interface ArkIntrinsicElements {
     label?: string;
     size?: ArkSize;
     intent?: ArkIntent;
+    indicator?: boolean;
     theme?: ArkTheme;
     lang?: ArkLang;
     "locale-json"?: string;
@@ -491,6 +492,7 @@ interface ArkIntrinsicElements {
     label?: string;
     value?: string;
     current?: boolean;
+    indicator?: boolean;
     disabled?: boolean;
     divider?: boolean;
   };
@@ -743,6 +745,7 @@ interface ArkIntrinsicElements {
     variant?: ArkTabsVariant;
     size?: ArkSize;
     intent?: ArkIntent;
+    indicator?: boolean;
     rounded?: ArkRounded;
     fill?: ArkTabsFill;
     theme?: ArkTheme;
@@ -755,6 +758,7 @@ interface ArkIntrinsicElements {
     value?: string;
     disabled?: boolean;
     controls?: string;
+    indicator?: boolean;
     closable?: boolean;
     dirty?: boolean;
   };

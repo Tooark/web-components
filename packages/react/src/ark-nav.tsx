@@ -67,6 +67,7 @@ export const ArkNav = forwardRef<ArkNavElement, ArkNavProps>(function ArkNav(pro
     ...domAttrs(rest),
     ref: setRef,
     class: className,
+    indicator: props.indicator ? "" : undefined,
     collapsed: collapsed ? "" : undefined,
     collapsible: collapsible === true ? "" : collapsible || undefined,
     "locale-json": localeJson

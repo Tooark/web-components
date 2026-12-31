@@ -1,4 +1,4 @@
-import type { ArkTabsVariant } from "@tooark/core";
+import { type ArkTabsVariant, coerceBooleanAttr } from "@tooark/core";
 import type { ArkElementClass } from "../register-elements";
 import { ArkTab } from "./ark-tab";
 import { CurrentInView } from "./current-in-view";
@@ -11,7 +11,7 @@ import { upgradeProperties } from "./upgrade-properties";
 import { WrittenAttrs } from "./written-attrs";
 
 /** Atributos do grupo propagados a cada aba. */
-const PROPAGATED_ATTRS = ["variant", "size", "intent", "rounded", "fill", "theme", "lang", "locale-json"];
+const PROPAGATED_ATTRS = ["variant", "size", "intent", "indicator", "rounded", "fill", "theme", "lang", "locale-json"];
 
 /**
  * Faixa de abas. O PRÓPRIO host é o `role="tablist"` (classes, roving
@@ -53,6 +53,7 @@ export class ArkTabs extends HTMLElementBase {
       "variant",
       "size",
       "intent",
+      "indicator",
       "rounded",
       "fill",
       "theme",
@@ -124,6 +125,15 @@ export class ArkTabs extends HTMLElementBase {
     } else {
       this.removeAttribute("value");
     }
+  }
+
+  /** Marca a aba selecionada também pela forma, com um contorno ou uma linha, e não só pela cor. Padrão: desligado. */
+  get indicator(): boolean {
+    return this.hasAttribute("indicator");
+  }
+
+  set indicator(value: boolean | string | null | undefined) {
+    this.toggleAttribute("indicator", coerceBooleanAttr(value));
   }
 
   private getVariant(): ArkTabsVariant {

@@ -30,6 +30,7 @@ import { ensureTooarkElementsRegistered } from "./register";
     [attr.variant]="variant"
     [attr.size]="size"
     [attr.intent]="intent"
+    [attr.indicator]="indicator ? '' : null"
     [attr.rounded]="rounded"
     [attr.fill]="fill"
     [attr.theme]="theme"
@@ -59,6 +60,8 @@ export class ArkTabsComponent implements AfterViewInit, OnDestroy {
   @Input() variant: ArkTabsVariant | undefined;
   @Input() size: ArkSize | undefined;
   @Input() intent: ArkIntent | undefined;
+  /** Marca a aba selecionada também pela forma, com um contorno ou uma linha, e não só pela cor. Padrão: desligado. */
+  @Input() indicator = false;
   /** Cantos das abas; em editor só o topo. Padrão: "full" em chips, "none" nas outras. */
   @Input() rounded: ArkRounded | undefined;
   /** Pintura da aba ativa. Padrão: "soft" em chips, "none" nas outras. */

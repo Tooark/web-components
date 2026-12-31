@@ -1129,6 +1129,8 @@ export type ArkNavStyleOptions = {
   size?: ArkSize;
   /** Intenção semântica de cor do item atual e do anel de foco. Padrão: "primary". */
   intent?: ArkIntent;
+  /** Marca o item atual também pela forma, com uma barra, e não só pela cor. Padrão: false. */
+  indicator?: boolean;
   /** Força claro/escuro neste elemento e nos descendentes. Padrão: herda o color-scheme da página. */
   theme?: ArkTheme;
   /** Idioma dos rótulos internos (recolher, expandir). Padrão: o de `setArkLocale()`, senão "en". */
@@ -1502,6 +1504,8 @@ export type ArkTabsStyleOptions = {
   size?: ArkSize;
   /** Intenção semântica de cor da aba ativa e do anel de foco. Padrão: "primary". */
   intent?: ArkIntent;
+  /** Marca a aba selecionada também pela forma, com um contorno ou uma linha, e não só pela cor. Padrão: false. */
+  indicator?: boolean;
   /** Cantos das abas; em editor só o topo. Padrão: "full" em chips, "none" nas outras variantes. */
   rounded?: ArkRounded;
   /** Pintura da aba ativa. Padrão: "soft" em chips, "none" nas outras variantes. */

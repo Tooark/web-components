@@ -20,6 +20,8 @@ export const ArkTabs = defineComponent({
     variant: { type: String as PropType<ArkTabsVariant>, default: undefined },
     size: { type: String as PropType<ArkSize>, default: undefined },
     intent: { type: String as PropType<ArkIntent>, default: undefined },
+    /** Marca a aba selecionada também pela forma, com um contorno ou uma linha, e não só pela cor. */
+    indicator: { type: Boolean, default: false },
     rounded: { type: String as PropType<ArkRounded>, default: undefined },
     fill: { type: String as PropType<ArkTabsFill>, default: undefined },
     theme: { type: String as PropType<ArkTheme>, default: undefined },
@@ -52,6 +54,7 @@ export const ArkTabs = defineComponent({
           variant: props.variant,
           size: props.size,
           intent: props.intent,
+          indicator: props.indicator ? "" : undefined,
           rounded: props.rounded,
           fill: props.fill,
           theme: props.theme,

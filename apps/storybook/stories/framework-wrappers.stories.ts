@@ -174,6 +174,7 @@ import { expectFormDefaultsWrapper } from "./form-default-wrapper";
 import { expectFormNameWrapper } from "./form-name-wrapper";
 import { expectMoreOptInAttributes } from "./more-opt-in-attributes";
 import { moveCaret } from "./move-caret";
+import { expectIndicatorWrapper } from "./nav-indicator-wrapper";
 import { expectOptInAttributes, OPT_IN_COLUMNS, OPT_IN_ROWS, rejectEntry } from "./opt-in-attributes";
 import { expectOtpWrapper } from "./otp-wrapper";
 import { expectOwnAccordionEvents, expectOwnContainerEvents, expectOwnOverlayEvents } from "./overlay-events";
@@ -1931,6 +1932,59 @@ export const VueOwnChildAttributes = {
     app.config.warnHandler = (message) => problems.push(message);
     app.mount(mountPoint(canvasElement));
     await expectOwnChildAttrs(canvasElement);
+    app.unmount();
+    await expect(problems).toEqual([]);
+  }
+};
+
+// `indicator` no wrapper do nav e no da faixa, ligado e desligado pelo app (ver nav-indicator-wrapper.ts).
+export const ReactIndicator = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const errors: unknown[] = [];
+    const render = reactRoot(canvasElement, errors);
+    const scene = (indicator: boolean) =>
+      createElement(
+        "div",
+        null,
+        createElement(
+          ReactArkNav,
+          { label: "Principal", value: "a", indicator },
+          createElement(ReactArkNavItem, { value: "a", label: "Início" })
+        ),
+        createElement(
+          ReactArkTabs,
+          { label: "Período", value: "a", indicator },
+          createElement(ReactArkTab, { value: "a" }, "Mensal")
+        )
+      );
+    await expectIndicatorWrapper(canvasElement, (on) => render(scene(on)));
+    render(null).unmount();
+    await expect(errors).toEqual([]);
+  }
+};
+
+export const VueIndicator = {
+  render: () => document.createElement("div"),
+  play: async ({ canvasElement }: Ctx) => {
+    const problems: string[] = [];
+    const indicator = ref(false);
+    const app = createApp({
+      setup: () => () =>
+        h("div", null, [
+          h(VueArkNav, { label: "Principal", value: "a", indicator: indicator.value }, () => [
+            h(VueArkNavItem, { value: "a", label: "Início" })
+          ]),
+          h(VueArkTabs, { label: "Período", value: "a", indicator: indicator.value }, () => [
+            h(VueArkTab, { value: "a" }, () => "Mensal")
+          ])
+        ])
+    });
+    app.config.warnHandler = (message) => problems.push(message);
+    app.mount(mountPoint(canvasElement));
+    await expectIndicatorWrapper(canvasElement, (on) => {
+      indicator.value = on;
+    });
     app.unmount();
     await expect(problems).toEqual([]);
   }

@@ -31,6 +31,7 @@ const meta = {
         control: "select",
         options: ["primary", "secondary", "success", "warning", "danger", "info", "neutral"]
       },
+      indicator: { control: "boolean" },
       theme: { control: "select", options: ["auto", "light", "dark"] },
       lang: { control: "select", options: ["en", "pt", "es"] },
       label: { control: "text", description: "aria-label da navegação" }
@@ -45,6 +46,7 @@ const meta = {
     value: "/requests",
     size: "md",
     intent: "primary",
+    indicator: false,
     theme: "auto",
     lang: "pt",
     label: "Principal"
@@ -61,6 +63,7 @@ type StoryArgs = {
   value: string;
   size: ArkSize;
   intent: ArkIntent;
+  indicator: boolean;
   theme: ArkTheme;
   lang: string;
   label: string;
@@ -205,6 +208,7 @@ function createNav(args: Partial<StoryArgs>, specs: Array<ItemSpec | GroupSpec> 
   if (args.value) nav.setAttribute("value", args.value);
   if (args.size) nav.setAttribute("size", args.size);
   if (args.intent) nav.setAttribute("intent", args.intent);
+  if (args.indicator) nav.setAttribute("indicator", "");
   if (args.theme) nav.setAttribute("theme", args.theme);
   if (args.lang) nav.setAttribute("lang", args.lang);
   if (args.label) nav.setAttribute("label", args.label);
@@ -583,6 +587,86 @@ export const DarkTheme = {
     nav.style.height = "24rem";
     wrap.appendChild(nav);
     return wrap;
+  }
+};
+
+/** Onde a barra do `indicator` se desenha: no início da linha, do outro lado em RTL ou no topo do item. */
+function bar(item: Element): string | undefined {
+  return /(-?3px 0px|0px 3px) 0px 0px inset/.exec(getComputedStyle(item).boxShadow)?.[1];
+}
+
+// `indicator` marca o item atual também pela forma, com uma barra por dentro dele: no início da linha ou, no tabbar, no
+// topo. O nav repassa o atributo aos itens, também no trilho e nos grupos, e nada muda de tamanho nem de lugar.
+export const Indicator = {
+  render: () => {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-wrap items-start gap-6";
+    const strips = document.createElement("div");
+    strips.className = "flex w-80 flex-col gap-6";
+    strips.append(
+      createNav({ variant: "navbar", value: "/requests", indicator: true, label: "Topo" }, MAIN.slice(0, 2)),
+      createNav({ variant: "tabbar", value: "/", indicator: true, label: "Rodapé" }, MOBILE)
+    );
+    wrap.append(
+      createNav({ value: "/requests", indicator: true, label: "Lateral" }),
+      createNav({ value: "/requests", indicator: true, collapsed: true, label: "Trilho" }),
+      strips
+    );
+    return wrap;
+  },
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const marked = (nav: Element) =>
+      Array.from(nav.querySelectorAll("ark-nav-item"))
+        .filter(bar)
+        .map((item) => item.getAttribute("href"));
+    const places = (nav: Element) =>
+      Array.from(nav.querySelectorAll("ark-nav-item, ark-nav-group"), (el) =>
+        JSON.stringify(el.getBoundingClientRect())
+      );
+
+    // O nome de cada nav, o item atual no começo e o próximo, que nas sidebars fica dentro do grupo.
+    for (const [name, first, next] of [
+      ["Lateral", "/requests", "/shared"],
+      ["Trilho", "/requests", "/shared"],
+      ["Topo", "/requests", "/environments"],
+      ["Rodapé", "/", "/profile"]
+    ]) {
+      const nav = Array.from(canvasElement.querySelectorAll("ark-nav")).find((el) => el.label === name)!;
+      await expect([name, marked(nav)]).toEqual([name, [first]]);
+      nav.setAttribute("value", next);
+      await expect([name, marked(nav)]).toEqual([name, [next]]);
+
+      // Para o outro lado em RTL; no topo, igual.
+      nav.dir = "rtl";
+      const mirrored = bar(nav.querySelector("[current]")!);
+      await expect([name, mirrored]).toEqual([name, name === "Rodapé" ? "0px 3px" : "-3px 0px"]);
+      nav.removeAttribute("dir");
+
+      // Sem o atributo a barra sai de todos, e quem ligou e desligou não deixa nada para trás.
+      const on = places(nav);
+      nav.indicator = false;
+      await expect([name, marked(nav), nav.querySelectorAll("[indicator]").length]).toEqual([name, [], 0]);
+      await expect(places(nav)).toEqual(on);
+      const off = nav.outerHTML;
+      nav.indicator = true;
+      await expect([name, marked(nav)]).toEqual([name, [next]]);
+      nav.indicator = false;
+      await expect(nav.outerHTML).toBe(off);
+
+      // Um item pode pedir sozinho, e só ele muda.
+      const own = Array.from(nav.querySelectorAll("ark-nav-item")).find((item) => item.href === first)!;
+      own.indicator = true;
+      await expect([name, marked(nav)]).toEqual([name, []]);
+      nav.setAttribute("value", first);
+      await expect([name, marked(nav)]).toEqual([name, [first]]);
+
+      // O anel de foco vem antes na lista de sombras: o navegador o pinta por cima da barra.
+      own.querySelector("a")!.focus();
+      await userEvent.keyboard("{Shift}");
+      const shadow = getComputedStyle(own).boxShadow;
+      const ring = shadow.indexOf("0px 0px 0px 2px inset");
+      await expect([name, ring > 0, ring < shadow.indexOf("3px")]).toEqual([name, true, true]);
+    }
   }
 };
 
