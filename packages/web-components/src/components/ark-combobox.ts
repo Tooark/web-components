@@ -20,6 +20,7 @@ import { noteAttributeWrite, notePropertyWrite, trackInitialState, writtenSince 
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeRounded, normalizeSize } from "./valid-values";
+import { setIcon, svgIcon } from "./vector-icon";
 
 /** Chevron do botão que abre a lista (chrome próprio). */
 const CHEVRON_SVG = `<svg class="ark:h-full ark:w-full" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M6 8l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
@@ -340,7 +341,7 @@ export class ArkCombobox extends HTMLElementBase {
     const clear = document.createElement("button");
     clear.type = "button";
     clear.tabIndex = -1;
-    clear.innerHTML = CLEAR_SVG;
+    setIcon(clear, CLEAR_SVG);
     clear.addEventListener("click", () => {
       this.choose(null);
       this.inputEl?.focus();
@@ -352,7 +353,7 @@ export class ArkCombobox extends HTMLElementBase {
     toggle.tabIndex = -1;
     toggle.setAttribute("aria-expanded", "false");
     toggle.setAttribute("aria-controls", `${this.baseId}-listbox`);
-    toggle.innerHTML = CHEVRON_SVG;
+    setIcon(toggle, CHEVRON_SVG);
     toggle.addEventListener("click", () => {
       if (this.popupOpen) {
         this.closePopup();
@@ -640,7 +641,7 @@ export class ArkCombobox extends HTMLElementBase {
       }
       item.append(text);
       // Marca visual da escolhida; para a tecnologia assistiva, a escolhida é o texto do campo.
-      if (String(option.value) === selected) item.insertAdjacentHTML("beforeend", CHECK_SVG);
+      if (String(option.value) === selected) item.append(svgIcon(CHECK_SVG));
       applyTestHooks(this, "combobox", item, "option");
       return item;
     });

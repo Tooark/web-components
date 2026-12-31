@@ -62,7 +62,7 @@ registerTooarkDiagram();
 
 Em React, Vue ou Angular use o wrapper da subpath de cada pacote (`@tooark/react/diagram`, `@tooark/vue/diagram`, `@tooark/angular/diagram`), que registra o elemento por você. A tag também funciona diretamente. Em JavaScript direto e no Angular a ordem não importa: um `spec` ou `highlight` atribuído antes desta chamada é aplicado quando o elemento faz o upgrade. No React e no Vue, chame antes de montar o app: numa tag que ainda não foi registrada eles gravam o `spec` como texto, e nada é desenhado. Numa página renderizada no servidor, onde o registro espera a hidratação, use o wrapper (ou, no Vue, `:spec.prop`, que vale em qualquer ordem).
 
-Com uma Content-Security-Policy que bloqueia estilos inline, o `<style>` injetado não vale. Sirva o mesmo CSS você mesmo: grave o `diagramCss` (exportado) num arquivo no build e ligue-o com `id="ark-diagram-styles"` (`DIAGRAM_STYLE_ID`); o pacote não injeta nada quando um elemento com esse id já está na página.
+Com uma Content-Security-Policy que bloqueia estilos inline, o `<style>` injetado é recusado e o pacote aplica o mesmo CSS como folha adotada; o navegador ainda avisa a recusa. Para não ter o aviso, sirva o CSS você mesmo: grave o `diagramCss` (exportado) num arquivo no build e ligue-o com `id="ark-diagram-styles"` (`DIAGRAM_STYLE_ID`); o pacote não injeta nada quando um elemento com esse id já está na página.
 
 ---
 

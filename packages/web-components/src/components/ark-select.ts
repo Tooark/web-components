@@ -6,6 +6,7 @@ import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeRounded, normalizeSize } from "./valid-values";
+import { setIcon } from "./vector-icon";
 
 /** Chevron do componente (chrome próprio), desenhado sobre a ponta direita do campo. */
 const CHEVRON_SVG = `
@@ -138,7 +139,7 @@ export class ArkSelect extends HTMLElementBase {
     select.addEventListener("change", this.handleChange);
 
     const chevron = document.createElement("span");
-    chevron.innerHTML = CHEVRON_SVG;
+    setIcon(chevron, CHEVRON_SVG);
     chevron.setAttribute("aria-hidden", "true");
 
     const message = document.createElement("p");

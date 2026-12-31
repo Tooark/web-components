@@ -6,6 +6,7 @@ import { intentColors, textOnColor } from "./intent-colors";
 import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { setIcon } from "./vector-icon";
 
 type ArkCalendarPalette = {
   container: string;
@@ -585,7 +586,10 @@ export class ArkCalendar extends HTMLElementBase {
       this.view === "days" ? loc.previousMonth : this.view === "months" ? loc.previousYear : loc.previousYears
     );
     prevBtn.className = palette.navButton;
-    prevBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>`;
+    setIcon(
+      prevBtn,
+      `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>`
+    );
     prevBtn.addEventListener("click", () => {
       if (this.view === "days") {
         this.viewDate = new Date(this.viewDate.getFullYear(), this.viewDate.getMonth() - 1, 1);
@@ -606,7 +610,10 @@ export class ArkCalendar extends HTMLElementBase {
       this.view === "days" ? loc.nextMonth : this.view === "months" ? loc.nextYear : loc.nextYears
     );
     nextBtn.className = palette.navButton;
-    nextBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
+    setIcon(
+      nextBtn,
+      `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`
+    );
     nextBtn.addEventListener("click", () => {
       if (this.view === "days") {
         this.viewDate = new Date(this.viewDate.getFullYear(), this.viewDate.getMonth() + 1, 1);

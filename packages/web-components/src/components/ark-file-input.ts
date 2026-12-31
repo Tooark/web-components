@@ -14,6 +14,7 @@ import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeRounded, normalizeSize } from "./valid-values";
+import { svgIcon } from "./vector-icon";
 
 let arkFileInputIdCounter = 0;
 
@@ -892,8 +893,9 @@ export class ArkFileInput extends HTMLElementBase {
     this.buttonEl.disabled = disabled;
     const choose = directory ? locale.chooseFolder : locale.chooseFile;
     if (this.buttonEl.getAttribute("data-ark-label") !== choose) {
-      this.buttonEl.innerHTML = `${UPLOAD_SVG}<span></span>`;
-      (this.buttonEl.lastElementChild as HTMLSpanElement).textContent = choose;
+      const text = document.createElement("span");
+      text.textContent = choose;
+      this.buttonEl.replaceChildren(svgIcon(UPLOAD_SVG), text);
       this.buttonEl.setAttribute("data-ark-label", choose);
     }
 

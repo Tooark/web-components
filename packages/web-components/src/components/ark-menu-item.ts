@@ -8,6 +8,7 @@ import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeSize } from "./valid-values";
+import { setIcon } from "./vector-icon";
 
 /** Ícone do item marcado (chrome próprio do componente). */
 const CHECK_SVG = `
@@ -210,7 +211,7 @@ export class ArkMenuItem extends HTMLElementBase {
       const check = document.createElement("span");
       check.setAttribute("data-ark-chrome", "check");
       check.setAttribute("aria-hidden", "true");
-      check.innerHTML = CHECK_SVG;
+      setIcon(check, CHECK_SVG);
       this.appendChild(check);
       this.checkEl = check;
     }

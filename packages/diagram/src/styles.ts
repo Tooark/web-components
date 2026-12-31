@@ -154,4 +154,10 @@ export function ensureDiagramStyles(): void {
   style.id = DIAGRAM_STYLE_ID;
   style.textContent = diagramCss;
   document.head.appendChild(style);
+
+  // Uma política de segurança (CSP) sem estilo embutido recusa o `<style>`: só então o CSS entra como folha adotada.
+  if (style.sheet || !document.adoptedStyleSheets) return;
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(diagramCss);
+  document.adoptedStyleSheets.push(sheet);
 }

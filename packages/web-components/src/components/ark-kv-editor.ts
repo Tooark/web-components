@@ -20,6 +20,7 @@ import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { setIcon } from "./vector-icon";
 
 /** Ícone do botão de remover linha (chrome próprio). */
 const TRASH_SVG = `
@@ -543,7 +544,7 @@ export class ArkKvEditor extends HTMLElementBase {
     remove.setAttribute("size", size);
     remove.setAttribute("aria-label", locale.deleteRow);
     remove.title = locale.deleteRow;
-    remove.innerHTML = TRASH_SVG;
+    setIcon(remove, TRASH_SVG);
     remove.addEventListener("click", () => this.delete(row.id));
 
     // Colunas ausentes ficam fora do DOM: a grid só conhece as visíveis.
@@ -761,7 +762,7 @@ export class ArkKvEditor extends HTMLElementBase {
         parts.secret.setAttribute("size", size);
         parts.secret.toggleAttribute("disabled", readonly);
         if (parts.secret.getAttribute("data-ark-locked") !== String(isSecret)) {
-          parts.secret.innerHTML = isSecret ? LOCK_CLOSED_SVG : LOCK_OPEN_SVG;
+          setIcon(parts.secret, isSecret ? LOCK_CLOSED_SVG : LOCK_OPEN_SVG);
           parts.secret.setAttribute("data-ark-locked", String(isSecret));
         }
         applyTestHooks(this, "kv-editor", parts.secret, "secret");

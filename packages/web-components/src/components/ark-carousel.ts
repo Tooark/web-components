@@ -538,7 +538,7 @@ export class ArkCarousel extends HTMLElementBase {
     const arrow = document.createElement("button");
     arrow.type = "button";
     arrow.setAttribute("aria-label", label);
-    arrow.innerHTML = glyph;
+    arrow.textContent = glyph;
     arrow.addEventListener("click", () => {
       if (arrow.getAttribute("aria-disabled") !== "true") go();
     });
@@ -555,8 +555,8 @@ export class ArkCarousel extends HTMLElementBase {
     }
 
     if (!this.arrowPrevEl || !this.arrowNextEl) {
-      this.arrowPrevEl = this.createArrow("Previous slide", "&#10094;", () => this.prev());
-      this.arrowNextEl = this.createArrow("Next slide", "&#10095;", () => this.next());
+      this.arrowPrevEl = this.createArrow("Previous slide", "\u276E", () => this.prev());
+      this.arrowNextEl = this.createArrow("Next slide", "\u276F", () => this.next());
       this.overlayEl?.prepend(this.arrowPrevEl, this.arrowNextEl);
     }
 

@@ -6,6 +6,7 @@ import { noteAttributeWrite, notePropertyWrite, trackInitialState, writtenSince 
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeSize } from "./valid-values";
+import { setIcon } from "./vector-icon";
 
 type ArkSwitchPalette = {
   focusRing: string;
@@ -539,14 +540,12 @@ export class ArkSwitch extends HTMLElementBase {
     if (icons) {
       const svg = checked ? CHECK_SVG : CROSS_SVG;
       if (this.thumbEl.dataset.icon !== (checked ? "check" : "cross")) {
-        this.thumbEl.innerHTML = svg.replace("<svg ", `<svg class="${sizing.icon}" `);
+        setIcon(this.thumbEl, svg);
         this.thumbEl.dataset.icon = checked ? "check" : "cross";
-      } else {
-        const svgEl = this.thumbEl.querySelector("svg");
-        if (svgEl) svgEl.setAttribute("class", sizing.icon);
       }
+      this.thumbEl.querySelector("svg")?.setAttribute("class", sizing.icon);
     } else if (this.thumbEl.dataset.icon) {
-      this.thumbEl.innerHTML = "";
+      this.thumbEl.replaceChildren();
       delete this.thumbEl.dataset.icon;
     }
 

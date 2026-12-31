@@ -81,6 +81,19 @@ function withoutMotion(option: EChartsOption): EChartsOption {
   return option.baseOption ? { ...option, baseOption: quiet } : quiet;
 }
 
+/**
+ * O ECharts esvazia o container com `innerHTML = ""` ao criar e ao encerrar o gráfico, e sob Trusted Types o navegador
+ * recusa até o texto vazio. Enquanto `run` roda, essa escrita passa pelo DOM.
+ */
+function emptying<T>(container: HTMLElement, run: () => T): T {
+  Object.defineProperty(container, "innerHTML", { configurable: true, set: () => container.replaceChildren() });
+  try {
+    return run();
+  } finally {
+    Reflect.deleteProperty(container, "innerHTML");
+  }
+}
+
 /** Cria o gráfico com o ECharts dado (`lib`); `createChart` das duas entradas chega aqui. */
 export function createChartWith(
   lib: ArkEChartsLib,
@@ -102,10 +115,11 @@ export function createChartWith(
   };
 
   const init = (): EChartsType => {
-    const instance = lib.init(container, themeFor(), { renderer });
+    const instance = emptying(container, () => lib.init(container, themeFor(), { renderer }));
     instance.setOption(withoutMotion(currentOption));
     return instance;
   };
+  const dispose = (): void => emptying(container, () => chart.dispose());
 
   let chart = init();
 
@@ -132,14 +146,14 @@ export function createChartWith(
       const next = resolveChartTheme(theme, container);
       if (next === resolved && !chart.isDisposed()) return;
       resolved = next;
-      chart.dispose();
+      dispose();
       chart = init();
     },
     setPalette: (next) => {
       const value: ArkChartPalette = next === "tokens" ? "tokens" : "default";
       if (value === palette && !chart.isDisposed()) return;
       palette = value;
-      chart.dispose();
+      dispose();
       chart = init();
     },
     resize: () => {
@@ -149,7 +163,7 @@ export function createChartWith(
     resolvedPalette: () => applied,
     destroy: () => {
       resizeObserver?.disconnect();
-      if (!chart.isDisposed()) chart.dispose();
+      if (!chart.isDisposed()) dispose();
     }
   };
 }

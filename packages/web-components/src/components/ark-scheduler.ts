@@ -22,6 +22,7 @@ import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { setIcon } from "./vector-icon";
 
 type ArkSchedulerPalette = {
   container: string;
@@ -501,7 +502,10 @@ export class ArkScheduler extends HTMLElementBase {
     prevBtn.type = "button";
     prevBtn.className = palette.navButton;
     prevBtn.setAttribute("aria-label", loc.previousMonth);
-    prevBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>`;
+    setIcon(
+      prevBtn,
+      `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>`
+    );
     prevBtn.addEventListener("click", () => this.navigate(-1));
     applyTestHooks(this, "scheduler", prevBtn, "prev");
 
@@ -509,7 +513,10 @@ export class ArkScheduler extends HTMLElementBase {
     nextBtn.type = "button";
     nextBtn.className = palette.navButton;
     nextBtn.setAttribute("aria-label", loc.nextMonth);
-    nextBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
+    setIcon(
+      nextBtn,
+      `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`
+    );
     nextBtn.addEventListener("click", () => this.navigate(1));
     applyTestHooks(this, "scheduler", nextBtn, "next");
 

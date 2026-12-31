@@ -12,6 +12,7 @@ import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { svgIcon } from "./vector-icon";
 import { WrittenAttrs } from "./written-attrs";
 
 type ArkProgressSizing = {
@@ -245,9 +246,7 @@ export class ArkProgress extends HTMLElementBase {
   // host, porque o app acabou de trocar os filhos, quem põe os dois no lugar é o restoreParts.
   private ensureRing(): SVGSVGElement {
     if (!this.ringEl) {
-      const holder = document.createElement("div");
-      holder.innerHTML = RING_SVG;
-      const svg = holder.firstElementChild as SVGSVGElement;
+      const svg = svgIcon(RING_SVG);
       if (this.valueEl?.parentNode === this) this.insertBefore(svg, this.valueEl);
       this.ringEl = svg;
     }

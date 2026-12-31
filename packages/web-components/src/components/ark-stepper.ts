@@ -17,6 +17,7 @@ import { onReducedMotion } from "./reduced-motion";
 import { applyTestHooks } from "./test-hooks";
 import { timerDelay } from "./timer-delay";
 import { upgradeProperties } from "./upgrade-properties";
+import { setIcon } from "./vector-icon";
 
 /** Atributos do indicador de passos gravados em cada passo. */
 const PROPAGATED_ATTRS = ["size", "intent"];
@@ -401,7 +402,7 @@ export class ArkStepper extends HTMLElementBase {
         const button = document.createElement("button");
         button.type = "button";
         button.className = CONTROL;
-        button.innerHTML = svg;
+        setIcon(button, svg);
         button.addEventListener("click", onClick);
         return button;
       };
@@ -437,7 +438,7 @@ export class ArkStepper extends HTMLElementBase {
       const playState = this.playing ? "pause" : "play";
       if (this.playEl.getAttribute("data-ark-state") !== playState) {
         this.playEl.setAttribute("data-ark-state", playState);
-        this.playEl.innerHTML = this.playing ? PAUSE_SVG : PLAY_SVG;
+        setIcon(this.playEl, this.playing ? PAUSE_SVG : PLAY_SVG);
       }
       label(this.playEl, this.playing ? locale.pause : locale.play);
       // Os controles ficam fora da navegação por setas: Tab chega a eles depois da parada dos passos.

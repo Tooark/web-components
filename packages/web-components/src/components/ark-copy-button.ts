@@ -6,6 +6,7 @@ import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { timerDelay } from "./timer-delay";
 import { upgradeProperties } from "./upgrade-properties";
+import { setIcon } from "./vector-icon";
 
 /** Ícone de copiar (duas folhas) e o check do feedback, chrome próprio do componente. */
 const COPY_SVG = `
@@ -210,7 +211,7 @@ export class ArkCopyButton extends ArkButton {
     }
     const state = this.copied ? "copied" : "copy";
     if (state !== this.iconState) {
-      this.iconEl.innerHTML = state === "copied" ? CHECK_SVG : COPY_SVG;
+      setIcon(this.iconEl, state === "copied" ? CHECK_SVG : COPY_SVG);
       this.iconState = state;
     }
     this.iconEl.hidden = this.hasAttribute("loading");

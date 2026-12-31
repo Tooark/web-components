@@ -15,6 +15,7 @@ import { OwnStyle } from "./own-style";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeRounded } from "./valid-values";
+import { setIcon } from "./vector-icon";
 
 const REMOVE_SVG = `<svg class="ark:size-3" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8"></path></svg>`;
 
@@ -221,7 +222,7 @@ export class ArkBadge extends HTMLElementBase {
       const button = document.createElement("button");
       button.type = "button";
       button.setAttribute("data-ark-chrome", "remove");
-      button.innerHTML = REMOVE_SVG;
+      setIcon(button, REMOVE_SVG);
       button.className =
         "ark:-me-1 ark:inline-flex ark:shrink-0 ark:cursor-pointer ark:items-center ark:justify-center ark:rounded-full ark:p-0.5 ark:opacity-70 ark:outline-none ark:transition-opacity ark:hover:opacity-100 ark:focus-visible:opacity-100 ark:focus-visible:ring-2 ark:focus-visible:ring-ring";
       button.addEventListener("click", () => {

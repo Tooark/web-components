@@ -13,6 +13,7 @@ import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { OwnNodes } from "./own-nodes";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { setIcon } from "./vector-icon";
 
 /** Ícone do botão de dispensar (chrome próprio do componente). */
 const CLOSE_SVG = `
@@ -224,7 +225,7 @@ export class ArkAlert extends HTMLElementBase {
       const button = document.createElement("button");
       button.type = "button";
       button.setAttribute("data-ark-chrome", "dismiss");
-      button.innerHTML = CLOSE_SVG;
+      setIcon(button, CLOSE_SVG);
       button.addEventListener("mousedown", this.handleMouseDown);
       button.addEventListener("click", () => this.dismiss());
       this.appendChild(button);

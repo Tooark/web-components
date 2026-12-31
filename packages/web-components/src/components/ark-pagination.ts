@@ -15,6 +15,7 @@ import { followArkLocale, unfollowArkLocale } from "./locale-sync";
 import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { setIcon } from "./vector-icon";
 
 /** Setas dos botões de página anterior e próxima (chrome próprio). */
 const PREVIOUS_SVG =
@@ -360,7 +361,7 @@ export class ArkPagination extends HTMLElementBase {
     };
 
     const previous = this.createButton("previous", locale.previousPage, [base, idle].join(" "));
-    previous.innerHTML = PREVIOUS_SVG;
+    setIcon(previous, PREVIOUS_SVG);
     previous.disabled = disabled || page <= 1;
     add(previous, "previous");
 
@@ -388,7 +389,7 @@ export class ArkPagination extends HTMLElementBase {
     }
 
     const next = this.createButton("next", locale.nextPage, [base, idle].join(" "));
-    next.innerHTML = NEXT_SVG;
+    setIcon(next, NEXT_SVG);
     next.disabled = disabled || page >= pageCount;
     add(next, "next");
 

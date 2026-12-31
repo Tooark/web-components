@@ -22,6 +22,7 @@ import { applyTestHooks } from "./test-hooks";
 import { TrackedChildren } from "./tracked-children";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeSize } from "./valid-values";
+import { setIcon } from "./vector-icon";
 import { WrittenAttrs } from "./written-attrs";
 
 /** Atributos do nav propagados a cada item e grupo. */
@@ -291,7 +292,7 @@ export class ArkNav extends HTMLElementBase {
       const button = document.createElement("button");
       button.type = "button";
       button.setAttribute("data-ark-chrome", "toggle");
-      button.innerHTML = CHEVRON_SVG;
+      setIcon(button, CHEVRON_SVG);
       const label = document.createElement("span");
       button.appendChild(label);
       button.addEventListener("click", () => this.toggle());

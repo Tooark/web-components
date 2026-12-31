@@ -30,6 +30,7 @@ import { reflectAttr } from "./reflect-attr";
 import { StickyBands } from "./sticky-bands";
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
+import { setIcon } from "./vector-icon";
 
 /** Ícone do botão de fechar (chrome próprio do componente). */
 const CLOSE_SVG = `
@@ -471,7 +472,7 @@ export class ArkDrawer extends HTMLElementBase {
       if (!this.closeEl) {
         const button = document.createElement("button");
         button.type = "button";
-        button.innerHTML = CLOSE_SVG;
+        setIcon(button, CLOSE_SVG);
         button.addEventListener("click", () => this.close("close-button"));
         this.headerEl.appendChild(button);
         this.closeEl = button;

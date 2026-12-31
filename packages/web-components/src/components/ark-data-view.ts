@@ -44,6 +44,7 @@ import { reflectAttr } from "./reflect-attr";
 import { applyTestHooks } from "./test-hooks";
 import { timerDelay } from "./timer-delay";
 import { upgradeProperties } from "./upgrade-properties";
+import { setIcon } from "./vector-icon";
 
 /** Ícones do chrome próprio: lupa da busca, visualizações, alça de reordenar e setas de ordenação. */
 const SEARCH_SVG =
@@ -1484,7 +1485,7 @@ export class ArkDataView extends HTMLElementBase {
     const searchIcon = document.createElement("span");
     searchIcon.setAttribute("slot", "prefix");
     searchIcon.setAttribute("aria-hidden", "true");
-    searchIcon.innerHTML = SEARCH_SVG;
+    setIcon(searchIcon, SEARCH_SVG);
     search.appendChild(searchIcon);
     // `input` e `change` do campo próprio não saem do host: a busca chega ao app por `ark-query-change`.
     search.addEventListener("input", (event) => {
@@ -1515,7 +1516,7 @@ export class ArkDataView extends HTMLElementBase {
     ]) {
       const toggle = document.createElement("ark-toggle") as ArkToggle;
       toggle.setAttribute("value", layout);
-      toggle.innerHTML = icon;
+      setIcon(toggle, icon);
       views.appendChild(toggle);
     }
     views.addEventListener("change", (event) => {
@@ -1643,7 +1644,7 @@ export class ArkDataView extends HTMLElementBase {
     handle.setAttribute("aria-expanded", "false");
     handle.title = ctx.locale.reorder;
     handle.disabled = !ctx.canReorder;
-    handle.innerHTML = GRIP_SVG;
+    setIcon(handle, GRIP_SVG);
     handle.className =
       "ark:inline-flex ark:h-6 ark:w-6 ark:shrink-0 ark:cursor-grab ark:touch-none ark:items-center ark:justify-center ark:rounded ark:text-fg-muted ark:outline-none ark:transition-colors ark:hover:bg-surface-strong ark:hover:text-fg ark:focus-visible:ring-2 ark:focus-visible:ring-primary-ring ark:disabled:cursor-not-allowed ark:disabled:opacity-40 ark:disabled:hover:bg-transparent";
     handle.addEventListener("pointerdown", this.handleDragStart);
@@ -1757,7 +1758,7 @@ export class ArkDataView extends HTMLElementBase {
         text.textContent = label;
         const icon = document.createElement("span");
         icon.setAttribute("aria-hidden", "true");
-        icon.innerHTML = SORT_SVG[state];
+        setIcon(icon, SORT_SVG[state]);
         button.append(text, icon);
         applyTestHooks(this, "data-view", button, "sort-button");
         th.appendChild(button);

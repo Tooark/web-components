@@ -8,6 +8,7 @@ import { noteAttributeWrite, notePropertyWrite, trackInitialState, writtenSince 
 import { applyTestHooks } from "./test-hooks";
 import { upgradeProperties } from "./upgrade-properties";
 import { normalizeSize } from "./valid-values";
+import { setIcon } from "./vector-icon";
 
 type ArkCheckboxPalette = {
   ring: string;
@@ -442,7 +443,7 @@ export class ArkCheckbox extends HTMLElementBase {
   private syncIcon(kind: "none" | "check" | "mixed"): void {
     if (!this.iconEl || kind === this.iconKind) return;
     const animate = this.iconKind !== null && kind !== "none";
-    this.iconEl.innerHTML = kind === "check" ? CHECK_SVG : kind === "mixed" ? MIXED_SVG : "";
+    setIcon(this.iconEl, kind === "check" ? CHECK_SVG : kind === "mixed" ? MIXED_SVG : "");
     this.iconEl.className = [
       "ark:flex ark:h-full ark:w-full ark:items-center ark:justify-center",
       animate ? "ark-animate-scale-in" : ""
